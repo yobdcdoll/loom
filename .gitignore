@@ -1,0 +1,3 @@
+# BATON runtime data (event logs, run artifacts)
+.baton/
+node_modules/
