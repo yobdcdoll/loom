@@ -8,23 +8,27 @@
 
 | 文件 | 内容 | 维护者 |
 |---|---|---|
-| `docs/problem.md` | 问题、目标用户、范围 | product |
-| `docs/experience.md` | 体验结论与验收口径 | product |
-| `docs/metrics.md` | 成功指标与度量方式 | product |
+| `docs/problem.md` | 问题、目标用户、范围（C1） | product |
+| `docs/experience.md` | 体验规范与验收口径（C1） | product |
+| `docs/metrics.md` | 指标口径、埋点与否决线（C1） | product |
 | `docs/prd.md` | 产品需求（现行版本） | product |
 
-状态：截至 2026-12-29 归档提交时，以上四份活文档尚未落库，由 product 补齐；补齐后以它们为准。
+PRD 现状（2026-12-29）：`docs/prd.md` 尚未单独落库；现行 PRD 为 `docs/discovery/product-prd-v0.md`（2026-12-29 修订为 C1 单一锚点版，product 维护），其细节口径以 `problem.md` / `experience.md` / `metrics.md` 三份活文档为准。product 拆出 `docs/prd.md` 后，本表与根 `README.md` 一并改指。
 
-### 只读归档（冻结，不改内容）
+### discovery 归档（只读；product-prd-v0 例外）
 
-`docs/discovery/` 是立项期 discovery 输入，保留原貌作为背景与证据，**不再更新**：
+`docs/discovery/` 保存立项与 C1 spike 期的报告与判据，默认只读、不改内容；`product-prd-v0.md` 是现行 PRD（见上，随 product 修订）。
 
 | 文件 | 作者 | 性质 |
 |---|---|---|
-| `docs/discovery/product-prd-v0.md` | product | PRD v0 立项稿（已被 `docs/prd.md` 取代） |
+| `docs/discovery/product-prd-v0.md` | product | 现行 PRD：C1 单一锚点版（随 product 修订） |
 | `docs/discovery/builder-feasibility.md` | builder | 技术可行性与 MVP 路径选项 |
 | `docs/discovery/qa-red-team.md` | qa | 立项反方审查 |
+| `docs/discovery/qa-c1-acceptance.md` | qa | C1 独立验收判据（spike 验收用） |
+| `docs/discovery/qa-d4-d6-check.md` | qa | D4–D6 中期独立复核 |
+| `docs/discovery/qa-d10-d12-acceptance.md` | qa | D10–D12 hero-flow 正式独立验收 |
 | `docs/discovery/scout-competitive-scan.md` | scout | 竞品与市场侦察 |
+| `docs/discovery/scout-c1-demand.md` | scout | C1 需求验证（20 条真实工作流） |
 
 ## 冲突处理
 
@@ -34,6 +38,6 @@
 
 ## 维护归属
 
-- product：四份活文档的内容。
+- product：四份活文档（`problem.md` / `experience.md` / `metrics.md` / `prd.md`）与 `product-prd-v0.md`。
 - curator：本文件（文档地图与归属规则）、结构说明、删除与合并提案。
-- builder / qa / scout：只读引用归档，不再改归档内容。
+- builder / qa / scout：各自报告归档后只读；修订结论写入活文档。
