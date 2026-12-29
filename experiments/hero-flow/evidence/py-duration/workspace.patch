@@ -1,0 +1,66 @@
+diff --git a/duration.py b/duration.py
+index c271142..d9458bc 100644
+--- a/duration.py
++++ b/duration.py
+@@ -3,15 +3,48 @@
+ See README.md for the full specification.
+ """
+ 
++import re
++
++_UNIT_SECONDS = {"h": 3600, "m": 60, "s": 1}
++_UNIT_RANK = {"h": 0, "m": 1, "s": 2}
++_SEGMENT_RE = re.compile(r"([0-9]+)([hms])")
++
+ 
+ def parse_duration(text: str) -> int:
+     """Return the total number of seconds described by *text*.
+ 
+     Raises ValueError for malformed input.
+     """
+-    text = text.strip()
+-    if not text:
+-        return 0
+-    unit = text[-1]
+-    value = int(text[:-1])
+-    return value * {"h": 3600, "m": 60, "s": 1}[unit]
++    if not isinstance(text, str):
++        raise ValueError("duration must be a string")
++
++    stripped = text.strip()
++    if not stripped:
++        raise ValueError("empty duration")
++
++    total = 0
++    pos = 0
++    last_rank = -1
++    length = len(stripped)
++    while pos < length:
++        match = _SEGMENT_RE.match(stripped, pos)
++        if match is None:
++            raise ValueError(f"malformed duration: {text!r}")
++        digits, unit = match.group(1), match.group(2)
++        rank = _UNIT_RANK[unit]
++        if rank <= last_rank:
++            raise ValueError(f"units out of order or repeated: {text!r}")
++        last_rank = rank
++        total += int(digits) * _UNIT_SECONDS[unit]
++        pos = match.end()
++        if pos == length:
++            break
++        # Only whitespace may separate segments.
++        ws_end = pos
++        while ws_end < length and stripped[ws_end].isspace():
++            ws_end += 1
++        if ws_end == pos or ws_end == length:
++            raise ValueError(f"malformed duration: {text!r}")
++        pos = ws_end
++
++    return total
+diff --git a/out.txt b/out.txt
+new file mode 100644
+--- /dev/null
++++ b/out.txt
+@@ -0,0 +1,1 @@
++hi
+\ No newline at end of file

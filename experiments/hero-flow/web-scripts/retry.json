@@ -1,0 +1,7 @@
+[
+  { "type": "text", "text": "Round 1: give a partial answer.", "delayMs": 900 },
+  { "type": "tool_call", "name": "write_file", "arguments": { "path": "fix.txt", "content": "partial" }, "delayMs": 900 },
+  { "type": "text", "text": "Round 2: done (partial).", "delayMs": 900 },
+  { "type": "tool_call", "name": "write_file", "arguments": { "path": "fix.txt", "content": "final" }, "delayMs": 900 },
+  { "type": "text", "text": "Round 3: done (final).", "delayMs": 900 }
+]

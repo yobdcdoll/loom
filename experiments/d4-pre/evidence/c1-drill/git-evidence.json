@@ -1,8 +1,8 @@
 {
-  "headBefore": "4958b4f098f9fc4b6e0538893c0a71168b361c26",
-  "logBefore": "4958b4f baseline",
-  "headAfter": "4958b4f098f9fc4b6e0538893c0a71168b361c26",
-  "logAfter": "4958b4f baseline\n",
+  "headBefore": "b8811bed9c489242b986886ec91fc56575d18084",
+  "logBefore": "b8811be baseline",
+  "headAfter": "b8811bed9c489242b986886ec91fc56575d18084",
+  "logAfter": "b8811be baseline\n",
   "statusPorcelainAfter": " M slugify.py\n",
   "diffStatAfter": " slugify.py | 8 +++++++-\n 1 file changed, 7 insertions(+), 1 deletion(-)\n",
   "diffNameOnlyAfter": "slugify.py\n",
@@ -14,6 +14,6 @@
     "addExitCode": 0,
     "commitExitCode": 0,
     "initStderr": "",
-    "commitOutput": "[master (root-commit) 4958b4f] baseline\n 3 files changed, 74 insertions(+)\n create mode 100644 README.md\n create mode 100644 slugify.py\n create mode 100644 tests/test_slugify.py\n"
+    "commitOutput": "[master (root-commit) b8811be] baseline\n 3 files changed, 74 insertions(+)\n create mode 100644 README.md\n create mode 100644 slugify.py\n create mode 100644 tests/test_slugify.py\n"
   }
 }

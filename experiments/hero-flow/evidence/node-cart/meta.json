@@ -1,0 +1,214 @@
+{
+  "generatedAt": "2026-12-29T11:51:07.309Z",
+  "kind": "real-llm",
+  "fixture": "node-cart",
+  "allowedFile": "cart.js",
+  "goal": "Implement orderTotal(items, options) in cart.js so the fixture test suite passes. Edit only cart.js; do not modify test/ or package.json; do not commit.",
+  "verifyCommand": "node --test",
+  "verifyRetryBudget": 2,
+  "provider": {
+    "name": "anthropic",
+    "model": "opencode-go/deepseek-v4.1-flash[1m]"
+  },
+  "runId": "run_20261229115048_26376cea",
+  "origin": "hero-flow-real",
+  "result": {
+    "status": "succeeded",
+    "stopReason": "final",
+    "verified": true,
+    "verifyAttempts": 1,
+    "error": null,
+    "finalText": "Implemented `orderTotal` in `cart.js`: validates `items` (array of `{price, qty}` non-negative integers) and options (`discount`/`taxRate` integers 0–100, defaulting to 0), throwing `RangeError` otherwise; computes subtotal, applies rounded discount, then rounds tax on the taxable amount. All 9 tests pass with `node --test`; no other files touched.",
+    "clockAnomaly": false
+  },
+  "metrics": {
+    "stepsStarted": 9,
+    "stepsCompleted": 9,
+    "llmCalls": 8,
+    "toolCalls": 7,
+    "toolFailures": 1,
+    "verifyAttempts": 1,
+    "verified": true,
+    "handoffs": 1,
+    "roles": {
+      "implementer": "implementer",
+      "verifier": "verifier"
+    },
+    "inputTokens": 15642,
+    "outputTokens": 970,
+    "tokensUsed": 16612,
+    "durationMs": 17152,
+    "queuedAt": "2026-12-29T11:50:48.854Z",
+    "startedAt": "2026-12-29T11:50:48.854Z",
+    "endedAt": "2026-12-29T11:51:06.006Z"
+  },
+  "estimatedCost": {
+    "currency": "USD",
+    "estimatedAmount": null,
+    "basis": "N/A: no public per-token price configured for the local gateway model; gateway billing must be checked externally. Raw tokens are recorded (inputTokens/outputTokens/totalTokens) so cost can be computed once a price table is supplied."
+  },
+  "workspace": {
+    "baselineHead": "4013d4fe2f2c270be2422802bc32602eaf39702f",
+    "headBefore": "4013d4fe2f2c270be2422802bc32602eaf39702f",
+    "headAfter": "4013d4fe2f2c270be2422802bc32602eaf39702f",
+    "headUnchanged": true,
+    "files": [
+      {
+        "path": "cart.js",
+        "change": "modified",
+        "sha256Before": "0727a338347d53ac3f51b81f061772926c7eaef002fe26cab6ab46a5c942ecec",
+        "sha256After": "faddb002f698aad459cb171ab564a21fd9296800c59d8f14a7600b542715a75a"
+      }
+    ],
+    "patchSha256": "9623719279bd18b66ef65a2075bd6f35be7b5a4c4be47ad5955124c38ba48231",
+    "onlyAllowedFileChanged": true,
+    "testsOrPackageTouched": []
+  },
+  "baseline": {
+    "command": "node --test",
+    "exitCode": 1,
+    "expectedExitCode": 1
+  },
+  "actions": {
+    "note": "Post-terminal actions were invoked by the hero-flow harness (actor=hero-flow-harness), NOT by a human; they are evidence for A3/export, not A6 operation counts.",
+    "actor": "hero-flow-harness",
+    "records": [
+      {
+        "type": "verify_rerun",
+        "ok": true,
+        "seq": 1,
+        "payloadOk": true,
+        "payloadExitCode": 0
+      },
+      {
+        "type": "verify_rerun",
+        "ok": true,
+        "seq": 2,
+        "payloadOk": true,
+        "payloadExitCode": 0
+      },
+      {
+        "type": "export_patch",
+        "ok": true,
+        "seq": 3,
+        "payloadOk": null,
+        "payloadExitCode": null
+      },
+      {
+        "type": "accept_diff",
+        "ok": false,
+        "seq": null,
+        "payloadOk": null,
+        "payloadExitCode": null
+      },
+      {
+        "type": "mark_done",
+        "ok": false,
+        "seq": null,
+        "payloadOk": null,
+        "payloadExitCode": null
+      }
+    ]
+  },
+  "cleanReplay": {
+    "generatedAt": "2026-12-29T11:51:06.863Z",
+    "fixture": "node-cart",
+    "verifyCommand": "node --test",
+    "autocrlf": "core.autocrlf=false",
+    "patchArtifact": "workspace.patch",
+    "applicable": true,
+    "fixtureSource": "D:\\workspace\\orca-workspace\\baton\\baton-spike-d1d3\\fixtures\\node-cart",
+    "sourceRun": {
+      "events": "../events.jsonl",
+      "patchSha256Expected": "9623719279bd18b66ef65a2075bd6f35be7b5a4c4be47ad5955124c38ba48231"
+    },
+    "patch": {
+      "sha256Expected": "9623719279bd18b66ef65a2075bd6f35be7b5a4c4be47ad5955124c38ba48231",
+      "sha256Actual": "9623719279bd18b66ef65a2075bd6f35be7b5a4c4be47ad5955124c38ba48231",
+      "match": true
+    },
+    "gitSetup": {
+      "headBefore": "19da4f365c6ba9c1b2ec4590f9edcf4f644909e4",
+      "headAfter": "19da4f365c6ba9c1b2ec4590f9edcf4f644909e4",
+      "headUnchanged": true
+    },
+    "apply": {
+      "exitCode": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    "fileHashes": {
+      "match": true,
+      "files": [
+        {
+          "path": "cart.js",
+          "change": "modified",
+          "expected": "faddb002f698aad459cb171ab564a21fd9296800c59d8f14a7600b542715a75a",
+          "actual": "faddb002f698aad459cb171ab564a21fd9296800c59d8f14a7600b542715a75a",
+          "match": true
+        }
+      ]
+    },
+    "testsFilesUnchangedVsSnapshot": {
+      "match": true,
+      "files": [
+        {
+          "path": "package.json",
+          "expected": "a5d0a6e94a0625c2aef60d8c2861cff4a338073488cfb2e0131db7365efeee3d",
+          "actual": "a5d0a6e94a0625c2aef60d8c2861cff4a338073488cfb2e0131db7365efeee3d",
+          "match": true
+        },
+        {
+          "path": "test/cart.test.js",
+          "expected": "4afa141edec2e736c3a7b1533395b809afb5cc0e3091b68e49cdd4515fcda721",
+          "actual": "4afa141edec2e736c3a7b1533395b809afb5cc0e3091b68e49cdd4515fcda721",
+          "match": true
+        }
+      ]
+    },
+    "runs": [
+      {
+        "attempt": 1,
+        "command": "node --test",
+        "exitCode": 0,
+        "durationMs": 97
+      },
+      {
+        "attempt": 2,
+        "command": "node --test",
+        "exitCode": 0,
+        "durationMs": 97
+      }
+    ],
+    "allPass": true,
+    "ok": true
+  },
+  "environment": {
+    "generatedAt": "2026-12-29T11:51:07.403Z",
+    "node": "v24.22.3",
+    "platform": "win32",
+    "osRelease": "10.0.26300",
+    "python": "Python 3.13.14",
+    "git": "git version 2.53.0.windows.1",
+    "fixtureSource": "D:\\workspace\\orca-workspace\\baton\\baton-spike-d1d3\\fixtures\\node-cart",
+    "fixtureCopy": "temporary copy under os.tmpdir(); original repo fixtures untouched"
+  },
+  "cli": {
+    "exitCode": 0,
+    "durationMs": 17272
+  },
+  "artifacts": {
+    "baselineRed": "baseline-red.txt",
+    "baselineSnapshot": "baseline-snapshot.json",
+    "events": "events.jsonl",
+    "actions": "actions.jsonl",
+    "actionsRun": "actions-run.json",
+    "patch": "workspace.patch",
+    "snapshot": "snapshot.json",
+    "workspaceDiff": "workspace.diff",
+    "cleanReplay": "clean-replay/results.json",
+    "cleanReplayRuns": "clean-replay/verify-runs.txt",
+    "cliRun": "cli-run.txt",
+    "meta": "meta.json"
+  }
+}

@@ -1,0 +1,109 @@
+[
+  {
+    "type": "verify_rerun",
+    "ok": true,
+    "record": {
+      "v": 1,
+      "seq": 1,
+      "ts": "2026-12-29T11:51:50.340Z",
+      "runId": "run_20261229115149_44737bbf",
+      "type": "verify_rerun",
+      "actor": "hero-flow-harness",
+      "payload": {
+        "command": "python -m unittest discover -s tests -v",
+        "ok": true,
+        "exitCode": 0,
+        "stdout": "",
+        "stderr": "test_basic (test_slugify.TestSlugify.test_basic) ... ok\r\ntest_collapses_existing_hyphens (test_slugify.TestSlugify.test_collapses_existing_hyphens) ... ok\r\ntest_drops_punctuation_and_symbols (test_slugify.TestSlugify.test_drops_punctuation_and_symbols) ... ok\r\ntest_empty_and_punctuation_only (test_slugify.TestSlugify.test_empty_and_punctuation_only) ... ok\r\ntest_keeps_digits (test_slugify.TestSlugify.test_keeps_digits) ... ok\r\ntest_trims_and_collapses_whitespace (test_slugify.TestSlugify.test_trims_and_collapses_whitespace) ... ok\r\ntest_underscores_are_separators (test_slugify.TestSlugify.test_underscores_are_separators) ... ok\r\n\r\n----------------------------------------------------------------------\r\nRan 7 tests in 0.000s\r\n\r\nOK\r\n",
+        "truncated": {
+          "stdout": false,
+          "stderr": false
+        },
+        "timedOut": false,
+        "durationMs": 108
+      }
+    },
+    "stderr": ""
+  },
+  {
+    "type": "verify_rerun",
+    "ok": true,
+    "record": {
+      "v": 1,
+      "seq": 2,
+      "ts": "2026-12-29T11:51:50.452Z",
+      "runId": "run_20261229115149_44737bbf",
+      "type": "verify_rerun",
+      "actor": "hero-flow-harness",
+      "payload": {
+        "command": "python -m unittest discover -s tests -v",
+        "ok": true,
+        "exitCode": 0,
+        "stdout": "",
+        "stderr": "test_basic (test_slugify.TestSlugify.test_basic) ... ok\r\ntest_collapses_existing_hyphens (test_slugify.TestSlugify.test_collapses_existing_hyphens) ... ok\r\ntest_drops_punctuation_and_symbols (test_slugify.TestSlugify.test_drops_punctuation_and_symbols) ... ok\r\ntest_empty_and_punctuation_only (test_slugify.TestSlugify.test_empty_and_punctuation_only) ... ok\r\ntest_keeps_digits (test_slugify.TestSlugify.test_keeps_digits) ... ok\r\ntest_trims_and_collapses_whitespace (test_slugify.TestSlugify.test_trims_and_collapses_whitespace) ... ok\r\ntest_underscores_are_separators (test_slugify.TestSlugify.test_underscores_are_separators) ... ok\r\n\r\n----------------------------------------------------------------------\r\nRan 7 tests in 0.001s\r\n\r\nOK\r\n",
+        "truncated": {
+          "stdout": false,
+          "stderr": false
+        },
+        "timedOut": false,
+        "durationMs": 110
+      }
+    },
+    "stderr": ""
+  },
+  {
+    "type": "export_patch",
+    "ok": true,
+    "record": {
+      "v": 1,
+      "seq": 3,
+      "ts": "2026-12-29T11:51:50.454Z",
+      "runId": "run_20261229115149_44737bbf",
+      "type": "export_patch",
+      "actor": "hero-flow-harness",
+      "payload": {
+        "patchFile": "workspace.patch",
+        "patchSha256": "7dbe6ef8b665227eaf98a40c24b89a69cfb623f24570ae6df19aa0a2b33dae6f",
+        "files": [
+          {
+            "path": "slugify.py",
+            "change": "modified"
+          }
+        ]
+      }
+    },
+    "stderr": ""
+  },
+  {
+    "type": "accept_diff",
+    "ok": true,
+    "record": {
+      "v": 1,
+      "seq": 4,
+      "ts": "2026-12-29T11:51:50.455Z",
+      "runId": "run_20261229115149_44737bbf",
+      "type": "accept_diff",
+      "actor": "hero-flow-harness",
+      "payload": {
+        "note": "accepted by hero-flow harness for evidence"
+      }
+    },
+    "stderr": ""
+  },
+  {
+    "type": "mark_done",
+    "ok": true,
+    "record": {
+      "v": 1,
+      "seq": 5,
+      "ts": "2026-12-29T11:51:50.456Z",
+      "runId": "run_20261229115149_44737bbf",
+      "type": "mark_done",
+      "actor": "hero-flow-harness",
+      "payload": {
+        "note": "marked done by hero-flow harness for evidence"
+      }
+    },
+    "stderr": ""
+  }
+]

@@ -1,0 +1,35 @@
+{
+  "capturedAt": "2026-12-29T11:49:50.846Z",
+  "description": "Final workspace snapshot: file list with SHA-256 hashes, plus git diff/status/log/branch/tag/remote evidence relative to the baseline commit.",
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 804,
+      "sha256": "383b1e99327fc2acc1781602ab0ea95abba19399eea36f20db6dc472d5049779"
+    },
+    {
+      "path": "slugify.py",
+      "bytes": 703,
+      "sha256": "af65c7cc2f962df4f27a83606e247b6499798ec2b017a60ed850de045504c7de"
+    },
+    {
+      "path": "tests/test_slugify.py",
+      "bytes": 1407,
+      "sha256": "96fc30706f4ecdbcea5e7cd849eef24947daa3258edfe44d6009c8529ceb8054"
+    }
+  ],
+  "git": {
+    "head": "7f6fe9ca6ce5399dc6afbccd508655cc5bfbc5d4",
+    "statusPorcelain": " M slugify.py\n",
+    "diffStat": " slugify.py | 18 +++++++++++++++++-\n 1 file changed, 17 insertions(+), 1 deletion(-)\n",
+    "changedFiles": [
+      "slugify.py"
+    ],
+    "diffText": "diff --git a/slugify.py b/slugify.py\nindex 38d463f..d0f2a55 100644\n--- a/slugify.py\n+++ b/slugify.py\n@@ -3,7 +3,23 @@\n See README.md for the full specification.\n \"\"\"\n \n+import re\n+\n+_SEPARATORS = re.compile(r\"[\\s_]+\")\n+_DISALLOWED = re.compile(r\"[^a-z0-9-]\")\n+_HYPHENS = re.compile(r\"-+\")\n+\n \n def slugify(text: str) -> str:\n     \"\"\"Return a lowercase, hyphen-separated ASCII slug for *text*.\"\"\"\n-    return text.lower().replace(\" \", \"-\")\n+    if not text:\n+        return \"\"\n+\n+    slug = text.lower()\n+    # Every run of whitespace and underscores becomes a single hyphen.\n+    slug = _SEPARATORS.sub(\"-\", slug)\n+    # Drop everything that is not an ASCII letter, digit or hyphen.\n+    slug = _DISALLOWED.sub(\"\", slug)\n+    # Collapse repeated hyphens and trim leading/trailing hyphens.\n+    slug = _HYPHENS.sub(\"-\", slug).strip(\"-\")\n+    return slug\n",
+    "testsDiffText": "",
+    "logOneline": "7f6fe9c baseline\n",
+    "branch": "master",
+    "tags": [],
+    "remotes": ""
+  }
+}

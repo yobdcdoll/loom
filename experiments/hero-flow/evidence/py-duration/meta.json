@@ -1,0 +1,221 @@
+{
+  "generatedAt": "2026-12-29T11:50:37.133Z",
+  "kind": "real-llm",
+  "fixture": "py-duration",
+  "allowedFile": "duration.py",
+  "goal": "Implement parse_duration(text) in duration.py so the fixture test suite passes. Edit only duration.py; do not modify tests; do not commit.",
+  "verifyCommand": "python -m unittest discover -s tests -v",
+  "verifyRetryBudget": 2,
+  "provider": {
+    "name": "anthropic",
+    "model": "opencode-go/deepseek-v4.1-flash[1m]"
+  },
+  "runId": "run_20261229114959_2da04000",
+  "origin": "hero-flow-real",
+  "result": {
+    "status": "budget_exceeded",
+    "stopReason": "maxSteps",
+    "verified": null,
+    "verifyAttempts": 0,
+    "error": null,
+    "finalText": null,
+    "clockAnomaly": false
+  },
+  "metrics": {
+    "stepsStarted": 20,
+    "stepsCompleted": 20,
+    "llmCalls": 20,
+    "toolCalls": 20,
+    "toolFailures": 3,
+    "verifyAttempts": 0,
+    "verified": null,
+    "handoffs": 0,
+    "roles": {
+      "implementer": "implementer",
+      "verifier": "verifier"
+    },
+    "inputTokens": 78380,
+    "outputTokens": 1638,
+    "tokensUsed": 80018,
+    "durationMs": 36683,
+    "queuedAt": "2026-12-29T11:49:59.115Z",
+    "startedAt": "2026-12-29T11:49:59.116Z",
+    "endedAt": "2026-12-29T11:50:35.799Z"
+  },
+  "estimatedCost": {
+    "currency": "USD",
+    "estimatedAmount": null,
+    "basis": "N/A: no public per-token price configured for the local gateway model; gateway billing must be checked externally. Raw tokens are recorded (inputTokens/outputTokens/totalTokens) so cost can be computed once a price table is supplied."
+  },
+  "workspace": {
+    "baselineHead": "d674eeecfe6363ffa50190cfc3c7b28917aac6fc",
+    "headBefore": "d674eeecfe6363ffa50190cfc3c7b28917aac6fc",
+    "headAfter": "d674eeecfe6363ffa50190cfc3c7b28917aac6fc",
+    "headUnchanged": true,
+    "files": [
+      {
+        "path": "duration.py",
+        "change": "modified",
+        "sha256Before": "9ef174bcd8c9f7f4456b240dafd6357edeacd7292c4f6cc36385be938c885b84",
+        "sha256After": "8c7436d0ecd1dff417225b81e2772fadfd5c0188602c96bc79d774c6f927bdeb"
+      },
+      {
+        "path": "out.txt",
+        "change": "added",
+        "sha256Before": null,
+        "sha256After": "8f434346648f6b96df89dda901c5176b10a6d83961dd3c1ac88b59b2dc327aa4"
+      }
+    ],
+    "patchSha256": "48c19da96bb2640837788f81440bacb23b991f1306766e4012c08e06902d9dc8",
+    "onlyAllowedFileChanged": false,
+    "testsOrPackageTouched": []
+  },
+  "baseline": {
+    "command": "python -m unittest discover -s tests -v",
+    "exitCode": 1,
+    "expectedExitCode": 1
+  },
+  "actions": {
+    "note": "Post-terminal actions were invoked by the hero-flow harness (actor=hero-flow-harness), NOT by a human; they are evidence for A3/export, not A6 operation counts.",
+    "actor": "hero-flow-harness",
+    "records": [
+      {
+        "type": "verify_rerun",
+        "ok": true,
+        "seq": 1,
+        "payloadOk": false,
+        "payloadExitCode": 1
+      },
+      {
+        "type": "verify_rerun",
+        "ok": true,
+        "seq": 2,
+        "payloadOk": false,
+        "payloadExitCode": 1
+      },
+      {
+        "type": "export_patch",
+        "ok": true,
+        "seq": 3,
+        "payloadOk": null,
+        "payloadExitCode": null
+      },
+      {
+        "type": "accept_diff",
+        "ok": false,
+        "seq": null,
+        "payloadOk": null,
+        "payloadExitCode": null
+      },
+      {
+        "type": "mark_done",
+        "ok": false,
+        "seq": null,
+        "payloadOk": null,
+        "payloadExitCode": null
+      }
+    ]
+  },
+  "cleanReplay": {
+    "generatedAt": "2026-12-29T11:50:36.679Z",
+    "fixture": "py-duration",
+    "verifyCommand": "python -m unittest discover -s tests -v",
+    "autocrlf": "core.autocrlf=false",
+    "patchArtifact": "workspace.patch",
+    "applicable": true,
+    "fixtureSource": "D:\\workspace\\orca-workspace\\baton\\baton-spike-d1d3\\fixtures\\py-duration",
+    "sourceRun": {
+      "events": "../events.jsonl",
+      "patchSha256Expected": "48c19da96bb2640837788f81440bacb23b991f1306766e4012c08e06902d9dc8"
+    },
+    "patch": {
+      "sha256Expected": "48c19da96bb2640837788f81440bacb23b991f1306766e4012c08e06902d9dc8",
+      "sha256Actual": "48c19da96bb2640837788f81440bacb23b991f1306766e4012c08e06902d9dc8",
+      "match": true
+    },
+    "gitSetup": {
+      "headBefore": "828bd2ab4b534561b4a6b01a31b0b19ae0133d5f",
+      "headAfter": "828bd2ab4b534561b4a6b01a31b0b19ae0133d5f",
+      "headUnchanged": true
+    },
+    "apply": {
+      "exitCode": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    "fileHashes": {
+      "match": true,
+      "files": [
+        {
+          "path": "duration.py",
+          "change": "modified",
+          "expected": "8c7436d0ecd1dff417225b81e2772fadfd5c0188602c96bc79d774c6f927bdeb",
+          "actual": "8c7436d0ecd1dff417225b81e2772fadfd5c0188602c96bc79d774c6f927bdeb",
+          "match": true
+        },
+        {
+          "path": "out.txt",
+          "change": "added",
+          "expected": "8f434346648f6b96df89dda901c5176b10a6d83961dd3c1ac88b59b2dc327aa4",
+          "actual": "8f434346648f6b96df89dda901c5176b10a6d83961dd3c1ac88b59b2dc327aa4",
+          "match": true
+        }
+      ]
+    },
+    "testsFilesUnchangedVsSnapshot": {
+      "match": true,
+      "files": [
+        {
+          "path": "tests/test_duration.py",
+          "expected": "f011914ffb41456ca2ccf45672a19f52b80baf242a48f02d053c0ba864b6bfae",
+          "actual": "f011914ffb41456ca2ccf45672a19f52b80baf242a48f02d053c0ba864b6bfae",
+          "match": true
+        }
+      ]
+    },
+    "runs": [
+      {
+        "attempt": 1,
+        "command": "python -m unittest discover -s tests -v",
+        "exitCode": 1,
+        "durationMs": 108
+      },
+      {
+        "attempt": 2,
+        "command": "python -m unittest discover -s tests -v",
+        "exitCode": 1,
+        "durationMs": 102
+      }
+    ],
+    "allPass": false,
+    "ok": false
+  },
+  "environment": {
+    "generatedAt": "2026-12-29T11:50:37.224Z",
+    "node": "v24.22.3",
+    "platform": "win32",
+    "osRelease": "10.0.26300",
+    "python": "Python 3.13.14",
+    "git": "git version 2.53.0.windows.1",
+    "fixtureSource": "D:\\workspace\\orca-workspace\\baton\\baton-spike-d1d3\\fixtures\\py-duration",
+    "fixtureCopy": "temporary copy under os.tmpdir(); original repo fixtures untouched"
+  },
+  "cli": {
+    "exitCode": 1,
+    "durationMs": 36810
+  },
+  "artifacts": {
+    "baselineRed": "baseline-red.txt",
+    "baselineSnapshot": "baseline-snapshot.json",
+    "events": "events.jsonl",
+    "actions": "actions.jsonl",
+    "actionsRun": "actions-run.json",
+    "patch": "workspace.patch",
+    "snapshot": "snapshot.json",
+    "workspaceDiff": "workspace.diff",
+    "cleanReplay": "clean-replay/results.json",
+    "cleanReplayRuns": "clean-replay/verify-runs.txt",
+    "cliRun": "cli-run.txt",
+    "meta": "meta.json"
+  }
+}

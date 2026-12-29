@@ -1,0 +1,128 @@
+fixture: py-duration
+cwd: C:\Users\rose\AppData\Local\Temp\baton-hero-real-PqLvcL\py-duration
+command: python -m unittest discover -s tests -v
+exitCode: 1
+durationMs: 122
+--- stdout ---
+
+--- stderr ---
+test_compound (test_duration.TestParseDuration.test_compound) ... ERROR
+test_invalid_raises_value_error (test_duration.TestParseDuration.test_invalid_raises_value_error) ... 
+  test_invalid_raises_value_error (test_duration.TestParseDuration.test_invalid_raises_value_error) (text='') ... FAIL
+  test_invalid_raises_value_error (test_duration.TestParseDuration.test_invalid_raises_value_error) (text='   ') ... FAIL
+  test_invalid_raises_value_error (test_duration.TestParseDuration.test_invalid_raises_value_error) (text='1x') ... ERROR
+  test_invalid_raises_value_error (test_duration.TestParseDuration.test_invalid_raises_value_error) (text='1H') ... ERROR
+  test_invalid_raises_value_error (test_duration.TestParseDuration.test_invalid_raises_value_error) (text='-5s') ... FAIL
+  test_invalid_raises_value_error (test_duration.TestParseDuration.test_invalid_raises_value_error) (text='+5s') ... FAIL
+  test_invalid_raises_value_error (test_duration.TestParseDuration.test_invalid_raises_value_error) (text='1 h') ... FAIL
+test_single_units (test_duration.TestParseDuration.test_single_units) ... ok
+test_whitespace_tolerated (test_duration.TestParseDuration.test_whitespace_tolerated) ... ERROR
+test_zero (test_duration.TestParseDuration.test_zero) ... ERROR
+
+======================================================================
+ERROR: test_compound (test_duration.TestParseDuration.test_compound)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\rose\AppData\Local\Temp\baton-hero-real-PqLvcL\py-duration\tests\test_duration.py", line 17, in test_compound
+    self.assertEqual(parse_duration("1h30m"), 5400)
+                     ~~~~~~~~~~~~~~^^^^^^^^^
+  File "C:\Users\rose\AppData\Local\Temp\baton-hero-real-PqLvcL\py-duration\duration.py", line 16, in parse_duration
+    value = int(text[:-1])
+ValueError: invalid literal for int() with base 10: '1h30'
+
+======================================================================
+ERROR: test_invalid_raises_value_error (test_duration.TestParseDuration.test_invalid_raises_value_error) (text='1x')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\rose\AppData\Local\Temp\baton-hero-real-PqLvcL\py-duration\tests\test_duration.py", line 52, in test_invalid_raises_value_error
+    parse_duration(text)
+    ~~~~~~~~~~~~~~^^^^^^
+  File "C:\Users\rose\AppData\Local\Temp\baton-hero-real-PqLvcL\py-duration\duration.py", line 17, in parse_duration
+    return value * {"h": 3600, "m": 60, "s": 1}[unit]
+                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^
+KeyError: 'x'
+
+======================================================================
+ERROR: test_invalid_raises_value_error (test_duration.TestParseDuration.test_invalid_raises_value_error) (text='1H')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\rose\AppData\Local\Temp\baton-hero-real-PqLvcL\py-duration\tests\test_duration.py", line 52, in test_invalid_raises_value_error
+    parse_duration(text)
+    ~~~~~~~~~~~~~~^^^^^^
+  File "C:\Users\rose\AppData\Local\Temp\baton-hero-real-PqLvcL\py-duration\duration.py", line 17, in parse_duration
+    return value * {"h": 3600, "m": 60, "s": 1}[unit]
+                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^
+KeyError: 'H'
+
+======================================================================
+ERROR: test_whitespace_tolerated (test_duration.TestParseDuration.test_whitespace_tolerated)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\rose\AppData\Local\Temp\baton-hero-real-PqLvcL\py-duration\tests\test_duration.py", line 27, in test_whitespace_tolerated
+    self.assertEqual(parse_duration(" 2m 5s "), 125)
+                     ~~~~~~~~~~~~~~^^^^^^^^^^^
+  File "C:\Users\rose\AppData\Local\Temp\baton-hero-real-PqLvcL\py-duration\duration.py", line 16, in parse_duration
+    value = int(text[:-1])
+ValueError: invalid literal for int() with base 10: '2m 5'
+
+======================================================================
+ERROR: test_zero (test_duration.TestParseDuration.test_zero)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\rose\AppData\Local\Temp\baton-hero-real-PqLvcL\py-duration\tests\test_duration.py", line 24, in test_zero
+    self.assertEqual(parse_duration("0h0m"), 0)
+                     ~~~~~~~~~~~~~~^^^^^^^^
+  File "C:\Users\rose\AppData\Local\Temp\baton-hero-real-PqLvcL\py-duration\duration.py", line 16, in parse_duration
+    value = int(text[:-1])
+ValueError: invalid literal for int() with base 10: '0h0'
+
+======================================================================
+FAIL: test_invalid_raises_value_error (test_duration.TestParseDuration.test_invalid_raises_value_error) (text='')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\rose\AppData\Local\Temp\baton-hero-real-PqLvcL\py-duration\tests\test_duration.py", line 51, in test_invalid_raises_value_error
+    with self.assertRaises(ValueError):
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_invalid_raises_value_error (test_duration.TestParseDuration.test_invalid_raises_value_error) (text='   ')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\rose\AppData\Local\Temp\baton-hero-real-PqLvcL\py-duration\tests\test_duration.py", line 51, in test_invalid_raises_value_error
+    with self.assertRaises(ValueError):
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_invalid_raises_value_error (test_duration.TestParseDuration.test_invalid_raises_value_error) (text='-5s')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\rose\AppData\Local\Temp\baton-hero-real-PqLvcL\py-duration\tests\test_duration.py", line 51, in test_invalid_raises_value_error
+    with self.assertRaises(ValueError):
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_invalid_raises_value_error (test_duration.TestParseDuration.test_invalid_raises_value_error) (text='+5s')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\rose\AppData\Local\Temp\baton-hero-real-PqLvcL\py-duration\tests\test_duration.py", line 51, in test_invalid_raises_value_error
+    with self.assertRaises(ValueError):
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_invalid_raises_value_error (test_duration.TestParseDuration.test_invalid_raises_value_error) (text='1 h')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\rose\AppData\Local\Temp\baton-hero-real-PqLvcL\py-duration\tests\test_duration.py", line 51, in test_invalid_raises_value_error
+    with self.assertRaises(ValueError):
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.003s
+
+FAILED (failures=5, errors=5)
+

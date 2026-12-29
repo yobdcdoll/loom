@@ -1,0 +1,81 @@
+fixture: py-duration
+patch sha256 expected: 48c19da96bb2640837788f81440bacb23b991f1306766e4012c08e06902d9dc8
+patch sha256 actual:   48c19da96bb2640837788f81440bacb23b991f1306766e4012c08e06902d9dc8 (match=true)
+git apply exit:       0
+hashes match:          true (core.autocrlf=false)
+
+=== run 1: python -m unittest discover -s tests -v (exit 1, 108ms) ===
+--- stdout ---
+
+--- stderr ---
+test_compound (test_duration.TestParseDuration.test_compound) ... ERROR
+test_invalid_raises_value_error (test_duration.TestParseDuration.test_invalid_raises_value_error) ... ok
+test_single_units (test_duration.TestParseDuration.test_single_units) ... ok
+test_whitespace_tolerated (test_duration.TestParseDuration.test_whitespace_tolerated) ... ok
+test_zero (test_duration.TestParseDuration.test_zero) ... ERROR
+
+======================================================================
+ERROR: test_compound (test_duration.TestParseDuration.test_compound)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\rose\AppData\Local\Temp\baton-hero-clean-replay-rtSVvw\py-duration\tests\test_duration.py", line 17, in test_compound
+    self.assertEqual(parse_duration("1h30m"), 5400)
+                     ~~~~~~~~~~~~~~^^^^^^^^^
+  File "C:\Users\rose\AppData\Local\Temp\baton-hero-clean-replay-rtSVvw\py-duration\duration.py", line 47, in parse_duration
+    raise ValueError(f"malformed duration: {text!r}")
+ValueError: malformed duration: '1h30m'
+
+======================================================================
+ERROR: test_zero (test_duration.TestParseDuration.test_zero)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\rose\AppData\Local\Temp\baton-hero-clean-replay-rtSVvw\py-duration\tests\test_duration.py", line 24, in test_zero
+    self.assertEqual(parse_duration("0h0m"), 0)
+                     ~~~~~~~~~~~~~~^^^^^^^^
+  File "C:\Users\rose\AppData\Local\Temp\baton-hero-clean-replay-rtSVvw\py-duration\duration.py", line 47, in parse_duration
+    raise ValueError(f"malformed duration: {text!r}")
+ValueError: malformed duration: '0h0m'
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.001s
+
+FAILED (errors=2)
+
+
+=== run 2: python -m unittest discover -s tests -v (exit 1, 102ms) ===
+--- stdout ---
+
+--- stderr ---
+test_compound (test_duration.TestParseDuration.test_compound) ... ERROR
+test_invalid_raises_value_error (test_duration.TestParseDuration.test_invalid_raises_value_error) ... ok
+test_single_units (test_duration.TestParseDuration.test_single_units) ... ok
+test_whitespace_tolerated (test_duration.TestParseDuration.test_whitespace_tolerated) ... ok
+test_zero (test_duration.TestParseDuration.test_zero) ... ERROR
+
+======================================================================
+ERROR: test_compound (test_duration.TestParseDuration.test_compound)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\rose\AppData\Local\Temp\baton-hero-clean-replay-rtSVvw\py-duration\tests\test_duration.py", line 17, in test_compound
+    self.assertEqual(parse_duration("1h30m"), 5400)
+                     ~~~~~~~~~~~~~~^^^^^^^^^
+  File "C:\Users\rose\AppData\Local\Temp\baton-hero-clean-replay-rtSVvw\py-duration\duration.py", line 47, in parse_duration
+    raise ValueError(f"malformed duration: {text!r}")
+ValueError: malformed duration: '1h30m'
+
+======================================================================
+ERROR: test_zero (test_duration.TestParseDuration.test_zero)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\rose\AppData\Local\Temp\baton-hero-clean-replay-rtSVvw\py-duration\tests\test_duration.py", line 24, in test_zero
+    self.assertEqual(parse_duration("0h0m"), 0)
+                     ~~~~~~~~~~~~~~^^^^^^^^
+  File "C:\Users\rose\AppData\Local\Temp\baton-hero-clean-replay-rtSVvw\py-duration\duration.py", line 47, in parse_duration
+    raise ValueError(f"malformed duration: {text!r}")
+ValueError: malformed duration: '0h0m'
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.001s
+
+FAILED (errors=2)
+

@@ -64,6 +64,8 @@ node bin/baton.js serve --provider scripted --script script.json --port 3717 --d
 
 页面文案遵循 `docs/experience.md` 极简原则：只露「做什么、到哪了、拿到什么」；不展示 prompt、模型名、token 数、DAG/agent loop 等内部术语，不展示错误码，不显示原始事件 JSON。验证命令与工具输出属于用户语言，直接展示。
 
+UI 走查截图/录屏与自动化操作记录见 `docs/architecture/hero-flow-evidence.md` 与 `experiments/hero-flow/screenshots/`（agent-browser 驱动 scripted 流程：成功+重试、异常失败、取消、历史重看、复跑验证、导出 patch、标记完成）。
+
 ## 3. HTTP API（`src/web/server.js`）
 
 所有接口仅本地使用（默认 `127.0.0.1`，无鉴权）。

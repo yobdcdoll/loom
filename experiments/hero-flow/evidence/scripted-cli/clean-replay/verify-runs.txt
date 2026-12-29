@@ -1,0 +1,41 @@
+fixture: py-slugify
+patch sha256 expected: 7dbe6ef8b665227eaf98a40c24b89a69cfb623f24570ae6df19aa0a2b33dae6f
+patch sha256 actual:   7dbe6ef8b665227eaf98a40c24b89a69cfb623f24570ae6df19aa0a2b33dae6f (match=true)
+git apply exit:       0
+hashes match:          true (core.autocrlf=false)
+
+=== run 1: python -m unittest discover -s tests -v (exit 0, 105ms) ===
+--- stdout ---
+
+--- stderr ---
+test_basic (test_slugify.TestSlugify.test_basic) ... ok
+test_collapses_existing_hyphens (test_slugify.TestSlugify.test_collapses_existing_hyphens) ... ok
+test_drops_punctuation_and_symbols (test_slugify.TestSlugify.test_drops_punctuation_and_symbols) ... ok
+test_empty_and_punctuation_only (test_slugify.TestSlugify.test_empty_and_punctuation_only) ... ok
+test_keeps_digits (test_slugify.TestSlugify.test_keeps_digits) ... ok
+test_trims_and_collapses_whitespace (test_slugify.TestSlugify.test_trims_and_collapses_whitespace) ... ok
+test_underscores_are_separators (test_slugify.TestSlugify.test_underscores_are_separators) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.000s
+
+OK
+
+
+=== run 2: python -m unittest discover -s tests -v (exit 0, 108ms) ===
+--- stdout ---
+
+--- stderr ---
+test_basic (test_slugify.TestSlugify.test_basic) ... ok
+test_collapses_existing_hyphens (test_slugify.TestSlugify.test_collapses_existing_hyphens) ... ok
+test_drops_punctuation_and_symbols (test_slugify.TestSlugify.test_drops_punctuation_and_symbols) ... ok
+test_empty_and_punctuation_only (test_slugify.TestSlugify.test_empty_and_punctuation_only) ... ok
+test_keeps_digits (test_slugify.TestSlugify.test_keeps_digits) ... ok
+test_trims_and_collapses_whitespace (test_slugify.TestSlugify.test_trims_and_collapses_whitespace) ... ok
+test_underscores_are_separators (test_slugify.TestSlugify.test_underscores_are_separators) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.000s
+
+OK
+

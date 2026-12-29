@@ -1,0 +1,74 @@
+{
+  "generatedAt": "2026-12-29T11:50:36.679Z",
+  "fixture": "py-duration",
+  "verifyCommand": "python -m unittest discover -s tests -v",
+  "autocrlf": "core.autocrlf=false",
+  "patchArtifact": "workspace.patch",
+  "applicable": true,
+  "fixtureSource": "D:\\workspace\\orca-workspace\\baton\\baton-spike-d1d3\\fixtures\\py-duration",
+  "sourceRun": {
+    "events": "../events.jsonl",
+    "patchSha256Expected": "48c19da96bb2640837788f81440bacb23b991f1306766e4012c08e06902d9dc8"
+  },
+  "patch": {
+    "sha256Expected": "48c19da96bb2640837788f81440bacb23b991f1306766e4012c08e06902d9dc8",
+    "sha256Actual": "48c19da96bb2640837788f81440bacb23b991f1306766e4012c08e06902d9dc8",
+    "match": true
+  },
+  "gitSetup": {
+    "headBefore": "828bd2ab4b534561b4a6b01a31b0b19ae0133d5f",
+    "headAfter": "828bd2ab4b534561b4a6b01a31b0b19ae0133d5f",
+    "headUnchanged": true
+  },
+  "apply": {
+    "exitCode": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  "fileHashes": {
+    "match": true,
+    "files": [
+      {
+        "path": "duration.py",
+        "change": "modified",
+        "expected": "8c7436d0ecd1dff417225b81e2772fadfd5c0188602c96bc79d774c6f927bdeb",
+        "actual": "8c7436d0ecd1dff417225b81e2772fadfd5c0188602c96bc79d774c6f927bdeb",
+        "match": true
+      },
+      {
+        "path": "out.txt",
+        "change": "added",
+        "expected": "8f434346648f6b96df89dda901c5176b10a6d83961dd3c1ac88b59b2dc327aa4",
+        "actual": "8f434346648f6b96df89dda901c5176b10a6d83961dd3c1ac88b59b2dc327aa4",
+        "match": true
+      }
+    ]
+  },
+  "testsFilesUnchangedVsSnapshot": {
+    "match": true,
+    "files": [
+      {
+        "path": "tests/test_duration.py",
+        "expected": "f011914ffb41456ca2ccf45672a19f52b80baf242a48f02d053c0ba864b6bfae",
+        "actual": "f011914ffb41456ca2ccf45672a19f52b80baf242a48f02d053c0ba864b6bfae",
+        "match": true
+      }
+    ]
+  },
+  "runs": [
+    {
+      "attempt": 1,
+      "command": "python -m unittest discover -s tests -v",
+      "exitCode": 1,
+      "durationMs": 108
+    },
+    {
+      "attempt": 2,
+      "command": "python -m unittest discover -s tests -v",
+      "exitCode": 1,
+      "durationMs": 102
+    }
+  ],
+  "allPass": false,
+  "ok": false
+}

@@ -1,0 +1,59 @@
+{
+  "generatedAt": "2026-12-29T11:59:00.049Z",
+  "kind": "scripted-web-ui-walkthrough",
+  "scenario": "cancel-while-running",
+  "provider": {
+    "name": "scripted",
+    "model": "scripted"
+  },
+  "runId": "run_20261229115859_989966b2",
+  "goal": "Cancel me while running",
+  "verifyCommand": "node verify.cjs",
+  "result": {
+    "status": "cancelled",
+    "stopReason": "cancelled",
+    "verified": null,
+    "verifyAttempts": 0,
+    "error": null,
+    "finalText": null
+  },
+  "metrics": {
+    "stepsStarted": 1,
+    "stepsCompleted": 0,
+    "llmCalls": 0,
+    "toolCalls": 0,
+    "handoffs": 0,
+    "verifyAttempts": 0,
+    "inputTokens": 0,
+    "outputTokens": 0,
+    "tokensUsed": 0,
+    "durationMs": 161,
+    "roles": {
+      "implementer": "implementer",
+      "verifier": "verifier"
+    },
+    "maxVerifyRetries": 2
+  },
+  "workspace": {
+    "baselineHead": null,
+    "headBefore": null,
+    "headAfter": null,
+    "files": [],
+    "patchSha256": "c2694a2a3f5da272de0b9e5abf2e06daab6a6d7a6fcedb6f65c7293d9b3c62ef"
+  },
+  "actions": {
+    "note": "Actions below were clicked in the Web UI by browser automation (actor=user in actions.jsonl); separate from harness actions in CLI evidence.",
+    "records": []
+  },
+  "ui": {
+    "screenshots": [
+      "10-running-before-cancel.png",
+      "11-cancelled.png"
+    ],
+    "note": "Cancelled via the single primary button while implementer step 1 was pending."
+  },
+  "env": {
+    "node": "v24.22.3",
+    "platform": "win32"
+  }
+}

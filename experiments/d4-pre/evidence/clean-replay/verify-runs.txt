@@ -4,7 +4,7 @@ patch sha256 actual:   7dbe6ef8b665227eaf98a40c24b89a69cfb623f24570ae6df19aa0a2b
 git apply exit:       0
 hashes match:          true (core.autocrlf=false)
 
-=== run 1: python -m unittest discover -s tests -v (exit 0, 111ms) ===
+=== run 1: python -m unittest discover -s tests -v (exit 0, 109ms) ===
 --- stdout ---
 
 --- stderr ---

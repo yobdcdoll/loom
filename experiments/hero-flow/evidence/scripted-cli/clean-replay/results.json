@@ -1,0 +1,67 @@
+{
+  "generatedAt": "2026-12-29T11:51:50.744Z",
+  "fixture": "py-slugify",
+  "verifyCommand": "python -m unittest discover -s tests -v",
+  "autocrlf": "core.autocrlf=false",
+  "patchArtifact": "workspace.patch",
+  "applicable": true,
+  "fixtureSource": "D:\\workspace\\orca-workspace\\baton\\baton-spike-d1d3\\fixtures\\py-slugify",
+  "sourceRun": {
+    "events": "../events.jsonl",
+    "patchSha256Expected": "7dbe6ef8b665227eaf98a40c24b89a69cfb623f24570ae6df19aa0a2b33dae6f"
+  },
+  "patch": {
+    "sha256Expected": "7dbe6ef8b665227eaf98a40c24b89a69cfb623f24570ae6df19aa0a2b33dae6f",
+    "sha256Actual": "7dbe6ef8b665227eaf98a40c24b89a69cfb623f24570ae6df19aa0a2b33dae6f",
+    "match": true
+  },
+  "gitSetup": {
+    "headBefore": "ca4ba4ea52defbc18c332d500b33f26583e30eb6",
+    "headAfter": "ca4ba4ea52defbc18c332d500b33f26583e30eb6",
+    "headUnchanged": true
+  },
+  "apply": {
+    "exitCode": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  "fileHashes": {
+    "match": true,
+    "files": [
+      {
+        "path": "slugify.py",
+        "change": "modified",
+        "expected": "9c06e384c19a2661e9d688579a0b5854c5948216871a97e8f1c7e59c6aba27e2",
+        "actual": "9c06e384c19a2661e9d688579a0b5854c5948216871a97e8f1c7e59c6aba27e2",
+        "match": true
+      }
+    ]
+  },
+  "testsFilesUnchangedVsSnapshot": {
+    "match": true,
+    "files": [
+      {
+        "path": "tests/test_slugify.py",
+        "expected": "96fc30706f4ecdbcea5e7cd849eef24947daa3258edfe44d6009c8529ceb8054",
+        "actual": "96fc30706f4ecdbcea5e7cd849eef24947daa3258edfe44d6009c8529ceb8054",
+        "match": true
+      }
+    ]
+  },
+  "runs": [
+    {
+      "attempt": 1,
+      "command": "python -m unittest discover -s tests -v",
+      "exitCode": 0,
+      "durationMs": 105
+    },
+    {
+      "attempt": 2,
+      "command": "python -m unittest discover -s tests -v",
+      "exitCode": 0,
+      "durationMs": 108
+    }
+  ],
+  "allPass": true,
+  "ok": true
+}

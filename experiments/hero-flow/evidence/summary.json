@@ -1,0 +1,740 @@
+{
+  "generatedAt": "2026-12-29T11:59:53.160Z",
+  "note": "Aggregated from experiments/hero-flow/evidence/* (events replay). Real-LLM runs are single-shot; py-duration failed with budget_exceeded and was NOT rerun.",
+  "realLlm": [
+    {
+      "evidenceDir": "evidence/py-slugify",
+      "kind": "real-llm",
+      "fixture": "py-slugify",
+      "runId": "run_20261229114933_f61494a8",
+      "status": "succeeded",
+      "stopReason": "final",
+      "verified": true,
+      "verifyAttempts": 1,
+      "handoffs": 1,
+      "stepsStarted": 9,
+      "llmCalls": 8,
+      "toolCalls": 7,
+      "toolFailures": 1,
+      "inputTokens": 17023,
+      "outputTokens": 885,
+      "tokensUsed": 17908,
+      "durationMs": 16154,
+      "provider": {
+        "name": "anthropic",
+        "model": "opencode-go/deepseek-v4.1-flash[1m]"
+      },
+      "error": null,
+      "files": [
+        "slugify.py:modified"
+      ],
+      "baselineHead": "7f6fe9ca6ce5399dc6afbccd508655cc5bfbc5d4",
+      "headAfter": "7f6fe9ca6ce5399dc6afbccd508655cc5bfbc5d4",
+      "headUnchanged": true,
+      "patchSha256": "19e0b97abed800e140cd5b0b5779d56007e485ff6fa3075ae6cf7fba9074cfd8",
+      "verifyCommand": "python -m unittest discover -s tests -v",
+      "baselineExitCode": 1,
+      "cleanReplay": {
+        "ok": true,
+        "applyExitCode": 0,
+        "patchShaMatch": true,
+        "fileHashesMatch": true,
+        "allPass": true,
+        "runs": [
+          0,
+          0
+        ]
+      },
+      "ttfv": {
+        "t0QueuedEventTs": "2026-12-29T11:49:33.807Z",
+        "t1VerifyPassTs": "2026-12-29T11:49:49.875Z",
+        "t1WorkspaceChangedTs": "2026-12-29T11:49:49.960Z",
+        "t1ProxyEventTs": "2026-12-29T11:49:49.960Z",
+        "ttfvEventProxyMs": 16153,
+        "terminalType": "run.finished",
+        "terminalTs": "2026-12-29T11:49:49.961Z"
+      }
+    },
+    {
+      "evidenceDir": "evidence/py-duration",
+      "kind": "real-llm",
+      "fixture": "py-duration",
+      "runId": "run_20261229114959_2da04000",
+      "status": "budget_exceeded",
+      "stopReason": "maxSteps",
+      "verified": null,
+      "verifyAttempts": 0,
+      "handoffs": 0,
+      "stepsStarted": 20,
+      "llmCalls": 20,
+      "toolCalls": 20,
+      "toolFailures": 3,
+      "inputTokens": 78380,
+      "outputTokens": 1638,
+      "tokensUsed": 80018,
+      "durationMs": 36683,
+      "provider": {
+        "name": "anthropic",
+        "model": "opencode-go/deepseek-v4.1-flash[1m]"
+      },
+      "error": null,
+      "files": [
+        "duration.py:modified",
+        "out.txt:added"
+      ],
+      "baselineHead": "d674eeecfe6363ffa50190cfc3c7b28917aac6fc",
+      "headAfter": "d674eeecfe6363ffa50190cfc3c7b28917aac6fc",
+      "headUnchanged": true,
+      "patchSha256": "48c19da96bb2640837788f81440bacb23b991f1306766e4012c08e06902d9dc8",
+      "verifyCommand": "python -m unittest discover -s tests -v",
+      "baselineExitCode": 1,
+      "cleanReplay": {
+        "ok": false,
+        "applyExitCode": 0,
+        "patchShaMatch": true,
+        "fileHashesMatch": true,
+        "allPass": false,
+        "runs": [
+          1,
+          1
+        ]
+      },
+      "ttfv": {
+        "t0QueuedEventTs": "2026-12-29T11:49:59.115Z",
+        "t1VerifyPassTs": null,
+        "t1WorkspaceChangedTs": "2026-12-29T11:50:35.799Z",
+        "t1ProxyEventTs": null,
+        "ttfvEventProxyMs": null,
+        "terminalType": "budget.exceeded",
+        "terminalTs": "2026-12-29T11:50:35.799Z"
+      }
+    },
+    {
+      "evidenceDir": "evidence/node-cart",
+      "kind": "real-llm",
+      "fixture": "node-cart",
+      "runId": "run_20261229115048_26376cea",
+      "status": "succeeded",
+      "stopReason": "final",
+      "verified": true,
+      "verifyAttempts": 1,
+      "handoffs": 1,
+      "stepsStarted": 9,
+      "llmCalls": 8,
+      "toolCalls": 7,
+      "toolFailures": 1,
+      "inputTokens": 15642,
+      "outputTokens": 970,
+      "tokensUsed": 16612,
+      "durationMs": 17152,
+      "provider": {
+        "name": "anthropic",
+        "model": "opencode-go/deepseek-v4.1-flash[1m]"
+      },
+      "error": null,
+      "files": [
+        "cart.js:modified"
+      ],
+      "baselineHead": "4013d4fe2f2c270be2422802bc32602eaf39702f",
+      "headAfter": "4013d4fe2f2c270be2422802bc32602eaf39702f",
+      "headUnchanged": true,
+      "patchSha256": "9623719279bd18b66ef65a2075bd6f35be7b5a4c4be47ad5955124c38ba48231",
+      "verifyCommand": "node --test",
+      "baselineExitCode": 1,
+      "cleanReplay": {
+        "ok": true,
+        "applyExitCode": 0,
+        "patchShaMatch": true,
+        "fileHashesMatch": true,
+        "allPass": true,
+        "runs": [
+          0,
+          0
+        ]
+      },
+      "ttfv": {
+        "t0QueuedEventTs": "2026-12-29T11:50:48.854Z",
+        "t1VerifyPassTs": "2026-12-29T11:51:05.925Z",
+        "t1WorkspaceChangedTs": "2026-12-29T11:51:06.006Z",
+        "t1ProxyEventTs": "2026-12-29T11:51:06.006Z",
+        "ttfvEventProxyMs": 17152,
+        "terminalType": "run.finished",
+        "terminalTs": "2026-12-29T11:51:06.006Z"
+      }
+    }
+  ],
+  "scriptedCli": {
+    "evidenceDir": "evidence/scripted-cli",
+    "kind": "scripted-demo",
+    "fixture": "py-slugify",
+    "runId": "run_20261229115149_44737bbf",
+    "status": "succeeded",
+    "stopReason": "final",
+    "verified": true,
+    "verifyAttempts": 2,
+    "handoffs": 3,
+    "stepsStarted": 6,
+    "llmCalls": 4,
+    "toolCalls": 2,
+    "toolFailures": 0,
+    "inputTokens": 3690,
+    "outputTokens": 250,
+    "tokensUsed": 3940,
+    "durationMs": 352,
+    "provider": {
+      "name": "scripted",
+      "model": "scripted"
+    },
+    "error": null,
+    "files": [
+      "slugify.py:modified"
+    ],
+    "baselineHead": "d922138442463e26dc077ef4619a98761c6d697f",
+    "headAfter": "d922138442463e26dc077ef4619a98761c6d697f",
+    "headUnchanged": true,
+    "patchSha256": "7dbe6ef8b665227eaf98a40c24b89a69cfb623f24570ae6df19aa0a2b33dae6f",
+    "verifyCommand": "python -m unittest discover -s tests -v",
+    "baselineExitCode": 1,
+    "cleanReplay": {
+      "ok": true,
+      "applyExitCode": 0,
+      "patchShaMatch": true,
+      "fileHashesMatch": true,
+      "allPass": true,
+      "runs": [
+        0,
+        0
+      ]
+    },
+    "ttfv": {
+      "t0QueuedEventTs": "2026-12-29T11:51:49.862Z",
+      "t1VerifyPassTs": "2026-12-29T11:51:50.137Z",
+      "t1WorkspaceChangedTs": "2026-12-29T11:51:50.214Z",
+      "t1ProxyEventTs": "2026-12-29T11:51:50.214Z",
+      "ttfvEventProxyMs": 352,
+      "terminalType": "run.finished",
+      "terminalTs": "2026-12-29T11:51:50.215Z"
+    }
+  },
+  "scriptedWeb": [
+    {
+      "evidenceDir": "evidence/scripted-web/retry",
+      "kind": "scripted-web-ui-walkthrough",
+      "fixture": null,
+      "runId": "run_20261229115846_fb814c2b",
+      "status": "succeeded",
+      "stopReason": "final",
+      "verified": true,
+      "verifyAttempts": 3,
+      "handoffs": 5,
+      "stepsStarted": 8,
+      "llmCalls": 5,
+      "toolCalls": 2,
+      "toolFailures": 0,
+      "inputTokens": 1607,
+      "outputTokens": 44,
+      "tokensUsed": 1651,
+      "durationMs": 8338,
+      "provider": {
+        "name": "scripted",
+        "model": "scripted"
+      },
+      "error": null,
+      "files": [
+        "fix.txt:added"
+      ],
+      "baselineHead": null,
+      "headAfter": null,
+      "headUnchanged": true,
+      "patchSha256": "b61ee253b8dec7c6bee5ae68edcdba671a3f3453992ffa05af7f4e2f1df0cc94",
+      "verifyCommand": "node verify.cjs",
+      "baselineExitCode": null,
+      "cleanReplay": null,
+      "ttfv": {
+        "t0QueuedEventTs": "2026-12-29T11:58:46.688Z",
+        "t1VerifyPassTs": "2026-12-29T11:58:55.018Z",
+        "t1WorkspaceChangedTs": "2026-12-29T11:58:55.026Z",
+        "t1ProxyEventTs": "2026-12-29T11:58:55.026Z",
+        "ttfvEventProxyMs": 8338,
+        "terminalType": "run.finished",
+        "terminalTs": "2026-12-29T11:58:55.026Z"
+      }
+    },
+    {
+      "evidenceDir": "evidence/scripted-web/abnormal-failure",
+      "kind": "scripted-web-ui-walkthrough",
+      "fixture": null,
+      "runId": "run_20261229115857_613f4c06",
+      "status": "failed",
+      "stopReason": "error",
+      "verified": false,
+      "verifyAttempts": 3,
+      "handoffs": 5,
+      "stepsStarted": 6,
+      "llmCalls": 3,
+      "toolCalls": 0,
+      "toolFailures": 0,
+      "inputTokens": 638,
+      "outputTokens": 14,
+      "tokensUsed": 652,
+      "durationMs": 1531,
+      "provider": {
+        "name": "scripted",
+        "model": "scripted"
+      },
+      "error": {
+        "message": "verification failed after 3 attempt(s): \"node verify.cjs\" (exit code 1)",
+        "name": "VerificationFailedError",
+        "code": "VERIFICATION_FAILED",
+        "retryable": false
+      },
+      "files": [],
+      "baselineHead": null,
+      "headAfter": null,
+      "headUnchanged": true,
+      "patchSha256": "c2694a2a3f5da272de0b9e5abf2e06daab6a6d7a6fcedb6f65c7293d9b3c62ef",
+      "verifyCommand": "node verify.cjs",
+      "baselineExitCode": null,
+      "cleanReplay": null,
+      "ttfv": {
+        "t0QueuedEventTs": "2026-12-29T11:58:57.483Z",
+        "t1VerifyPassTs": null,
+        "t1WorkspaceChangedTs": "2026-12-29T11:58:59.014Z",
+        "t1ProxyEventTs": null,
+        "ttfvEventProxyMs": null,
+        "terminalType": "run.failed",
+        "terminalTs": "2026-12-29T11:58:59.014Z"
+      }
+    },
+    {
+      "evidenceDir": "evidence/scripted-web/cancel",
+      "kind": "scripted-web-ui-walkthrough",
+      "fixture": null,
+      "runId": "run_20261229115859_989966b2",
+      "status": "cancelled",
+      "stopReason": "cancelled",
+      "verified": null,
+      "verifyAttempts": 0,
+      "handoffs": 0,
+      "stepsStarted": 1,
+      "llmCalls": 0,
+      "toolCalls": 0,
+      "toolFailures": 0,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "tokensUsed": 0,
+      "durationMs": 161,
+      "provider": {
+        "name": "scripted",
+        "model": "scripted"
+      },
+      "error": null,
+      "files": [],
+      "baselineHead": null,
+      "headAfter": null,
+      "headUnchanged": true,
+      "patchSha256": "c2694a2a3f5da272de0b9e5abf2e06daab6a6d7a6fcedb6f65c7293d9b3c62ef",
+      "verifyCommand": "node verify.cjs",
+      "baselineExitCode": null,
+      "cleanReplay": null,
+      "ttfv": {
+        "t0QueuedEventTs": "2026-12-29T11:58:59.631Z",
+        "t1VerifyPassTs": null,
+        "t1WorkspaceChangedTs": "2026-12-29T11:58:59.791Z",
+        "t1ProxyEventTs": null,
+        "ttfvEventProxyMs": null,
+        "terminalType": "run.cancelled",
+        "terminalTs": "2026-12-29T11:58:59.792Z"
+      }
+    }
+  ],
+  "uiWalkthrough": {
+    "operationCount": 38,
+    "countedOperations": 4,
+    "countedByScenario": {
+      "success-with-retry": 1,
+      "abnormal-failure": 1,
+      "cancel": 2
+    },
+    "countedOperationsDetail": [
+      {
+        "t": "2026-12-29T11:58:46.656Z",
+        "action": "click 开始 (submit task, retry scenario)",
+        "actor": "automation-browser"
+      },
+      {
+        "t": "2026-12-29T11:58:57.458Z",
+        "action": "click 开始 (submit task, fail scenario)",
+        "actor": "automation-browser"
+      },
+      {
+        "t": "2026-12-29T11:58:59.605Z",
+        "action": "click 开始 (submit task, cancel scenario)",
+        "actor": "automation-browser"
+      },
+      {
+        "t": "2026-12-29T11:58:59.770Z",
+        "action": "click 取消 (cancel running task)",
+        "actor": "automation-browser"
+      }
+    ],
+    "allOperations": [
+      {
+        "t": "2026-12-29T11:58:45.655Z",
+        "actor": "automation-browser",
+        "action": "open UI (retry scenario)",
+        "countedForA6": false,
+        "ok": true
+      },
+      {
+        "t": "2026-12-29T11:58:46.379Z",
+        "actor": "automation-browser",
+        "action": "screenshot 01-empty.png",
+        "countedForA6": false,
+        "ok": true
+      },
+      {
+        "t": "2026-12-29T11:58:46.379Z",
+        "actor": "automation-browser",
+        "action": "type goal (retry) [part of submit]",
+        "countedForA6": false,
+        "ok": true
+      },
+      {
+        "t": "2026-12-29T11:58:46.450Z",
+        "actor": "automation-browser",
+        "action": "type dir (retry)",
+        "countedForA6": false,
+        "ok": true
+      },
+      {
+        "t": "2026-12-29T11:58:46.522Z",
+        "actor": "automation-browser",
+        "action": "type verify command (retry)",
+        "countedForA6": false,
+        "ok": true
+      },
+      {
+        "t": "2026-12-29T11:58:46.656Z",
+        "actor": "automation-browser",
+        "action": "screenshot 02-form-filled.png",
+        "countedForA6": false,
+        "ok": true
+      },
+      {
+        "t": "2026-12-29T11:58:46.656Z",
+        "actor": "automation-browser",
+        "action": "click 开始 (submit task, retry scenario)",
+        "countedForA6": true,
+        "ok": true
+      },
+      {
+        "t": "2026-12-29T11:58:47.729Z",
+        "actor": "automation-browser",
+        "action": "screenshot 03-running-verifier-step.png",
+        "countedForA6": false,
+        "ok": true
+      },
+      {
+        "t": "2026-12-29T11:58:49.038Z",
+        "actor": "automation-browser",
+        "action": "screenshot 04-running-retry-1of2.png",
+        "countedForA6": false,
+        "ok": true
+      },
+      {
+        "t": "2026-12-29T11:58:55.162Z",
+        "actor": "automation-browser",
+        "action": "screenshot 05-success.png",
+        "countedForA6": false,
+        "ok": true
+      },
+      {
+        "t": "2026-12-29T11:58:55.257Z",
+        "actor": "automation-browser",
+        "action": "click 复跑验证 (retry scenario)",
+        "countedForA6": false,
+        "ok": true
+      },
+      {
+        "t": "2026-12-29T11:58:56.782Z",
+        "actor": "automation-browser",
+        "action": "screenshot 06-after-rerun-verify.png",
+        "countedForA6": false,
+        "ok": true
+      },
+      {
+        "t": "2026-12-29T11:58:56.782Z",
+        "actor": "automation-browser",
+        "action": "click 导出 patch (retry scenario)",
+        "countedForA6": false,
+        "ok": true
+      },
+      {
+        "t": "2026-12-29T11:58:56.956Z",
+        "actor": "automation-browser",
+        "action": "screenshot 07-after-export-patch.png",
+        "countedForA6": false,
+        "ok": true
+      },
+      {
+        "t": "2026-12-29T11:58:56.956Z",
+        "actor": "automation-browser",
+        "action": "click 标记完成 (retry scenario)",
+        "countedForA6": false,
+        "ok": true
+      },
+      {
+        "t": "2026-12-29T11:58:57.098Z",
+        "actor": "automation-browser",
+        "action": "screenshot 08-after-mark-done.png",
+        "countedForA6": false,
+        "ok": true
+      },
+      {
+        "t": "2026-12-29T11:58:57.185Z",
+        "actor": "automation-browser",
+        "action": "open UI (fail scenario)",
+        "countedForA6": false,
+        "ok": true
+      },
+      {
+        "t": "2026-12-29T11:58:57.252Z",
+        "actor": "automation-browser",
+        "action": "type goal (fail) [part of submit]",
+        "countedForA6": false,
+        "ok": true
+      },
+      {
+        "t": "2026-12-29T11:58:57.316Z",
+        "actor": "automation-browser",
+        "action": "type dir (fail)",
+        "countedForA6": false,
+        "ok": true
+      },
+      {
+        "t": "2026-12-29T11:58:57.386Z",
+        "actor": "automation-browser",
+        "action": "type verify command (fail)",
+        "countedForA6": false,
+        "ok": true
+      },
+      {
+        "t": "2026-12-29T11:58:57.458Z",
+        "actor": "automation-browser",
+        "action": "click 开始 (submit task, fail scenario)",
+        "countedForA6": true,
+        "ok": true
+      },
+      {
+        "t": "2026-12-29T11:58:59.203Z",
+        "actor": "automation-browser",
+        "action": "screenshot 09-failed.png",
+        "countedForA6": false,
+        "ok": true
+      },
+      {
+        "t": "2026-12-29T11:58:59.328Z",
+        "actor": "automation-browser",
+        "action": "open UI (cancel scenario)",
+        "countedForA6": false,
+        "ok": true
+      },
+      {
+        "t": "2026-12-29T11:58:59.393Z",
+        "actor": "automation-browser",
+        "action": "type goal (cancel) [part of submit]",
+        "countedForA6": false,
+        "ok": true
+      },
+      {
+        "t": "2026-12-29T11:58:59.459Z",
+        "actor": "automation-browser",
+        "action": "type dir (cancel)",
+        "countedForA6": false,
+        "ok": true
+      },
+      {
+        "t": "2026-12-29T11:58:59.530Z",
+        "actor": "automation-browser",
+        "action": "type verify command (cancel)",
+        "countedForA6": false,
+        "ok": true
+      },
+      {
+        "t": "2026-12-29T11:58:59.605Z",
+        "actor": "automation-browser",
+        "action": "click 开始 (submit task, cancel scenario)",
+        "countedForA6": true,
+        "ok": true
+      },
+      {
+        "t": "2026-12-29T11:58:59.770Z",
+        "actor": "automation-browser",
+        "action": "screenshot 10-running-before-cancel.png",
+        "countedForA6": false,
+        "ok": true
+      },
+      {
+        "t": "2026-12-29T11:58:59.770Z",
+        "actor": "automation-browser",
+        "action": "click 取消 (cancel running task)",
+        "countedForA6": true,
+        "ok": true
+      },
+      {
+        "t": "2026-12-29T11:58:59.986Z",
+        "actor": "automation-browser",
+        "action": "screenshot 11-cancelled.png",
+        "countedForA6": false,
+        "ok": true
+      },
+      {
+        "t": "2026-12-29T11:59:00.158Z",
+        "actor": "automation-browser",
+        "action": "screenshot 12-history-list.png",
+        "countedForA6": false,
+        "ok": true
+      },
+      {
+        "t": "2026-12-29T11:59:00.158Z",
+        "actor": "automation-browser",
+        "action": "click history item (re-open success run)",
+        "countedForA6": false,
+        "ok": true
+      },
+      {
+        "t": "2026-12-29T11:59:00.356Z",
+        "actor": "automation-browser",
+        "action": "screenshot 13-history-reopen-success.png",
+        "countedForA6": false,
+        "ok": true
+      },
+      {
+        "t": "2026-12-29T11:59:00.502Z",
+        "actor": "automation-browser-recording",
+        "action": "open UI (video recording pass)",
+        "countedForA6": false,
+        "ok": true
+      },
+      {
+        "t": "2026-12-29T11:59:00.666Z",
+        "actor": "automation-browser",
+        "action": "type goal (record-pass) [part of submit]",
+        "countedForA6": false,
+        "ok": true
+      },
+      {
+        "t": "2026-12-29T11:59:00.741Z",
+        "actor": "automation-browser",
+        "action": "type dir (record-pass)",
+        "countedForA6": false,
+        "ok": true
+      },
+      {
+        "t": "2026-12-29T11:59:00.813Z",
+        "actor": "automation-browser",
+        "action": "type verify command (record-pass)",
+        "countedForA6": false,
+        "ok": true
+      },
+      {
+        "t": "2026-12-29T11:59:00.883Z",
+        "actor": "automation-browser-recording",
+        "action": "click 开始 (video recording pass)",
+        "countedForA6": false,
+        "ok": true
+      }
+    ],
+    "ttfv": [
+      {
+        "scenario": "scripted-web: success-with-retry",
+        "kind": "scripted-web",
+        "runId": "run_20261229115846_fb814c2b",
+        "t0SubmitClick": "2026-12-29T11:58:46.656Z",
+        "t1ResultVisible": "2026-12-29T11:58:55.072Z",
+        "ttfvWallMs": 8416,
+        "t0QueuedEventTs": "2026-12-29T11:58:46.688Z",
+        "t1VerifyPassTs": "2026-12-29T11:58:55.018Z",
+        "t1WorkspaceChangedTs": "2026-12-29T11:58:55.026Z",
+        "t1ProxyEventTs": "2026-12-29T11:58:55.026Z",
+        "t1RunFinishedTs": "2026-12-29T11:58:55.026Z",
+        "ttfvEventProxyMs": 8338,
+        "note": "T0/T1 measured from browser-automation action timestamps; event proxy from run.queued → verify.completed(ok)+workspace.changed."
+      },
+      {
+        "scenario": "scripted-web: abnormal-failure (no success T1)",
+        "kind": "scripted-web",
+        "runId": "run_20261229115857_613f4c06",
+        "t0SubmitClick": "2026-12-29T11:58:57.458Z",
+        "t1ResultVisible": "2026-12-29T11:58:59.097Z",
+        "ttfvWallMs": 1639,
+        "t0QueuedEventTs": "2026-12-29T11:58:57.483Z",
+        "t1VerifyPassTs": null,
+        "t1WorkspaceChangedTs": "2026-12-29T11:58:59.014Z",
+        "t1ProxyEventTs": null,
+        "t1RunFinishedTs": null,
+        "ttfvEventProxyMs": null,
+        "note": "T1 here = failure result visible (not a successful TTFV sample)."
+      },
+      {
+        "scenario": "scripted-web: cancel",
+        "kind": "scripted-web",
+        "runId": "run_20261229115859_989966b2",
+        "t0SubmitClick": "2026-12-29T11:58:59.605Z",
+        "t1ResultVisible": "2026-12-29T11:58:59.873Z",
+        "ttfvWallMs": 268,
+        "t0QueuedEventTs": "2026-12-29T11:58:59.631Z",
+        "t1VerifyPassTs": null,
+        "t1WorkspaceChangedTs": "2026-12-29T11:58:59.791Z",
+        "t1ProxyEventTs": null,
+        "t1RunFinishedTs": null,
+        "ttfvEventProxyMs": null,
+        "note": "T1 = cancelled state visible (not a successful TTFV sample)."
+      },
+      {
+        "scenario": "scripted-web: history re-open",
+        "kind": "scripted-web-history",
+        "tAction": "2026-12-29T11:59:00.158Z",
+        "note": "Re-opened a previous run from the history list; events/result/actions reconstructed from disk via SSE."
+      }
+    ],
+    "recording": {
+      "webm": {
+        "started": true,
+        "path": "D:\\workspace\\orca-workspace\\baton\\baton-spike-d1d3\\experiments\\hero-flow\\screenshots\\web-walkthrough.webm",
+        "stopped": true,
+        "sizeBytes": 278781
+      }
+    },
+    "pageTextChecks": {
+      "retrySuccess": {
+        "status": "完成",
+        "hasVerifiedPass": true,
+        "hasChangedFile": true,
+        "hasRerunButton": true
+      },
+      "fail": {
+        "status": "失败",
+        "hasTaskNotDone": true,
+        "hasVerificationNotPassed": true,
+        "hasNextStep": true,
+        "leaksModelClaimAsSuccess": false
+      },
+      "cancel": {
+        "status": "已取消",
+        "hasCancelled": true,
+        "hasNextStep": true
+      },
+      "historyReopen": {
+        "status": "完成",
+        "actions": [
+          "之后的操作",
+          "复跑验证 · 复跑验证：通过（退出码 0） · 12/29 19:58:56",
+          "导出 patch · 导出 patch：1 个文件 · 12/29 19:58:56",
+          "标记完成 · 已标记完成 · 12/29 19:58:56"
+        ]
+      }
+    }
+  }
+}

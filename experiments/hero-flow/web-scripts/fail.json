@@ -1,0 +1,5 @@
+[
+  { "type": "text", "text": "I fixed it!", "delayMs": 450 },
+  { "type": "text", "text": "I fixed it again!", "delayMs": 450 },
+  { "type": "text", "text": "Trust me, it is fixed!", "delayMs": 450 }
+]

@@ -1,0 +1,5 @@
+# BATON workspace patch manifest (non-git workspace; hash summary only)
+diff --git a/fix.txt b/fix.txt
+change: added
+sha256Before: null
+sha256After: 2443630b4620165c8b173e7265e17526fe2787ae594364dd6d839ad58f2fc007
