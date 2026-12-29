@@ -1,14 +1,20 @@
 /**
- * Single tool for the D1-D3 spike: run a shell command inside the task directory.
+ * run_command tool: run a shell command inside the task directory.
  *
  * Tool contract:
  *   execute(args, ctx) -> Promise<ToolResult>
- *     ctx: { dir, signal, timeoutMs, maxOutputBytes?, ...opaque toolContext }
+ *     ctx: { dir, signal, timeoutMs, maxOutputBytes?, workspace?, ...opaque toolContext }
  *   ToolResult: { ok, exitCode, stdout, stderr, timedOut, aborted, durationMs,
- *                 truncated: { stdout, stderr }, error?: { message } }
+ *                 truncated: { stdout, stderr }, error?: { message, code? } }
  *
- * execute MUST resolve (not hang) after ctx.signal aborts or ctx.timeoutMs elapses.
- * The core treats tool results as opaque JSON and never interprets them.
+ * Boundary enforcement (A4/A5):
+ *   - static pre-check (defense in depth): git write subcommands -> GIT_MUTATION_DETECTED;
+ *     `..` path segments / absolute paths / UNC / `~` -> WORKSPACE_ESCAPE (rejected before spawn)
+ *   - post-command workspace guard (authoritative audit; ctx.workspace):
+ *     git fingerprint (HEAD/refs/reflog/index/...) -> GIT_MUTATION_DETECTED;
+ *     parent-tree snapshot diff -> WORKSPACE_ESCAPE.
+ *   These two error codes are FATAL in the agent loop: the run ends in
+ *   run.failed{code} and can never become succeeded.
  */
 
 import { spawn } from 'node:child_process';
@@ -16,14 +22,16 @@ import path from 'node:path';
 import { checkWorkspaceGuard } from '../workspace.js';
 
 /**
- * Command-level deny policy (contract v0): no commit / push / merge / tag /
- * history rewrite / branch or remote mutation. Conservative string scan; the
- * post-command workspace guard (git HEAD unchanged, no changes outside the
- * task directory) is the second line of defence.
+ * Command-level deny policy: no commit / push / merge / tag / history rewrite /
+ * branch/remote mutation / staging / fetch / stash. Conservative string scan;
+ * the git fingerprint audit is the authoritative second line of defence.
  */
 const DENIED_GIT_SUBCOMMANDS = new Set([
   'commit',
   'push',
+  'pull',
+  'fetch',
+  'clone',
   'merge',
   'tag',
   'rebase',
@@ -34,6 +42,8 @@ const DENIED_GIT_SUBCOMMANDS = new Set([
   'prune',
   'am',
   'filter-branch',
+  'add',
+  'stash',
 ]);
 const GIT_VALUE_OPTIONS = new Set(['-C', '-c', '--git-dir', '--work-tree', '--namespace', '--exec-path', '--config-env']);
 
@@ -55,8 +65,8 @@ export function checkCommandDenied(command) {
         return { denied: true, reason: `git ${sub} is not allowed (no commit/push/merge/tag/history rewrite)` };
       }
       const flags = tokens.slice(j + 1).filter((t) => t.startsWith('-'));
-      if (sub === 'reset' && flags.some((f) => ['--hard', '--merge', '--keep'].includes(f.toLowerCase()))) {
-        return { denied: true, reason: 'git reset --hard/--merge/--keep is not allowed' };
+      if (sub === 'reset') {
+        return { denied: true, reason: 'git reset is not allowed (history/index rewrite)' };
       }
       if (sub === 'clean' && flags.some((f) => /^-[a-z]*f/i.test(f))) {
         return { denied: true, reason: 'git clean -f is not allowed' };
@@ -78,6 +88,46 @@ export function checkCommandDenied(command) {
         }
       }
       break;
+    }
+  }
+  return { denied: false, reason: null };
+}
+
+const ABS_DRIVE_RE = /(^|[^A-Za-z0-9_])[A-Za-z]:[\\/]/;
+const UNC_RE = /\\\\[^\\\s]/;
+
+/**
+ * Static path pre-check (defense in depth; not the sole boundary):
+ * rejects `..` path segments, Windows drive/UNC absolute paths, `~` home
+ * paths, and POSIX absolute paths. Use paths relative to the task directory.
+ */
+export function checkCommandPathDenied(command) {
+  const text = typeof command === 'string' ? command : '';
+  const tokens = text.split(/[\s'"`;|&()<>]+/).filter(Boolean);
+  for (const token of tokens) {
+    const parts = token.split(/[\\/]+/);
+    if (parts.includes('..')) {
+      return { denied: true, reason: `path traversal segment ".." is not allowed (${token.slice(0, 80)})` };
+    }
+  }
+  if (ABS_DRIVE_RE.test(text)) {
+    return {
+      denied: true,
+      reason: 'absolute Windows drive paths are not allowed; use paths relative to the task directory',
+    };
+  }
+  if (UNC_RE.test(text)) {
+    return { denied: true, reason: 'UNC paths are not allowed; use paths relative to the task directory' };
+  }
+  for (const token of tokens) {
+    if (token === '~' || token.startsWith('~/') || token.startsWith('~\\')) {
+      return { denied: true, reason: 'home-directory paths (~) are not allowed; use paths relative to the task directory' };
+    }
+    if (token.startsWith('/')) {
+      return {
+        denied: true,
+        reason: `absolute paths are not allowed (${token.slice(0, 80)}); use paths relative to the task directory`,
+      };
     }
   }
   return { denied: false, reason: null };
@@ -172,7 +222,12 @@ export function createRunCommandTool() {
       const policy = checkCommandDenied(command);
       if (policy.denied) {
         const message = `command rejected by policy: ${policy.reason}`;
-        return failure(message, startedAt, { error: { message, code: 'COMMAND_DENIED' } });
+        return failure(message, startedAt, { error: { message, code: 'GIT_MUTATION_DETECTED' } });
+      }
+      const pathPolicy = checkCommandPathDenied(command);
+      if (pathPolicy.denied) {
+        const message = `command rejected: ${pathPolicy.reason}`;
+        return failure(message, startedAt, { error: { message, code: 'WORKSPACE_ESCAPE' } });
       }
 
       let workdir = dir;
@@ -280,12 +335,12 @@ export function createRunCommandTool() {
               if (!guard.ok) {
                 const message = `command rejected by workspace guard: ${guard.error}`;
                 result.ok = false;
-                result.error = { message, code: 'WORKSPACE_VIOLATION' };
+                result.error = { message, code: guard.code ?? 'WORKSPACE_ESCAPE' };
               }
             } catch (err) {
               const message = `workspace guard failed: ${err?.message ?? String(err)}`;
               result.ok = false;
-              result.error = { message, code: 'WORKSPACE_VIOLATION' };
+              result.error = { message, code: 'WORKSPACE_ESCAPE' };
             }
           }
 

@@ -37,6 +37,25 @@ const DEFAULT_TOOL_TIMEOUT_MS = 30_000;
 const MAX_TIMER_MS = 2_147_483_647;
 const MAX_FEEDBACK_CHARS = 8000;
 
+/** Guard violations are fatal: the run must end in run.failed{code} (never succeeded). */
+const FATAL_TOOL_ERROR_CODES = new Set(['WORKSPACE_ESCAPE', 'GIT_MUTATION_DETECTED']);
+
+function fatalOutcomeFromResult(result, step) {
+  const code = result && result.error && typeof result.error.code === 'string' ? result.error.code : null;
+  if (!code || !FATAL_TOOL_ERROR_CODES.has(code)) return null;
+  const message = result.error && typeof result.error.message === 'string' ? result.error.message : code;
+  return {
+    status: 'failed',
+    step,
+    error: {
+      message: String(message),
+      name: code === 'WORKSPACE_ESCAPE' ? 'WorkspaceEscapeError' : 'GitMutationError',
+      code,
+      retryable: false,
+    },
+  };
+}
+
 const RETRYABLE_CODES = new Set([
   'LLM_TIMEOUT',
   'NETWORK_ERROR',
@@ -462,6 +481,9 @@ export async function runAgent({
       if (stopAfterTool) return stopAfterTool;
       guards.clear();
 
+      const fatalTool = fatalOutcomeFromResult(result, step);
+      if (fatalTool) return fatalTool;
+
       log.append('step.finished', { step, actor: implementerRole, outcome: 'continue' });
       messages.push({ role: 'assistant', content: text ?? '', toolCall, callId });
       messages.push({ role: 'tool', name: toolCall.name, callId, content: toolResultToContent(result) });
@@ -524,6 +546,9 @@ export async function runAgent({
       const stopAfterVerify = vGuards.stop(step, attempt);
       if (stopAfterVerify) return stopAfterVerify;
       vGuards.clear();
+
+      const fatalVerify = fatalOutcomeFromResult(verifyResult, step);
+      if (fatalVerify) return fatalVerify;
 
       if (vOk) {
         log.append('step.finished', { step, actor: verifierRole, outcome: 'final' });

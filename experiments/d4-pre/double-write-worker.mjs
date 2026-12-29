@@ -20,7 +20,7 @@ async function main() {
   try {
     const result = await runTask({
       goal: `double-write demo (writer ${writerId})`,
-      verify: { command: `"${process.execPath}" -e "process.exit(0)"` },
+      verify: { command: 'node -e "process.exit(0)"' },
       budget: { maxSteps: 5, maxMs: 20_000 },
       provider: createScriptedProvider([{ type: 'text', text: `writer-${writerId}`, delayMs: 150 }]),
       toolContext: { dir: workDir },

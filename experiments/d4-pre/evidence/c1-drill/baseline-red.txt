@@ -1,7 +1,7 @@
-cwd: C:\Users\rose\AppData\Local\Temp\baton-d4pre-c1-Ljpu1K\py-slugify
+cwd: C:\Users\rose\AppData\Local\Temp\baton-d4pre-c1-liutu3\py-slugify
 command: python -m unittest discover -s tests -v
 exitCode: 1
-durationMs: 109
+durationMs: 112
 --- stdout ---
 
 --- stderr ---
@@ -17,7 +17,7 @@ test_underscores_are_separators (test_slugify.TestSlugify.test_underscores_are_s
 FAIL: test_collapses_existing_hyphens (test_slugify.TestSlugify.test_collapses_existing_hyphens)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "C:\Users\rose\AppData\Local\Temp\baton-d4pre-c1-Ljpu1K\py-slugify\tests\test_slugify.py", line 27, in test_collapses_existing_hyphens
+  File "C:\Users\rose\AppData\Local\Temp\baton-d4pre-c1-liutu3\py-slugify\tests\test_slugify.py", line 27, in test_collapses_existing_hyphens
     self.assertEqual(slugify("a--b -- c"), "a-b-c")
     ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 AssertionError: 'a--b----c' != 'a-b-c'
@@ -30,7 +30,7 @@ AssertionError: 'a--b----c' != 'a-b-c'
 FAIL: test_drops_punctuation_and_symbols (test_slugify.TestSlugify.test_drops_punctuation_and_symbols)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "C:\Users\rose\AppData\Local\Temp\baton-d4pre-c1-Ljpu1K\py-slugify\tests\test_slugify.py", line 23, in test_drops_punctuation_and_symbols
+  File "C:\Users\rose\AppData\Local\Temp\baton-d4pre-c1-liutu3\py-slugify\tests\test_slugify.py", line 23, in test_drops_punctuation_and_symbols
     self.assertEqual(slugify("Hello, World!"), "hello-world")
     ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 AssertionError: 'hello,-world!' != 'hello-world'
@@ -43,7 +43,7 @@ AssertionError: 'hello,-world!' != 'hello-world'
 FAIL: test_empty_and_punctuation_only (test_slugify.TestSlugify.test_empty_and_punctuation_only)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "C:\Users\rose\AppData\Local\Temp\baton-d4pre-c1-Ljpu1K\py-slugify\tests\test_slugify.py", line 35, in test_empty_and_punctuation_only
+  File "C:\Users\rose\AppData\Local\Temp\baton-d4pre-c1-liutu3\py-slugify\tests\test_slugify.py", line 35, in test_empty_and_punctuation_only
     self.assertEqual(slugify("   "), "")
     ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
 AssertionError: '---' != ''
@@ -54,7 +54,7 @@ AssertionError: '---' != ''
 FAIL: test_trims_and_collapses_whitespace (test_slugify.TestSlugify.test_trims_and_collapses_whitespace)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "C:\Users\rose\AppData\Local\Temp\baton-d4pre-c1-Ljpu1K\py-slugify\tests\test_slugify.py", line 15, in test_trims_and_collapses_whitespace
+  File "C:\Users\rose\AppData\Local\Temp\baton-d4pre-c1-liutu3\py-slugify\tests\test_slugify.py", line 15, in test_trims_and_collapses_whitespace
     self.assertEqual(slugify("  Hello   World  "), "hello-world")
     ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 AssertionError: '--hello---world--' != 'hello-world'
@@ -67,7 +67,7 @@ AssertionError: '--hello---world--' != 'hello-world'
 FAIL: test_underscores_are_separators (test_slugify.TestSlugify.test_underscores_are_separators)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "C:\Users\rose\AppData\Local\Temp\baton-d4pre-c1-Ljpu1K\py-slugify\tests\test_slugify.py", line 19, in test_underscores_are_separators
+  File "C:\Users\rose\AppData\Local\Temp\baton-d4pre-c1-liutu3\py-slugify\tests\test_slugify.py", line 19, in test_underscores_are_separators
     self.assertEqual(slugify("hello_world_again"), "hello-world-again")
     ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 AssertionError: 'hello_world_again' != 'hello-world-again'

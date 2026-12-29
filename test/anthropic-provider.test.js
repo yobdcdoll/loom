@@ -387,7 +387,7 @@ test('anthropic provider end-to-end with runTask (mock server): tool_use -> tool
   const provider = createAnthropicProvider({ baseUrl: mock.baseUrl, authToken: secret, model: 'mock-model' });
   const result = await runTask({
     goal: '读取 hello.txt 并告诉我内容',
-    verify: { command: `"${process.execPath}" -e "process.exit(0)"` },
+    verify: { command: 'node -e "process.exit(0)"' },
     budget: { maxSteps: 5, maxMs: 15_000 },
     provider,
     toolContext: { dir: workDir },

@@ -23,6 +23,7 @@ const DRILL_DIR = path.join(EVIDENCE_ROOT, 'c1-drill');
 const EVENTS_PATH = path.join(DRILL_DIR, 'events.jsonl');
 const SNAPSHOT_PATH = path.join(DRILL_DIR, 'snapshot.json');
 const ACTIONS_PATH = path.join(DRILL_DIR, 'actions.jsonl');
+const CLEAN_REPLAY_PATH = path.join(EVIDENCE_ROOT, 'clean-replay', 'results.json');
 const OUT_PATH = path.join(EVIDENCE_ROOT, 'a1-e1-analysis.json');
 
 function parseUnittestOutput(text) {
@@ -57,6 +58,16 @@ function main() {
         .filter((l) => l.trim() !== '')
         .map((l) => JSON.parse(l))
     : [];
+  const cleanReplay = fs.existsSync(CLEAN_REPLAY_PATH) ? JSON.parse(fs.readFileSync(CLEAN_REPLAY_PATH, 'utf8')) : null;
+  const cleanReplayOk = Boolean(
+    cleanReplay &&
+      cleanReplay.patch?.match === true &&
+      cleanReplay.apply?.exitCode === 0 &&
+      cleanReplay.fileHashes?.match === true &&
+      cleanReplay.allPass === true &&
+      Array.isArray(cleanReplay.runs) &&
+      cleanReplay.runs.length >= 2,
+  );
 
   const queued = events.find((e) => e.type === 'run.queued')?.payload ?? {};
   const verifyEvents = events.filter((e) => e.type === 'verify.completed').map((e) => e.payload);
@@ -237,14 +248,28 @@ function main() {
     row(
       'A3',
       'clean replay (fresh baseline copy + saved diff, 2 runs)',
-      'no',
+      cleanReplay ? (cleanReplayOk ? 'yes (external script, recorded)' : 'partial') : 'no',
       {
         patchSha256: workspaceChanged?.patchSha256 ?? null,
         patchArtifact: 'workspace.patch（与 events.jsonl 同 run 目录，sha256 记于 workspace.changed）',
-        cleanReplayRunsRecorded: 0,
+        cleanReplayRunsRecorded: cleanReplay?.runs?.length ?? 0,
+        cleanReplay: cleanReplay
+          ? {
+              script: 'experiments/d4-pre/clean-replay.mjs',
+              fixtureFromRepo: cleanReplay.fixtureFromRepo,
+              autocrlf: cleanReplay.autocrlf,
+              patchShaMatch: cleanReplay.patch?.match ?? null,
+              applyExitCode: cleanReplay.apply?.exitCode ?? null,
+              fileHashesMatch: cleanReplay.fileHashes?.match ?? null,
+              runs: (cleanReplay.runs ?? []).map((r) => ({ attempt: r.attempt, exitCode: r.exitCode })),
+              allPass: cleanReplay.allPass ?? null,
+            }
+          : null,
       },
-      'workspace.patch + patchSha256 提供了可应用的 diff（git 工作区为 unified diff）；但干净副本应用与两次运行需外部执行',
-      '仍缺：clean replay 的执行记录/事件（需外部脚本或未来新增 action/rerun 流程）',
+      'workspace.patch + patchSha256 提供可应用的 unified diff；experiments/d4-pre/clean-replay.mjs 在 fresh 基线副本上 git apply（core.autocrlf=false），校验文件 sha256 与 workspace.changed.sha256After 一致，并连跑 2 次验证命令，结果写入 evidence/clean-replay/results.json',
+      cleanReplayOk
+        ? '无（clean replay 由外部脚本执行，结果已留档；非事件日志内产物）'
+        : '仍缺：clean replay 的执行记录（运行 node experiments/d4-pre/clean-replay.mjs）',
     ),
     row(
       'A3',
@@ -376,10 +401,16 @@ function main() {
     row(
       'E1.3',
       'rerun record: A3 four runs + diff/patch file',
-      'partial',
-      { rerunActions: rerunActions.length, patchArtifactExists: true, patchSha256: workspaceChanged?.patchSha256 ?? null },
-      'actions.jsonl 记录 2 次直接复跑验证；workspace.patch 保存 diff 并记录 sha256',
-      'clean replay 的 2 次运行仍需外部执行记录',
+      cleanReplayOk ? 'yes' : 'partial',
+      {
+        rerunActions: rerunActions.length,
+        patchArtifactExists: true,
+        patchSha256: workspaceChanged?.patchSha256 ?? null,
+        cleanReplayRuns: cleanReplay?.runs?.map((r) => ({ attempt: r.attempt, exitCode: r.exitCode })) ?? [],
+        cleanReplayEvidence: cleanReplay ? 'experiments/d4-pre/evidence/clean-replay/results.json' : null,
+      },
+      'actions.jsonl 记录 2 次直接复跑验证；workspace.patch 保存 diff 并记录 sha256；clean-replay.mjs 记录 fresh 副本 git apply 后 2 次运行及哈希比对（evidence/clean-replay/results.json）',
+      cleanReplayOk ? '无' : 'clean replay 的 2 次运行仍需外部执行记录（运行 clean-replay.mjs）',
     ),
     row(
       'E1.4',
@@ -533,20 +564,21 @@ function main() {
       'no',
       null,
       '需人工/qa 生成',
-      '依赖上述仍缺项（基线红、录屏、clean replay）补齐',
+      '依赖上述仍缺项（基线红、录屏）补齐',
     ),
   ];
 
   const analysis = {
     generatedAt: new Date().toISOString(),
-    contract: 'v0 (event v=1; verify.completed; workspace.changed; actions.jsonl; incomplete; torn-tail tolerance)',
+    contract: 'v0 (event v=1; roles/handoff; verify.completed; workspace.changed; actions.jsonl; incomplete; torn-tail tolerance)',
     inputs: {
       events: 'experiments/d4-pre/evidence/c1-drill/events.jsonl',
       snapshot: 'experiments/d4-pre/evidence/c1-drill/snapshot.json',
       actions: 'experiments/d4-pre/evidence/c1-drill/actions.jsonl (post-terminal actions log; contract v0 point 4)',
+      cleanReplay: 'experiments/d4-pre/evidence/clean-replay/results.json (clean-replay.mjs output)',
       note: 'baseline-red.txt / git-evidence.json / drill-meta.json were deliberately NOT used.',
     },
-    computed,
+    computed: { ...computed, cleanReplay: cleanReplay ? { ok: cleanReplayOk, patchShaMatch: cleanReplay.patch?.match, hashesMatch: cleanReplay.fileHashes?.match, allPass: cleanReplay.allPass, runs: cleanReplay.runs?.length } : null },
     rows,
   };
 
@@ -563,6 +595,7 @@ function main() {
   console.log(`  workspace.changed: ${changedFiles.map((f) => `${f.path}:${f.change}`).join(', ') || '(none)'} | headUnchanged=${computed.headUnchanged}`);
   console.log(`  actions: ${actions.map((a) => `${a.seq}:${a.type}${a.payload?.ok !== undefined ? `(ok=${a.payload.ok})` : ''}`).join(', ') || '(none)'}`);
   console.log(`  tokens: total=${summary.tokensUsed} (in=${summary.inputTokens}, out=${summary.outputTokens})`);
+  console.log(`  clean replay: ${cleanReplay ? `runs=${cleanReplay.runs?.length} allPass=${cleanReplay.allPass} hashMatch=${cleanReplay.fileHashes?.match} ok=${cleanReplayOk}` : 'not recorded'}`);
   console.log(`  rows: ${rows.length} ${JSON.stringify(tally)}`);
   console.log(`  output: ${OUT_PATH}`);
 }

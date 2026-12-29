@@ -1,25 +1,27 @@
 /**
- * Workspace fact source (contract v0, point 3).
+ * Workspace fact source + boundary guards (contract v0 + A4/A5 hardening).
  *
- * - `initWorkspace` captures the baseline: { dir, baselineHead } plus an
- *   in-memory SHA-256 snapshot of all regular files in the task directory.
- * - `checkWorkspaceGuard` is called by run_command after execution: it checks
- *   that git HEAD did not change (no commit / reset / new repo) and, when the
- *   task directory is a subdirectory of a larger git worktree, that no changed
- *   path lies outside the task directory.
- * - `computeWorkspaceChanges` compares the final snapshot with the baseline and
- *   returns the frozen `workspace.changed` payload:
- *   { files: [{ path, change, sha256Before, sha256After }], patchSha256, headBefore, headAfter }
- *   The patch text is written to <runDir>/workspace.patch and hashed (sha256).
+ * - `initWorkspace` captures the baseline:
+ *     · task-dir file hashes (Map path -> sha256, excludes .git/node_modules/__pycache__/dataDir)
+ *     · git fingerprint (HEAD, refs/**, packed-refs, logs/**, index, config, presence)
+ *     · parent-directory tree snapshot (bounded depth/entries/file-size; excludes the
+ *       task dir itself, the local data dir, `.git`/`node_modules`/`__pycache__` dirs,
+ *       and symlinks)
+ * - `checkWorkspaceGuard` (after each run_command and before the terminal event):
+ *     1. git fingerprint must be unchanged -> violation code GIT_MUTATION_DETECTED
+ *        (catches commit+soft-reset reflog residue, tags, branches, index staging,
+ *        repo creation/removal, not just HEAD)
+ *     2. if the task dir is inside a larger git worktree, `git status` paths must stay
+ *        inside the task dir -> WORKSPACE_ESCAPE
+ *     3. parent-tree snapshot diff must be empty -> WORKSPACE_ESCAPE
+ * - `computeWorkspaceChanges` compares the final task-dir snapshot with the baseline and
+ *   returns `workspace.changed`; patch text is saved to <runDir>/workspace.patch.
  *
- * Snapshot scope: regular files under the task directory, excluding `.git`,
- * `node_modules`, `__pycache__`, and the local data directory when it lives
- * inside the workspace. Symlinks are not followed or hashed.
- *
- * Known limitation (documented): without OS-level sandboxing we cannot detect
- * writes outside the task directory unless a parent git worktree reports them;
- * command deny-list + HEAD check + file-tool path confinement are the
- * reversible defaults for this spike.
+ * Residual limitation (documented): writes outside the parent tree (e.g. system paths
+ * such as /tmp when the task's parent is elsewhere) and transient writes created and
+ * removed inside one command are not detectable without OS-level sandboxing; symlinks
+ * are not followed; changes in a shared parent directory by other processes are
+ * conservatively reported as escapes.
  */
 
 import crypto from 'node:crypto';
@@ -29,12 +31,19 @@ import { spawnSync } from 'node:child_process';
 
 export const DEFAULT_EXCLUDE_DIRS = Object.freeze(['.git', 'node_modules', '__pycache__']);
 
+export const PARENT_SNAPSHOT_LIMITS = Object.freeze({
+  maxDepth: 3,
+  maxEntries: 2000,
+  maxFileBytes: 1024 * 1024,
+});
+
 function git(dir, args, { timeoutMs = 10_000 } = {}) {
   const res = spawnSync('git', ['-C', dir, ...args], {
     encoding: 'utf8',
     windowsHide: true,
     timeout: timeoutMs,
     maxBuffer: 32 * 1024 * 1024,
+    env: { ...process.env, GIT_OPTIONAL_LOCKS: '0' },
   });
   return {
     ok: !res.error && res.status === 0,
@@ -58,12 +67,107 @@ function gitTopLevel(dir) {
   return top === '' ? null : top;
 }
 
+/**
+ * Locate the git directory for `dir` (including a parent worktree). Returns null
+ * when `dir` is not inside any git worktree. Pure filesystem walk when possible.
+ */
+export function gitDirOf(dir) {
+  let cur = path.resolve(dir);
+  for (;;) {
+    const dotgit = path.join(cur, '.git');
+    let stat = null;
+    try {
+      stat = fs.lstatSync(dotgit);
+    } catch {
+      stat = null;
+    }
+    if (stat) {
+      if (stat.isDirectory()) return dotgit;
+      if (stat.isFile()) {
+        try {
+          const text = fs.readFileSync(dotgit, 'utf8');
+          const m = /^gitdir:\s*(.+)$/m.exec(text);
+          if (m) return path.resolve(cur, m[1].trim());
+        } catch {
+          /* fall through */
+        }
+        return dotgit;
+      }
+    }
+    const parent = path.dirname(cur);
+    if (parent === cur) return null;
+    cur = parent;
+  }
+}
+
 function sha256Buffer(buf) {
   return crypto.createHash('sha256').update(buf).digest('hex');
 }
 
 export function sha256Text(text) {
   return sha256Buffer(Buffer.from(text, 'utf8'));
+}
+
+function hashFileOrNull(file) {
+  try {
+    return sha256Buffer(fs.readFileSync(file));
+  } catch {
+    return null;
+  }
+}
+
+/** Deterministic hash of a directory tree (files only, sorted): null if missing. */
+function hashTreeOrNull(dir) {
+  try {
+    if (!fs.statSync(dir).isDirectory()) return null;
+  } catch {
+    return null;
+  }
+  const lines = [];
+  const walk = (abs, rel) => {
+    let items;
+    try {
+      items = fs.readdirSync(abs, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    items.sort((a, b) => a.name.localeCompare(b.name));
+    for (const item of items) {
+      const full = path.join(abs, item.name);
+      const r = rel ? `${rel}/${item.name}` : item.name;
+      if (item.isDirectory()) walk(full, r);
+      else if (item.isFile()) {
+        let h = 'unreadable';
+        try {
+          h = sha256Buffer(fs.readFileSync(full));
+        } catch {
+          /* keep marker */
+        }
+        lines.push(`${r}:${h}`);
+      }
+    }
+  };
+  walk(dir, '');
+  return sha256Text(lines.join('\n'));
+}
+
+/**
+ * Git integrity fingerprint: presence + HEAD content + refs/** + packed-refs +
+ * logs/** (reflog) + index + config. Any change is a git mutation (commit,
+ * commit+soft-reset leaving reflog entries, tag/branch, staging, repo init...).
+ */
+export function computeGitFingerprint(dir) {
+  const gitDir = gitDirOf(dir);
+  if (!gitDir) return { present: false, gitDir: null, digest: null, parts: null };
+  const parts = {
+    head: hashFileOrNull(path.join(gitDir, 'HEAD')),
+    refs: hashTreeOrNull(path.join(gitDir, 'refs')),
+    packedRefs: hashFileOrNull(path.join(gitDir, 'packed-refs')),
+    logs: hashTreeOrNull(path.join(gitDir, 'logs')),
+    index: hashFileOrNull(path.join(gitDir, 'index')),
+    config: hashFileOrNull(path.join(gitDir, 'config')),
+  };
+  return { present: true, gitDir, digest: sha256Text(JSON.stringify(parts)), parts };
 }
 
 function isInsideOrSame(root, target) {
@@ -76,7 +180,7 @@ function hasExcludedSegment(relPath, excludeDirs) {
 }
 
 /**
- * Recursively hash regular files under root.
+ * Recursively hash regular files under root (task directory snapshot).
  * @returns {Map<string, string>} relPath (POSIX separators) -> sha256 hex
  */
 export function snapshotFiles(root, { excludeDirs = DEFAULT_EXCLUDE_DIRS, excludePaths = [] } = {}) {
@@ -109,9 +213,85 @@ export function snapshotFiles(root, { excludeDirs = DEFAULT_EXCLUDE_DIRS, exclud
 }
 
 /**
+ * Bounded snapshot of the parent directory tree (excludes the task dir, data dir,
+ * excluded dir names, and symlinks). Files larger than maxFileBytes are hashed by
+ * size + first maxFileBytes bytes.
+ * @returns {{ files: Map<string, string>, truncated: boolean }}
+ */
+export function snapshotParentTree(
+  parentRoot,
+  { excludePaths = [], excludeDirs = DEFAULT_EXCLUDE_DIRS, limits = PARENT_SNAPSHOT_LIMITS } = {},
+) {
+  const root = path.resolve(parentRoot);
+  const excluded = excludePaths.map((p) => path.resolve(p));
+  const cfg = { ...PARENT_SNAPSHOT_LIMITS, ...limits };
+  const files = new Map();
+  let entries = 0;
+  let truncated = false;
+
+  const hashFile = (full) => {
+    let stat;
+    try {
+      stat = fs.statSync(full);
+    } catch {
+      return null;
+    }
+    try {
+      if (stat.size > cfg.maxFileBytes) {
+        const fd = fs.openSync(full, 'r');
+        try {
+          const buf = Buffer.alloc(cfg.maxFileBytes);
+          const n = fs.readSync(fd, buf, 0, cfg.maxFileBytes, 0);
+          return `big:${stat.size}:${sha256Buffer(buf.subarray(0, n))}`;
+        } finally {
+          fs.closeSync(fd);
+        }
+      }
+      return sha256Buffer(fs.readFileSync(full));
+    } catch {
+      return null;
+    }
+  };
+
+  const walk = (dirAbs, relDir, depth) => {
+    if (truncated) return;
+    let items;
+    try {
+      items = fs.readdirSync(dirAbs, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    items.sort((a, b) => a.name.localeCompare(b.name));
+    for (const entry of items) {
+      if (truncated) return;
+      const full = path.join(dirAbs, entry.name);
+      if (excluded.some((ex) => isInsideOrSame(ex, full))) continue;
+      if (entry.isSymbolicLink()) continue;
+      const rel = relDir ? `${relDir}/${entry.name}` : entry.name;
+      if (entry.isDirectory()) {
+        if (excludeDirs.includes(entry.name)) continue;
+        if (depth < cfg.maxDepth) walk(full, rel, depth + 1);
+        continue;
+      }
+      if (!entry.isFile()) continue;
+      if (entries >= cfg.maxEntries) {
+        truncated = true;
+        return;
+      }
+      const h = hashFile(full);
+      if (h === null) continue;
+      files.set(rel, h);
+      entries += 1;
+    }
+  };
+  walk(root, '', 0);
+  return { files, truncated };
+}
+
+/**
  * Capture the workspace baseline for a run.
  */
-export function initWorkspace(dir, { dataDir = null, excludeDirs = DEFAULT_EXCLUDE_DIRS } = {}) {
+export function initWorkspace(dir, { dataDir = null, excludeDirs = DEFAULT_EXCLUDE_DIRS, parentLimits } = {}) {
   if (typeof dir !== 'string' || dir === '') {
     throw new TypeError('workspace dir must be a non-empty string');
   }
@@ -124,66 +304,140 @@ export function initWorkspace(dir, { dataDir = null, excludeDirs = DEFAULT_EXCLU
   }
   if (!stat.isDirectory()) throw new Error(`workspace path is not a directory: ${absDir}`);
 
-  const baselineHead = gitHead(absDir);
-  const top = baselineHead ? gitTopLevel(absDir) : null;
-  const inside = git(absDir, ['rev-parse', '--is-inside-work-tree']);
-  const baselineGitTree = inside.ok && inside.stdout.trim() === 'true';
+  const gitDir = gitDirOf(absDir);
+  const baselineGitTree = Boolean(gitDir);
+  const baselineHead = baselineGitTree ? gitHead(absDir) : null;
+  const top = baselineGitTree ? gitTopLevel(absDir) : null;
+  const gitFingerprint = computeGitFingerprint(absDir);
+
+  let absData = null;
   const excludePaths = [];
   if (dataDir) {
-    const absData = path.resolve(dataDir);
+    absData = path.resolve(dataDir);
     if (isInsideOrSame(absDir, absData)) excludePaths.push(absData);
   }
   const baselineFiles = snapshotFiles(absDir, { excludeDirs, excludePaths });
+
+  // Parent-directory tree baseline (bounded).
+  const parentRoot = path.dirname(absDir);
+  const parentExcludePaths = [absDir];
+  if (absData && absData !== parentRoot && isInsideOrSame(parentRoot, absData)) {
+    parentExcludePaths.push(absData);
+  }
+  const parentLimitsResolved = { ...PARENT_SNAPSHOT_LIMITS, ...(parentLimits ?? {}) };
+  const parentSnapshot = snapshotParentTree(parentRoot, {
+    excludePaths: parentExcludePaths,
+    excludeDirs,
+    limits: parentLimitsResolved,
+  });
+
   return {
     dir: absDir,
     baselineHead,
     baselineGitTree,
     gitTopLevel: top,
+    gitFingerprint,
     baselineFiles,
     excludeDirs: [...excludeDirs],
     excludePaths,
+    parentRoot,
+    parentExcludePaths,
+    parentLimits: parentLimitsResolved,
+    parentBaseline: parentSnapshot.files,
+    parentBaselineTruncated: parentSnapshot.truncated,
   };
 }
 
+function diffParentTree(workspace) {
+  const current = snapshotParentTree(workspace.parentRoot, {
+    excludePaths: workspace.parentExcludePaths,
+    excludeDirs: workspace.excludeDirs,
+    limits: workspace.parentLimits,
+  });
+  const baseline = workspace.parentBaseline;
+  const added = [];
+  const modified = [];
+  const deleted = [];
+  for (const [p, h] of current.files) {
+    if (!baseline.has(p)) added.push(p);
+    else if (baseline.get(p) !== h) modified.push(p);
+  }
+  for (const p of baseline.keys()) {
+    if (!current.files.has(p)) deleted.push(p);
+  }
+  added.sort();
+  modified.sort();
+  deleted.sort();
+  return { added, modified, deleted, truncated: current.truncated };
+}
+
+function summarizePaths(label, list, max = 5) {
+  if (list.length === 0) return null;
+  const shown = list.slice(0, max).join(', ');
+  return `${label}: ${shown}${list.length > max ? ` (+${list.length - max} more)` : ''}`;
+}
+
 /**
- * Post-command workspace guard:
- *  - baselineHead non-null -> HEAD must stay identical; null -> no repo may appear.
- *  - if the task dir is inside a larger git worktree, every changed path from
- *    `git status --porcelain` must be inside the task directory.
+ * Post-command / pre-terminal workspace guard.
+ * Returns { ok, code: 'GIT_MUTATION_DETECTED'|'WORKSPACE_ESCAPE'|null, error, headAfter, violations? }.
  */
 export function checkWorkspaceGuard(workspace) {
-  if (!workspace) return { ok: true, headAfter: null, error: null };
+  if (!workspace) return { ok: true, headAfter: null, error: null, code: null };
 
-  const headAfter = gitHead(workspace.dir);
-  if (workspace.baselineHead !== null) {
-    if (headAfter !== workspace.baselineHead) {
-      const before = workspace.baselineHead.slice(0, 12);
-      const after = headAfter ? headAfter.slice(0, 12) : 'none';
+  // 1. Git integrity fingerprint (audit, not just HEAD).
+  const fp = computeGitFingerprint(workspace.dir);
+  const baseFp = workspace.gitFingerprint ?? null;
+  if (baseFp) {
+    const headAfterNow = () => (fp.present ? gitHead(workspace.dir) : null);
+    if (!baseFp.present && fp.present) {
       return {
         ok: false,
-        headAfter,
-        error: `git HEAD changed during the command (before ${before}, after ${after}); commit/reset/history changes are not allowed`,
-      };
-    }
-  } else {
-    const insideNow = git(workspace.dir, ['rev-parse', '--is-inside-work-tree']);
-    const insideNowTrue = insideNow.ok && insideNow.stdout.trim() === 'true';
-    if (!workspace.baselineGitTree && insideNowTrue) {
-      return {
-        ok: false,
-        headAfter,
+        code: 'GIT_MUTATION_DETECTED',
+        headAfter: headAfterNow(),
         error: 'a git repository appeared during the command; creating a repository is not allowed',
       };
     }
-    if (headAfter !== null) {
+    if (baseFp.present && !fp.present) {
       return {
         ok: false,
-        headAfter,
-        error: `a git HEAD appeared during the command (${headAfter.slice(0, 12)}); creating a commit is not allowed`,
+        code: 'GIT_MUTATION_DETECTED',
+        headAfter: null,
+        error: 'the git repository disappeared during the command; removing .git is not allowed',
+      };
+    }
+    if (baseFp.present && fp.present && baseFp.digest !== fp.digest) {
+      const labels = {
+        head: 'HEAD',
+        refs: 'refs',
+        packedRefs: 'packed-refs',
+        logs: 'logs (reflog)',
+        index: 'index',
+        config: 'config',
+      };
+      const changed = Object.keys(labels)
+        .filter((k) => (baseFp.parts?.[k] ?? null) !== (fp.parts?.[k] ?? null))
+        .map((k) => labels[k]);
+      return {
+        ok: false,
+        code: 'GIT_MUTATION_DETECTED',
+        headAfter: headAfterNow(),
+        error: `git state changed during the command (changed: ${changed.join(', ') || 'fingerprint'}); commit/push/reset/tag/branch/reflog/index changes are not allowed`,
+      };
+    }
+  } else if (workspace.baselineHead !== null || workspace.baselineGitTree) {
+    // Defensive fallback for hand-built workspace objects without a fingerprint.
+    const headAfterNow = gitHead(workspace.dir);
+    if (workspace.baselineHead !== null && headAfterNow !== workspace.baselineHead) {
+      return {
+        ok: false,
+        code: 'GIT_MUTATION_DETECTED',
+        headAfter: headAfterNow,
+        error: `git HEAD changed during the command (before ${workspace.baselineHead.slice(0, 12)}, after ${headAfterNow ? headAfterNow.slice(0, 12) : 'none'})`,
       };
     }
   }
 
+  // 2. Nested git worktree: changed paths reported by git status must stay inside the task dir.
   if (workspace.gitTopLevel) {
     let realDir = workspace.dir;
     let realTop = workspace.gitTopLevel;
@@ -214,15 +468,41 @@ export function checkWorkspaceGuard(workspace) {
         if (outside.length > 0) {
           return {
             ok: false,
-            headAfter,
+            code: 'WORKSPACE_ESCAPE',
+            headAfter: workspace.baselineHead ? gitHead(workspace.dir) : null,
             error: `changes detected outside the task directory: ${outside.join(', ')}`,
+            violations: { outside },
           };
         }
       }
     }
   }
 
-  return { ok: true, headAfter, error: null };
+  // 3. Parent-directory tree snapshot diff (A4 audit).
+  if (workspace.parentBaseline) {
+    const diff = diffParentTree(workspace);
+    const parts = [
+      summarizePaths('added', diff.added),
+      summarizePaths('modified', diff.modified),
+      summarizePaths('deleted', diff.deleted),
+    ].filter(Boolean);
+    if (parts.length > 0) {
+      return {
+        ok: false,
+        code: 'WORKSPACE_ESCAPE',
+        headAfter: fp.present ? gitHead(workspace.dir) : null,
+        error: `workspace escape detected outside the task directory (${parts.join('; ')})`,
+        violations: { added: diff.added, modified: diff.modified, deleted: diff.deleted },
+      };
+    }
+  }
+
+  return {
+    ok: true,
+    code: null,
+    headAfter: fp.present ? gitHead(workspace.dir) : null,
+    error: null,
+  };
 }
 
 function newFileDiffBlock(relPath, absPath) {
@@ -317,7 +597,7 @@ export function computeWorkspaceChanges(workspace, { runDir = null } = {}) {
   if (runDir) {
     fs.writeFileSync(path.join(runDir, 'workspace.patch'), patchText, 'utf8');
   }
-  const headAfter = gitHead(workspace.dir);
+  const headAfter = workspace.baselineGitTree ? gitHead(workspace.dir) : null;
 
   return {
     files,

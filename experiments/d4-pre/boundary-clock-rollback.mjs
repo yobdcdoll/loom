@@ -48,7 +48,7 @@ async function main() {
   const result = await runTask({
     goal: 'clock rollback boundary demo',
     inputs: [workDir],
-    verify: { command: `"${process.execPath}" -e "process.exit(0)"` },
+    verify: { command: 'node -e "process.exit(0)"' },
     budget: { maxSteps: 10, maxMs: 600000 },
     provider,
     dataDir,

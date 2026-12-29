@@ -22,7 +22,7 @@ import { replayEvents } from './replay.js';
 import { createTask, normalizeBudget, DEFAULT_MAX_VERIFY_RETRIES } from './task.js';
 import { runAgent } from './agent-loop.js';
 import { createDefaultTools } from './tools/index.js';
-import { initWorkspace, computeWorkspaceChanges, sha256Text } from './workspace.js';
+import { initWorkspace, computeWorkspaceChanges, checkWorkspaceGuard, sha256Text } from './workspace.js';
 
 export const DEFAULT_DATA_DIR = '.baton';
 
@@ -240,6 +240,28 @@ export async function runTask({
     }
 
     if (log.state === 'running') {
+      // Pre-terminal audit (A4/A5): git fingerprint + nested git status + parent-tree snapshot.
+      // Any violation overrides the outcome so the run can never finish as succeeded.
+      let audit = null;
+      try {
+        audit = checkWorkspaceGuard(workspace);
+      } catch (err) {
+        audit = { ok: false, code: 'WORKSPACE_ESCAPE', error: `workspace guard failed: ${err?.message ?? String(err)}` };
+      }
+      if (audit && audit.ok === false) {
+        const code = audit.code === 'GIT_MUTATION_DETECTED' ? 'GIT_MUTATION_DETECTED' : 'WORKSPACE_ESCAPE';
+        outcome = {
+          status: 'failed',
+          step: outcome?.step ?? null,
+          error: {
+            message: String(audit.error ?? 'workspace guard violation'),
+            name: code === 'WORKSPACE_ESCAPE' ? 'WorkspaceEscapeError' : 'GitMutationError',
+            code,
+            retryable: false,
+          },
+        };
+      }
+
       let changed;
       try {
         changed = computeWorkspaceChanges(workspace, { runDir });

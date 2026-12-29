@@ -128,6 +128,26 @@ export function parseJsonFromStdout(stdout) {
   }
 }
 
+/** Self-check: the repository itself must carry the fixtures (no external checkout needed). */
+export function assertRepoFixtures() {
+  const root = path.join(REPO_ROOT, 'fixtures');
+  const required = [
+    'README.md',
+    'py-slugify/README.md',
+    'py-slugify/slugify.py',
+    'py-slugify/tests/test_slugify.py',
+    'py-duration/duration.py',
+    'py-duration/tests/test_duration.py',
+    'node-cart/cart.js',
+    'node-cart/test/cart.test.js',
+  ];
+  const missing = required.filter((rel) => !fs.existsSync(path.join(root, rel)));
+  if (missing.length > 0) {
+    throw new Error(`repo fixtures/ is incomplete; missing: ${missing.join(', ')}`);
+  }
+  return root;
+}
+
 export function resolveFixtureDir(cliArg = null) {
   const candidates = [];
   if (cliArg) candidates.push(path.resolve(cliArg));

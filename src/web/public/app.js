@@ -140,8 +140,8 @@ function toolDetail(name, args) {
 function toolErrorText(p) {
   if (p.timedOut) return '命令超时了';
   if (p.aborted) return '被中断了';
-  if (p.error && p.error.code === 'COMMAND_DENIED') return '这个命令不允许执行（只改当前目录，不提交、不推送）';
-  if (p.error && p.error.code === 'WORKSPACE_VIOLATION') return '这一步想改任务目录以外的东西，我拦下了';
+  if (p.error && p.error.code === 'GIT_MUTATION_DETECTED') return '这个命令会改动版本历史（提交、重置、打标签等），不允许执行';
+  if (p.error && p.error.code === 'WORKSPACE_ESCAPE') return '这一步想改任务目录以外的东西，我拦下了';
   if (typeof p.exitCode === 'number' && p.exitCode !== 0) {
     const tail = lastLine(`${p.stderr ?? ''}\n${p.stdout ?? ''}`);
     return tail ? `退出码 ${p.exitCode}：${clip(tail, 70)}` : `退出码 ${p.exitCode}`;
@@ -485,6 +485,18 @@ function explainFailure(summary) {
     return {
       reason: '没有配置验证命令，任务没有开始。',
       next: '下一步：填上验证命令（比如测试命令）再开始。',
+    };
+  }
+  if (code === 'WORKSPACE_ESCAPE') {
+    return {
+      reason: '这一步想改任务目录以外的东西，我拦下了，任务已停下。',
+      next: '下一步：只改当前目录里的文件，重新开始一个新任务。',
+    };
+  }
+  if (code === 'GIT_MUTATION_DETECTED') {
+    return {
+      reason: '这一步想改动版本历史（提交、推送、重置、打标签等），我拦下了，任务已停下。',
+      next: '下一步：不要提交或改写历史，重新开始一个新任务即可（改动仍留在工作区）。',
     };
   }
   if (code === 'LLM_TIMEOUT') {

@@ -1,0 +1,67 @@
+{
+  "generatedAt": "2026-12-29T11:42:37.395Z",
+  "note": "Clean replay: fresh baseline fixture copy -> git apply workspace.patch -> run the verification command twice. core.autocrlf=false keeps file bytes/sha256 identical to workspace.changed.sha256After.",
+  "fixtureSource": "D:\\workspace\\orca-workspace\\baton\\baton-spike-d1d3\\fixtures\\py-slugify",
+  "fixtureFromRepo": true,
+  "autocrlf": "core.autocrlf=false",
+  "sourceRun": {
+    "events": "experiments/d4-pre/evidence/c1-drill/events.jsonl",
+    "runId": "run_20261229114235_a5917f17",
+    "status": "succeeded",
+    "verified": true
+  },
+  "patch": {
+    "artifact": "experiments/d4-pre/evidence/c1-drill/workspace.patch",
+    "sha256Expected": "7dbe6ef8b665227eaf98a40c24b89a69cfb623f24570ae6df19aa0a2b33dae6f",
+    "sha256Actual": "7dbe6ef8b665227eaf98a40c24b89a69cfb623f24570ae6df19aa0a2b33dae6f",
+    "match": true
+  },
+  "gitSetup": {
+    "initExitCode": 0,
+    "autocrlfExitCode": 0,
+    "addExitCode": 0,
+    "commitExitCode": 0,
+    "headBefore": "152180fe27813b34fdb678a8138fad002853d415",
+    "headAfter": "152180fe27813b34fdb678a8138fad002853d415",
+    "headUnchanged": true
+  },
+  "apply": {
+    "exitCode": 0,
+    "stdout": "",
+    "stderr": "",
+    "statusPorcelainAfter": " M slugify.py\n"
+  },
+  "fileHashes": {
+    "match": true,
+    "files": [
+      {
+        "path": "slugify.py",
+        "change": "modified",
+        "expected": "9c06e384c19a2661e9d688579a0b5854c5948216871a97e8f1c7e59c6aba27e2",
+        "actual": "9c06e384c19a2661e9d688579a0b5854c5948216871a97e8f1c7e59c6aba27e2",
+        "match": true
+      }
+    ]
+  },
+  "testsFileUnchangedVsSnapshot": {
+    "expected": "96fc30706f4ecdbcea5e7cd849eef24947daa3258edfe44d6009c8529ceb8054",
+    "actual": "96fc30706f4ecdbcea5e7cd849eef24947daa3258edfe44d6009c8529ceb8054",
+    "match": true
+  },
+  "verifyCommand": "python -m unittest discover -s tests -v",
+  "runs": [
+    {
+      "attempt": 1,
+      "command": "python -m unittest discover -s tests -v",
+      "exitCode": 0,
+      "durationMs": 107
+    },
+    {
+      "attempt": 2,
+      "command": "python -m unittest discover -s tests -v",
+      "exitCode": 0,
+      "durationMs": 100
+    }
+  ],
+  "allPass": true
+}

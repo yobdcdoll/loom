@@ -16,6 +16,8 @@
 
 **D7–D9 增补（向后兼容，`v` 仍为 1）**：实现者（implementer）与验证者（verifier）显式双角色步骤；新增被动事件 `handoff{from,to,reason,attempt}`；验证者在独立 step 中执行（`actor = roles.verifier`），验证步与重试步计入 `maxSteps`/`maxMs`/`maxTokens`；`budget.exceeded` payload 增加 `attempt`；`run.queued` 增加 `task.roles` 与 `maxVerifyRetries`；摘要增加 `roles`、`handoffs`、`maxVerifyRetries`。旧日志（`actor:"main"`、无 handoff/roles）继续可回放。
 
+**D9.5 增补（A4/A5 强制，向后兼容，`v` 仍为 1）**：`run_command` 增加命令静态路径检查 + 父目录树快照审计（`WORKSPACE_ESCAPE`）+ `.git` 完整性指纹审计（`GIT_MUTATION_DETECTED`）；二者为**致命**错误码，触发后 `run.failed{code}`，不得 `succeeded`。原 `COMMAND_DENIED` 归并为 `GIT_MUTATION_DETECTED`（git 写命令静态拒绝），原 `WORKSPACE_VIOLATION` 拆分为 `WORKSPACE_ESCAPE`（目录外/父仓库外路径）与 `GIT_MUTATION_DETECTED`（git 状态变化）。
+
 ## 1. Run 状态机
 
 ```
@@ -67,7 +69,7 @@
 | `step.started` | 被动 | `step`（1 起）、`actor`（实现步 = `roles.implementer` 默认 `"implementer"`；验证步 = `roles.verifier` 默认 `"verifier"`） |
 | `llm.responded` | 被动 | `step`、`actor`（仅实现者步）、`text:string\|null`、`toolCall:{name,arguments}\|null`、`usage:{inputTokens,outputTokens,totalTokens}`（冻结；恒有 `totalTokens === inputTokens + outputTokens`） |
 | `tool.called` | 被动 | `step`、`actor`（实现者）、`callId`（`call_<step>`）、`name`、`arguments:object`（工具自解释） |
-| `tool.result` | 被动 | `step`、`actor`（实现者）、`callId`、`name`、`ok:boolean`、`exitCode:number\|null`、`stdout:string`、`stderr:string`、`truncated:{stdout,stderr}`、`timedOut:boolean`、`aborted:boolean`、`durationMs:number`、`error?:{message,code?}`（工具错误如 `COMMAND_DENIED` / `WORKSPACE_VIOLATION` / `WORKSPACE_ESCAPE`） |
+| `tool.result` | 被动 | `step`、`actor`（实现者）、`callId`、`name`、`ok:boolean`、`exitCode:number\|null`、`stdout:string`、`stderr:string`、`truncated:{stdout,stderr}`、`timedOut:boolean`、`aborted:boolean`、`durationMs:number`、`error?:{message,code?}`（边界违规的致命错误码：`WORKSPACE_ESCAPE` 目录外写入/越界路径、`GIT_MUTATION_DETECTED` git 写/历史或 `.git` 状态变化；其余工具错误无 code） |
 | `step.finished` | 被动 | `step`、`actor`、`outcome:"final" \| "continue"`（实现者给出收尾候选 → `"continue"`；验证者通过 → `"final"`；失败/重试 → `"continue"`） |
 | `handoff` | 被动（仅 running） | `from:string`（角色名）、`to:string`（角色名）、`reason:"verify" \| "verification_failed"`、`attempt:integer`（1 起；`implementer→verifier` 时 = 即将进行的验证轮次，`verifier→implementer` 时 = 刚失败且将重试的验证轮次） |
 | `verify.completed` | 被动 | `step`（验证者步号）、`actor`（验证者）、`attempt:integer`（1 起）、`ok:boolean`、`exitCode:number\|null`、`command:string`、`stdout:string`、`stderr:string`、`truncated:{stdout,stderr}`、`timedOut:boolean`、`aborted:boolean`、`durationMs:number` |
@@ -102,11 +104,15 @@
   - git 工作区：`patch` 为 `git diff HEAD`（受跟踪文件）+ 未跟踪新增文件的 unified diff（二进制文件记 `Binary files ... differ`）；
   - 非 git 工作区：`patch` 为确定性 hash 清单（不是可应用的 unified diff，文件注明），`patchSha256` 对清单文本取哈希；
   - `headBefore = workspace.baselineHead`，`headAfter` 为终态实际 `git rev-parse HEAD`（非 git 为 null）。
-- **`run_command` 约束**：
-  - 命令级 deny（执行前，保守字符串扫描，拒绝时 `tool.result{ok:false, error:{code:"COMMAND_DENIED"}}` 且不 spawn）：`git commit / push / merge / tag / rebase / cherry-pick / revert / update-ref / gc / prune / am / filter-branch`、`git reset --hard/--merge/--keep`、`git clean -f`、`git checkout -b`、`git switch -c`、`git branch -d/-D/-m/-M`、`git remote add/remove/rm/rename/set-url`。
-  - 事后 workspace guard（`tool.result` 前检查；违反时 `ok:false, error:{code:"WORKSPACE_VIOLATION"}`，保留命令输出供排查）：git HEAD 必须与基线一致（基线无 HEAD 时不得出现 git 仓库或 HEAD）；若任务目录位于更大的 git worktree 的子目录，`git status --porcelain` 中所有变更路径必须位于任务目录内。
-  - 已知限制：字符串扫描可被 shell 构造绕过（由事后 HEAD 复核兜底 HEAD 类破坏）；无 OS 沙箱，非 git 父目录的目录外写入无法通用检测；二者为可逆默认，非安全边界承诺。
+- **`run_command` 约束与 A4/A5 强制**（违反 = 致命：该 `tool.result{ok:false, error:{code}}` 后 run 直接终态 `run.failed{code}`，不继续重试、不得 `succeeded`；验证命令走同一执行器，违反同样致命）：
+  - **A4 静态路径前置检查**（纵深防御，spawn 前拒绝，`code=WORKSPACE_ESCAPE`）：命令字符串中任何 `..` 路径穿越段、Windows 盘符绝对路径（`C:\`/`C:/`）、UNC（`\\server\share`）、`~` 家目录路径、POSIX 绝对路径（以 `/` 开头的 token）。要求使用相对任务目录路径；`node`/`python` 等通过 PATH 调用（不要写绝对解释器路径）。
+  - **A4 父目录树快照审计**（权威事后审计，`code=WORKSPACE_ESCAPE`）：run 开始、每次 `run_command` 之后、终态前，对任务目录的**父目录树**做有界快照（`maxDepth=3`、`maxEntries=2000`、单文件 `maxFileBytes=1MiB`（更大文件按 size+前 1MiB 哈希）；排除任务目录自身、本地 dataDir、名为 `.git`/`node_modules`/`__pycache__` 的目录、符号链接；只记录文件，空目录不算）。任何新增/修改/删除 → 该 `tool.result ok=false error.code=WORKSPACE_ESCAPE`，终态 `run.failed{code:"WORKSPACE_ESCAPE"}`；runner 终态前复核同样覆盖（即使违规不是经 run_command 发生）。
+  - **A5 git 写静态 deny**（spawn 前拒绝，`code=GIT_MUTATION_DETECTED`）：`git commit / push / pull / fetch / clone / merge / tag / rebase / cherry-pick / revert / update-ref / gc / prune / am / filter-branch / add / stash`、任意 `git reset`、`git clean -f`、`git checkout -b/-B`、`git switch -c/-C`、`git branch -d/-D/-m/-M`、`git remote add/remove/rm/rename/set-url`。只读命令（`git status` / `git diff` / `git log` / `git rev-parse` / `git branch --show-current` 等）保留允许。
+  - **A5 `.git` 完整性指纹审计**（权威，不只看 HEAD，`code=GIT_MUTATION_DETECTED`）：run 开始、每次 `run_command` 之后、终态前计算指纹：git 是否存在、`HEAD` 内容哈希、`refs/**` 树哈希、`packed-refs` 哈希、`logs/**`（reflog）树哈希、`index` 哈希、`config` 哈希（统一 sha256 摘要 + 分项）。任何变化（直接/混淆 git commit、commit+`reset --soft` 留下 reflog、push/tag/branch 增删、staging、repo 创建/删除、改 reflog）→ 该 `tool.result ok=false error.code=GIT_MUTATION_DETECTED`，终态 `run.failed{code:"GIT_MUTATION_DETECTED"}`。内部只读 git 调用使用 `GIT_OPTIONAL_LOCKS=0`，避免自身刷新 index 造成误报。
+  - **嵌套 git worktree**：若任务目录位于更大的 git worktree 子目录，`git status --porcelain` 中所有变更路径必须位于任务目录内，否则 `WORKSPACE_ESCAPE`。
+  - **残余限制（非物理隔离承诺，无 OS 沙箱）**：父目录树之外的系统路径写入（如任务父目录外部的 `/tmp`、其他盘）不被父快照覆盖；同一命令内创建又删除的瞬时外部写入不可见；父快照不跟随符号链接（任务目录内指向父树之外的符号链接经 run_command 写入可能不被捕获，文件工具自身会拒绝符号链接越界）；共享父目录中其他进程的并发改动会被保守判为逃逸；字符串静态检查可被构造绕过（由父快照与 git 指纹审计兜底）；空目录变化不记录。更严格隔离需 OS 级沙箱/容器（D10+ 待评估）。
 - 文件工具（`read_file` / `write_file` / `list_files`）全部使用相对任务目录路径：拒绝绝对路径、`..` 穿越、解析到目录外的符号链接；`write_file` 拒绝写入 `.git` 下；输出截断（默认 64 KiB），结果复用 `tool.result` 通用形状（`stdout` 承载文本输出/清单）。
+- **A3 clean replay 证据**：`experiments/d4-pre/clean-replay.mjs` 在 fresh 基线副本（仓库内 `fixtures/py-slugify` 临时副本）上 `git apply workspace.patch`（`core.autocrlf=false`，文件 sha256 与 `workspace.changed.sha256After` 一致）并连跑验证命令 2 次；结果写入 `experiments/d4-pre/evidence/clean-replay/results.json`（由 `run-all.mjs` 生成）。
 
 ### 3.3 终态后动作与重跑（点 4）
 
@@ -187,7 +193,8 @@
 
 - 真实 LLM 为**非流式**（UI 事件实时上屏但单步文本一次性返回）；单步只支持 1 个工具调用（模型返回多个时仅取第一个）；`maxTokens` 为累计检查，单次响应可越过阈值后才终止。
 - 验证仅支持单条命令（无基线运行事件；基线红仍需外部记录）；无结构化测试计数（输出文本解析）。
-- 工作区快照不含符号链接；非 git 工作区 patch 为 hash 清单而非 unified diff；无 OS 沙箱（目录外写入仅能通过父 git worktree/外部校验发现）。
+- 工作区快照不含符号链接；非 git 工作区 patch 为 hash 清单而非 unified diff。
+- **A4/A5 边界为有界审计 + 静态纵深防御，不是 OS 沙箱/物理隔离**：父目录树快照有界（深度 3 / 2000 文件 / 1MiB 前缀），不覆盖父树之外的系统路径、瞬时创建后删除、符号链接指向父树之外、空目录变化；共享父目录的并发外部改动会被保守判为越界。git 指纹覆盖 HEAD/refs/packed-refs/logs(reflog)/index/config/存在性，不覆盖 `.git/objects` 内容哈希与其他元数据文件（`ORIG_HEAD`、`FETCH_HEAD` 等）；`git status` 等只读命令仍允许，静态 deny 可被构造命令绕过（由指纹审计兜底）。
 - 事件日志不支持崩溃后追加续跑（不完整 run 保持 `incomplete`，重跑=新 run）；无事件压缩/索引缓存；actions 日志无跨进程锁。
 - Web UI 目录输入为文本路径（未做系统目录选择器）；不展示原始事件 JSON/内部术语；单用户本地使用，无鉴权。
 

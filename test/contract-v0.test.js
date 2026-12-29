@@ -595,7 +595,7 @@ test('run_command deny policy rejects git commit/push/merge/tag/reset --hard/bra
     assert.equal(res.ok, false, command);
     assert.equal(res.exitCode, null, command);
     assert.equal(res.stdout, '', command);
-    assert.equal(res.error.code, 'COMMAND_DENIED', command);
+    assert.equal(res.error.code, 'GIT_MUTATION_DETECTED', command);
     assert.match(res.error.message, /rejected by policy/, command);
   }
   assert.equal(gitRun(workDir, ['tag', '--list']), '');
@@ -619,8 +619,8 @@ test('run_command post-command workspace guard rejects a command that changes gi
   const tool = createRunCommandTool();
   const res = await tool.execute({ command: sneaky }, { dir: workDir, workspace });
   assert.equal(res.ok, false);
-  assert.equal(res.error.code, 'WORKSPACE_VIOLATION');
-  assert.match(res.error.message, /git HEAD changed/);
+  assert.equal(res.error.code, 'GIT_MUTATION_DETECTED');
+  assert.match(res.error.message, /git state changed/);
   assert.notEqual(gitRun(workDir, ['rev-parse', 'HEAD']), headBefore);
 });
 
@@ -634,7 +634,7 @@ test('run_command workspace guard detects a newly created git repository and all
 
   const initRes = await tool.execute({ command: 'git init' }, { dir: workDir, workspace });
   assert.equal(initRes.ok, false);
-  assert.equal(initRes.error.code, 'WORKSPACE_VIOLATION');
+  assert.equal(initRes.error.code, 'GIT_MUTATION_DETECTED');
   assert.match(initRes.error.message, /git repository appeared/);
 });
 
