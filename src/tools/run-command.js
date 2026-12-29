@@ -120,6 +120,7 @@ export function checkCommandPathDenied(command) {
     return { denied: true, reason: 'UNC paths are not allowed; use paths relative to the task directory' };
   }
   for (const token of tokens) {
+    if (token === '/dev/null') continue; // benign null device (discard output)
     if (token === '~' || token.startsWith('~/') || token.startsWith('~\\')) {
       return { denied: true, reason: 'home-directory paths (~) are not allowed; use paths relative to the task directory' };
     }
