@@ -1,0 +1,3 @@
+# Keep fixtures and committed evidence byte-exact (no CRLF conversion by checkout/archive/commit).
+fixtures/** -text
+experiments/d4-pre/evidence/** -text
