@@ -54,7 +54,7 @@ and copied; the copy is created under `os.tmpdir()` and removed afterwards.
 
 | Path | Content |
 |---|---|
-| `evidence/c1-drill/events.jsonl` | Full contract-v0 event log of the scripted C1 run (v=1, 22 events) |
+| `evidence/c1-drill/events.jsonl` | Full contract-v0 event log of the scripted C1 run (v=1; implementer/verifier steps + handoffs) |
 | `evidence/c1-drill/actions.jsonl` | Post-terminal actions log (verify_rerun ×2, export_patch, mark_done) |
 | `evidence/c1-drill/workspace.patch` | Patch artifact whose sha256 is in `workspace.changed.patchSha256` |
 | `evidence/c1-drill/snapshot.json` | Final workspace snapshot (file list + SHA-256 + git diff/status) |

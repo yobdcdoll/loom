@@ -47,10 +47,14 @@ node bin/baton.js serve --provider scripted --script script.json --port 3717 --d
 
 1. 打开 `http://127.0.0.1:3717`（空状态：目标、本地目录、验证命令、预算折叠区，唯一主按钮「开始」）。
 2. 填一句话目标 + 本地目录（任务工作区）+ 验证命令（如 `python -m unittest discover -s tests -v` 或 `node --test`），预算保持默认即可。
-3. 点「开始」：主按钮变为「取消」，输入框禁用；下方步骤区实时出现事件（思考 / 调用工具 / 工具结果 / 验证通过或未通过），由 SSE 推送。
+3. 点「开始」：主按钮变为「取消」，输入框禁用；下方步骤区实时出现事件，由 SSE 推送，并按角色显示：
+   - 实现者步：「实现者 · 第 N 步：想一想接下来做什么 / 准备写入文件（…）」与工具结果；
+   - 交接：「交给验证者：运行验证命令（第 k 轮）」/ 验证失败且可重试时「验证没过，自动再试一次（k/最大重试数）」（默认最多 2 轮，如 1/2、2/2）；
+   - 验证者步：「验证者 · 第 N 步：运行验证命令」与「验证通过 / 验证没过（第 k 轮）：…」；
+   - 角色名称来自任务的 `roles`（默认 implementer →「实现者」、verifier →「验证者」；自定义角色名按原名显示）。
 4. 运行中点「取消」：发出取消请求，任务在终态显示「已取消」，已完成步骤与改动保留。
 5. 终态结果区：
-   - 成功：「完成，验证通过」+ 最终文本 + 验证面板（命令、通过/未通过、原始输出）+ 改动的文件清单（新增/修改/删除）+ 摘要行（步数 · 用时 · 工具操作次数）；
+   - 成功：「完成，验证通过」+ 最终文本 + 验证面板（命令、通过/未通过、原始输出）+ 改动的文件清单（新增/修改/删除）+ 摘要行（步数 · 用时 · 工具操作次数；经历多轮验证时加「验证 N 轮」）；
    - 验证未通过：「任务没有完成」+ 人话原因（验证没通过、试了几轮）+ 下一步建议 + 验证输出；不展示 LLM 未经证实的"已修复"文本；
    - 预算超限 / 取消 / 不完整历史记录各有说明与下一步；
    - 次要按钮：「复跑验证」（执行 `verify_rerun` 动作并刷新 action 列表）、「导出 patch」（记录 `export_patch` 并下载 `workspace.patch`）、「标记完成」（`mark_done`）。
@@ -65,7 +69,7 @@ node bin/baton.js serve --provider scripted --script script.json --port 3717 --d
 
 | 方法与路径 | 请求 | 响应 |
 |---|---|---|
-| `POST /api/runs` | `{ goal, dir, verifyCommand?, verify?, budget?: {maxSteps,maxMs,maxTokens?}, parentRunId? }` | `201 { runId, status }`；参数/目录/预算错误 `400`；模型服务配置不可用 `503`。缺少 `verifyCommand` 时按契约生成 `run.failed{code:"VERIFICATION_REQUIRED"}` 的 run（UI 表单要求必填） |
+| `POST /api/runs` | `{ goal, dir, verifyCommand?, verify?, budget?: {maxSteps,maxMs,maxTokens?}, parentRunId?, roles?: {implementer?, verifier?} }` | `201 { runId, status }`；参数/目录/预算/角色错误 `400`；模型服务配置不可用 `503`。缺少 `verifyCommand` 时按契约生成 `run.failed{code:"VERIFICATION_REQUIRED"}` 的 run（UI 表单要求必填） |
 | `GET /api/runs` | — | `200 { runs: [summary...] }`，按 `queuedAt` 倒序（扫描磁盘回放） |
 | `GET /api/runs/:id` | — | `200 summary`（运行中 `status:"incomplete"`，终态为终态名）；不存在 `404` |
 | `GET /api/runs/:id/events` | SSE；支持 `Last-Event-ID` 头或 `?after=<seq>` | `text/event-stream`。每个事件 `id: <seq>\ndata: <event json>\n\n`；终态后发送 `event: summary\ndata: <summary>\n\n` 并结束；运行中心跳 `: ping`。历史/不完整 run 回放后同样以 summary 结束 |
@@ -84,8 +88,8 @@ node bin/baton.js serve --provider scripted --script script.json --port 3717 --d
 # 单次运行（C1：必须给 --verify-cmd）
 node bin/baton.js run --goal "<目标>" --dir <任务目录> --verify-cmd "<验证命令>" \
   [--provider scripted|anthropic] [--script file.json] [--verify-retries 2] \
-  [--max-steps 20] [--max-ms 600000] [--max-tokens N] [--parent-run-id id] [--origin cli] \
-  [--data-dir .baton] [--transport human|ndjson] [--json]
+  [--max-steps 20] [--max-ms 600000] [--max-tokens N] [--roles '{"implementer":"implementer","verifier":"verifier"}'] \
+  [--parent-run-id id] [--origin cli] [--data-dir .baton] [--transport human|ndjson] [--json]
 
 # 回放事件日志
 node bin/baton.js replay --file <events.jsonl> [--json]

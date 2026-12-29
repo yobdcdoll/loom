@@ -1,5 +1,5 @@
 {
-  "capturedAt": "2026-12-29T11:23:36.960Z",
+  "capturedAt": "2026-12-29T11:32:27.722Z",
   "description": "Final workspace snapshot: file list with SHA-256 hashes, plus git diff/status evidence relative to the baseline commit.",
   "files": [
     {
@@ -19,7 +19,7 @@
     }
   ],
   "git": {
-    "head": "942ce7b206630102a527a292ee7ec6254102ed68",
+    "head": "1ae061ed8b14e344b1bef4d5cf8d6139b36f0cf4",
     "statusPorcelain": " M slugify.py\n",
     "diffStat": " slugify.py | 8 +++++++-\n 1 file changed, 7 insertions(+), 1 deletion(-)\n",
     "changedFiles": [
@@ -27,7 +27,7 @@
     ],
     "diffText": "diff --git a/slugify.py b/slugify.py\nindex 38d463f..988648e 100644\n--- a/slugify.py\n+++ b/slugify.py\n@@ -3,7 +3,13 @@\n See README.md for the full specification.\n \"\"\"\n \n+import re\n+\n \n def slugify(text: str) -> str:\n     \"\"\"Return a lowercase, hyphen-separated ASCII slug for *text*.\"\"\"\n-    return text.lower().replace(\" \", \"-\")\n+    text = text.lower()\n+    text = re.sub(r\"[\\s_]+\", \"-\", text)\n+    text = re.sub(r\"[^a-z0-9-]\", \"\", text)\n+    text = re.sub(r\"-+\", \"-\", text)\n+    return text.strip(\"-\")\n",
     "testsDiffText": "",
-    "logOneline": "942ce7b baseline\n",
+    "logOneline": "1ae061e baseline\n",
     "branch": "master",
     "tags": [],
     "remotes": ""

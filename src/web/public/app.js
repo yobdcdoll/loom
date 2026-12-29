@@ -66,6 +66,8 @@ const state = {
   source: null,
   lastVerify: null,
   runMeta: { goal: '', dir: '', verifyCommand: '' },
+  roles: { implementer: 'implementer', verifier: 'verifier' },
+  maxVerifyRetries: 2,
   actions: [],
 };
 
@@ -116,6 +118,15 @@ function toolLabel(name) {
   return TOOL_LABELS[name] ?? '使用工具';
 }
 
+/** Human role name for a step/handoff actor (no internal identifiers shown for default roles). */
+function roleLabel(actor) {
+  if (!actor) return '助手';
+  if (actor === state.roles?.verifier) return '验证者';
+  if (actor === state.roles?.implementer) return '实现者';
+  if (actor === 'main') return '助手';
+  return String(actor);
+}
+
 function toolDetail(name, args) {
   if (!args || typeof args !== 'object') return '';
   if (name === 'run_command' && typeof args.command === 'string') return clip(args.command, 70);
@@ -163,14 +174,32 @@ function describeEvent(ev) {
       return { text: '任务已提交', tone: 'muted' };
     case 'run.started':
       return { text: '开始处理', tone: 'muted' };
-    case 'step.started':
-      return { text: `第 ${p.step} 步：想一想接下来做什么`, tone: 'info' };
+    case 'step.started': {
+      const who = roleLabel(p.actor);
+      if (p.actor && p.actor === state.roles?.verifier) {
+        return { text: `${who} · 第 ${p.step} 步：运行验证命令`, tone: 'info' };
+      }
+      return { text: `${who} · 第 ${p.step} 步：想一想接下来做什么`, tone: 'info' };
+    }
+    case 'handoff': {
+      if (p.reason === 'verify') {
+        return { text: `交给${roleLabel(p.to)}：运行验证命令（第 ${p.attempt} 轮）`, tone: 'info' };
+      }
+      if (p.reason === 'verification_failed') {
+        const maxRetries = typeof state.maxVerifyRetries === 'number' ? state.maxVerifyRetries : 2;
+        return { text: `验证没过，自动再试一次（${p.attempt}/${maxRetries}）`, tone: 'warn' };
+      }
+      return { text: `${roleLabel(p.from)} 交给 ${roleLabel(p.to)}`, tone: 'info' };
+    }
     case 'llm.responded':
       if (p.toolCall) {
         const detail = toolDetail(p.toolCall.name, p.toolCall.arguments);
-        return { text: `第 ${p.step} 步：准备${toolLabel(p.toolCall.name)}${detail ? `（${detail}）` : ''}`, tone: 'info' };
+        return {
+          text: `${roleLabel(p.actor)} · 第 ${p.step} 步：准备${toolLabel(p.toolCall.name)}${detail ? `（${detail}）` : ''}`,
+          tone: 'info',
+        };
       }
-      return { text: `第 ${p.step} 步：整理好了回答，准备验证`, tone: 'info' };
+      return { text: `${roleLabel(p.actor)} · 第 ${p.step} 步：整理好了回答，准备交给验证`, tone: 'info' };
     case 'tool.result': {
       const label = toolLabel(p.name);
       if (p.ok) {
@@ -364,6 +393,8 @@ async function openRun(runId, fallbackMeta = null) {
   state.currentRunId = runId;
   state.lastVerify = null;
   state.actions = [];
+  state.roles = { implementer: 'implementer', verifier: 'verifier' };
+  state.maxVerifyRetries = 2;
   state.runMeta = fallbackMeta ?? { goal: '', dir: '', verifyCommand: '' };
   els.runPanel.hidden = false;
   els.runGoal.textContent = fallbackMeta?.goal ?? '载入中…';
@@ -385,6 +416,8 @@ async function openRun(runId, fallbackMeta = null) {
   if (state.currentRunId !== runId) return;
   if (summary) {
     els.runGoal.textContent = summary.goal ?? fallbackMeta?.goal ?? '历史任务';
+    if (summary.roles && typeof summary.roles === 'object') state.roles = summary.roles;
+    if (typeof summary.maxVerifyRetries === 'number') state.maxVerifyRetries = summary.maxVerifyRetries;
     state.runMeta = {
       goal: summary.goal ?? '',
       dir: summary.workspace?.dir ?? fallbackMeta?.dir ?? '',
@@ -694,6 +727,8 @@ async function loadActions(runId) {
 
 function finishRun(runId, summary) {
   if (state.currentRunId !== runId) return;
+  if (summary.roles && typeof summary.roles === 'object') state.roles = summary.roles;
+  if (typeof summary.maxVerifyRetries === 'number') state.maxVerifyRetries = summary.maxVerifyRetries;
   if (state.activeRunId === runId) {
     state.activeRunId = null;
     setPrimaryStart();
@@ -756,6 +791,7 @@ function finishRun(runId, summary) {
 
   const parts = [`${summary.stepsStarted} 步`, `用时 ${formatDuration(summary.durationMs)}`];
   if (summary.toolCalls > 0) parts.push(`${summary.toolCalls} 次工具操作`);
+  if (summary.verifyAttempts > 1) parts.push(`验证 ${summary.verifyAttempts} 轮`);
   if (summary.clockAnomaly) parts.push('（本机时间有回拨，耗时按 0 计）');
   els.resultSummary.textContent = parts.join(' · ');
 

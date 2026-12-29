@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-29T11:23:36.962Z",
+  "generatedAt": "2026-12-29T11:32:27.723Z",
   "kernel": "contract v0 (native orchestrator verification + auto retry; workspace.changed; separate actions.jsonl)",
   "note": "Scripted provider supplies the model decisions; verification, retry (<=2), workspace diff/patchSha256 and terminal semantics are enforced by the kernel.",
   "fixtureSource": "D:\\workspace\\baton\\fixtures\\py-slugify",
   "environment": {
-    "collectedAt": "2026-12-29T11:23:35.421Z",
+    "collectedAt": "2026-12-29T11:32:26.177Z",
     "node": "v24.22.3",
     "platform": "win32",
     "osRelease": "10.0.26300",
@@ -12,26 +12,26 @@
     "git": "git version 2.53.0.windows.1",
     "fixtureSource": "D:\\workspace\\baton\\fixtures\\py-slugify",
     "fixtureCopy": "temporary copy under os.tmpdir(); original fixture left untouched",
-    "workspaceCopy": "C:\\Users\\rose\\AppData\\Local\\Temp\\baton-d4pre-c1-Rjq5ME\\py-slugify"
+    "workspaceCopy": "C:\\Users\\rose\\AppData\\Local\\Temp\\baton-d4pre-c1-Ljpu1K\\py-slugify"
   },
   "baseline": {
     "command": "python -m unittest discover -s tests -v",
     "exitCode": 1,
-    "durationMs": 112,
+    "durationMs": 109,
     "inEventLog": false
   },
   "cli": {
-    "command": "node bin/baton.js \"run\" \"--goal\" \"Implement slugify(text) in slugify.py so the fixture test suite passes.\" \"--dir\" \"C:\\\\Users\\\\rose\\\\AppData\\\\Local\\\\Temp\\\\baton-d4pre-c1-Rjq5ME\\\\py-slugify\" \"--provider\" \"scripted\" \"--script\" \"D:\\\\workspace\\\\orca-workspace\\\\baton\\\\baton-spike-d1d3\\\\experiments\\\\d4-pre\\\\evidence\\\\c1-drill\\\\script.json\" \"--verify-cmd\" \"python -m unittest discover -s tests -v\" \"--verify-retries\" \"2\" \"--max-steps\" \"10\" \"--max-ms\" \"120000\" \"--origin\" \"d4-pre-c1\" \"--data-dir\" \"C:\\\\Users\\\\rose\\\\AppData\\\\Local\\\\Temp\\\\baton-d4pre-c1-Rjq5ME\\\\data\" \"--json\"",
+    "command": "node bin/baton.js \"run\" \"--goal\" \"Implement slugify(text) in slugify.py so the fixture test suite passes.\" \"--dir\" \"C:\\\\Users\\\\rose\\\\AppData\\\\Local\\\\Temp\\\\baton-d4pre-c1-Ljpu1K\\\\py-slugify\" \"--provider\" \"scripted\" \"--script\" \"D:\\\\workspace\\\\orca-workspace\\\\baton\\\\baton-spike-d1d3\\\\experiments\\\\d4-pre\\\\evidence\\\\c1-drill\\\\script.json\" \"--verify-cmd\" \"python -m unittest discover -s tests -v\" \"--verify-retries\" \"2\" \"--max-steps\" \"10\" \"--max-ms\" \"120000\" \"--origin\" \"d4-pre-c1\" \"--data-dir\" \"C:\\\\Users\\\\rose\\\\AppData\\\\Local\\\\Temp\\\\baton-d4pre-c1-Ljpu1K\\\\data\" \"--json\"",
     "exitCode": 0,
-    "durationMs": 455,
-    "runId": "run_20261229112335_c2539d2b",
+    "durationMs": 457,
+    "runId": "run_20261229113226_a759cd6f",
     "summary": {
-      "runId": "run_20261229112335_c2539d2b",
+      "runId": "run_20261229113226_a759cd6f",
       "status": "succeeded",
       "lastState": "succeeded",
       "goal": "Implement slugify(text) in slugify.py so the fixture test suite passes.",
       "inputs": [
-        "C:\\Users\\rose\\AppData\\Local\\Temp\\baton-d4pre-c1-Rjq5ME\\py-slugify"
+        "C:\\Users\\rose\\AppData\\Local\\Temp\\baton-d4pre-c1-Ljpu1K\\py-slugify"
       ],
       "context": {},
       "budget": {
@@ -44,11 +44,17 @@
         "model": "scripted"
       },
       "verifyCommand": "python -m unittest discover -s tests -v",
+      "maxVerifyRetries": 2,
+      "roles": {
+        "implementer": "implementer",
+        "verifier": "verifier"
+      },
+      "handoffs": 3,
       "parentRunId": null,
       "origin": "d4-pre-c1",
       "workspace": {
-        "dir": "C:\\Users\\rose\\AppData\\Local\\Temp\\baton-d4pre-c1-Rjq5ME\\py-slugify",
-        "baselineHead": "942ce7b206630102a527a292ee7ec6254102ed68"
+        "dir": "C:\\Users\\rose\\AppData\\Local\\Temp\\baton-d4pre-c1-Ljpu1K\\py-slugify",
+        "baselineHead": "1ae061ed8b14e344b1bef4d5cf8d6139b36f0cf4"
       },
       "workspaceChanged": {
         "files": [
@@ -60,26 +66,26 @@
           }
         ],
         "patchSha256": "7dbe6ef8b665227eaf98a40c24b89a69cfb623f24570ae6df19aa0a2b33dae6f",
-        "headBefore": "942ce7b206630102a527a292ee7ec6254102ed68",
-        "headAfter": "942ce7b206630102a527a292ee7ec6254102ed68"
+        "headBefore": "1ae061ed8b14e344b1bef4d5cf8d6139b36f0cf4",
+        "headAfter": "1ae061ed8b14e344b1bef4d5cf8d6139b36f0cf4"
       },
-      "stepsStarted": 4,
-      "stepsCompleted": 4,
+      "stepsStarted": 6,
+      "stepsCompleted": 6,
       "llmCalls": 4,
       "toolCalls": 2,
       "toolFailures": 0,
       "verifyAttempts": 2,
       "verified": true,
-      "inputTokens": 3577,
+      "inputTokens": 3615,
       "outputTokens": 250,
-      "tokensUsed": 3827,
+      "tokensUsed": 3865,
       "finalText": "Implemented slugify(); ready for verification.",
       "error": null,
       "stopReason": "final",
-      "queuedAt": "2026-12-29T11:23:35.841Z",
-      "startedAt": "2026-12-29T11:23:35.842Z",
-      "endedAt": "2026-12-29T11:23:36.159Z",
-      "durationMs": 317,
+      "queuedAt": "2026-12-29T11:32:26.596Z",
+      "startedAt": "2026-12-29T11:32:26.596Z",
+      "endedAt": "2026-12-29T11:32:26.917Z",
+      "durationMs": 321,
       "clockAnomaly": false,
       "unknownTypes": []
     }

@@ -9,10 +9,12 @@
 评审 5 条全部采纳，作为契约 v0 的冻结语义：
 
 1. **终态语义**：`succeeded` 必须意味验证通过。验证由编排器（runner / agent loop，不是 LLM 自觉）在 LLM 收尾（无 tool_call）后执行；失败输出回填实现步重试，默认 `maxVerifyRetries=2`（初始验证 + ≤2 轮重试，共最多 3 次验证）；仍失败 `run.failed{code:"VERIFICATION_FAILED"}`，不得 `run.finished`；未配置验证 → `run.failed{code:"VERIFICATION_REQUIRED"}`（不静默成功）。
-2. **契约版本化**：每条事件加顶层 `v`（=1）；新增字段可选；消费者忽略未知被动事件类型（running 状态下忽略并记入摘要 `unknownTypes`）；冻结 `usage{inputTokens,outputTokens,totalTokens}`、`provider{name,model}`、`error{message,name,code,retryable}`；step 级事件带 `actor`（默认 `"main"`）。
+2. **契约版本化**：每条事件加顶层 `v`（=1）；新增字段可选；消费者忽略未知被动事件类型（running 状态下忽略并记入摘要 `unknownTypes`）；冻结 `usage{inputTokens,outputTokens,totalTokens}`、`provider{name,model}`、`error{message,name,code,retryable}`；step 级事件带 `actor`（D7–D9 起默认 `implementer` / `verifier`，v0 早期日志为 `"main"`，回放兼容）。
 3. **workspace/diff 事实源**：`run.queued` 记 `workspace{dir,baselineHead}`；终态前由 runner 追加 `workspace.changed{files[],patchSha256,headBefore,headAfter}`；`files` 元素冻结为 `{path,change,sha256Before,sha256After}`（`change ∈ added|modified|deleted`）；`run_command` 加命令级 deny 与事后 HEAD/越界复核，拒绝时记 `tool.result ok=false` 并回填。
 4. **终态后动作建模**：`events.jsonl` 终态后只读、不再追加；用户动作/结果写入独立 `<dataDir>/runs/<runId>/actions.jsonl`；重跑/改一步 = 新 run，`run.queued` 带 `parentRunId` + `origin`。
 5. **单写者与崩溃尾部**：run 目录独占创建（防同 runId 双写，冲突拒绝）；`readEvents` 仅容忍末尾无换行的半行并标记 `truncatedTail`，中间坏行仍报错；无终态摘要 `status:"incomplete"`；回放按 `seq` 排序；负 `durationMs` 夹为 0 并标 `clockAnomaly`。
+
+**D7–D9 增补（向后兼容，`v` 仍为 1）**：实现者（implementer）与验证者（verifier）显式双角色步骤；新增被动事件 `handoff{from,to,reason,attempt}`；验证者在独立 step 中执行（`actor = roles.verifier`），验证步与重试步计入 `maxSteps`/`maxMs`/`maxTokens`；`budget.exceeded` payload 增加 `attempt`；`run.queued` 增加 `task.roles` 与 `maxVerifyRetries`；摘要增加 `roles`、`handoffs`、`maxVerifyRetries`。旧日志（`actor:"main"`、无 handoff/roles）继续可回放。
 
 ## 1. Run 状态机
 
@@ -60,30 +62,37 @@
 
 | 事件类型 | 状态迁移 | payload 字段（冻结） |
 |---|---|---|
-| `run.queued` | → `queued` | `task:{goal, inputs:string[], context:object, verify?:{command:string}}`、`budget:{maxSteps,maxMs,maxTokens}`、`provider:{name,model}`、`workspace:{dir,baselineHead:string\|null}`、`parentRunId:string\|null`、`origin:string`（如 `cli` / `web` / `run` / `rerun`） |
+| `run.queued` | → `queued` | `task:{goal, inputs:string[], context:object, roles:{implementer:string,verifier:string}, verify?:{command:string}}`、`budget:{maxSteps,maxMs,maxTokens}`、`provider:{name,model}`、`workspace:{dir,baselineHead:string\|null}`、`parentRunId:string\|null`、`origin:string`（如 `cli` / `web` / `run` / `rerun`）、`maxVerifyRetries:integer`（默认 2；旧日志缺省按 2） |
 | `run.started` | `queued` → `running` | `{}` |
-| `step.started` | 被动 | `step`（1 起）、`actor:"main"` |
-| `llm.responded` | 被动 | `step`、`actor`、`text:string\|null`、`toolCall:{name,arguments}\|null`、`usage:{inputTokens,outputTokens,totalTokens}`（冻结；恒有 `totalTokens === inputTokens + outputTokens`） |
-| `tool.called` | 被动 | `step`、`actor`、`callId`（`call_<step>`）、`name`、`arguments:object`（工具自解释） |
-| `tool.result` | 被动 | `step`、`actor`、`callId`、`name`、`ok:boolean`、`exitCode:number\|null`、`stdout:string`、`stderr:string`、`truncated:{stdout,stderr}`、`timedOut:boolean`、`aborted:boolean`、`durationMs:number`、`error?:{message,code?}`（工具错误如 `COMMAND_DENIED` / `WORKSPACE_VIOLATION`） |
-| `step.finished` | 被动 | `step`、`actor`、`outcome:"final" \| "continue"` |
-| `verify.completed` | 被动 | `step`、`actor`、`attempt:integer`（1 起）、`ok:boolean`、`exitCode:number\|null`、`command:string`、`stdout:string`、`stderr:string`、`truncated:{stdout,stderr}`、`timedOut:boolean`、`aborted:boolean`、`durationMs:number` |
+| `step.started` | 被动 | `step`（1 起）、`actor`（实现步 = `roles.implementer` 默认 `"implementer"`；验证步 = `roles.verifier` 默认 `"verifier"`） |
+| `llm.responded` | 被动 | `step`、`actor`（仅实现者步）、`text:string\|null`、`toolCall:{name,arguments}\|null`、`usage:{inputTokens,outputTokens,totalTokens}`（冻结；恒有 `totalTokens === inputTokens + outputTokens`） |
+| `tool.called` | 被动 | `step`、`actor`（实现者）、`callId`（`call_<step>`）、`name`、`arguments:object`（工具自解释） |
+| `tool.result` | 被动 | `step`、`actor`（实现者）、`callId`、`name`、`ok:boolean`、`exitCode:number\|null`、`stdout:string`、`stderr:string`、`truncated:{stdout,stderr}`、`timedOut:boolean`、`aborted:boolean`、`durationMs:number`、`error?:{message,code?}`（工具错误如 `COMMAND_DENIED` / `WORKSPACE_VIOLATION` / `WORKSPACE_ESCAPE`） |
+| `step.finished` | 被动 | `step`、`actor`、`outcome:"final" \| "continue"`（实现者给出收尾候选 → `"continue"`；验证者通过 → `"final"`；失败/重试 → `"continue"`） |
+| `handoff` | 被动（仅 running） | `from:string`（角色名）、`to:string`（角色名）、`reason:"verify" \| "verification_failed"`、`attempt:integer`（1 起；`implementer→verifier` 时 = 即将进行的验证轮次，`verifier→implementer` 时 = 刚失败且将重试的验证轮次） |
+| `verify.completed` | 被动 | `step`（验证者步号）、`actor`（验证者）、`attempt:integer`（1 起）、`ok:boolean`、`exitCode:number\|null`、`command:string`、`stdout:string`、`stderr:string`、`truncated:{stdout,stderr}`、`timedOut:boolean`、`aborted:boolean`、`durationMs:number` |
 | `workspace.changed` | 被动（终态前 runner 追加） | `files:[{path:string, change:"added"\|"modified"\|"deleted", sha256Before:string\|null, sha256After:string\|null}]`、`patchSha256:string`、`headBefore:string\|null`、`headAfter:string\|null` |
-| `budget.exceeded` | `running` → `budget_exceeded`（终态） | `step:number\|null`、`limit:"maxSteps"\|"maxMs"\|"maxTokens"`、`limitValue:number`、`observed:number` |
+| `budget.exceeded` | `running` → `budget_exceeded`（终态） | `step:number\|null`、`limit:"maxSteps"\|"maxMs"\|"maxTokens"`、`limitValue:number`、`observed:number`、`attempt:integer`（见 §4 预算语义） |
 | `run.finished` | `running` → `succeeded`（终态） | `finalText:string` |
 | `run.failed` | `queued`/`running` → `failed`（终态） | `step:number\|null`、`error:{message:string, name:string, code:string\|null, retryable:boolean}`（冻结四字段恒在） |
 | `run.cancelled` | `queued`/`running` → `cancelled`（终态） | `reason:string`、`step?` |
 
-### 3.1 验证语义与重试（点 1）
+### 3.1 角色、handoff 与验证语义（点 1 / D7–D9）
 
-- 一步 = 一次 LLM 调用 + 可选一次工具调用。LLM 回复**无 tool_call** 时视为收尾候选：编排器直接以 `task.verify.command` 在任务目录内（经 `run_command` 执行器：超时/取消/deny/workspace guard 同样生效）运行验证，记录 `verify.completed`。
-- `verify.completed.ok = (exitCode === 0 && !timedOut && !aborted && 工具 ok)`。`attempt` 在 run 内从 1 递增。
-- **通过**：`step.finished{outcome:"final"}` → runner `workspace.changed` → `run.finished`。
-- **失败且 `attempt <= maxVerifyRetries`**（默认 2）：`step.finished{outcome:"continue"}`，把验证命令/退出码/输出（截断至 8k 字符）作为一条 user 反馈消息追加到对话，进入下一步重试（消耗 `maxSteps`/`maxMs` 预算）。
-- **失败且 `attempt > maxVerifyRetries`**（第 3 次，默认）：`step.finished{outcome:"continue"}` → `workspace.changed` → `run.failed{error:{code:"VERIFICATION_FAILED", name:"VerificationFailedError", retryable:false, ...}}`；不产生 `run.finished`。
-- **未配置 `task.verify`**：runner 在 `run.queued` 后直接 `run.failed{step:null, error:{code:"VERIFICATION_REQUIRED", name:"VerificationRequiredError", ...}}`，不发出 `run.started`、不调用 LLM。（可逆默认：spike 阶段所有 run 都必须配置验证；未来非 C1 场景引入可替换 verifier 策略时再放宽，需升契约版本。）
+- **两个角色**（名称可配置：`task.roles = { implementer, verifier }`，默认 `implementer` / `verifier`；CLI `--roles '<json>'`、`POST /api/runs { roles }`、`runTask({ roles })`）：
+  - **实现者（implementer）**：LLM 步 = 一次 `provider.complete` + 可选一次工具调用（文件工具 / `run_command`）。`step.started`、`llm.responded`、`tool.called`、`tool.result`、`step.finished` 的 `actor = roles.implementer`。
+  - **验证者（verifier）**：确定性策略（C1 默认 `createCommandVerifier()`：在任务目录内经受限命令执行器运行 `task.verify.command`，超时/取消/deny/workspace guard 同样生效；**不额外调用 LLM**）。验证者拥有**自己的 step**：`step.started` → `verify.completed` → `step.finished`，`actor = roles.verifier`。验证策略可替换：`runTask({ verifier: { execute(ctx) } })`（薄接口见 `src/verifier.js`；必须遵守 signal/timeout 契约），结果由循环归一化后写 `verify.completed`。
+- **显式 handoff**（`handoff { from, to, reason, attempt }`，被动事件，仅 running 可接受）：
+  - 实现者回复**无 tool_call**（收尾候选）→ `step.finished{actor:implementer, outcome:"continue"}` → `handoff{from:implementer, to:verifier, reason:"verify", attempt:k}` → 验证者步。
+  - 验证失败且允许重试（`attempt <= maxVerifyRetries`）→ `step.finished{actor:verifier, outcome:"continue"}` → `handoff{from:verifier, to:implementer, reason:"verification_failed", attempt:k}` → 实现者下一 step。
+  - 验证通过 → `step.finished{actor:verifier, outcome:"final"}` → runner `workspace.changed` → `run.finished`（无 handoff）。
+  - 验证失败且重试耗尽（`attempt > maxVerifyRetries`）→ `run.failed{code:"VERIFICATION_FAILED"}`（无 handoff）。
+  - 预算/取消阻止交接时：先检查预算，不发出 handoff 即落 `budget.exceeded` / `run.cancelled`。
+- `verify.completed.ok = (exitCode === 0 && !timedOut && !aborted && 结果 ok)`。`attempt` 在 run 内从 1 递增（初始验证 = 1，重试 = 2、3…）。
+- **重试反馈**（验证失败且允许重试）：把验证命令、退出码与输出摘要作为一条 user 反馈消息追加到实现者对话（`Verification failed (attempt k of maxRetries+1; command: ...; exit code: ...)` + 输出，输出截断至 8000 字符并标记 `...[truncated]`），随后进入下一实现者步。
+- **未配置 `task.verify`**：runner 在 `run.queued` 后直接 `run.failed{step:null, error:{code:"VERIFICATION_REQUIRED", name:"VerificationRequiredError", ...}}`，不发出 `run.started`、不调用 LLM。
 - 验证命令超时（`toolTimeoutMs`，默认 30s）计为一次失败验证（可重试）；`maxMs` 到点/取消则直接进入 `budget.exceeded`/`run.cancelled`（此前仍会记一条 `verify.completed{aborted:true}`）。
-- 重试后 `succeeded` 只依据最后一次 `verify.completed{ok:true}`；`finalText` 是产生该次通过验证的 LLM 回复文本。
+- 重试后 `succeeded` 只依据最后一次 `verify.completed{ok:true}`；`finalText` 是产生该次通过验证的实现者回复文本。
 
 ### 3.2 workspace / diff 事实源（点 3）
 
@@ -122,10 +131,11 @@
 2. **seq 单调连续**：从 1 起逐个 +1；写入与回放都校验。
 3. **终态唯一且不可逆**：每个 run 恰好一个终态事件且为最后一个事件；终态后拒绝任何事件。
 4. **预算硬上限**：
-   - `maxSteps`：开始新一步之前检查 `stepsStarted >= maxSteps`；验证重试也计步；
-   - `maxMs`：从 run 开始计时，边界检查 + 定时器 `AbortSignal` 打断进行中的 LLM 调用、工具与验证命令（杀进程树）；
+   - `maxSteps`：开始任何一步（实现者步或验证者步）之前检查 `stepsStarted >= maxSteps` 即终止；验证步与每次重试（实现步+验证步）都计步；
+   - `maxMs`：从 run 开始计时，边界检查 + 定时器 `AbortSignal` 打断进行中的 LLM 调用、工具与验证命令（杀进程树）；验证阶段同样计时；
    - `maxTokens`：每次 `llm.responded` 后按冻结 usage 累加，`tokensUsed > maxTokens` 立即终止（在执行工具/验证之前）。
-   - 超限落 `budget.exceeded` 并终止。
+   - 超限立即落 `budget.exceeded` 并终止（不先跑完再判）；payload 的 `attempt` = 触发终止时相关的验证轮次：尚未进入任何验证的纯实现阶段为 0；验证轮 k 进行中/即将开始被阻止为 k（`implementer→verifier` 交接前被 `maxSteps`/`maxMs` 阻止时用即将开始的轮次 k）；验证轮 k 失败后无法开始下一实现步时为 k。
+   - 验证命令自身超时（`toolTimeoutMs`）不算预算超限，计为一次失败验证（可重试）；`maxMs` 到点打断验证命令则落 `budget.exceeded{limit:"maxMs", attempt:k}`。
 5. **可重放**：`replayEvents(events)` 是事件的纯函数（按 seq 排序后的顺序处理；不读墙钟/外部状态）；runner 的 live 摘要 = 回放落盘事件；live 摘要 === 回放摘要 由构造保证。
 6. **取消**：外部 `AbortSignal`（CLI SIGINT/SIGTERM、Web 取消接口、服务关闭）在 LLM/工具/验证等待中生效；先记已启动工具/验证的结果再落 `run.cancelled`。
 7. **终态语义**：`succeeded` ⇒ 存在 `verify.completed{ok:true}` 且其后无进一步步骤、且 `run.finished` 紧跟 `workspace.changed`；`VERIFICATION_FAILED` / `VERIFICATION_REQUIRED` 不得出现 `run.finished`。
@@ -134,10 +144,11 @@
 
 `replayEvents(events)` 返回：
 
-`runId, status, lastState, goal, inputs, context, budget, provider{name,model}|null, verifyCommand, parentRunId, origin, workspace{dir,baselineHead}|null, workspaceChanged{files,patchSha256,headBefore,headAfter}|null, stepsStarted, stepsCompleted, llmCalls, toolCalls, toolFailures, verifyAttempts, verified, inputTokens, outputTokens, tokensUsed, finalText, error{message,name,code,retryable}|null, stopReason, queuedAt, startedAt, endedAt, durationMs, clockAnomaly, unknownTypes[]`
+`runId, status, lastState, goal, inputs, context, budget, provider{name,model}|null, verifyCommand, maxVerifyRetries, roles{implementer,verifier}, handoffs, parentRunId, origin, workspace{dir,baselineHead}|null, workspaceChanged{files,patchSha256,headBefore,headAfter}|null, stepsStarted, stepsCompleted, llmCalls, toolCalls, toolFailures, verifyAttempts, verified, inputTokens, outputTokens, tokensUsed, finalText, error{message,name,code,retryable}|null, stopReason, queuedAt, startedAt, endedAt, durationMs, clockAnomaly, unknownTypes[]`
 
 - `status`：终态名，或 `"incomplete"`（无终态）。
-- `verified`：最后一次 `verify.completed.ok`（无验证事件为 `null`）；`verifyAttempts` 为验证次数。
+- `verified`：最后一次 `verify.completed.ok`（无验证事件为 `null`）；`verifyAttempts` 为验证次数；`handoffs` 为 `handoff` 事件数；`roles` 来自 `run.queued.task.roles`（旧日志默认 implementer/verifier）；`maxVerifyRetries` 来自 `run.queued.maxVerifyRetries`（旧日志默认 2）。
+- `stepsStarted/stepsCompleted` 同时计入实现者步与验证者步。
 - `stopReason ∈ final | error | cancelled | maxSteps | maxMs | maxTokens | null`。
 - `tokensUsed = inputTokens + outputTokens`（累计冻结 usage）。
 - `durationMs = max(0, endedAt − startedAt)`；`clockAnomaly` 标记负差。
@@ -145,7 +156,8 @@
 
 ## 6. 场景无关的边界
 
-- 核心 `task` 字段：`goal`、`inputs: string[]`、`context: object`、`verify?: { command }`（通用"如何确认完成"命令）；`budget`；事件与摘要中**没有** `diff`/`patch`/`test` 等 code 结果字段——`files`/`sha256`/`patch` 是通用工作区事实，`verify.completed` 是通用确认命令结果。
+- 核心 `task` 字段：`goal`、`inputs: string[]`、`context: object`、`roles: { implementer, verifier }`（角色名可配置）、`verify?: { command }`（通用"如何确认完成"命令）；`budget`；事件与摘要中**没有** `diff`/`patch`/`test` 等 code 结果字段——`files`/`sha256`/`patch` 是通用工作区事实，`verify.completed` 是通用确认结果，`handoff` 是通用交接事件。
+- 验证者角色是可替换策略（默认命令验证器，不额外调用 LLM）：接口 `{ execute({ command, task, toolContext, signal, timeoutMs, step, attempt }) -> { ok, exitCode, stdout, stderr, truncated, timedOut, aborted, durationMs, command?, error? } }`；核心不写死 C1 的测试逻辑。
 - 核心循环不解析工具结果语义；工具（`run_command`、`read_file`、`write_file`、`list_files`）与后续 connector 共用 `tool.result` 通用形状；工作区目录经 `toolContext.dir` 显式传入。
 - 薄接口：`LlmProvider`（`complete({messages,tools,signal}) → {text,toolCall,usage}`，provider 暴露 `{name, model}`）与 Tool（`name/description/parameters/execute(args, ctx)`）。真实 Anthropic provider（`src/providers/anthropic.js`）与 scripted provider 共用同一接口。
 - LLM 协议细节（Anthropic Messages API、非流式、单步单工具调用、超时/错误分类）属 provider 实现，不进入核心事件 schema。
@@ -182,7 +194,7 @@
 ## 10. 可延后待办（本契约 v0 显式不做，需后续拍板/立项）
 
 - 暂停 / 恢复语义（experience 验收含「随时暂停」，当前仅取消；恢复与断点续跑需新状态/事件，升契约版本）。
-- handoff 事件与多 bot 协作事件（当前仅预留 step 级 `actor:"main"`；拓扑属单向门）。
+- 多 bot 协作事件与拓扑（`handoff` 事件形态已在 D7–D9 定义：`{from,to,reason,attempt}`，当前用于实现者↔验证者两角色；多 bot 并行/黑板/跨厂商协议仍属单向门，未定）。
 - 审批点 / 确认门事件（对外写操作确认）。
 - 多 run 索引与摘要缓存（当前 Web 列表每次扫描 `runs/*/events.jsonl` 回放；1000 条内性能待实测）。
 - 事件压缩 / 快照检查点 / 流式 token delta（不进入 JSONL）。

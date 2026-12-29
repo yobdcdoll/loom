@@ -13,6 +13,32 @@ export const DEFAULT_BUDGET = Object.freeze({
 
 export const DEFAULT_MAX_VERIFY_RETRIES = 2;
 
+/** Default role names for the two-phase implement -> verify collaboration. */
+export const DEFAULT_ROLES = Object.freeze({
+  implementer: 'implementer',
+  verifier: 'verifier',
+});
+
+export function normalizeRoles(roles) {
+  if (roles === undefined || roles === null) return { ...DEFAULT_ROLES };
+  if (typeof roles !== 'object' || Array.isArray(roles)) {
+    throw new TypeError('task.roles must be an object like { implementer: "implementer", verifier: "verifier" }');
+  }
+  const out = { ...DEFAULT_ROLES };
+  for (const key of ['implementer', 'verifier']) {
+    if (roles[key] !== undefined) {
+      if (typeof roles[key] !== 'string' || roles[key].trim() === '') {
+        throw new TypeError(`task.roles.${key} must be a non-empty string`);
+      }
+      out[key] = roles[key].trim();
+    }
+  }
+  if (out.implementer === out.verifier) {
+    throw new TypeError('task.roles.implementer and task.roles.verifier must be different names');
+  }
+  return out;
+}
+
 export function normalizeBudget(input = {}) {
   const budget = { ...DEFAULT_BUDGET, ...(input ?? {}) };
 
@@ -46,7 +72,7 @@ export function normalizeVerify(verify) {
   return { command: verify.command };
 }
 
-export function createTask({ goal, inputs = [], context = {}, verify } = {}) {
+export function createTask({ goal, inputs = [], context = {}, verify, roles } = {}) {
   if (typeof goal !== 'string' || goal.trim() === '') {
     throw new TypeError('task.goal must be a non-empty string');
   }
@@ -58,7 +84,7 @@ export function createTask({ goal, inputs = [], context = {}, verify } = {}) {
   }
   // Ensure the context is JSON-serializable up front (throws on circular / BigInt).
   JSON.stringify(context);
-  const task = { goal, inputs: [...inputs], context };
+  const task = { goal, inputs: [...inputs], context, roles: normalizeRoles(roles) };
   const normalizedVerify = normalizeVerify(verify);
   if (normalizedVerify) task.verify = normalizedVerify;
   return task;

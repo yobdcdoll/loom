@@ -40,6 +40,7 @@ Usage:
     --provider <name>         scripted | anthropic                [default: scripted]
     --script <file>           JSON array of scripted provider responses (provider=scripted)
     --tool-timeout-ms <n>     Per-command timeout for run_command/verify (default 30000)
+    --roles <json>            Role names, e.g. '{"implementer":"implementer","verifier":"verifier"}'
     --parent-run-id <id>      Optional parent run id (rerun / edited step = new run)
     --origin <tag>            Run origin tag (default: cli)
     --data-dir <path>         Local data directory for runs/<runId>/   [default: .baton]
@@ -209,6 +210,7 @@ async function cmdRun(argv) {
       : undefined;
   const parentRunId = typeof args['parent-run-id'] === 'string' ? args['parent-run-id'] : null;
   const origin = typeof args.origin === 'string' && args.origin ? args.origin : 'cli';
+  const roles = args.roles !== undefined ? loadJsonObjectFlag(args.roles, 'roles') : undefined;
 
   const providerName = typeof args.provider === 'string' ? args.provider : 'scripted';
   if (args.script !== undefined && providerName !== 'scripted') {
@@ -256,6 +258,7 @@ async function cmdRun(argv) {
       inputs: [dir],
       context: {},
       verify,
+      roles,
       budget,
       provider,
       dataDir,

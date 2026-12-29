@@ -19,7 +19,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { EventLog, readEvents } from './events.js';
 import { replayEvents } from './replay.js';
-import { createTask, normalizeBudget } from './task.js';
+import { createTask, normalizeBudget, DEFAULT_MAX_VERIFY_RETRIES } from './task.js';
 import { runAgent } from './agent-loop.js';
 import { createDefaultTools } from './tools/index.js';
 import { initWorkspace, computeWorkspaceChanges, sha256Text } from './workspace.js';
@@ -74,6 +74,7 @@ function appendTerminal(log, outcome) {
         limit: outcome.limit,
         limitValue: outcome.limitValue,
         observed: outcome.observed,
+        attempt: Number.isInteger(outcome.attempt) && outcome.attempt >= 0 ? outcome.attempt : 0,
       });
       return;
     default:
@@ -102,6 +103,8 @@ function appendTerminal(log, outcome) {
  * @param {Array}  [options.tools]       default [run_command, read_file, write_file, list_files]
  * @param {number} [options.toolTimeoutMs]
  * @param {number} [options.maxVerifyRetries] default 2 (1 initial verify + <=2 retries)
+ * @param {object} [options.roles]       { implementer, verifier } role names (default implementer/verifier)
+ * @param {{execute: Function}} [options.verifier] replaceable verifier strategy (default: command verifier)
  * @param {string|null} [options.parentRunId]
  * @param {string} [options.origin]      e.g. 'cli' | 'web' | 'run' | 'rerun'
  * @param {AbortSignal} [options.signal]
@@ -123,6 +126,8 @@ export async function runTask({
   toolContext = {},
   toolTimeoutMs,
   maxVerifyRetries,
+  roles,
+  verifier = null,
   signal,
   now = () => Date.now(),
   transport = null,
@@ -139,9 +144,14 @@ export async function runTask({
   if (typeof toolContext?.dir !== 'string' || toolContext.dir === '') {
     throw new TypeError('runTask requires toolContext.dir (the task workspace directory)');
   }
+  if (verifier !== null && verifier !== undefined && (typeof verifier !== 'object' || typeof verifier.execute !== 'function')) {
+    throw new TypeError('verifier must be an object with execute(ctx)');
+  }
 
-  const task = createTask(taskInput ?? { goal, inputs, context, verify });
+  const task = createTask(taskInput ?? { goal, inputs, context, verify, roles });
   const budget = normalizeBudget(budgetInput ?? {});
+  const effectiveMaxVerifyRetries =
+    Number.isInteger(maxVerifyRetries) && maxVerifyRetries >= 0 ? maxVerifyRetries : DEFAULT_MAX_VERIFY_RETRIES;
   const resolvedDataDir = path.resolve(dataDir);
 
   // ---- single-writer lock: exclusive run directory creation ----
@@ -184,6 +194,7 @@ export async function runTask({
     workspace: { dir: workspace.dir, baselineHead: workspace.baselineHead },
     parentRunId: typeof parentRunId === 'string' && parentRunId ? parentRunId : null,
     origin: typeof origin === 'string' && origin ? origin : 'run',
+    maxVerifyRetries: effectiveMaxVerifyRetries,
   });
 
   if (!task.verify) {
@@ -211,7 +222,8 @@ export async function runTask({
         toolContext: { ...toolContext, dir: workspace.dir, workspace },
         signal,
         toolTimeoutMs,
-        maxVerifyRetries,
+        maxVerifyRetries: effectiveMaxVerifyRetries,
+        verifier,
         now,
       });
     } catch (err) {

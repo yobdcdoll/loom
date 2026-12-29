@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-29T11:23:37.359Z",
+  "generatedAt": "2026-12-29T11:32:28.112Z",
   "observations": {
     "question": "在 events.jsonl 末尾追加无换行/截断的半行 JSON（模拟 kill 时撕裂），readEvents / replay / baton replay 的行为？",
     "answer": "契约 v0：readEvents 仅容忍文件末尾无换行的半行，丢弃该半行并标记 truncatedTail=true，其余事件正常返回；baton replay 以 exit 0 回放。mid-run 前缀回放为 status=incomplete / lastState=running；完整终态 run + 撕裂尾回放仍为 succeeded。中间坏行或带换行的坏行仍抛错（exit 2）。",

@@ -57,6 +57,9 @@ test('normal completion: tool call then final text; events in order; runs inside
       'step.finished',
       'step.started',
       'llm.responded',
+      'step.finished',
+      'handoff',
+      'step.started',
       'verify.completed',
       'step.finished',
       'workspace.changed',
@@ -82,11 +85,14 @@ test('normal completion: tool call then final text; events in order; runs inside
   assert.equal(llmEvents[1].payload.text, 'Read the marker file.');
   assert.equal(llmEvents[1].payload.toolCall, null);
 
-  assert.equal(result.summary.stepsStarted, 2);
-  assert.equal(result.summary.stepsCompleted, 2);
+  assert.equal(result.summary.stepsStarted, 3);
+  assert.equal(result.summary.stepsCompleted, 3);
   assert.equal(result.summary.llmCalls, 2);
   assert.equal(result.summary.toolCalls, 1);
   assert.equal(result.summary.toolFailures, 0);
+  assert.equal(result.summary.handoffs, 1);
+  assert.equal(result.summary.roles.implementer, 'implementer');
+  assert.equal(result.summary.roles.verifier, 'verifier');
   assert.ok(result.summary.tokensUsed > 0);
   assert.ok(result.summary.durationMs >= 0);
   assert.ok(fs.existsSync(result.logPath));
@@ -197,7 +203,7 @@ test('step budget exceeded: stops before starting step N+1 with budget.exceeded 
 
   const last = result.events.at(-1);
   assert.equal(last.type, 'budget.exceeded');
-  assert.deepEqual(last.payload, { step: 2, limit: 'maxSteps', limitValue: 2, observed: 2 });
+  assert.deepEqual(last.payload, { step: 2, limit: 'maxSteps', limitValue: 2, observed: 2, attempt: 0 });
   assert.equal(result.events.filter((e) => e.type === 'run.finished').length, 0);
   assert.equal(provider.calls, 2);
 });
@@ -220,7 +226,7 @@ test('step budget of 0 exceeds immediately after run.started', async (t) => {
   assert.equal(result.summary.status, 'budget_exceeded');
   assert.equal(result.summary.stopReason, 'maxSteps');
   assert.equal(result.summary.stepsStarted, 0);
-  assert.deepEqual(result.events.at(-1).payload, { step: null, limit: 'maxSteps', limitValue: 0, observed: 0 });
+  assert.deepEqual(result.events.at(-1).payload, { step: null, limit: 'maxSteps', limitValue: 0, observed: 0, attempt: 0 });
   assert.equal(provider.calls, 0);
 });
 
@@ -306,7 +312,7 @@ test('a tool-level timeout (shorter than maxMs) is a recoverable tool failure, n
   assert.equal(result.summary.status, 'succeeded');
   assert.equal(result.summary.stopReason, 'final');
   assert.equal(result.summary.toolFailures, 1);
-  assert.equal(result.summary.stepsStarted, 2);
+  assert.equal(result.summary.stepsStarted, 3);
   assert.equal(result.summary.finalText, 'The command timed out, moving on.');
 });
 
@@ -406,7 +412,7 @@ test('token budget exceeded after llm.responded stops before executing the tool 
   assert.equal(fs.existsSync(marker), false, 'tool must not run after budget exceeded');
   const last = result.events.at(-1);
   assert.equal(last.type, 'budget.exceeded');
-  assert.deepEqual(last.payload, { step: 1, limit: 'maxTokens', limitValue: 50, observed: 100 });
+  assert.deepEqual(last.payload, { step: 1, limit: 'maxTokens', limitValue: 50, observed: 100, attempt: 0 });
 });
 
 test('provider error yields run.failed as the unique terminal event', async (t) => {

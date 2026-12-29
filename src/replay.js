@@ -17,6 +17,7 @@
  */
 
 import { nextState, isTerminalState, EVENT_TYPES, StateTransitionError } from './run-state.js';
+import { DEFAULT_ROLES, DEFAULT_MAX_VERIFY_RETRIES } from './task.js';
 
 const num = (v) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : 0);
 
@@ -92,6 +93,9 @@ export function replayEvents(inputEvents) {
     budget: null,
     provider: null,
     verifyCommand: null,
+    maxVerifyRetries: DEFAULT_MAX_VERIFY_RETRIES,
+    roles: { ...DEFAULT_ROLES },
+    handoffs: 0,
     parentRunId: null,
     origin: null,
     workspace: null,
@@ -176,6 +180,22 @@ export function replayEvents(inputEvents) {
         summary.context = p.task && p.task.context && typeof p.task.context === 'object' ? p.task.context : {};
         summary.verifyCommand =
           p.task && p.task.verify && typeof p.task.verify.command === 'string' ? p.task.verify.command : null;
+        if (p.task && p.task.roles && typeof p.task.roles === 'object') {
+          summary.roles = {
+            implementer:
+              typeof p.task.roles.implementer === 'string' && p.task.roles.implementer
+                ? p.task.roles.implementer
+                : DEFAULT_ROLES.implementer,
+            verifier:
+              typeof p.task.roles.verifier === 'string' && p.task.roles.verifier
+                ? p.task.roles.verifier
+                : DEFAULT_ROLES.verifier,
+          };
+        }
+        summary.maxVerifyRetries =
+          Number.isInteger(p.maxVerifyRetries) && p.maxVerifyRetries >= 0
+            ? p.maxVerifyRetries
+            : DEFAULT_MAX_VERIFY_RETRIES;
         summary.budget = p.budget && typeof p.budget === 'object' ? p.budget : null;
         summary.provider = normalizeProvider(p.provider);
         summary.workspace = normalizeWorkspace(p.workspace);
@@ -219,6 +239,9 @@ export function replayEvents(inputEvents) {
       case 'verify.completed':
         summary.verifyAttempts += 1;
         summary.verified = p.ok === true;
+        break;
+      case 'handoff':
+        summary.handoffs += 1;
         break;
       case 'workspace.changed':
         summary.workspaceChanged = normalizeWorkspaceChanged(p);

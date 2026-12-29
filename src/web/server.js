@@ -179,6 +179,9 @@ function syntheticFailedSummary(runId, goal, err) {
     budget: null,
     provider: null,
     verifyCommand: null,
+    maxVerifyRetries: 2,
+    roles: { implementer: 'implementer', verifier: 'verifier' },
+    handoffs: 0,
     parentRunId: null,
     origin: 'web',
     workspace: null,
@@ -264,7 +267,7 @@ export function createWebServer({
       }
       // Validate task shape up front (missing verify is allowed here: the run
       // will end in run.failed VERIFICATION_REQUIRED per contract).
-      createTask({ goal: body.goal, inputs: [dir], context: {}, verify });
+      createTask({ goal: body.goal, inputs: [dir], context: {}, verify, roles: body.roles });
     } catch (err) {
       throw new HttpError(400, `任务参数无效：${err.message}`);
     }
@@ -294,6 +297,7 @@ export function createWebServer({
       inputs: [dir],
       context: {},
       verify,
+      roles: body.roles,
       budget,
       provider,
       dataDir: resolvedDataDir,

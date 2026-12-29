@@ -483,3 +483,93 @@ test('web: closing the server aborts an active run and leaves a valid cancelled 
   assert.equal(events.at(-1).type, 'run.cancelled');
   assert.equal(events.at(-1).payload.reason, 'server-shutdown');
 });
+
+test('web roles/retry path: SSE exposes implementer/verifier steps, handoffs, retry rounds and UI copy; summary roles/handoffs match replay', async (t) => {
+  const workDir = makeTempDir(t, 'baton-web-work-');
+  const verifyCommand = nodeCommand(
+    "const fs=require('fs');const c=fs.existsSync('fix.txt')?fs.readFileSync('fix.txt','utf8'):'';if(c!=='final')process.exit(1)",
+  );
+  const script = [
+    { type: 'text', text: 'try 1' },
+    { type: 'tool_call', name: 'write_file', arguments: { path: 'fix.txt', content: 'partial' } },
+    { type: 'text', text: 'try 2' },
+    { type: 'tool_call', name: 'write_file', arguments: { path: 'fix.txt', content: 'final' } },
+    { type: 'text', text: 'try 3' },
+  ];
+  const { base, dataDir } = await startServer(t, {
+    workDir,
+    providerFactory: () => createScriptedProvider(script),
+  });
+
+  const created = await postJson(base, '/api/runs', { goal: '两轮验证失败后通过', dir: workDir, verifyCommand });
+  assert.equal(created.status, 201);
+  const { events, summary } = await collectSse(`${base}/api/runs/${created.data.runId}/events`);
+
+  assert.equal(summary.status, 'succeeded');
+  assert.equal(summary.finalText, 'try 3');
+  assert.equal(summary.verifyAttempts, 3);
+  assert.equal(summary.verified, true);
+  assert.equal(summary.handoffs, 5);
+  assert.equal(summary.maxVerifyRetries, 2);
+  assert.deepEqual(summary.roles, { implementer: 'implementer', verifier: 'verifier' });
+  assert.equal(summary.stepsStarted, 8);
+
+  // Step actors alternate implementer/verifier; handoffs are explicit and ordered.
+  const stepActors = events.filter((e) => e.type === 'step.started').map((e) => e.payload.actor);
+  assert.deepEqual(stepActors, [
+    'implementer',
+    'verifier',
+    'implementer',
+    'implementer',
+    'verifier',
+    'implementer',
+    'implementer',
+    'verifier',
+  ]);
+  const handoffs = events.filter((e) => e.type === 'handoff').map((e) => e.payload);
+  assert.equal(handoffs.length, 5);
+  assert.deepEqual(handoffs.map((h) => [h.from, h.to, h.reason, h.attempt]), [
+    ['implementer', 'verifier', 'verify', 1],
+    ['verifier', 'implementer', 'verification_failed', 1],
+    ['implementer', 'verifier', 'verify', 2],
+    ['verifier', 'implementer', 'verification_failed', 2],
+    ['implementer', 'verifier', 'verify', 3],
+  ]);
+  assert.deepEqual(
+    events.filter((e) => e.type === 'verify.completed').map((e) => [e.payload.attempt, e.payload.ok, e.payload.actor]),
+    [
+      [1, false, 'verifier'],
+      [2, false, 'verifier'],
+      [3, true, 'verifier'],
+    ],
+  );
+
+  // Detail endpoint + disk replay equal the SSE summary (roles/handoffs/maxVerifyRetries included).
+  const detail = await (await fetch(`${base}/api/runs/${created.data.runId}`)).json();
+  assert.deepEqual(detail, summary);
+  const diskSummary = replayEvents(readEvents(path.join(dataDir, 'runs', created.data.runId, 'events.jsonl')));
+  assert.deepEqual(diskSummary, summary);
+
+  // UI copy knows the two roles, handoff and retry phrasing (and still avoids internal terms).
+  const js = await (await fetch(`${base}/app.js`)).text();
+  assert.match(js, /实现者/);
+  assert.match(js, /验证者/);
+  assert.match(js, /自动再试一次/);
+  assert.match(js, /handoff/);
+  assert.equal(/tokensUsed|inputTokens|outputTokens/.test(js), false);
+  assert.equal(/API_KEY|AUTH_TOKEN/.test(js), false);
+
+  // Custom roles passed through the API appear in the event actors/summary.
+  const custom = await postJson(base, '/api/runs', {
+    goal: '自定义角色',
+    dir: workDir,
+    verifyCommand: nodeCommand('process.exit(0)'),
+    roles: { implementer: 'coder', verifier: 'tester' },
+  });
+  assert.equal(custom.status, 201);
+  const customRun = await collectSse(`${base}/api/runs/${custom.data.runId}/events`);
+  assert.equal(customRun.summary.status, 'succeeded');
+  assert.deepEqual(customRun.summary.roles, { implementer: 'coder', verifier: 'tester' });
+  const customHandoff = customRun.events.find((e) => e.type === 'handoff');
+  assert.deepEqual(customHandoff.payload, { from: 'coder', to: 'tester', reason: 'verify', attempt: 1 });
+});

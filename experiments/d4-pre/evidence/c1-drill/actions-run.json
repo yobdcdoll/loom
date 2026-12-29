@@ -6,8 +6,35 @@
     "record": {
       "v": 1,
       "seq": 1,
-      "ts": "2026-12-29T11:23:36.348Z",
-      "runId": "run_20261229112335_c2539d2b",
+      "ts": "2026-12-29T11:32:27.109Z",
+      "runId": "run_20261229113226_a759cd6f",
+      "type": "verify_rerun",
+      "actor": "d4-pre-drill",
+      "payload": {
+        "command": "python -m unittest discover -s tests -v",
+        "ok": true,
+        "exitCode": 0,
+        "stdout": "",
+        "stderr": "test_basic (test_slugify.TestSlugify.test_basic) ... ok\r\ntest_collapses_existing_hyphens (test_slugify.TestSlugify.test_collapses_existing_hyphens) ... ok\r\ntest_drops_punctuation_and_symbols (test_slugify.TestSlugify.test_drops_punctuation_and_symbols) ... ok\r\ntest_empty_and_punctuation_only (test_slugify.TestSlugify.test_empty_and_punctuation_only) ... ok\r\ntest_keeps_digits (test_slugify.TestSlugify.test_keeps_digits) ... ok\r\ntest_trims_and_collapses_whitespace (test_slugify.TestSlugify.test_trims_and_collapses_whitespace) ... ok\r\ntest_underscores_are_separators (test_slugify.TestSlugify.test_underscores_are_separators) ... ok\r\n\r\n----------------------------------------------------------------------\r\nRan 7 tests in 0.000s\r\n\r\nOK\r\n",
+        "truncated": {
+          "stdout": false,
+          "stderr": false
+        },
+        "timedOut": false,
+        "durationMs": 114
+      }
+    },
+    "stderr": ""
+  },
+  {
+    "type": "verify_rerun",
+    "exitCode": 0,
+    "ok": true,
+    "record": {
+      "v": 1,
+      "seq": 2,
+      "ts": "2026-12-29T11:32:27.291Z",
+      "runId": "run_20261229113226_a759cd6f",
       "type": "verify_rerun",
       "actor": "d4-pre-drill",
       "payload": {
@@ -27,41 +54,14 @@
     "stderr": ""
   },
   {
-    "type": "verify_rerun",
-    "exitCode": 0,
-    "ok": true,
-    "record": {
-      "v": 1,
-      "seq": 2,
-      "ts": "2026-12-29T11:23:36.531Z",
-      "runId": "run_20261229112335_c2539d2b",
-      "type": "verify_rerun",
-      "actor": "d4-pre-drill",
-      "payload": {
-        "command": "python -m unittest discover -s tests -v",
-        "ok": true,
-        "exitCode": 0,
-        "stdout": "",
-        "stderr": "test_basic (test_slugify.TestSlugify.test_basic) ... ok\r\ntest_collapses_existing_hyphens (test_slugify.TestSlugify.test_collapses_existing_hyphens) ... ok\r\ntest_drops_punctuation_and_symbols (test_slugify.TestSlugify.test_drops_punctuation_and_symbols) ... ok\r\ntest_empty_and_punctuation_only (test_slugify.TestSlugify.test_empty_and_punctuation_only) ... ok\r\ntest_keeps_digits (test_slugify.TestSlugify.test_keeps_digits) ... ok\r\ntest_trims_and_collapses_whitespace (test_slugify.TestSlugify.test_trims_and_collapses_whitespace) ... ok\r\ntest_underscores_are_separators (test_slugify.TestSlugify.test_underscores_are_separators) ... ok\r\n\r\n----------------------------------------------------------------------\r\nRan 7 tests in 0.000s\r\n\r\nOK\r\n",
-        "truncated": {
-          "stdout": false,
-          "stderr": false
-        },
-        "timedOut": false,
-        "durationMs": 111
-      }
-    },
-    "stderr": ""
-  },
-  {
     "type": "export_patch",
     "exitCode": 0,
     "ok": true,
     "record": {
       "v": 1,
       "seq": 3,
-      "ts": "2026-12-29T11:23:36.607Z",
-      "runId": "run_20261229112335_c2539d2b",
+      "ts": "2026-12-29T11:32:27.366Z",
+      "runId": "run_20261229113226_a759cd6f",
       "type": "export_patch",
       "actor": "d4-pre-drill",
       "payload": {
@@ -84,8 +84,8 @@
     "record": {
       "v": 1,
       "seq": 4,
-      "ts": "2026-12-29T11:23:36.678Z",
-      "runId": "run_20261229112335_c2539d2b",
+      "ts": "2026-12-29T11:32:27.439Z",
+      "runId": "run_20261229113226_a759cd6f",
       "type": "mark_done",
       "actor": "d4-pre-drill",
       "payload": {}

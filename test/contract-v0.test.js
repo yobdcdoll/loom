@@ -106,7 +106,19 @@ test('verification gates succeeded: orchestrator runs verify after LLM final; ev
 
   assert.deepEqual(
     result.events.map((e) => e.type),
-    ['run.queued', 'run.started', 'step.started', 'llm.responded', 'verify.completed', 'step.finished', 'workspace.changed', 'run.finished'],
+    [
+      'run.queued',
+      'run.started',
+      'step.started',
+      'llm.responded',
+      'step.finished',
+      'handoff',
+      'step.started',
+      'verify.completed',
+      'step.finished',
+      'workspace.changed',
+      'run.finished',
+    ],
   );
 
   // Every event has v:1 and exactly the six top-level fields.
@@ -128,7 +140,7 @@ test('verification gates succeeded: orchestrator runs verify after LLM final; ev
   assert.ok(llm.usage.inputTokens > 0);
   assert.ok(llm.usage.outputTokens > 0);
   assert.equal(llm.usage.totalTokens, llm.usage.inputTokens + llm.usage.outputTokens);
-  assert.equal(llm.actor, 'main');
+  assert.equal(llm.actor, 'implementer');
   assert.equal(result.summary.tokensUsed, llm.usage.totalTokens);
   assert.equal(result.summary.inputTokens, llm.usage.inputTokens);
   assert.equal(result.summary.outputTokens, llm.usage.outputTokens);
@@ -156,12 +168,21 @@ test('verification gates succeeded: orchestrator runs verify after LLM final; ev
   assert.match(p.stdout, /checked-ok/);
   assert.equal(p.timedOut, false);
   assert.equal(p.aborted, false);
-  assert.equal(p.actor, 'main');
+  assert.equal(p.actor, 'verifier');
+  assert.equal(p.step, 2);
 
-  // verify.completed precedes step.finished(final), which precedes workspace.changed and run.finished.
+  // Each role gets its own step: implementer step -> handoff -> verifier step (verify.completed -> step.finished final).
   const types = result.events.map((e) => e.type);
-  assert.ok(types.indexOf('verify.completed') < types.indexOf('step.finished'));
+  assert.ok(types.indexOf('step.finished') < types.indexOf('handoff'));
+  assert.ok(types.indexOf('handoff') < types.indexOf('verify.completed'));
+  assert.equal(types.lastIndexOf('step.finished'), types.indexOf('verify.completed') + 1);
+  assert.ok(types.lastIndexOf('step.finished') < types.indexOf('workspace.changed'));
   assert.ok(types.indexOf('workspace.changed') < types.indexOf('run.finished'));
+  const handoff = result.events.find((e) => e.type === 'handoff').payload;
+  assert.deepEqual(handoff, { from: 'implementer', to: 'verifier', reason: 'verify', attempt: 1 });
+  assert.equal(result.summary.handoffs, 1);
+  assert.deepEqual(result.summary.roles, { implementer: 'implementer', verifier: 'verifier' });
+  assert.equal(result.summary.maxVerifyRetries, 2);
 });
 
 test('verification failure feeds output back to the LLM and retries; passes on attempt 2 (default maxVerifyRetries=2)', async (t) => {
@@ -197,18 +218,31 @@ test('verification failure feeds output back to the LLM and retries; passes on a
   assert.equal(result.summary.finalText, 'Fixed now.');
   assert.equal(result.summary.verifyAttempts, 2);
   assert.equal(result.summary.verified, true);
-  assert.equal(result.summary.stepsStarted, 3);
-  assert.equal(result.summary.stepsCompleted, 3);
+  // Steps: impl final -> verifier (fail) -> impl tool -> impl final -> verifier (pass) = 5 steps.
+  assert.equal(result.summary.stepsStarted, 5);
+  assert.equal(result.summary.stepsCompleted, 5);
+  assert.equal(result.summary.handoffs, 3);
 
   const verifyEvents = result.events.filter((e) => e.type === 'verify.completed');
   assert.equal(verifyEvents.length, 2);
   assert.equal(verifyEvents[0].payload.attempt, 1);
   assert.equal(verifyEvents[0].payload.ok, false);
+  assert.equal(verifyEvents[0].payload.actor, 'verifier');
+  assert.equal(verifyEvents[0].payload.step, 2);
   assert.equal(verifyEvents[0].payload.exitCode, 1);
   assert.match(verifyEvents[0].payload.stderr, /missing fix\.txt/);
   assert.equal(verifyEvents[1].payload.attempt, 2);
   assert.equal(verifyEvents[1].payload.ok, true);
+  assert.equal(verifyEvents[1].payload.step, 5);
   assert.equal(verifyEvents[1].payload.exitCode, 0);
+  assert.deepEqual(
+    result.events.filter((e) => e.type === 'handoff').map((e) => e.payload),
+    [
+      { from: 'implementer', to: 'verifier', reason: 'verify', attempt: 1 },
+      { from: 'verifier', to: 'implementer', reason: 'verification_failed', attempt: 1 },
+      { from: 'implementer', to: 'verifier', reason: 'verify', attempt: 2 },
+    ],
+  );
 
   // The second LLM call received the verification failure as a user feedback message.
   assert.equal(seenRequests.length, 3);
