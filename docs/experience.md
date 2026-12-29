@@ -1,7 +1,7 @@
 # BATON C1 体验规范与验收
 
 状态：v0（2026-12-29；补充目标形态：本地优先的高性能 desktop app）
-关联：`docs/discovery/product-prd-v0.md`（取舍与范围）· `docs/problem.md`（问题）· `docs/metrics.md`（指标）
+关联：`docs/prd.md`（取舍与范围）· `docs/problem.md`（问题）· `docs/metrics.md`（指标）
 
 ## 目标形态：本地优先的高性能 desktop app
 

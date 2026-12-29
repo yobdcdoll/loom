@@ -1,7 +1,7 @@
 # BATON 问题定义（C1）
 
 状态：假设，未验证；内测 2 周后回填证据（2026-12-29 立项，老板拍板 coding 为 C1 唯一锚点）
-关联：`docs/discovery/product-prd-v0.md`（取舍与范围）· `docs/experience.md`（体验）· `docs/metrics.md`（指标）
+关联：`docs/prd.md`（取舍与范围）· `docs/experience.md`（体验）· `docs/metrics.md`（指标）
 
 ## 一句话问题
 

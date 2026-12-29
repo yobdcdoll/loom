@@ -1,7 +1,7 @@
 # BATON C1 指标与否决线
 
 状态：v0（2026-12-29）
-关联：`docs/discovery/product-prd-v0.md`（取舍与范围）· `docs/problem.md`（问题）· `docs/experience.md`（体验验收）
+关联：`docs/prd.md`（取舍与范围）· `docs/problem.md`（问题）· `docs/experience.md`（体验验收）
 
 ## 口径
 
