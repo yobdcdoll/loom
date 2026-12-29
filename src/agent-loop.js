@@ -372,6 +372,7 @@ export async function runAgent({
         role: 'assistant',
         content: text ?? '',
         toolCall,
+        callId,
       });
       messages.push({
         role: 'tool',

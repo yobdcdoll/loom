@@ -48,9 +48,22 @@ export function createNdjsonStreamTransport({ stream, summary = null } = {}) {
 }
 
 /**
- * Placeholder for D4: an HTTP SSE adapter would wrap this same `publish(event)`
- * hook, one `data: <event json>\n\n` frame per event. Not implemented in D1-D3.
+ * Server-Sent Events framing (used by the local Web UI in src/web/server.js).
+ * Same event projection: one `data:` frame per event, with `id: <seq>` so the
+ * browser EventSource can resume via Last-Event-ID; the final summary is a
+ * named `summary` frame after which the stream ends.
  */
-export function createSseTransportPlaceholder() {
-  throw new Error('SSE transport is a D4+ adapter; use createNdjsonStreamTransport or createCallbackTransport for now');
+export function formatSseEvent(event) {
+  return `id: ${event.seq}\ndata: ${JSON.stringify(event)}\n\n`;
 }
+
+export function formatSseSummary(summary) {
+  return `event: summary\ndata: ${JSON.stringify(summary)}\n\n`;
+}
+
+export const SSE_HEADERS = Object.freeze({
+  'content-type': 'text/event-stream; charset=utf-8',
+  'cache-control': 'no-cache, no-transform',
+  connection: 'keep-alive',
+  'x-accel-buffering': 'no',
+});

@@ -38,6 +38,7 @@ export function replayEvents(events) {
     finalText: null,
     error: null,
     stopReason: null,
+    queuedAt: null,
     startedAt: null,
     endedAt: null,
     durationMs: null,
@@ -78,6 +79,7 @@ export function replayEvents(events) {
     const p = event.payload;
     switch (event.type) {
       case 'run.queued':
+        summary.queuedAt = event.ts;
         summary.goal = p.task && typeof p.task.goal === 'string' ? p.task.goal : null;
         summary.inputs = p.task && Array.isArray(p.task.inputs) ? p.task.inputs : [];
         summary.context = p.task && p.task.context && typeof p.task.context === 'object' ? p.task.context : {};

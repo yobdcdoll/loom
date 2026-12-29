@@ -14,7 +14,7 @@ import { EventLog, readEvents } from './events.js';
 import { replayEvents } from './replay.js';
 import { createTask, normalizeBudget } from './task.js';
 import { runAgent } from './agent-loop.js';
-import { createRunCommandTool } from './tools/run-command.js';
+import { createDefaultTools } from './tools/index.js';
 
 export const DEFAULT_DATA_DIR = '.baton';
 
@@ -35,7 +35,7 @@ export function runLogPath({ dataDir = DEFAULT_DATA_DIR, runId }) {
  * @param {import('./llm.js').LlmProvider} options.provider
  * @param {string} [options.dataDir]     default '.baton' (resolved against cwd)
  * @param {string} [options.runId]
- * @param {Array}  [options.tools]       default [run_command]
+ * @param {Array}  [options.tools]       default [run_command, read_file, write_file, list_files]
  * @param {object} [options.toolContext] opaque context passed to tools (e.g. { dir })
  * @param {number} [options.toolTimeoutMs]
  * @param {AbortSignal} [options.signal]
@@ -90,7 +90,7 @@ export async function runTask({
       task,
       budget,
       provider,
-      tools: tools ?? [createRunCommandTool()],
+      tools: tools ?? createDefaultTools(),
       toolContext,
       signal,
       toolTimeoutMs,
