@@ -1,0 +1,19 @@
+{
+  "headBefore": "106d466c626183914007e720dd00440de9f1ce0c",
+  "logBefore": "106d466 baseline",
+  "headAfter": "106d466c626183914007e720dd00440de9f1ce0c",
+  "logAfter": "106d466 baseline\n",
+  "statusPorcelainAfter": " M slugify.py\n",
+  "diffStatAfter": " slugify.py | 8 +++++++-\n 1 file changed, 7 insertions(+), 1 deletion(-)\n",
+  "diffNameOnlyAfter": "slugify.py\n",
+  "branchAfter": "master",
+  "tagsAfter": "",
+  "remotesAfter": "",
+  "gitSetup": {
+    "initExitCode": 0,
+    "addExitCode": 0,
+    "commitExitCode": 0,
+    "initStderr": "",
+    "commitOutput": "[master (root-commit) 106d466] baseline\n 3 files changed, 74 insertions(+)\n create mode 100644 README.md\n create mode 100644 slugify.py\n create mode 100644 tests/test_slugify.py\n"
+  }
+}

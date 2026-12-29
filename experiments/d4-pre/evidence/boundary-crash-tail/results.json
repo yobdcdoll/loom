@@ -1,0 +1,107 @@
+{
+  "generatedAt": "2026-12-29T10:59:14.857Z",
+  "observations": {
+    "question": "在 events.jsonl 末尾追加一个无换行/截断的半行 JSON（模拟 kill 时撕裂），baton replay / readEvents 是抛错、丢整条 run 还是能读到 running？",
+    "answer": "撕裂半行会抛错：readEvents() 对任何坏行零容忍，baton replay 以 exit 2 退出；整条 run（包括前面合法的 running 事件或已完成的终态事件）都无法回放，不是“读到 running”。只有截断发生在行边界（clean-running.jsonl）时才能 replay 得到 status=running（stopReason=null, endedAt=null, durationMs=null）。",
+    "detail": {
+      "cleanRunning": {
+        "cliExitCode": 0,
+        "status": "running",
+        "stopReason": null,
+        "endedAt": null,
+        "durationMs": null
+      },
+      "tornMidRun": {
+        "cliExitCode": 2,
+        "readEventsError": "Error: D:\\workspace\\orca-workspace\\baton\\baton-d4pre-verify\\experiments\\d4-pre\\evidence\\boundary-crash-tail\\torn-tail.jsonl:5: invalid JSON event line (Unexpected end of JSON input)"
+      },
+      "completeControl": {
+        "cliExitCode": 0,
+        "status": "succeeded"
+      },
+      "tornAfterTerminal": {
+        "cliExitCode": 2,
+        "readEventsError": "Error: D:\\workspace\\orca-workspace\\baton\\baton-d4pre-verify\\experiments\\d4-pre\\evidence\\boundary-crash-tail\\complete-torn-tail.jsonl:7: invalid JSON event line (Unexpected end of JSON input)"
+      }
+    },
+    "tornTailFragment": "{\"seq\":5,\"ts\":\"2026-12-29T10:00:00.400Z\",\"runId\":\"run_crash_tail_demo\",\"type\":\"tool.result\",\"payload\":{\"step\":2,\"ok\":tr"
+  },
+  "results": [
+    {
+      "name": "clean-running-prefix",
+      "file": "clean-running.jsonl",
+      "directRead": {
+        "threw": false,
+        "events": 4
+      },
+      "directReplay": {
+        "threw": false,
+        "status": "running",
+        "stopReason": null,
+        "startedAt": "2026-12-29T10:00:00.100Z",
+        "endedAt": null,
+        "durationMs": null
+      },
+      "cliReplay": {
+        "exitCode": 0,
+        "stdout": "{\n  \"runId\": \"run_crash_tail_demo\",\n  \"status\": \"running\",\n  \"goal\": \"crash tail demo\",\n  \"inputs\": [],\n  \"context\": {},\n  \"budget\": {\n    \"maxSteps\": 20,\n    \"maxMs\": 600000,\n    \"maxTokens\": null\n  },\n  \"provider\": \"scripted\",\n  \"stepsStarted\": 1,\n  \"stepsCompleted\": 0,\n  \"llmCalls\": 1,\n  \"toolCalls\": 0,\n  \"toolFailures\": 0,\n  \"tokensUsed\": 5,\n  \"finalText\": null,\n  \"error\": null,\n  \"stopReason\": null,\n  \"startedAt\": \"2026-12-29T10:00:00.100Z\",\n  \"endedAt\": null,\n  \"durationMs\": null\n}",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "torn-tail-mid-run",
+      "file": "torn-tail.jsonl",
+      "directRead": {
+        "threw": true,
+        "error": "Error: D:\\workspace\\orca-workspace\\baton\\baton-d4pre-verify\\experiments\\d4-pre\\evidence\\boundary-crash-tail\\torn-tail.jsonl:5: invalid JSON event line (Unexpected end of JSON input)"
+      },
+      "directReplay": {
+        "threw": true,
+        "error": "Error: D:\\workspace\\orca-workspace\\baton\\baton-d4pre-verify\\experiments\\d4-pre\\evidence\\boundary-crash-tail\\torn-tail.jsonl:5: invalid JSON event line (Unexpected end of JSON input)"
+      },
+      "cliReplay": {
+        "exitCode": 2,
+        "stdout": "",
+        "stderr": "error: Error: D:\\workspace\\orca-workspace\\baton\\baton-d4pre-verify\\experiments\\d4-pre\\evidence\\boundary-crash-tail\\torn-tail.jsonl:5: invalid JSON event line (Unexpected end of JSON input)\n    at readEvents (file:///D:/workspace/orca-workspace/baton/baton-d4pre-verify/src/events.js:100:13)\n    at cmdReplay (file:///D:/workspace/orca-workspace/baton/baton-d4pre-verify/bin/baton.js:233:18)\n    at main (file:///D:/workspace/orca-workspace/baton/baton-d4pre-verify/bin/baton.js:251:36)\n    at file:///D:/workspace/orca-workspace/baton/baton-d4pre-verify/bin/baton.js:255:1\n    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)\n    at async node:internal/modules/esm/loader:647:26\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)"
+      }
+    },
+    {
+      "name": "complete-control",
+      "file": "complete.jsonl",
+      "directRead": {
+        "threw": false,
+        "events": 6
+      },
+      "directReplay": {
+        "threw": false,
+        "status": "succeeded",
+        "stopReason": "final",
+        "startedAt": "2026-12-29T10:00:00.100Z",
+        "endedAt": "2026-12-29T10:00:00.500Z",
+        "durationMs": 400
+      },
+      "cliReplay": {
+        "exitCode": 0,
+        "stdout": "{\n  \"runId\": \"run_crash_tail_demo\",\n  \"status\": \"succeeded\",\n  \"goal\": \"crash tail demo\",\n  \"inputs\": [],\n  \"context\": {},\n  \"budget\": {\n    \"maxSteps\": 20,\n    \"maxMs\": 600000,\n    \"maxTokens\": null\n  },\n  \"provider\": \"scripted\",\n  \"stepsStarted\": 1,\n  \"stepsCompleted\": 1,\n  \"llmCalls\": 1,\n  \"toolCalls\": 0,\n  \"toolFailures\": 0,\n  \"tokensUsed\": 5,\n  \"finalText\": \"done\",\n  \"error\": null,\n  \"stopReason\": \"final\",\n  \"startedAt\": \"2026-12-29T10:00:00.100Z\",\n  \"endedAt\": \"2026-12-29T10:00:00.500Z\",\n  \"durationMs\": 400\n}",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "torn-tail-after-terminal",
+      "file": "complete-torn-tail.jsonl",
+      "directRead": {
+        "threw": true,
+        "error": "Error: D:\\workspace\\orca-workspace\\baton\\baton-d4pre-verify\\experiments\\d4-pre\\evidence\\boundary-crash-tail\\complete-torn-tail.jsonl:7: invalid JSON event line (Unexpected end of JSON input)"
+      },
+      "directReplay": {
+        "threw": true,
+        "error": "Error: D:\\workspace\\orca-workspace\\baton\\baton-d4pre-verify\\experiments\\d4-pre\\evidence\\boundary-crash-tail\\complete-torn-tail.jsonl:7: invalid JSON event line (Unexpected end of JSON input)"
+      },
+      "cliReplay": {
+        "exitCode": 2,
+        "stdout": "",
+        "stderr": "error: Error: D:\\workspace\\orca-workspace\\baton\\baton-d4pre-verify\\experiments\\d4-pre\\evidence\\boundary-crash-tail\\complete-torn-tail.jsonl:7: invalid JSON event line (Unexpected end of JSON input)\n    at readEvents (file:///D:/workspace/orca-workspace/baton/baton-d4pre-verify/src/events.js:100:13)\n    at cmdReplay (file:///D:/workspace/orca-workspace/baton/baton-d4pre-verify/bin/baton.js:233:18)\n    at main (file:///D:/workspace/orca-workspace/baton/baton-d4pre-verify/bin/baton.js:251:36)\n    at file:///D:/workspace/orca-workspace/baton/baton-d4pre-verify/bin/baton.js:255:1\n    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)\n    at async node:internal/modules/esm/loader:647:26\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)"
+      }
+    }
+  ]
+}

@@ -1,0 +1,61 @@
+{
+  "generatedAt": "2026-12-29T10:59:14.525Z",
+  "note": "Scripted-provider simulation of the C1 sequence; the kernel has no native verifier/orchestrator/retry.",
+  "fixtureSource": "D:\\workspace\\baton\\fixtures\\py-slugify",
+  "environment": {
+    "collectedAt": "2026-12-29T10:59:13.490Z",
+    "node": "v24.22.3",
+    "platform": "win32",
+    "osRelease": "10.0.26300",
+    "python": "Python 3.13.14",
+    "git": "git version 2.53.0.windows.1",
+    "fixtureSource": "D:\\workspace\\baton\\fixtures\\py-slugify",
+    "fixtureCopy": "temporary copy under os.tmpdir(); original fixture left untouched",
+    "workspaceCopy": "C:\\Users\\rose\\AppData\\Local\\Temp\\baton-d4pre-c1-EJkoAs\\py-slugify"
+  },
+  "baseline": {
+    "command": "python -m unittest discover -s tests -v",
+    "exitCode": 1,
+    "durationMs": 109
+  },
+  "cli": {
+    "command": "node bin/baton.js \"run\" \"--goal\" \"Implement slugify(text) in slugify.py so the fixture test suite passes.\" \"--dir\" \"C:\\\\Users\\\\rose\\\\AppData\\\\Local\\\\Temp\\\\baton-d4pre-c1-EJkoAs\\\\py-slugify\" \"--provider\" \"scripted\" \"--script\" \"D:\\\\workspace\\\\orca-workspace\\\\baton\\\\baton-d4pre-verify\\\\experiments\\\\d4-pre\\\\evidence\\\\c1-drill\\\\script.json\" \"--data-dir\" \"C:\\\\Users\\\\rose\\\\AppData\\\\Local\\\\Temp\\\\baton-d4pre-c1-EJkoAs\\\\data\" \"--json\"",
+    "exitCode": 0,
+    "durationMs": 462,
+    "runId": "run_20261229105913_93c510",
+    "summary": {
+      "runId": "run_20261229105913_93c510",
+      "status": "succeeded",
+      "goal": "Implement slugify(text) in slugify.py so the fixture test suite passes.",
+      "inputs": [
+        "C:\\Users\\rose\\AppData\\Local\\Temp\\baton-d4pre-c1-EJkoAs\\py-slugify"
+      ],
+      "context": {},
+      "budget": {
+        "maxSteps": 20,
+        "maxMs": 600000,
+        "maxTokens": null
+      },
+      "provider": "scripted",
+      "stepsStarted": 5,
+      "stepsCompleted": 5,
+      "llmCalls": 5,
+      "toolCalls": 4,
+      "toolFailures": 1,
+      "tokensUsed": 311,
+      "finalText": "Implemented slugify(); the verification suite passes.",
+      "error": null,
+      "stopReason": "final",
+      "startedAt": "2026-12-29T10:59:13.839Z",
+      "endedAt": "2026-12-29T10:59:14.237Z",
+      "durationMs": 398
+    }
+  },
+  "artifacts": {
+    "events": "experiments/d4-pre/evidence/c1-drill/events.jsonl",
+    "snapshot": "experiments/d4-pre/evidence/c1-drill/snapshot.json",
+    "baselineRed": "experiments/d4-pre/evidence/c1-drill/baseline-red.txt",
+    "diff": "experiments/d4-pre/evidence/c1-drill/workspace.diff",
+    "script": "experiments/d4-pre/evidence/c1-drill/script.json"
+  }
+}

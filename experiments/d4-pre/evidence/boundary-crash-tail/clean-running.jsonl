@@ -1,0 +1,4 @@
+{"seq":1,"ts":"2026-12-29T10:00:00.000Z","runId":"run_crash_tail_demo","type":"run.queued","payload":{"task":{"goal":"crash tail demo","inputs":[],"context":{}},"budget":{"maxSteps":20,"maxMs":600000,"maxTokens":null},"provider":"scripted"}}
+{"seq":2,"ts":"2026-12-29T10:00:00.100Z","runId":"run_crash_tail_demo","type":"run.started","payload":{}}
+{"seq":3,"ts":"2026-12-29T10:00:00.200Z","runId":"run_crash_tail_demo","type":"step.started","payload":{"step":1}}
+{"seq":4,"ts":"2026-12-29T10:00:00.300Z","runId":"run_crash_tail_demo","type":"llm.responded","payload":{"step":1,"text":"working...","toolCall":null,"usage":{"totalTokens":5}}}

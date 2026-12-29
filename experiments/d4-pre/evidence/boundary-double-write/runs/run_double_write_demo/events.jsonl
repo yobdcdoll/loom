@@ -1,0 +1,12 @@
+{"seq":1,"ts":"2026-12-29T10:59:14.947Z","runId":"run_double_write_demo","type":"run.queued","payload":{"task":{"goal":"double-write demo (writer A)","inputs":[],"context":{}},"budget":{"maxSteps":20,"maxMs":600000,"maxTokens":null},"provider":"scripted"}}
+{"seq":1,"ts":"2026-12-29T10:59:14.993Z","runId":"run_double_write_demo","type":"run.queued","payload":{"task":{"goal":"double-write demo (writer B)","inputs":[],"context":{}},"budget":{"maxSteps":20,"maxMs":600000,"maxTokens":null},"provider":"scripted"}}
+{"seq":2,"ts":"2026-12-29T10:59:15.040Z","runId":"run_double_write_demo","type":"run.started","payload":{}}
+{"seq":2,"ts":"2026-12-29T10:59:15.088Z","runId":"run_double_write_demo","type":"run.started","payload":{}}
+{"seq":3,"ts":"2026-12-29T10:59:15.135Z","runId":"run_double_write_demo","type":"step.started","payload":{"step":1}}
+{"seq":3,"ts":"2026-12-29T10:59:15.181Z","runId":"run_double_write_demo","type":"step.started","payload":{"step":1}}
+{"seq":4,"ts":"2026-12-29T10:59:15.229Z","runId":"run_double_write_demo","type":"llm.responded","payload":{"step":1,"text":"writer-A","toolCall":null,"usage":{"totalTokens":1}}}
+{"seq":4,"ts":"2026-12-29T10:59:15.276Z","runId":"run_double_write_demo","type":"llm.responded","payload":{"step":1,"text":"writer-B","toolCall":null,"usage":{"totalTokens":1}}}
+{"seq":5,"ts":"2026-12-29T10:59:15.323Z","runId":"run_double_write_demo","type":"step.finished","payload":{"step":1,"outcome":"final"}}
+{"seq":5,"ts":"2026-12-29T10:59:15.370Z","runId":"run_double_write_demo","type":"step.finished","payload":{"step":1,"outcome":"final"}}
+{"seq":6,"ts":"2026-12-29T10:59:15.416Z","runId":"run_double_write_demo","type":"run.finished","payload":{"finalText":"writer-A done"}}
+{"seq":6,"ts":"2026-12-29T10:59:15.462Z","runId":"run_double_write_demo","type":"run.finished","payload":{"finalText":"writer-B done"}}

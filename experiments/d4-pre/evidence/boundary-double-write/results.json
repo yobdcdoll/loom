@@ -1,0 +1,130 @@
+{
+  "generatedAt": "2026-12-29T10:59:15.524Z",
+  "question": "两个进程同时向同一 run 目录 append（同一 events.jsonl、同一 runId），观察 seq 冲突/行交错/回放结果。",
+  "answer": "两个写者各自从 seq=1 递增且都“成功”写入（各自 EventLog 状态正常），但共享文件按写入时序交错，出现重复 seq（1,1,2,2,...,6,6），行本身大多仍是完整 JSON；回放/readEvents 直接抛 non-monotonic seq 错误，整条 run 不可回放。源码里 runTask 的 existsSync 检查与首次 append 之间是 TOCTOU 窗口，且 EventLog 没有独占创建/文件锁/seq 协调。",
+  "workers": {
+    "A": {
+      "writerId": "A",
+      "exitCode": 0,
+      "stdout": "{\"writerId\":\"A\",\"pid\":28280,\"ownSeqs\":[1,2,3,4,5,6],\"ownState\":\"succeeded\"}",
+      "stderr": ""
+    },
+    "B": {
+      "writerId": "B",
+      "exitCode": 0,
+      "stdout": "{\"writerId\":\"B\",\"pid\":29948,\"ownSeqs\":[1,2,3,4,5,6],\"ownState\":\"succeeded\"}",
+      "stderr": ""
+    }
+  },
+  "file": {
+    "path": "experiments/d4-pre/evidence/boundary-double-write/runs/run_double_write_demo/events.jsonl",
+    "lineCount": 12,
+    "malformedLineCount": 0,
+    "malformed": [],
+    "seqOrder": [
+      1,
+      1,
+      2,
+      2,
+      3,
+      3,
+      4,
+      4,
+      5,
+      5,
+      6,
+      6
+    ],
+    "duplicateSeqs": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "lines": [
+      {
+        "line": 1,
+        "seq": 1,
+        "type": "run.queued",
+        "writer": "double-write demo (writer A)"
+      },
+      {
+        "line": 2,
+        "seq": 1,
+        "type": "run.queued",
+        "writer": "double-write demo (writer B)"
+      },
+      {
+        "line": 3,
+        "seq": 2,
+        "type": "run.started",
+        "writer": null
+      },
+      {
+        "line": 4,
+        "seq": 2,
+        "type": "run.started",
+        "writer": null
+      },
+      {
+        "line": 5,
+        "seq": 3,
+        "type": "step.started",
+        "writer": null
+      },
+      {
+        "line": 6,
+        "seq": 3,
+        "type": "step.started",
+        "writer": null
+      },
+      {
+        "line": 7,
+        "seq": 4,
+        "type": "llm.responded",
+        "writer": "writer-A"
+      },
+      {
+        "line": 8,
+        "seq": 4,
+        "type": "llm.responded",
+        "writer": "writer-B"
+      },
+      {
+        "line": 9,
+        "seq": 5,
+        "type": "step.finished",
+        "writer": null
+      },
+      {
+        "line": 10,
+        "seq": 5,
+        "type": "step.finished",
+        "writer": null
+      },
+      {
+        "line": 11,
+        "seq": 6,
+        "type": "run.finished",
+        "writer": null
+      },
+      {
+        "line": 12,
+        "seq": 6,
+        "type": "run.finished",
+        "writer": null
+      }
+    ]
+  },
+  "directReplay": {
+    "threw": true,
+    "error": "Error: non-monotonic seq at index 1: expected 2, got 1"
+  },
+  "cliReplay": {
+    "exitCode": 2,
+    "stdout": "",
+    "stderr": "error: Error: non-monotonic seq at index 1: expected 2, got 1\n    at replayEvents (file:///D:/workspace/orca-workspace/baton/baton-d4pre-verify/src/replay.js:52:13)\n    at cmdReplay (file:///D:/workspace/orca-workspace/baton/baton-d4pre-verify/bin/baton.js:234:19)\n    at main (file:///D:/workspace/orca-workspace/baton/baton-d4pre-verify/bin/baton.js:251:36)\n    at file:///D:/workspace/orca-workspace/baton/baton-d4pre-verify/bin/baton.js:255:1\n    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)\n    at async node:internal/modules/esm/loader:647:26\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)"
+  }
+}

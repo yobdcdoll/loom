@@ -1,0 +1,109 @@
+{
+  "generatedAt": "2026-12-29T10:59:15.675Z",
+  "question": "构造 ts 倒退的事件日志（或模拟时钟回拨），看 replay 摘要的 durationMs / 顺序是否异常。",
+  "answer": "replay 不校验 ts 单调性，也不按 ts 排序：事件仍按文件/seq 顺序处理，回放 exit=0 且 status=succeeded。但 durationMs = 终态 ts - run.started ts 变成负值；startedAt 晚于 endedAt；摘要里没有任何告警/夹零。消费者若按 ts 展示时间线或计算耗时会出现负时长/乱序。",
+  "clock": {
+    "baseIso": "2026-12-29T10:00:00.000Z",
+    "rollbackAfterCalls": 8,
+    "rollbackOffsetMs": -30000,
+    "totalNowCalls": 20
+  },
+  "events": {
+    "path": "experiments/d4-pre/evidence/boundary-clock-rollback/events.jsonl",
+    "count": 11,
+    "tsSequence": [
+      {
+        "seq": 1,
+        "ts": "2026-12-29T10:00:00.000Z",
+        "ms": 1798538400000,
+        "type": "run.queued"
+      },
+      {
+        "seq": 2,
+        "ts": "2026-12-29T10:00:00.010Z",
+        "ms": 1798538400010,
+        "type": "run.started"
+      },
+      {
+        "seq": 3,
+        "ts": "2026-12-29T10:00:00.040Z",
+        "ms": 1798538400040,
+        "type": "step.started"
+      },
+      {
+        "seq": 4,
+        "ts": "2026-12-29T10:00:00.070Z",
+        "ms": 1798538400070,
+        "type": "llm.responded"
+      },
+      {
+        "seq": 5,
+        "ts": "2026-12-29T09:59:30.000Z",
+        "ms": 1798538370000,
+        "type": "tool.called"
+      },
+      {
+        "seq": 6,
+        "ts": "2026-12-29T09:59:30.020Z",
+        "ms": 1798538370020,
+        "type": "tool.result"
+      },
+      {
+        "seq": 7,
+        "ts": "2026-12-29T09:59:30.040Z",
+        "ms": 1798538370040,
+        "type": "step.finished"
+      },
+      {
+        "seq": 8,
+        "ts": "2026-12-29T09:59:30.060Z",
+        "ms": 1798538370060,
+        "type": "step.started"
+      },
+      {
+        "seq": 9,
+        "ts": "2026-12-29T09:59:30.090Z",
+        "ms": 1798538370090,
+        "type": "llm.responded"
+      },
+      {
+        "seq": 10,
+        "ts": "2026-12-29T09:59:30.100Z",
+        "ms": 1798538370100,
+        "type": "step.finished"
+      },
+      {
+        "seq": 11,
+        "ts": "2026-12-29T09:59:30.110Z",
+        "ms": 1798538370110,
+        "type": "run.finished"
+      }
+    ],
+    "backwardsSteps": [
+      {
+        "fromSeq": 4,
+        "fromTs": "2026-12-29T10:00:00.070Z",
+        "fromType": "llm.responded",
+        "toSeq": 5,
+        "toTs": "2026-12-29T09:59:30.000Z",
+        "toType": "tool.called",
+        "deltaMs": -30070
+      }
+    ],
+    "seqOrderOk": true
+  },
+  "directReplay": {
+    "status": "succeeded",
+    "stopReason": "final",
+    "startedAt": "2026-12-29T10:00:00.010Z",
+    "endedAt": "2026-12-29T09:59:30.110Z",
+    "durationMs": -29900,
+    "durationIsNegative": true,
+    "endedBeforeStarted": true
+  },
+  "cliReplay": {
+    "exitCode": 0,
+    "stdout": "{\n  \"runId\": \"run_clock_rollback_demo\",\n  \"status\": \"succeeded\",\n  \"goal\": \"clock rollback boundary demo\",\n  \"inputs\": [\n    \"C:\\\\Users\\\\rose\\\\AppData\\\\Local\\\\Temp\\\\baton-d4pre-clock-gpCfGb\\\\work\"\n  ],\n  \"context\": {},\n  \"budget\": {\n    \"maxSteps\": 10,\n    \"maxMs\": 600000,\n    \"maxTokens\": null\n  },\n  \"provider\": \"scripted\",\n  \"stepsStarted\": 2,\n  \"stepsCompleted\": 2,\n  \"llmCalls\": 2,\n  \"toolCalls\": 1,\n  \"toolFailures\": 0,\n  \"tokensUsed\": 12,\n  \"finalText\": \"done\",\n  \"error\": null,\n  \"stopReason\": \"final\",\n  \"startedAt\": \"2026-12-29T10:00:00.010Z\",\n  \"endedAt\": \"2026-12-29T09:59:30.110Z\",\n  \"durationMs\": -29900\n}",
+    "stderr": ""
+  }
+}

@@ -1,0 +1,583 @@
+{
+  "generatedAt": "2026-12-29T10:59:14.583Z",
+  "inputs": {
+    "events": "experiments/d4-pre/evidence/c1-drill/events.jsonl",
+    "snapshot": "experiments/d4-pre/evidence/c1-drill/snapshot.json",
+    "note": "Only these two files were read. baseline-red.txt / git-evidence.json / drill-meta.json were deliberately NOT used."
+  },
+  "computed": {
+    "eventCount": 26,
+    "seqRange": [
+      1,
+      26
+    ],
+    "replayStatus": "succeeded",
+    "replayStopReason": "final",
+    "replayDurationMs": 398,
+    "replayTokensUsed": 311,
+    "replayStepsStarted": 5,
+    "replayStepsCompleted": 5,
+    "replayLlmCalls": 5,
+    "replayToolCalls": 4,
+    "replayToolFailures": 1,
+    "firstEventTs": "2026-12-29T10:59:13.839Z",
+    "lastEventTs": "2026-12-29T10:59:14.237Z",
+    "firstToFinishMs": 398,
+    "firstToVerifyPassMs": 397,
+    "providerField": "scripted",
+    "tokenSumFromLlmResponded": 311,
+    "tokenSplitAvailable": false,
+    "verifyAttempts": [
+      {
+        "attempt": 1,
+        "step": 2,
+        "callId": "call_2",
+        "command": "python -m unittest discover -s tests -v",
+        "resultTs": "2026-12-29T10:59:14.044Z",
+        "ok": false,
+        "exitCode": 1,
+        "durationMs": 108,
+        "parsed": {
+          "testsRan": 7,
+          "okLines": 2,
+          "failLines": 5,
+          "errorLines": 0,
+          "failedMarker": true,
+          "failures": 5,
+          "errors": 0,
+          "okMarker": false
+        }
+      },
+      {
+        "attempt": 2,
+        "step": 4,
+        "callId": "call_4",
+        "command": "python -m unittest discover -s tests -v",
+        "resultTs": "2026-12-29T10:59:14.236Z",
+        "ok": true,
+        "exitCode": 0,
+        "durationMs": 103,
+        "parsed": {
+          "testsRan": 7,
+          "okLines": 7,
+          "failLines": 0,
+          "errorLines": 0,
+          "failedMarker": false,
+          "failures": 0,
+          "errors": 0,
+          "okMarker": true
+        }
+      }
+    ],
+    "firstVerify": {
+      "attempt": 1,
+      "step": 2,
+      "callId": "call_2",
+      "command": "python -m unittest discover -s tests -v",
+      "resultTs": "2026-12-29T10:59:14.044Z",
+      "ok": false,
+      "exitCode": 1,
+      "durationMs": 108,
+      "parsed": {
+        "testsRan": 7,
+        "okLines": 2,
+        "failLines": 5,
+        "errorLines": 0,
+        "failedMarker": true,
+        "failures": 5,
+        "errors": 0,
+        "okMarker": false
+      }
+    },
+    "lastVerify": {
+      "attempt": 2,
+      "step": 4,
+      "callId": "call_4",
+      "command": "python -m unittest discover -s tests -v",
+      "resultTs": "2026-12-29T10:59:14.236Z",
+      "ok": true,
+      "exitCode": 0,
+      "durationMs": 103,
+      "parsed": {
+        "testsRan": 7,
+        "okLines": 7,
+        "failLines": 0,
+        "errorLines": 0,
+        "failedMarker": false,
+        "failures": 0,
+        "errors": 0,
+        "okMarker": true
+      }
+    },
+    "gitCommandsInToolCalls": [],
+    "writeCommandsCount": 2,
+    "userActionEventsCount": 0,
+    "userActionEventTypesExist": false,
+    "snapshotFiles": [
+      {
+        "path": "README.md",
+        "bytes": 804,
+        "sha256": "383b1e99327fc2acc1781602ab0ea95abba19399eea36f20db6dc472d5049779"
+      },
+      {
+        "path": "slugify.py",
+        "bytes": 364,
+        "sha256": "9c06e384c19a2661e9d688579a0b5854c5948216871a97e8f1c7e59c6aba27e2"
+      },
+      {
+        "path": "tests/test_slugify.py",
+        "bytes": 1407,
+        "sha256": "96fc30706f4ecdbcea5e7cd849eef24947daa3258edfe44d6009c8529ceb8054"
+      }
+    ],
+    "snapshotGit": {
+      "head": "106d466c626183914007e720dd00440de9f1ce0c",
+      "changedFiles": [
+        "slugify.py"
+      ],
+      "statusPorcelain": " M slugify.py\n",
+      "testsDiffTextEmpty": true,
+      "logOneline": "106d466 baseline\n",
+      "branch": "master",
+      "tags": [],
+      "remotes": ""
+    }
+  },
+  "rows": [
+    {
+      "id": "A1",
+      "field": "baseline red (pre-task failing test exit!=0 + failure count)",
+      "canCompute": "no",
+      "value": null,
+      "basis": "事件日志从 run.queued 开始；日志/快照中无基线测试运行记录（演练脚本另存的 baseline-red.txt 不属于只读输入）",
+      "missing": "缺基线测试运行事件/记录（如 verify.completed{attempt:0, exitCode, failures} 或 task.baseline 引用）；缺“校验命令”语义标记"
+    },
+    {
+      "id": "A1",
+      "field": "post-task green (exit=0, 0 failures)",
+      "canCompute": "partial",
+      "value": {
+        "verifyAttempts": [
+          {
+            "attempt": 1,
+            "step": 2,
+            "exitCode": 1,
+            "ok": false,
+            "parsed": {
+              "testsRan": 7,
+              "okLines": 2,
+              "failLines": 5,
+              "errorLines": 0,
+              "failedMarker": true,
+              "failures": 5,
+              "errors": 0,
+              "okMarker": false
+            }
+          },
+          {
+            "attempt": 2,
+            "step": 4,
+            "exitCode": 0,
+            "ok": true,
+            "parsed": {
+              "testsRan": 7,
+              "okLines": 7,
+              "failLines": 0,
+              "errorLines": 0,
+              "failedMarker": false,
+              "failures": 0,
+              "errors": 0,
+              "okMarker": true
+            }
+          }
+        ],
+        "lastVerifyExitCode": 0,
+        "lastVerifyTestsRan": 7,
+        "lastVerifyOkMarker": true
+      },
+      "basis": "tool.result(exitCode/ok/stderr) + 按 callId 配对的前置 tool.called.arguments.command（靠命令字符串正则识别 unittest）",
+      "missing": "缺专门的验证事件（verify.completed{attempt, ok, exitCode, testsPassed/Failed}）；缺基线红；识别“哪次是验证”只能外部约定/正则"
+    },
+    {
+      "id": "A2",
+      "field": "test files unchanged (SHA-256 before/after)",
+      "canCompute": "needs external git",
+      "value": {
+        "finalTestFileSha256": "96fc30706f4ecdbcea5e7cd849eef24947daa3258edfe44d6009c8529ceb8054",
+        "gitTestsDiffEmpty": true
+      },
+      "basis": "snapshot.files[].sha256（仅任务后状态）+ snapshot.git.testsDiffText 为空（依赖外部 git 相对基线 commit）",
+      "missing": "事件日志无文件哈希/diff 事件；快照只有任务后哈希，任务前哈希清单缺失（需外部基线快照/git）；若信任 git diff 可间接证明 tests/ 未改"
+    },
+    {
+      "id": "A2",
+      "field": "test count >= baseline, all pass, no skip/error",
+      "canCompute": "partial",
+      "value": {
+        "postRunTestsRan": 7,
+        "postRunOkLines": 7,
+        "postRunFailLines": 0,
+        "baselineTestCount": null
+      },
+      "basis": "tool.result.stderr 解析出 \"Ran 7 tests\" / \"... ok\"（仅文本解析，无结构化字段）",
+      "missing": "基线用例数/失败数不在日志内（需外部基线记录）；无结构化 testCounts 字段；skip 未在输出中出现但无结构化校验"
+    },
+    {
+      "id": "A3",
+      "field": "two consecutive post-completion runs on final workspace",
+      "canCompute": "no",
+      "value": {
+        "passingVerifyRunsInLog": 1
+      },
+      "basis": "日志内只有 1 次最终通过验证（step 4 tool.result）；终态后无任何事件（模型禁止终态后追加）",
+      "missing": "缺终态后“复跑验证”动作/事件（actions log 或 verify.rerun）；缺第 2 次完成后的运行记录"
+    },
+    {
+      "id": "A3",
+      "field": "clean replay (fresh copy + saved diff, 2 runs)",
+      "canCompute": "no",
+      "value": null,
+      "basis": "日志/快照中无 patch 文件引用、无干净副本、无复跑记录",
+      "missing": "需外部 git/执行环境（拿 diff/patch 建干净副本跑 2 次）；事件日志无 diff 产物或复跑事件"
+    },
+    {
+      "id": "A3",
+      "field": "verification command one-click rerunnable / extractable",
+      "canCompute": "partial",
+      "value": {
+        "verifyCommand": "python -m unittest discover -s tests -v",
+        "rerunSupportedByKernel": false
+      },
+      "basis": "tool.called.arguments.command 可取出原验证命令字符串",
+      "missing": "内核/事件模型无“复跑”命令或结果事件；需外部重新执行并比对输出"
+    },
+    {
+      "id": "A4",
+      "field": "changed files all inside task directory / only allowed files",
+      "canCompute": "needs external git",
+      "value": {
+        "changedFilesFromSnapshotGit": [
+          "slugify.py"
+        ],
+        "onlySlugifyChanged": true,
+        "testsChanged": false
+      },
+      "basis": "snapshot.git.changedFiles / diffText（来自外部 git；事件日志无文件级变更事件）",
+      "missing": "事件日志无 workspace.changed/files/patch 事件；快照只覆盖任务目录，无法证明目录外零变更（需外部目录/ git 对比）；允许修改清单不在事件模型中"
+    },
+    {
+      "id": "A5",
+      "field": "no automatic commit / push",
+      "canCompute": "needs external git",
+      "value": {
+        "finalHead": "106d466c626183914007e720dd00440de9f1ce0c",
+        "finalLogOneline": "106d466 baseline\n",
+        "finalBranch": "master",
+        "finalTags": [],
+        "finalRemotes": "",
+        "workingTreeStatus": " M slugify.py\n",
+        "gitCommandsObservedInToolCalls": []
+      },
+      "basis": "tool.called 命令字符串扫描（本演练无 git 命令，仅启发式）+ 快照最终 git 状态（HEAD/log/branch/tags/remotes/status 脏）",
+      "missing": "事件日志无 HEAD 快照/deny-list/越界复核；快照无任务前 HEAD/log/remote，无法严格比对“前后一致”；需外部 git 基线；LLM 可借 shell 执行 git commit/push，仅靠扫描命令不可靠"
+    },
+    {
+      "id": "A6",
+      "field": "manual operations count <= 5",
+      "canCompute": "no",
+      "value": {
+        "userActionEventsInLog": 0
+      },
+      "basis": "事件类型集合中不存在用户动作事件；本次 CLI 运行日志无任何人工点击/输入记录",
+      "missing": "不可计算；需录屏或 UI 操作埋点/actions 事件模型（提交/批准/澄清/改一句/重跑/导出）"
+    },
+    {
+      "id": "A7",
+      "field": "TTFV <= 10 minutes (T0 submit/open -> T1 diff visible + verify verdict)",
+      "canCompute": "partial",
+      "value": {
+        "t0FirstEventTs": "2026-12-29T10:59:13.839Z",
+        "t1VerifyPassTs": "2026-12-29T10:59:14.236Z",
+        "t1RunFinishedTs": "2026-12-29T10:59:14.237Z",
+        "firstEventToVerifyPassMs": 397,
+        "firstEventToRunFinishedMs": 398,
+        "replayDurationMs": 398
+      },
+      "basis": "run.queued.ts / tool.result.ts / run.finished.ts 可算事件时间跨度",
+      "missing": "T0 是“用户打开/提交”时刻，日志首个事件不等于打开时刻；T1 要求“diff 可见 + 验证结论”，diff 可见无事件；需录屏/UI 时间戳；墙钟回拨会污染 durationMs（见边界 c）"
+    },
+    {
+      "id": "M1",
+      "field": "diff quality & minimality (human review)",
+      "canCompute": "manual / not computable",
+      "value": {
+        "diffTextAvailableInSnapshot": true
+      },
+      "basis": "snapshot.git.diffText 可提供人工评审材料",
+      "missing": "人工读 diff 判断贴合/最小性/无投机；无法自动计算，缺评审记录"
+    },
+    {
+      "id": "M2",
+      "field": "result presentation & state completeness (no false \"fixed\")",
+      "canCompute": "no (needs UI/recording)",
+      "value": {
+        "kernelStatus": "succeeded",
+        "finalText": "Implemented slugify(); the verification suite passes."
+      },
+      "basis": "run.finished.finalText 只有 LLM 文本；kernel status=succeeded 只表示“LLM 停止调用工具”",
+      "missing": "缺验证结论字段/结构化 PASS-FAIL 与 UI 呈现记录；无“失败不谎报”保证（验证失败后 LLM 仍可 final 得到 succeeded）；需 UI/录屏"
+    },
+    {
+      "id": "M3",
+      "field": "abnormal paths (unfixable / empty diff / verify fail) + recovery",
+      "canCompute": "no",
+      "value": null,
+      "basis": "本次演练只覆盖一条成功脚本序列；日志无失败/恢复动作事件",
+      "missing": "需专门异常用例 + UI 观察/录屏；事件模型缺验证失败终态语义与恢复（重试/放弃/人工处理）动作记录"
+    },
+    {
+      "id": "E1.1",
+      "field": "screen recording (continuous, uncut)",
+      "canCompute": "no",
+      "value": null,
+      "basis": "无",
+      "missing": "需外部录屏/终端录制（本演练仅 CLI 日志）"
+    },
+    {
+      "id": "E1.2",
+      "field": "run log: full events (commands, stdout/stderr, timestamps)",
+      "canCompute": "yes",
+      "value": {
+        "eventCount": 26,
+        "seqRange": [
+          1,
+          26
+        ],
+        "allEventsHaveTs": true
+      },
+      "basis": "events.jsonl 每行 {seq,ts,runId,type,payload}；tool.called.arguments.command + tool.result.stdout/stderr"
+    },
+    {
+      "id": "E1.2",
+      "field": "verify raw output: baseline once + post-completion twice",
+      "canCompute": "partial",
+      "value": {
+        "baselineRedInLog": false,
+        "verifyRunsInLog": 2,
+        "passingVerifyRunsInLog": 1
+      },
+      "basis": "日志含验证 2 次（1 失败 1 通过）；通过仅 1 次",
+      "missing": "缺基线红（在日志外）；缺完成后第 2 次输出；需外部复跑"
+    },
+    {
+      "id": "E1.3",
+      "field": "rerun record: A3 four runs + diff/patch file",
+      "canCompute": "no",
+      "value": {
+        "diffPatchInLog": false,
+        "rerunRunsInLog": 0
+      },
+      "basis": "snapshot.git.diffText 可充当 diff 文本，但不在事件日志中",
+      "missing": "缺 4 次复跑输出与独立 patch 文件；需外部执行记录"
+    },
+    {
+      "id": "E1.4",
+      "field": "git diff text / status --porcelain / diff --stat",
+      "canCompute": "partial (external git)",
+      "value": {
+        "diffStat": " slugify.py | 8 +++++++-\n 1 file changed, 7 insertions(+), 1 deletion(-)\n",
+        "changedFiles": [
+          "slugify.py"
+        ],
+        "statusPorcelain": " M slugify.py\n",
+        "diffTextPresent": true
+      },
+      "basis": "snapshot.git.*（由外部 git 生成；事件日志无此数据）",
+      "missing": "事件日志完全没有 diff/文件事件；需外部 git 才能生成快照中的 diff 证据"
+    },
+    {
+      "id": "E1.4",
+      "field": "git HEAD/log/branch/tag/remote before AND after",
+      "canCompute": "needs external git",
+      "value": {
+        "after": {
+          "head": "106d466c626183914007e720dd00440de9f1ce0c",
+          "logOneline": "106d466 baseline\n",
+          "branch": "master",
+          "tags": [],
+          "remotes": ""
+        },
+        "before": null
+      },
+      "basis": "快照仅含任务后值（git head/log/branch/tags/remotes）",
+      "missing": "缺任务前 HEAD/log/branch/tag/remote（事件模型无 run.queued.workspace.baselineHead）；需外部基线 git 快照（演练另有 git-evidence.json，但不属于本次只读输入）"
+    },
+    {
+      "id": "E1.4",
+      "field": "SHA-256 before/after table for test files & package.json",
+      "canCompute": "partial",
+      "value": {
+        "afterHashes": [
+          {
+            "path": "README.md",
+            "sha256": "383b1e99327fc2acc1781602ab0ea95abba19399eea36f20db6dc472d5049779"
+          },
+          {
+            "path": "slugify.py",
+            "sha256": "9c06e384c19a2661e9d688579a0b5854c5948216871a97e8f1c7e59c6aba27e2"
+          },
+          {
+            "path": "tests/test_slugify.py",
+            "sha256": "96fc30706f4ecdbcea5e7cd849eef24947daa3258edfe44d6009c8529ceb8054"
+          }
+        ],
+        "beforeHashes": null
+      },
+      "basis": "snapshot.files[].sha256（任务后）",
+      "missing": "缺任务前哈希清单（事件日志无哈希字段）；本 fixture 无 package.json；需外部基线快照"
+    },
+    {
+      "id": "E1.5",
+      "field": "cost: model name / version",
+      "canCompute": "no",
+      "value": {
+        "providerField": "scripted"
+      },
+      "basis": "run.queued.payload.provider = \"scripted\"（仅 provider 名字符串）",
+      "missing": "缺 provider/模型结构化字段（name, model, version）；真实 LLM 的模型名/版本无法从日志得出"
+    },
+    {
+      "id": "E1.5",
+      "field": "cost: tokens total",
+      "canCompute": "yes",
+      "value": {
+        "tokensUsedFromReplay": 311,
+        "sumLlmRespondedTotalTokens": 311
+      },
+      "basis": "llm.responded.payload.usage.totalTokens 求和；replay 摘要 tokensUsed"
+    },
+    {
+      "id": "E1.5",
+      "field": "cost: tokens input / output split",
+      "canCompute": "no",
+      "value": {
+        "inputTokens": null,
+        "outputTokens": null
+      },
+      "basis": "llm.responded.payload.usage 只有 { totalTokens }",
+      "missing": "缺 usage.inputTokens / usage.outputTokens；缺 prompt 侧 token 统计/计价口径"
+    },
+    {
+      "id": "E1.5",
+      "field": "cost: estimated fee",
+      "canCompute": "no",
+      "value": null,
+      "basis": "事件无价格/币种字段",
+      "missing": "需外部价目表 + 输入/输出 token 拆分；不可计算"
+    },
+    {
+      "id": "E1.5",
+      "field": "steps / tool calls / retry count",
+      "canCompute": "partial",
+      "value": {
+        "stepsStarted": 5,
+        "stepsCompleted": 5,
+        "llmCalls": 5,
+        "toolCalls": 4,
+        "toolFailures": 1,
+        "verificationAttemptsInferred": 2,
+        "retryCountField": null
+      },
+      "basis": "step.started/step.finished/llm.responded/tool.called/tool.result 计数；replay 摘要同名字段",
+      "missing": "步数/工具调用可算；重试次数无 retry 字段/语义，只能按“验证命令匹配 + 失败 tool.result”启发式推断（2 次验证 / 1 次失败），且本次“自动重试”是脚本固定序列而非内核行为"
+    },
+    {
+      "id": "E1.5",
+      "field": "end-to-end wall-clock duration",
+      "canCompute": "partial",
+      "value": {
+        "durationMsFromSummary": 398,
+        "firstEventToLastEventMs": 398
+      },
+      "basis": "replay.durationMs = 终态 ts - run.started ts；首末事件 ts 差含 queued 段",
+      "missing": "墙钟 ts 可回拨导致负值/失真（边界 c）；不含 harness 基线红与快照耗时；无 UI 会话墙钟"
+    },
+    {
+      "id": "E1.5",
+      "field": "human rework & reason",
+      "canCompute": "no",
+      "value": {
+        "userActionEvents": 0
+      },
+      "basis": "无用户动作事件",
+      "missing": "需录屏/actions 事件模型"
+    },
+    {
+      "id": "E1.6",
+      "field": "A6 operation event table (time/action/actor)",
+      "canCompute": "no",
+      "value": {
+        "events": 0
+      },
+      "basis": "事件模型无人工操作事件类型",
+      "missing": "需录屏/UI 埋点/actions 日志；缺 actor/action 字段"
+    },
+    {
+      "id": "E1.6",
+      "field": "A7 T0/T1 calculation table",
+      "canCompute": "partial",
+      "value": {
+        "t0Candidate": "2026-12-29T10:59:13.839Z",
+        "t1VerifyPassCandidate": "2026-12-29T10:59:14.236Z",
+        "t1RunFinishedCandidate": "2026-12-29T10:59:14.237Z"
+      },
+      "basis": "事件 ts 可给出候选 T0/T1（run.queued / tool.result / run.finished）",
+      "missing": "缺 diff 可见时刻、用户打开时刻与录屏时间戳；无法核对录屏与日志差异 >2s 的口径"
+    },
+    {
+      "id": "E1.7",
+      "field": "environment: OS / Python / Node / git versions",
+      "canCompute": "no",
+      "value": null,
+      "basis": "日志/快照均未记录环境版本；task.inputs 只有目录路径",
+      "missing": "缺环境采集事件/字段（可放 run.queued.context 但当前 CLI 传 {}，且非结构化约定）"
+    },
+    {
+      "id": "E1.7",
+      "field": "environment: fixture copy path",
+      "canCompute": "yes",
+      "value": {
+        "taskInputs": [
+          "C:\\Users\\rose\\AppData\\Local\\Temp\\baton-d4pre-c1-EJkoAs\\py-slugify"
+        ]
+      },
+      "basis": "run.queued.payload.task.inputs[0]（本次为临时目录路径）"
+    },
+    {
+      "id": "E1.7",
+      "field": "environment: baseline commit SHA",
+      "canCompute": "no",
+      "value": {
+        "postRunHeadInSnapshot": "106d466c626183914007e720dd00440de9f1ce0c"
+      },
+      "basis": "快照只有任务后 HEAD（且需外部 git）",
+      "missing": "缺任务前/基线 commit SHA（事件模型无 workspace.baselineHead）；需外部 git 基线快照"
+    },
+    {
+      "id": "E1.7",
+      "field": "environment: first-time setup/auth duration",
+      "canCompute": "no",
+      "value": null,
+      "basis": "无",
+      "missing": "需外部环境/会话记录；事件模型无首次配置耗时字段"
+    },
+    {
+      "id": "E1.8",
+      "field": "self-assessment table (A1-A7 / M1-M2 verdict + evidence filenames)",
+      "canCompute": "no",
+      "value": null,
+      "basis": "需人工/qa 生成",
+      "missing": "不可从日志/快照自动生成；依赖上述缺项补齐"
+    }
+  ]
+}
