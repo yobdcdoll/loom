@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-29T12:02:05.442Z",
+  "generatedAt": "2026-12-29T12:28:27.181Z",
   "contract": "v0 (event v=1; roles/handoff; verify.completed; workspace.changed; actions.jsonl; incomplete; torn-tail tolerance)",
   "inputs": {
     "events": "experiments/d4-pre/evidence/c1-drill/events.jsonl",
@@ -19,7 +19,7 @@
     ],
     "replayStatus": "succeeded",
     "replayStopReason": "final",
-    "replayDurationMs": 349,
+    "replayDurationMs": 350,
     "replayClockAnomaly": false,
     "replayStepsStarted": 6,
     "replayStepsCompleted": 6,
@@ -68,8 +68,8 @@
     ],
     "verifyRetriesUsed": 1,
     "workspaceQueued": {
-      "dir": "C:\\Users\\rose\\AppData\\Local\\Temp\\baton-d4pre-c1-2GbriY\\py-slugify",
-      "baselineHead": "b8811bed9c489242b986886ec91fc56575d18084"
+      "dir": "C:\\Users\\rose\\AppData\\Local\\Temp\\baton-d4pre-c1-L3QXCD\\py-slugify",
+      "baselineHead": "6b34d67129f67e819b92947a0f690dd7ccf03561"
     },
     "workspaceChanged": {
       "files": [
@@ -81,13 +81,13 @@
         }
       ],
       "patchSha256": "7dbe6ef8b665227eaf98a40c24b89a69cfb623f24570ae6df19aa0a2b33dae6f",
-      "headBefore": "b8811bed9c489242b986886ec91fc56575d18084",
-      "headAfter": "b8811bed9c489242b986886ec91fc56575d18084"
+      "headBefore": "6b34d67129f67e819b92947a0f690dd7ccf03561",
+      "headAfter": "6b34d67129f67e819b92947a0f690dd7ccf03561"
     },
     "testsFilesChanged": [],
     "changedOnlyAllowedFile": true,
-    "baselineHead": "b8811bed9c489242b986886ec91fc56575d18084",
-    "headAfter": "b8811bed9c489242b986886ec91fc56575d18084",
+    "baselineHead": "6b34d67129f67e819b92947a0f690dd7ccf03561",
+    "headAfter": "6b34d67129f67e819b92947a0f690dd7ccf03561",
     "headUnchanged": true,
     "patchSha256": "7dbe6ef8b665227eaf98a40c24b89a69cfb623f24570ae6df19aa0a2b33dae6f",
     "actionsCount": 4,
@@ -98,7 +98,7 @@
         "actor": "d4-pre-drill",
         "ok": true,
         "exitCode": 0,
-        "ts": "2026-12-29T12:02:04.222Z"
+        "ts": "2026-12-29T12:28:25.971Z"
       },
       {
         "seq": 2,
@@ -106,7 +106,7 @@
         "actor": "d4-pre-drill",
         "ok": true,
         "exitCode": 0,
-        "ts": "2026-12-29T12:02:04.407Z"
+        "ts": "2026-12-29T12:28:26.153Z"
       },
       {
         "seq": 3,
@@ -114,7 +114,7 @@
         "actor": "d4-pre-drill",
         "ok": null,
         "exitCode": null,
-        "ts": "2026-12-29T12:02:04.481Z"
+        "ts": "2026-12-29T12:28:26.227Z"
       },
       {
         "seq": 4,
@@ -122,17 +122,17 @@
         "actor": "d4-pre-drill",
         "ok": null,
         "exitCode": null,
-        "ts": "2026-12-29T12:02:04.557Z"
+        "ts": "2026-12-29T12:28:26.299Z"
       }
     ],
     "rerunVerifyActions": 2,
     "exportPatchActions": 1,
     "markDoneActions": 1,
-    "queuedAt": "2026-12-29T12:02:03.669Z",
-    "t1VerifyPassTs": "2026-12-29T12:02:03.939Z",
-    "t1WorkspaceChangedTs": "2026-12-29T12:02:04.019Z",
-    "t1ProxyTs": "2026-12-29T12:02:04.019Z",
-    "t0ToT1ProxyMs": 350,
+    "queuedAt": "2026-12-29T12:28:25.433Z",
+    "t1VerifyPassTs": "2026-12-29T12:28:25.707Z",
+    "t1WorkspaceChangedTs": "2026-12-29T12:28:25.782Z",
+    "t1ProxyTs": "2026-12-29T12:28:25.782Z",
+    "t0ToT1ProxyMs": 349,
     "snapshotFiles": [
       {
         "path": "README.md",
@@ -151,14 +151,14 @@
       }
     ],
     "snapshotGit": {
-      "head": "b8811bed9c489242b986886ec91fc56575d18084",
+      "head": "6b34d67129f67e819b92947a0f690dd7ccf03561",
       "changedFiles": [
         "slugify.py"
       ],
       "statusPorcelain": " M slugify.py\n",
       "testsDiffTextEmpty": true,
       "diffStat": " slugify.py | 8 +++++++-\n 1 file changed, 7 insertions(+), 1 deletion(-)\n",
-      "logOneline": "b8811be baseline\n",
+      "logOneline": "6b34d67 baseline\n",
       "branch": "master",
       "tags": [],
       "remotes": ""
@@ -326,12 +326,12 @@
       "field": "no automatic commit / push",
       "canCompute": "yes",
       "value": {
-        "baselineHead": "b8811bed9c489242b986886ec91fc56575d18084",
-        "headBefore": "b8811bed9c489242b986886ec91fc56575d18084",
-        "headAfter": "b8811bed9c489242b986886ec91fc56575d18084",
+        "baselineHead": "6b34d67129f67e819b92947a0f690dd7ccf03561",
+        "headBefore": "6b34d67129f67e819b92947a0f690dd7ccf03561",
+        "headAfter": "6b34d67129f67e819b92947a0f690dd7ccf03561",
         "headUnchanged": true,
-        "snapshotHead": "b8811bed9c489242b986886ec91fc56575d18084",
-        "snapshotLogOneline": "b8811be baseline\n",
+        "snapshotHead": "6b34d67129f67e819b92947a0f690dd7ccf03561",
+        "snapshotLogOneline": "6b34d67 baseline\n",
         "snapshotBranch": "master",
         "snapshotTags": [],
         "snapshotRemotes": "",
@@ -352,25 +352,25 @@
             "seq": 1,
             "type": "verify_rerun",
             "actor": "d4-pre-drill",
-            "ts": "2026-12-29T12:02:04.222Z"
+            "ts": "2026-12-29T12:28:25.971Z"
           },
           {
             "seq": 2,
             "type": "verify_rerun",
             "actor": "d4-pre-drill",
-            "ts": "2026-12-29T12:02:04.407Z"
+            "ts": "2026-12-29T12:28:26.153Z"
           },
           {
             "seq": 3,
             "type": "export_patch",
             "actor": "d4-pre-drill",
-            "ts": "2026-12-29T12:02:04.481Z"
+            "ts": "2026-12-29T12:28:26.227Z"
           },
           {
             "seq": 4,
             "type": "mark_done",
             "actor": "d4-pre-drill",
-            "ts": "2026-12-29T12:02:04.557Z"
+            "ts": "2026-12-29T12:28:26.299Z"
           }
         ],
         "operationCountFromLogs": 5
@@ -383,12 +383,12 @@
       "field": "TTFV <= 10 minutes (T0 submit/open -> T1 diff visible + verify verdict)",
       "canCompute": "partial",
       "value": {
-        "t0QueuedAt": "2026-12-29T12:02:03.669Z",
-        "t1VerifyPassTs": "2026-12-29T12:02:03.939Z",
-        "t1WorkspaceChangedTs": "2026-12-29T12:02:04.019Z",
-        "t1ProxyTs": "2026-12-29T12:02:04.019Z",
-        "t0ToT1ProxyMs": 350,
-        "replayDurationMs": 349
+        "t0QueuedAt": "2026-12-29T12:28:25.433Z",
+        "t1VerifyPassTs": "2026-12-29T12:28:25.707Z",
+        "t1WorkspaceChangedTs": "2026-12-29T12:28:25.782Z",
+        "t1ProxyTs": "2026-12-29T12:28:25.782Z",
+        "t0ToT1ProxyMs": 349,
+        "replayDurationMs": 350
       },
       "basis": "T0 取 run.queued.ts；T1 代理取 max(最后一次 verify.completed(ok=true).ts, workspace.changed.ts)（验证结论 + diff 可用时刻）；run.finished.ts 为终态时刻",
       "missing": "仍缺：diff 在 UI 上\"可见\"的时刻与用户打开/提交的录屏时间戳（T0 之前）；无录屏无法核对墙钟差异 >2s"
@@ -513,15 +513,15 @@
       "canCompute": "partial",
       "value": {
         "before": {
-          "head": "b8811bed9c489242b986886ec91fc56575d18084",
+          "head": "6b34d67129f67e819b92947a0f690dd7ccf03561",
           "log": null,
           "branch": null,
           "tags": null,
           "remotes": null
         },
         "after": {
-          "head": "b8811bed9c489242b986886ec91fc56575d18084",
-          "logOneline": "b8811be baseline\n",
+          "head": "6b34d67129f67e819b92947a0f690dd7ccf03561",
+          "logOneline": "6b34d67 baseline\n",
           "branch": "master",
           "tags": [],
           "remotes": ""
@@ -625,7 +625,7 @@
       "field": "end-to-end wall-clock duration",
       "canCompute": "partial",
       "value": {
-        "durationMsFromSummary": 349,
+        "durationMsFromSummary": 350,
         "clockAnomaly": false
       },
       "basis": "replay.durationMs（终态 ts - run.started ts，负值夹 0 并标记 clockAnomaly）",
@@ -680,27 +680,27 @@
       "canCompute": "partial",
       "value": {
         "submit": {
-          "ts": "2026-12-29T12:02:03.669Z",
+          "ts": "2026-12-29T12:28:25.433Z",
           "actor": "cli/user"
         },
         "actions": [
           {
-            "ts": "2026-12-29T12:02:04.222Z",
+            "ts": "2026-12-29T12:28:25.971Z",
             "type": "verify_rerun",
             "actor": "d4-pre-drill"
           },
           {
-            "ts": "2026-12-29T12:02:04.407Z",
+            "ts": "2026-12-29T12:28:26.153Z",
             "type": "verify_rerun",
             "actor": "d4-pre-drill"
           },
           {
-            "ts": "2026-12-29T12:02:04.481Z",
+            "ts": "2026-12-29T12:28:26.227Z",
             "type": "export_patch",
             "actor": "d4-pre-drill"
           },
           {
-            "ts": "2026-12-29T12:02:04.557Z",
+            "ts": "2026-12-29T12:28:26.299Z",
             "type": "mark_done",
             "actor": "d4-pre-drill"
           }
@@ -714,9 +714,9 @@
       "field": "A7 T0/T1 calculation table",
       "canCompute": "partial",
       "value": {
-        "t0Candidate": "2026-12-29T12:02:03.669Z",
-        "t1ProxyTs": "2026-12-29T12:02:04.019Z",
-        "t0ToT1ProxyMs": 350
+        "t0Candidate": "2026-12-29T12:28:25.433Z",
+        "t1ProxyTs": "2026-12-29T12:28:25.782Z",
+        "t0ToT1ProxyMs": 349
       },
       "basis": "run.queued.ts / verify.completed(ok).ts / workspace.changed.ts 可做日志侧候选",
       "missing": "缺 UI diff 可见时刻、用户打开时刻与录屏时间戳"
@@ -735,9 +735,9 @@
       "canCompute": "yes",
       "value": {
         "taskInputs": [
-          "C:\\Users\\rose\\AppData\\Local\\Temp\\baton-d4pre-c1-2GbriY\\py-slugify"
+          "C:\\Users\\rose\\AppData\\Local\\Temp\\baton-d4pre-c1-L3QXCD\\py-slugify"
         ],
-        "workspaceDir": "C:\\Users\\rose\\AppData\\Local\\Temp\\baton-d4pre-c1-2GbriY\\py-slugify"
+        "workspaceDir": "C:\\Users\\rose\\AppData\\Local\\Temp\\baton-d4pre-c1-L3QXCD\\py-slugify"
       },
       "basis": "run.queued.task.inputs[0] 与 run.queued.workspace.dir",
       "missing": null
@@ -747,7 +747,7 @@
       "field": "environment: baseline commit SHA",
       "canCompute": "yes",
       "value": {
-        "baselineHead": "b8811bed9c489242b986886ec91fc56575d18084"
+        "baselineHead": "6b34d67129f67e819b92947a0f690dd7ccf03561"
       },
       "basis": "run.queued.workspace.baselineHead（非 git 目录为 null）",
       "missing": null

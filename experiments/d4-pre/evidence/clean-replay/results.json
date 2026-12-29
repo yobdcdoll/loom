@@ -1,12 +1,12 @@
 {
-  "generatedAt": "2026-12-29T12:02:05.382Z",
+  "generatedAt": "2026-12-29T12:28:27.123Z",
   "note": "Clean replay: fresh baseline fixture copy -> git apply workspace.patch -> run the verification command twice. core.autocrlf=false keeps file bytes/sha256 identical to workspace.changed.sha256After.",
   "fixtureSource": "D:\\workspace\\orca-workspace\\baton\\baton-spike-d1d3\\fixtures\\py-slugify",
   "fixtureFromRepo": true,
   "autocrlf": "core.autocrlf=false",
   "sourceRun": {
     "events": "experiments/d4-pre/evidence/c1-drill/events.jsonl",
-    "runId": "run_20261229120203_73cd0217",
+    "runId": "run_20261229122825_91d2aebf",
     "status": "succeeded",
     "verified": true
   },
@@ -21,8 +21,8 @@
     "autocrlfExitCode": 0,
     "addExitCode": 0,
     "commitExitCode": 0,
-    "headBefore": "51cea9ebee38336f72428585f81692ba777c7d06",
-    "headAfter": "51cea9ebee38336f72428585f81692ba777c7d06",
+    "headBefore": "2bcf7d6f22864f9dec98b68d46bf134e30dbc600",
+    "headAfter": "2bcf7d6f22864f9dec98b68d46bf134e30dbc600",
     "headUnchanged": true
   },
   "apply": {
@@ -54,13 +54,13 @@
       "attempt": 1,
       "command": "python -m unittest discover -s tests -v",
       "exitCode": 0,
-      "durationMs": 109
+      "durationMs": 108
     },
     {
       "attempt": 2,
       "command": "python -m unittest discover -s tests -v",
       "exitCode": 0,
-      "durationMs": 103
+      "durationMs": 101
     }
   ],
   "allPass": true

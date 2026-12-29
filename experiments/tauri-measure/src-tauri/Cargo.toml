@@ -1,0 +1,17 @@
+[package]
+name = "baton-tauri-measure"
+version = "0.1.0"
+edition = "2021"
+description = "D13-D14 measurement-only Tauri 2 thin shell for the BATON C1 spike"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+url = "2"
+
+[profile.release]
+opt-level = "s"
+lto = false
+strip = false

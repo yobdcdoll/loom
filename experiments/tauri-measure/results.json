@@ -1,0 +1,719 @@
+{
+  "generatedAt": "2026-12-29T12:24:22.706Z",
+  "environment": {
+    "collectedAt": "2026-12-29T12:24:22.789Z",
+    "os": "Windows_NT 10.0.26300 (win32)",
+    "windowsBuild": "10.0.26300",
+    "node": "v24.22.3",
+    "cpuModel": "AMD Ryzen 7 9800X3D 8-Core Processor           ",
+    "logicalCpus": 16,
+    "cargo": "cargo 1.101.0 (6b5fa4792 2026-12-16)",
+    "rustc": "rustc 1.101.0 (4fe83d837 2026-12-22)",
+    "webview2Runtime": "159.0.4402.78"
+  },
+  "harness": {
+    "node": "v24.22.3",
+    "script": "experiments/tauri-measure/measure.mjs",
+    "exe": "experiments/tauri-measure/src-tauri/target/release/baton-tauri-measure.exe",
+    "exeExists": true
+  },
+  "coldStart": {
+    "method": "Harness spawns the release exe with --ready-file; the Rust shell starts a fresh Node sidecar (free port), waits for the port, opens a WebView2 window on http://127.0.0.1:<port>/; the shell writes readyEpochMs when WebView2 PageLoadEvent::Finished fires. spawnToReadyMs = readyEpochMs - harness spawn timestamp (includes process creation + sidecar startup + page load). After each run the harness kills the exe tree and sidecar pid tree (taskkill /T /F) and verifies they exited. The form inputs exist and are interactive when the load event fires (module script has run).",
+    "runs": 20,
+    "samples": [
+      {
+        "run": 1,
+        "spawnToReadyMs": 770,
+        "appSinceMainStartMs": 759,
+        "sidecarReadyMs": 507,
+        "port": 55821,
+        "exePid": 28404,
+        "sidecarPid": 29860,
+        "cleanupOk": true
+      },
+      {
+        "run": 2,
+        "spawnToReadyMs": 753,
+        "appSinceMainStartMs": 738,
+        "sidecarReadyMs": 504,
+        "port": 50503,
+        "exePid": 240,
+        "sidecarPid": 28128,
+        "cleanupOk": true
+      },
+      {
+        "run": 3,
+        "spawnToReadyMs": 761,
+        "appSinceMainStartMs": 751,
+        "sidecarReadyMs": 510,
+        "port": 55889,
+        "exePid": 19292,
+        "sidecarPid": 30908,
+        "cleanupOk": true
+      },
+      {
+        "run": 4,
+        "spawnToReadyMs": 758,
+        "appSinceMainStartMs": 748,
+        "sidecarReadyMs": 508,
+        "port": 49244,
+        "exePid": 30248,
+        "sidecarPid": 19232,
+        "cleanupOk": true
+      },
+      {
+        "run": 5,
+        "spawnToReadyMs": 757,
+        "appSinceMainStartMs": 747,
+        "sidecarReadyMs": 510,
+        "port": 54281,
+        "exePid": 31392,
+        "sidecarPid": 31220,
+        "cleanupOk": true
+      },
+      {
+        "run": 6,
+        "spawnToReadyMs": 757,
+        "appSinceMainStartMs": 746,
+        "sidecarReadyMs": 510,
+        "port": 52089,
+        "exePid": 28184,
+        "sidecarPid": 31816,
+        "cleanupOk": true
+      },
+      {
+        "run": 7,
+        "spawnToReadyMs": 753,
+        "appSinceMainStartMs": 743,
+        "sidecarReadyMs": 506,
+        "port": 51369,
+        "exePid": 31500,
+        "sidecarPid": 9928,
+        "cleanupOk": true
+      },
+      {
+        "run": 8,
+        "spawnToReadyMs": 758,
+        "appSinceMainStartMs": 748,
+        "sidecarReadyMs": 510,
+        "port": 54844,
+        "exePid": 13936,
+        "sidecarPid": 12580,
+        "cleanupOk": true
+      },
+      {
+        "run": 9,
+        "spawnToReadyMs": 755,
+        "appSinceMainStartMs": 745,
+        "sidecarReadyMs": 511,
+        "port": 59577,
+        "exePid": 19536,
+        "sidecarPid": 33352,
+        "cleanupOk": true
+      },
+      {
+        "run": 10,
+        "spawnToReadyMs": 757,
+        "appSinceMainStartMs": 746,
+        "sidecarReadyMs": 512,
+        "port": 63600,
+        "exePid": 20368,
+        "sidecarPid": 16096,
+        "cleanupOk": true
+      },
+      {
+        "run": 11,
+        "spawnToReadyMs": 760,
+        "appSinceMainStartMs": 750,
+        "sidecarReadyMs": 510,
+        "port": 59257,
+        "exePid": 8116,
+        "sidecarPid": 12704,
+        "cleanupOk": true
+      },
+      {
+        "run": 12,
+        "spawnToReadyMs": 760,
+        "appSinceMainStartMs": 749,
+        "sidecarReadyMs": 509,
+        "port": 63352,
+        "exePid": 10508,
+        "sidecarPid": 32484,
+        "cleanupOk": true
+      },
+      {
+        "run": 13,
+        "spawnToReadyMs": 752,
+        "appSinceMainStartMs": 743,
+        "sidecarReadyMs": 510,
+        "port": 50989,
+        "exePid": 30856,
+        "sidecarPid": 300,
+        "cleanupOk": true
+      },
+      {
+        "run": 14,
+        "spawnToReadyMs": 760,
+        "appSinceMainStartMs": 751,
+        "sidecarReadyMs": 518,
+        "port": 57643,
+        "exePid": 10632,
+        "sidecarPid": 16628,
+        "cleanupOk": true
+      },
+      {
+        "run": 15,
+        "spawnToReadyMs": 760,
+        "appSinceMainStartMs": 750,
+        "sidecarReadyMs": 516,
+        "port": 59098,
+        "exePid": 20200,
+        "sidecarPid": 19660,
+        "cleanupOk": true
+      },
+      {
+        "run": 16,
+        "spawnToReadyMs": 749,
+        "appSinceMainStartMs": 739,
+        "sidecarReadyMs": 505,
+        "port": 63897,
+        "exePid": 19880,
+        "sidecarPid": 16664,
+        "cleanupOk": true
+      },
+      {
+        "run": 17,
+        "spawnToReadyMs": 752,
+        "appSinceMainStartMs": 742,
+        "sidecarReadyMs": 506,
+        "port": 50455,
+        "exePid": 30604,
+        "sidecarPid": 16360,
+        "cleanupOk": true
+      },
+      {
+        "run": 18,
+        "spawnToReadyMs": 748,
+        "appSinceMainStartMs": 738,
+        "sidecarReadyMs": 506,
+        "port": 57435,
+        "exePid": 31960,
+        "sidecarPid": 2116,
+        "cleanupOk": true
+      },
+      {
+        "run": 19,
+        "spawnToReadyMs": 748,
+        "appSinceMainStartMs": 737,
+        "sidecarReadyMs": 504,
+        "port": 62599,
+        "exePid": 30908,
+        "sidecarPid": 13576,
+        "cleanupOk": true
+      },
+      {
+        "run": 20,
+        "spawnToReadyMs": 757,
+        "appSinceMainStartMs": 748,
+        "sidecarReadyMs": 505,
+        "port": 65140,
+        "exePid": 18952,
+        "sidecarPid": 14368,
+        "cleanupOk": true
+      }
+    ],
+    "stats": {
+      "all": [
+        770,
+        753,
+        761,
+        758,
+        757,
+        757,
+        753,
+        758,
+        755,
+        757,
+        760,
+        760,
+        752,
+        760,
+        760,
+        749,
+        752,
+        748,
+        748,
+        757
+      ],
+      "firstRun": 770,
+      "warmRelaunchRuns2toN": {
+        "n": 19,
+        "min": 748,
+        "max": 761,
+        "mean": 755.53,
+        "median": 757,
+        "p90": 760,
+        "p95": 760.1,
+        "p99": 760.82
+      },
+      "allStats": {
+        "n": 20,
+        "min": 748,
+        "max": 770,
+        "mean": 756.25,
+        "median": 757,
+        "p90": 760.1,
+        "p95": 761.45,
+        "p99": 768.29
+      }
+    },
+    "notes": [
+      "Each launch is a fresh exe + fresh Node sidecar process tree (no shared sidecar).",
+      "Run 1 is the only launch with a cold OS file cache after build; runs 2..N are warm-cache relaunches (still fresh process trees).",
+      "No true hot-start (in-app second window reusing a resident sidecar) exists in this single-window measurement shell; reported as not applicable."
+    ]
+  },
+  "eventLatency": {
+    "method": "Real Tauri WebView2 window (CDP attached via WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS) on the BATON Web UI with sidecar configured with a scripted provider script of 220 tool-call steps (221 LLM responses). The run is started through the real UI form (click 开始). An injected observer wraps EventSource message frames and a MutationObserver on #timeline; for each rendered timeline item (UI renders run.queued/run.started/step.started/handoff/llm.responded/tool.result/verify.completed), latencyMs = DOM render epoch (MutationObserver callback, baked into the same event loop turn as the append) - event.ts (server EventLog wall-clock ms); recvToRenderMs = render - client EventSource message receive. Burst 1k+ events over local SSE while the UI renders.",
+    "runId": "run_20261229122553_09826574",
+    "workspaceRun": {
+      "events": "server events.jsonl",
+      "totalEvents": 1111,
+      "status": "succeeded",
+      "verifyAttempts": 1,
+      "steps": 222
+    },
+    "ui": {
+      "finalStatusText": "完成",
+      "totalEventSourceMessages": 1111,
+      "renderedSamples": 667,
+      "pendingUnattributed": 0,
+      "hash": "#run_20261229122553_09826574",
+      "injectedObserverErrors": []
+    },
+    "stats": {
+      "latencyMs": {
+        "n": 667,
+        "min": 107,
+        "max": 211,
+        "mean": 170.48,
+        "median": 167,
+        "p90": 192,
+        "p95": 199.7,
+        "p99": 208
+      },
+      "recvToRenderMs": {
+        "n": 667,
+        "min": 0,
+        "max": 1,
+        "mean": 0.21,
+        "median": 0,
+        "p90": 1,
+        "p95": 1,
+        "p99": 1
+      }
+    },
+    "byType": {
+      "run.queued": {
+        "n": 1,
+        "min": 211,
+        "max": 211,
+        "mean": 211,
+        "median": 211,
+        "p90": 211,
+        "p95": 211,
+        "p99": 211
+      },
+      "run.started": {
+        "n": 1,
+        "min": 210,
+        "max": 210,
+        "mean": 210,
+        "median": 210,
+        "p90": 210,
+        "p95": 210,
+        "p99": 210
+      },
+      "step.started": {
+        "n": 222,
+        "min": 157,
+        "max": 210,
+        "mean": 170.49,
+        "median": 166.5,
+        "p90": 192,
+        "p95": 198.95,
+        "p99": 207
+      },
+      "llm.responded": {
+        "n": 221,
+        "min": 157,
+        "max": 211,
+        "mean": 170.59,
+        "median": 167,
+        "p90": 192,
+        "p95": 199,
+        "p99": 207
+      },
+      "tool.result": {
+        "n": 220,
+        "min": 157,
+        "max": 209,
+        "mean": 170.31,
+        "median": 167,
+        "p90": 192,
+        "p95": 198.05,
+        "p99": 206
+      },
+      "handoff": {
+        "n": 1,
+        "min": 163,
+        "max": 163,
+        "mean": 163,
+        "median": 163,
+        "p90": 163,
+        "p95": 163,
+        "p99": 163
+      },
+      "verify.completed": {
+        "n": 1,
+        "min": 107,
+        "max": 107,
+        "mean": 107,
+        "median": 107,
+        "p90": 107,
+        "p95": 107,
+        "p99": 107
+      }
+    },
+    "notes": [
+      "Timestamps are same-machine wall clock (Date.now()/event ts) with 1ms resolution; values can be 0..few ms.",
+      "Latency includes SSE receive + JSON parse + DOM timeline append; it does not include server-side event production time before ts.",
+      "Rendered timeline items are a subset of all events (the UI intentionally skips step.finished/tool.called/workspace.changed/run.finished/run.failed/run.cancelled/budget.exceeded in the timeline); totalEventSourceMessages and totalEvents cover the full 1k+ stream."
+    ]
+  },
+  "packageSize": {
+    "method": "Measurements of the built release exe and a temporary portable directory (exe + node.exe + package.json + bin/ + src/). No NSIS installer was built: the measurement shell uses bundle.active=false and a portable exe; WebView2 runtime is an OS component and is not bundled.",
+    "artifactType": "portable exe (cargo build --release, bundle.active=false); no NSIS installer built",
+    "exePath": "experiments/tauri-measure/src-tauri/target/release/baton-tauri-measure.exe",
+    "exeBytes": 7201280,
+    "exeMB": 6.87,
+    "components": {
+      "tauriShellExeMB": 6.87,
+      "embeddedFrontendPlaceholderDistBytes": 307,
+      "sidecarNodeRuntimeMB": 89.59,
+      "sidecarNodeRuntimePath": "C:\\Program Files\\nodejs\\node.exe",
+      "appServerJsBytes": 217347,
+      "appServerJsKB": 212.3,
+      "packageJsonBytes": 333,
+      "tauriSourceBytes": 9468
+    },
+    "portableDirectoryBytes": 101363608,
+    "portableDirectoryMB": 96.67,
+    "webview2RuntimeBundled": false,
+    "notes": [
+      "The portable directory above bundles node.exe; if the system Node 24 is used instead, the shipped artifact is just the exe (~6.87 MB).",
+      "WebView2 runtime is OS-provided (not included in these numbers).",
+      "Rust shell is a measurement-only thin wrapper; no NSIS/MSI installer was produced in this spike (would need tauri-cli bundler + installer tooling)."
+    ]
+  },
+  "idle": {
+    "method": "After page ready, wait 3s to settle; sample Windows process tree rooted at exePid + sidecarPid via PowerShell Get-CimInstance Win32_Process (WorkingSetSize, KernelModeTime+UserModeTime). Idle window from t5s to t60s; CPU % = delta CPU time / delta wall time (per one logical core) and / (cores) for machine share.",
+    "idleSeconds": 60,
+    "samples": [
+      {
+        "label": "after-3s-settle",
+        "tSec": 3,
+        "sampledAt": "2026-12-29T12:24:54.187Z",
+        "totalRssBytes": 446078976,
+        "totalRssMB": 425.4,
+        "cpuMsTotal": 938,
+        "breakdown": [
+          {
+            "name": "msedgewebview2.exe",
+            "count": 6,
+            "rssBytes": 358768640,
+            "rssMB": 342.1,
+            "cpuMs": 828,
+            "pids": [
+              29668,
+              3616,
+              31392,
+              2232,
+              28836,
+              13024
+            ]
+          },
+          {
+            "name": "node.exe",
+            "count": 1,
+            "rssBytes": 53968896,
+            "rssMB": 51.5,
+            "cpuMs": 63,
+            "pids": [
+              244
+            ]
+          },
+          {
+            "name": "baton-tauri-measure.exe",
+            "count": 1,
+            "rssBytes": 25137152,
+            "rssMB": 24,
+            "cpuMs": 47,
+            "pids": [
+              12980
+            ]
+          },
+          {
+            "name": "conhost.exe",
+            "count": 1,
+            "rssBytes": 8204288,
+            "rssMB": 7.8,
+            "cpuMs": 0,
+            "pids": [
+              21052
+            ]
+          }
+        ],
+        "processCount": 9
+      },
+      {
+        "label": "t5s",
+        "tSec": 5,
+        "sampledAt": "2026-12-29T12:24:56.506Z",
+        "totalRssBytes": 452698112,
+        "totalRssMB": 431.7,
+        "cpuMsTotal": 953,
+        "breakdown": [
+          {
+            "name": "msedgewebview2.exe",
+            "count": 6,
+            "rssBytes": 365387776,
+            "rssMB": 348.5,
+            "cpuMs": 844,
+            "pids": [
+              29668,
+              3616,
+              31392,
+              2232,
+              28836,
+              13024
+            ]
+          },
+          {
+            "name": "node.exe",
+            "count": 1,
+            "rssBytes": 53968896,
+            "rssMB": 51.5,
+            "cpuMs": 63,
+            "pids": [
+              244
+            ]
+          },
+          {
+            "name": "baton-tauri-measure.exe",
+            "count": 1,
+            "rssBytes": 25137152,
+            "rssMB": 24,
+            "cpuMs": 47,
+            "pids": [
+              12980
+            ]
+          },
+          {
+            "name": "conhost.exe",
+            "count": 1,
+            "rssBytes": 8204288,
+            "rssMB": 7.8,
+            "cpuMs": 0,
+            "pids": [
+              21052
+            ]
+          }
+        ],
+        "processCount": 9,
+        "cpuPercentOneCore": 0.647,
+        "cpuPercentMachine": 0.04,
+        "windowMs": 2319
+      },
+      {
+        "label": "t30s",
+        "tSec": 30,
+        "sampledAt": "2026-12-29T12:25:21.834Z",
+        "totalRssBytes": 463286272,
+        "totalRssMB": 441.8,
+        "cpuMsTotal": 1000,
+        "breakdown": [
+          {
+            "name": "msedgewebview2.exe",
+            "count": 6,
+            "rssBytes": 378638336,
+            "rssMB": 361.1,
+            "cpuMs": 891,
+            "pids": [
+              29668,
+              3616,
+              31392,
+              2232,
+              28836,
+              13024
+            ]
+          },
+          {
+            "name": "node.exe",
+            "count": 1,
+            "rssBytes": 51449856,
+            "rssMB": 49.1,
+            "cpuMs": 63,
+            "pids": [
+              244
+            ]
+          },
+          {
+            "name": "baton-tauri-measure.exe",
+            "count": 1,
+            "rssBytes": 24993792,
+            "rssMB": 23.8,
+            "cpuMs": 47,
+            "pids": [
+              12980
+            ]
+          },
+          {
+            "name": "conhost.exe",
+            "count": 1,
+            "rssBytes": 8204288,
+            "rssMB": 7.8,
+            "cpuMs": 0,
+            "pids": [
+              21052
+            ]
+          }
+        ],
+        "processCount": 9,
+        "cpuPercentOneCore": 0.186,
+        "cpuPercentMachine": 0.012,
+        "windowMs": 25327
+      },
+      {
+        "label": "t60s",
+        "tSec": 60,
+        "sampledAt": "2026-12-29T12:25:51.831Z",
+        "totalRssBytes": 463683584,
+        "totalRssMB": 442.2,
+        "cpuMsTotal": 1031,
+        "breakdown": [
+          {
+            "name": "msedgewebview2.exe",
+            "count": 6,
+            "rssBytes": 379113472,
+            "rssMB": 361.6,
+            "cpuMs": 922,
+            "pids": [
+              29668,
+              3616,
+              31392,
+              2232,
+              28836,
+              13024
+            ]
+          },
+          {
+            "name": "node.exe",
+            "count": 1,
+            "rssBytes": 51388416,
+            "rssMB": 49,
+            "cpuMs": 63,
+            "pids": [
+              244
+            ]
+          },
+          {
+            "name": "baton-tauri-measure.exe",
+            "count": 1,
+            "rssBytes": 24977408,
+            "rssMB": 23.8,
+            "cpuMs": 47,
+            "pids": [
+              12980
+            ]
+          },
+          {
+            "name": "conhost.exe",
+            "count": 1,
+            "rssBytes": 8204288,
+            "rssMB": 7.8,
+            "cpuMs": 0,
+            "pids": [
+              21052
+            ]
+          }
+        ],
+        "processCount": 9,
+        "cpuPercentOneCore": 0.103,
+        "cpuPercentMachine": 0.006,
+        "windowMs": 29996
+      }
+    ],
+    "summary": {
+      "finalRssMB": 442.2,
+      "finalRssBytes": 463683584,
+      "t5RssMB": 431.7,
+      "breakdown": [
+        {
+          "name": "msedgewebview2.exe",
+          "count": 6,
+          "rssBytes": 379113472,
+          "rssMB": 361.6,
+          "cpuMs": 922,
+          "pids": [
+            29668,
+            3616,
+            31392,
+            2232,
+            28836,
+            13024
+          ]
+        },
+        {
+          "name": "node.exe",
+          "count": 1,
+          "rssBytes": 51388416,
+          "rssMB": 49,
+          "cpuMs": 63,
+          "pids": [
+            244
+          ]
+        },
+        {
+          "name": "baton-tauri-measure.exe",
+          "count": 1,
+          "rssBytes": 24977408,
+          "rssMB": 23.8,
+          "cpuMs": 47,
+          "pids": [
+            12980
+          ]
+        },
+        {
+          "name": "conhost.exe",
+          "count": 1,
+          "rssBytes": 8204288,
+          "rssMB": 7.8,
+          "cpuMs": 0,
+          "pids": [
+            21052
+          ]
+        }
+      ],
+      "idleCpuDeltaMs": 78,
+      "idleWindowMs": 55325,
+      "cpuPercentOneCore": 0.141,
+      "cpuPercentMachine": 0.009,
+      "logicalCpus": 16
+    },
+    "cleanup": {
+      "exeAlive": false,
+      "sidecarAlive": false
+    }
+  }
+}

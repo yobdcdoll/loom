@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-29T12:02:07.755Z",
+  "generatedAt": "2026-12-29T12:28:29.483Z",
   "question": "构造 ts 倒退的事件日志（模拟墙钟回拨），看 replay 摘要的 durationMs / 顺序 / 标记。",
   "answer": "契约 v0：事件顺序只按 seq 不按 ts，回放仍得到 succeeded；durationMs = max(0, endedAt - startedAt) 被夹为 0，summary.clockAnomaly = true 标出异常，startedAt/endedAt 原始时间戳保留供排查。baton replay exit 0。",
   "clock": {
