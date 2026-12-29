@@ -1,7 +1,7 @@
 # BATON Desktop 技术栈选项与代价（一页）
 
-状态：D3 交付物之一，选项与量级估算；**壳已由老板拍板为 Tauri 2 薄壳（见 §E）**，其余（核心语言、首发平台、性能实测）待定。
-日期：2026-12-29 · 作者：builder（同日补充：纳入 Rust 系方案；同日记录老板拍板）
+状态：D3 交付物之一，选项与量级估算；**壳已拍板为 Tauri 2 薄壳、核心语言留 TS/Node、Windows 优先（见 §E）**；性能目标待 D13–D14 实测校准。
+日期：2026-12-29 · 作者：builder（同日补充：纳入 Rust 系方案；记录老板拍板）
 
 前提：BATON 最终形态是高性能 desktop app；spike 阶段只做「本地进程 + 可嵌入」的后端与最小 Web UI，不做打包与桌面壳。
 
@@ -92,12 +92,13 @@ Tauri 2 空壳包现有 Web UI + Node sidecar，只出数据不做架构承诺�
 ### 已拍板（2026-12-29，老板）
 
 - **desktop 壳：先用 Tauri 2 薄壳**——Rust 只做薄壳，UI 用 Web 前端，内核先用 Node sidecar；**Electron 留作书面预案**；**不做纯 Rust 原生 UI**。D13–D14 的 Tauri 2 空壳 + Node sidecar 实测按此执行。
-- **待定（评审建议预期，未拍板）**：核心语言（TS/Node vs Rust；建议 TS/Node 留到 D14 后按实测触发线再定）与首发平台（建议 Windows 优先）。不阻塞 D4–D12 排期。
+- **核心语言：留 TS/Node**（D14 后按实测触发线决定是否热点模块增量 Rust 化；D4 前不切 Rust）。
+- **首发平台：Windows 优先**，macOS 后续。
 
 ### 仍待拍
 
 1. run/task/event 核心数据模型与对外契约；
-2. runtime 选型：自研 vs SDK vs 薄接口；**核心语言（TS vs Rust）与切换时机**（待老板）；
+2. runtime 选型：自研 vs SDK vs 薄接口；~~核心语言（TS vs Rust）~~ → 已拍：留 TS/Node，D14 后按实测触发线再定是否热点模块增量 Rust 化；
 3. 多 bot 协作拓扑（中心化 vs 黑板 vs 分层）及是否引入跨厂商协议；
 4. connector 接入路线：MCP vs 自研 vs 托管平台；
 5. ~~desktop 壳选型~~ → 已拍：Tauri 2 薄壳（Electron 书面预案；不做纯 Rust 原生 UI）；性能目标口径以 `docs/experience.md` 为准（建议值，待 D13–D14 实测校准）；
