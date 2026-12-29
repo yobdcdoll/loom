@@ -33,3 +33,5 @@ Build output: `src-tauri/target/release/baton-tauri-measure.exe` (~6.9 MB; porta
 - `measure.mjs` — cold-start (20x), idle RSS/CPU (60s), package-size, 1k-event latency (CDP) harness
 - `results.json`, `event-latency-samples.json` — measured data
 - `measure-temp/` — ignored temp ready markers / scripts
+
+> 口径注（2026-12-29，qa 终验）：`measure.mjs` 的空闲内存是各进程 `WorkingSetSize` 直接相加（含跨进程重复计入的共享页，不作预算口径）。预算对照请用 `docs/architecture/tauri-measure.md` 的私有工作集 / 私有提交双口径（qa 同机交叉实测 113.3 MB / 188.9 MB，均在 300 MB 内）。

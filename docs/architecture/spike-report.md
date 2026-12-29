@@ -2,6 +2,7 @@
 
 状态：**spike 收口材料，不是 C1 正式验收结论**。所有数据来自本仓库内的可复跑脚本与证据；失败与缺口如实列出，未重跑挑样本、未伪造截图/日志。证据与明细见各节链接。
 日期：2026-12-29 · 分支 `yobdcdoll/baton-spike-d1d3` · 本地提交（未 push/合并）
+口径更正（2026-12-29，依 qa 终验 `docs/discovery/qa-spike-final.md`）：§5 空载内存改为私有工作集/私有提交双口径（原 WorkingSetSize 直接相加 442 MB 含共享页重复计数，不作预算口径）；「带 node.exe 便携目录 96.67 MB」标注为尺寸估算、非已验证自包含发行包。分支说明：本 spike 分支基于 master `c2151c5`/`950f884`，**尚未 rebase 到 master 的 `c8e05c1`/`e115a3a`**（`docs/problem.md`、`docs/experience.md`、`docs/metrics.md`、`docs/prd.md` 等文档在主工作区/master 上，不在 spike 分支 commit 中是因为未 rebase，不是遗漏）；报告对它们只读引用。
 
 ## 1. 做了什么（D1–D14）
 
@@ -14,7 +15,7 @@
 | D7–D9 | 实现者/验证者双角色、显式 `handoff{from,to,reason,attempt}`、验证步计入预算、`budget.exceeded.attempt`、UI 角色/重试文案 | `5ee703c` |
 | D9.5 / D10 前修补 | A4 父目录树逃逸审计 + 静态路径检查；A5 `.git` 指纹审计 + git 写 deny；fixtures 入库；clean replay 脚本；对抗测试 11 项 | `1254723` `a53866e` `0f3f7af` |
 | D10–D12 | 真实 LLM hero flow 3 fixtures（2 成功 1 失败如实）、scripted CLI/Web 演示、浏览器自动化 UI 走查 13 张截图 + 录屏、操作/TTFV 表、证据索引 | `8fb3df5` |
-| D13–D14 | Tauri 2 空壳测量版（便携 exe，冷启动×20、空闲 RSS/CPU、体积、1k 事件延迟）+ 本收口报告 | 本文件所在提交 |
+| D13–D14 | Tauri 2 空壳测量版（便携 exe，冷启动×20、空闲内存/CPU、体积、1k 事件延迟）+ 本收口报告 | 本文件所在提交 |
 
 **当前架构/目录**（零运行时依赖 Node 24 ESM）：
 - `src/` 内核：`run-state` 状态机 · `events` 追加式 JSONL（`v=1`、半行容忍）· `replay` 确定性摘要 · `agent-loop` 两角色 step 循环 · `runner` 生命周期/workspace/动作编排 · `workspace` 快照与 A4/A5 审计 · `actions` 终态后日志 · `verifier` 可替换验证策略 · `tools/`（`run_command`、`read_file`/`write_file`/`list_files`）· `providers/`（`anthropic`、`scripted`）· `web/`（`node:http` 服务 + 静态 UI）。
@@ -81,13 +82,13 @@
 |---|---|---|---|
 | 冷启动（spawn→页面 load 完成，20 次切进程树） | median **757 ms** / P90 **760 ms**（min 748 / max 770；首跑 770） | ≤ 1.5 s | **达标** |
 | 热启动（常驻后二次打开） | 未测 / 不适用（单窗口测量壳无常驻复用路径；暖缓存重启仍 757 ms 但属全新进程树） | ≤ 0.5 s | N/A |
-| 空载 RSS（空闲 60 s 进程树） | **442.2 MB**：WebView2 ×6 361.6 MB + node 49.0 MB + 壳 23.8 MB + conhost 7.8 MB | ≤ 300 MB | **超标 +47%**（主因 WebView2） |
+| 空载内存（空闲 60 s 进程树；双口径，qa 交叉核对） | ① 各进程 `WorkingSetSize` 直接相加 **442.2 MB**（WebView2 ×6 361.6 + node 49.0 + 壳 23.8 + conhost 7.8）——共享页跨进程重复计数，**不作预算口径**；② 同树私有工作集合计 **113.3 MB**、私有提交合计 **188.9 MB**（任务管理器「内存」列同类口径） | ≤ 300 MB（口径待 experience.md 定义） | **按私有工作集/私有提交均在预算内（38% / 63%）；「超预算 +47%」不成立** |
 | 无任务 CPU 空闲（t5s→t60s） | **0.141%**（单核）/ **0.009%**（16 核整机） | < 1% | **达标** |
-| 体积 | 便携 exe **6.87 MB**；带 `node.exe` 便携目录 **96.67 MB**（node 89.59 MB）；WebView2 OS 提供 | 无硬预算 | 记录 |
+| 体积 | 便携 exe **6.87 MB**；带 `node.exe` 便携目录约 **96.67 MB**（node 89.59 MB；尺寸估算，非已验证自包含发行包）；WebView2 OS 提供 | 无硬预算 | 记录 |
 | 事件流延迟（1111 事件突发，667 条渲染；event.ts→DOM） | **P50 167 ms / P90 192 ms / P95 199.7 ms / P99 208 ms**；recv→render P50 0 / P95 1 ms | P50 ≤ 200 / P95 ≤ 500 ms | **达标**（突发口径；瓶颈在突发排队非渲染） |
 | 点击反馈 ≤100 ms / 历史切换 ≤200 ms / 目录读取 ≤1 s / diff ≤300 ms / 断线 2 s 补齐 | 未在 Tauri 壳内测 | — | N/A（需交互埋点与更大样本） |
 
-要点：冷启动/CPU/延迟在预算内；**空载 RSS 超出 300 MB 约 142 MB，82% 来自 WebView2 多进程**。若空载 300 MB 是硬指标，需要调优 WebView2 进程/内存或重新评估壳路线（`desktop-stack-options.md` 待拍项）；本轮只给数据不做选型决定。
+要点：冷启动/CPU/延迟在预算内；**空载内存按私有工作集 113 MB / 私有提交 189 MB 在 300 MB 预算内**（WorkingSetSize 直接相加 442 MB 是共享页重复计数的口径伪影，已更正，不能据此判超预算或换壳）。下一步请 `experience.md` 明确空载内存口径（建议进程树空闲 5 分钟私有工作集中位数/P90 + 私有提交），再补 5 分钟稳定值与真实任务内存峰值（≤800 MB 预算）；本轮只给数据不做选型决定。
 
 ## 6. 已知失败与残余限制（如实）
 
@@ -95,20 +96,20 @@
 - **A4/A5 残余限制**：父目录树有界快照（depth 3 / 2000 文件 / 1 MiB 前缀）不覆盖父树之外系统路径写入、同一命令内瞬时创建后删除、指向父树之外目标的符号链接、空目录变化；共享父目录并发外部改动保守判越界；git 指纹不覆盖 `.git/objects`、`FETCH_HEAD`、`ORIG_HEAD`；静态检查可被构造绕过（由审计兜底）；**无 OS 沙箱，不做物理隔离承诺**。
 - **验收证据缺口**：无真人操作录屏与真人操作计数（仅浏览器自动化模拟人类）；真实 LLM 没有 UI 走查/截图（UI 走查为 scripted provider）；真实 LLM 的 UI TTFV 与操作计数未测；估算费用缺价目表；基线红与未改文件基线哈希在证据附件（不在事件日志）；真实 run 的 `accept_diff`/`mark_done` 因修复前 harness 的 CLI 参数引号问题未写入 actions（scripted-cli 与 Web 已覆盖）。
 - **产品能力限制**：非流式 LLM、单步单工具、`maxTokens` 累计后检查；无暂停/恢复、无审批点、无「改一句重跑」/重跑单步（重跑=新 run）；Web 目录为文本输入；无鉴权（仅 127.0.0.1）；非 git 工作区 patch 为 hash 清单；不完整 run 不续跑。
-- **Tauri 测量限制**：测量版未做安装器/签名/自动更新；冷启动仅同会话 20 次；RSS 为 60 s 空闲窗口；未测真实任务内存峰值/GPU/多显示器。
+- **Tauri 测量限制**：测量版未做安装器/签名/自动更新；冷启动仅同会话 20 次；空闲内存为 60 s 采样（非 5 分钟）；早期 WorkingSetSize 直接相加 442 MB 已按 qa 终验更正为私有工作集 113 MB / 私有提交 189 MB（共享页重复计数不作预算口径）；未测真实任务内存峰值/GPU/多显示器。
 
 ## 7. 待拍 / 延后清单与建议（不替 lead 决策）
 
 待拍单向门（沿用 `run-event-model.md` / `desktop-stack-options.md`）：
 1. **C1 验收口径**：A4/A5 残余限制是否作为可接受例外由 lead/老板书面确认，或要求 OS 级沙箱/更强隔离后再验收；是否需要补「基线验证事件/结构化测试计数/环境采集（OS/运行时版本已写入 hero meta 但未进事件 schema）/费用字段」。
-2. **桌面壳与进程模型**：空载 RSS 442 MB 超 300 MB 预算——是优化 WebView2/Tauri 参数、放宽预算，还是重评壳技术栈（Electron 书面预案 / 原生 / Rust core 替换 Node sidecar 以减重）；壳与后端同进程 vs sidecar、事件传输（SSE/WS/IPC/stdio）、本地数据目录（项目级 `.baton` vs 用户级 appData）仍待拍。
+2. **桌面壳与进程模型**：空载内存口径需 `experience.md` 定义（建议：进程树空闲 5 分钟私有工作集中位数/P90 并报告私有提交；不采用跨进程 WorkingSetSize 直接相加）。按现有 60 s 数据私有工作集 113 MB / 私有提交 189 MB 均在 300 MB 内，「超预算 +47%」不成立，不作为调优或换壳依据；仍需补 5 分钟稳定值与真实任务内存峰值。壳与后端同进程 vs sidecar、事件传输（SSE/WS/IPC/stdio）、本地数据目录（项目级 `.baton` vs 用户级 appData）仍待拍。
 3. **核心语言切换**：Node 上已积累真实 LLM/工具/UI 契约与测试；若倾向 Rust core，建议尽快按契约夹具 + JSON Schema 对拍迁移，越晚成本越高。
 4. **D10+ 下一步**：多 agent 协作拓扑/handoff 扩展、connector 路线（MCP vs 自研）、暂停/恢复语义、审批点、多 run 索引/事件压缩等。
 
 建议优先级（供参考）：
 1. **先补验收证据**：真人录屏 + 真实 LLM 的 UI 走查（成功/失败/取消/历史）+ 估算费用价目 + 操作埋点；否则 C1 只能停在“机制可演示”。
 2. **处理 py-duration 失败**：分析 20 步预算内未收尾原因（提示/步数/工具纪律/模型行为），再决定默认步数与提示改进；保留本次失败证据。
-3. **桌面方向决策**：基于 442 MB 空载 RSS 数据，决定是否投入 WebView2 内存优化或换壳/core；同时补热启动与真实任务内存峰值测量。
+3. **桌面测量补全**：先由 `experience.md` 明确空载内存口径；按修正口径（私有工作集 113 MB / 私有提交 189 MB 均在预算内）补 5 分钟稳定值、热启动与真实任务内存峰值测量；不以 442 MB WorkingSet 合计作为换壳/调优依据。
 4. **多 bot/connector 前**：等 lead/老板对 C1 验收口径与残余限制签字后再扩范围；避免在未收口的契约上叠加功能。
 
 ## 8. 复跑命令汇总
@@ -143,4 +144,4 @@ node bin/baton.js serve --provider anthropic --port 3717 --data-dir .baton
 - Hero flow 证据与 A1–A7/E1 对照：`docs/architecture/hero-flow-evidence.md`、`experiments/hero-flow/`
 - Tauri 测量：`docs/architecture/tauri-measure.md`、`experiments/tauri-measure/results.json`
 - 桌面技术栈选项：`docs/architecture/desktop-stack-options.md`
-- 体验/指标口径（单一事实源，主工作区只读引用）：`docs/experience.md`、`docs/metrics.md`、`docs/discovery/qa-c1-acceptance.md`、`docs/discovery/qa-d4-d6-check.md`
+- 体验/指标口径（单一事实源，主工作区/master 只读引用）：`docs/experience.md`、`docs/metrics.md`、`docs/discovery/qa-c1-acceptance.md`、`docs/discovery/qa-d4-d6-check.md`、`docs/discovery/qa-spike-final.md`。注：spike 分支尚未 rebase 到 master `c8e05c1`/`e115a3a`，上述 problem/experience/metrics/prd 文档不在 spike 分支 commit 中是因为未 rebase，不是遗漏。
