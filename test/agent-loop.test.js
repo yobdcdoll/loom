@@ -6,6 +6,8 @@ import { createScriptedProvider } from '../src/providers/scripted.js';
 import { runTask } from '../src/runner.js';
 import { makeTempDir, nodeCommand } from './_helpers.js';
 
+const PASS_VERIFY = { command: nodeCommand('process.exit(0)') };
+
 function setup(t) {
   const workDir = makeTempDir(t, 'baton-work-');
   const dataDir = makeTempDir(t, 'baton-data-');
@@ -27,6 +29,7 @@ test('normal completion: tool call then final text; events in order; runs inside
 
   const result = await runTask({
     goal: 'Read marker.txt and report it',
+    verify: PASS_VERIFY,
     inputs: [workDir],
     budget: { maxSteps: 5, maxMs: 15_000 },
     provider,
@@ -39,7 +42,7 @@ test('normal completion: tool call then final text; events in order; runs inside
   assert.equal(result.summary.finalText, 'Read the marker file.');
   assert.equal(result.summary.goal, 'Read marker.txt and report it');
   assert.deepEqual(result.summary.inputs, [workDir]);
-  assert.equal(result.summary.provider, 'scripted');
+  assert.deepEqual(result.summary.provider, { name: 'scripted', model: 'scripted' });
   assert.deepEqual(result.summary.budget, { maxSteps: 5, maxMs: 15_000, maxTokens: null });
 
   assert.deepEqual(
@@ -54,7 +57,9 @@ test('normal completion: tool call then final text; events in order; runs inside
       'step.finished',
       'step.started',
       'llm.responded',
+      'verify.completed',
       'step.finished',
+      'workspace.changed',
       'run.finished',
     ],
   );
@@ -110,6 +115,7 @@ test('tool failure: non-zero exit is captured, fed back to the LLM, and the run 
 
   const result = await runTask({
     goal: 'Run a failing command and report',
+    verify: PASS_VERIFY,
     budget: { maxSteps: 5, maxMs: 15_000 },
     provider,
     toolContext: { dir: workDir },
@@ -151,6 +157,7 @@ test('unknown tool name produces a failed tool.result and does not crash the loo
   ]);
   const result = await runTask({
     goal: 'Call an unknown tool',
+    verify: PASS_VERIFY,
     budget: { maxSteps: 5, maxMs: 15_000 },
     provider,
     toolContext: { dir: workDir },
@@ -174,6 +181,7 @@ test('step budget exceeded: stops before starting step N+1 with budget.exceeded 
 
   const result = await runTask({
     goal: 'Loop forever',
+    verify: PASS_VERIFY,
     budget: { maxSteps: 2, maxMs: 30_000 },
     provider,
     toolContext: { dir: workDir },
@@ -199,6 +207,7 @@ test('step budget of 0 exceeds immediately after run.started', async (t) => {
   const provider = createScriptedProvider([{ type: 'text', text: 'never' }]);
   const result = await runTask({
     goal: 'No steps allowed',
+    verify: PASS_VERIFY,
     budget: { maxSteps: 0, maxMs: 10_000 },
     provider,
     toolContext: { dir: workDir },
@@ -206,7 +215,7 @@ test('step budget of 0 exceeds immediately after run.started', async (t) => {
   });
   assert.deepEqual(
     result.events.map((e) => e.type),
-    ['run.queued', 'run.started', 'budget.exceeded'],
+    ['run.queued', 'run.started', 'workspace.changed', 'budget.exceeded'],
   );
   assert.equal(result.summary.status, 'budget_exceeded');
   assert.equal(result.summary.stopReason, 'maxSteps');
@@ -222,6 +231,7 @@ test('time budget exceeded while waiting on the LLM (maxMs)', async (t) => {
   const started = Date.now();
   const result = await runTask({
     goal: 'Slow model',
+    verify: PASS_VERIFY,
     budget: { maxSteps: 5, maxMs: 60 },
     provider,
     toolContext: { dir: workDir },
@@ -251,6 +261,7 @@ test('time budget exceeded while a tool command is running: process is killed an
   const started = Date.now();
   const result = await runTask({
     goal: 'Run a slow command under a short deadline',
+    verify: PASS_VERIFY,
     budget: { maxSteps: 5, maxMs: 150 },
     provider,
     toolContext: { dir: workDir },
@@ -281,6 +292,7 @@ test('a tool-level timeout (shorter than maxMs) is a recoverable tool failure, n
 
   const result = await runTask({
     goal: 'Run a command that exceeds the tool timeout',
+    verify: PASS_VERIFY,
     budget: { maxSteps: 5, maxMs: 20_000 },
     provider,
     toolContext: { dir: workDir },
@@ -307,6 +319,7 @@ test('cancellation while the LLM call is pending yields run.cancelled as the uni
   const started = Date.now();
   const result = await runTask({
     goal: 'Cancel during LLM call',
+    verify: PASS_VERIFY,
     budget: { maxSteps: 5, maxMs: 10_000 },
     provider,
     toolContext: { dir: workDir },
@@ -339,6 +352,7 @@ test('cancellation while a tool command is running kills it and yields run.cance
   const started = Date.now();
   const result = await runTask({
     goal: 'Cancel during tool call',
+    verify: PASS_VERIFY,
     budget: { maxSteps: 5, maxMs: 20_000 },
     provider,
     toolContext: { dir: workDir },
@@ -376,6 +390,7 @@ test('token budget exceeded after llm.responded stops before executing the tool 
 
   const result = await runTask({
     goal: 'Exceed token budget on the first response',
+    verify: PASS_VERIFY,
     budget: { maxSteps: 5, maxMs: 10_000, maxTokens: 50 },
     provider,
     toolContext: { dir: workDir },
@@ -402,6 +417,7 @@ test('provider error yields run.failed as the unique terminal event', async (t) 
 
   const result = await runTask({
     goal: 'Script runs out',
+    verify: PASS_VERIFY,
     budget: { maxSteps: 5, maxMs: 15_000 },
     provider,
     toolContext: { dir: workDir },
@@ -427,6 +443,7 @@ test('token budget is ignored when maxTokens is null', async (t) => {
   ]);
   const result = await runTask({
     goal: 'No token limit',
+    verify: PASS_VERIFY,
     budget: { maxSteps: 5, maxMs: 10_000, maxTokens: null },
     provider,
     toolContext: { dir: workDir },

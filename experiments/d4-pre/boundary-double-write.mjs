@@ -1,15 +1,14 @@
 /**
- * Boundary (b): two independent processes append to the SAME run's
- * events.jsonl (same runId), interleaving writes.
- *
- * Expectation to observe: each writer keeps its own local seq counter 1..N,
- * but the shared file contains duplicate seqs in interleaved order; replay
- * rejects the whole file with a non-monotonic seq error.
+ * Boundary (b): two independent processes call runTask with the SAME runId
+ * (same dataDir). Contract v0: the run directory is created exclusively
+ * (single-writer lock) -> exactly one writer succeeds, the other gets
+ * RUN_ID_CONFLICT; the shared events.jsonl stays a valid, single-terminal log.
  *
  * Usage: node experiments/d4-pre/boundary-double-write.mjs
  */
 
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { readEvents } from '../../src/events.js';
@@ -20,11 +19,11 @@ const RUN_ID = 'run_double_write_demo';
 const OUT_DIR = path.join(EVIDENCE_ROOT, 'boundary-double-write');
 const WORKER = path.join(HERE, 'double-write-worker.mjs');
 
-function launchWorker(filePath, writerId, initialDelayMs, stepDelayMs) {
+function launchWorker(dataDir, workDir, writerId, initialDelayMs) {
   return new Promise((resolve) => {
     const child = spawn(
       process.execPath,
-      [WORKER, filePath, RUN_ID, writerId, String(initialDelayMs), String(stepDelayMs)],
+      [WORKER, dataDir, workDir, RUN_ID, writerId, String(initialDelayMs)],
       { stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true },
     );
     let stdout = '';
@@ -32,89 +31,107 @@ function launchWorker(filePath, writerId, initialDelayMs, stepDelayMs) {
     child.stdout.on('data', (d) => (stdout += String(d)));
     child.stderr.on('data', (d) => (stderr += String(d)));
     child.on('close', (code) => {
-      resolve({ writerId, exitCode: code, stdout: stdout.trim(), stderr: stderr.trim() });
+      let parsed = null;
+      try {
+        parsed = JSON.parse(stdout.trim().split(/\r?\n/).pop());
+      } catch {
+        parsed = null;
+      }
+      resolve({ writerId, exitCode: code, result: parsed, stderr: stderr.trim() });
     });
   });
 }
 
 async function main() {
   resetDir(OUT_DIR);
-  const runDir = path.join(OUT_DIR, 'runs', RUN_ID);
-  fs.mkdirSync(runDir, { recursive: true });
-  const eventsPath = path.join(runDir, 'events.jsonl');
+  const dataDir = path.join(OUT_DIR, 'data');
+  // Task workspace lives outside any parent git worktree (temp copy), like a real C1 task.
+  const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'baton-d4pre-double-write-'));
 
-  // Writer A appends at t=0,80,160,...; Writer B starts at t=40 and appends
-  // at t=40,120,200,..., so their 6 legal events interleave line by line.
   const [a, b] = await Promise.all([
-    launchWorker(eventsPath, 'A', 0, 80),
-    launchWorker(eventsPath, 'B', 40, 80),
+    launchWorker(dataDir, workDir, 'A', 0),
+    launchWorker(dataDir, workDir, 'B', 40),
   ]);
 
+  const eventsPath = path.join(dataDir, 'runs', RUN_ID, 'events.jsonl');
   const rawText = fs.readFileSync(eventsPath, 'utf8');
   const rawLines = rawText.split(/\r?\n/).filter((line) => line.trim() !== '');
-  const parsedLines = [];
-  const malformed = [];
-  for (let i = 0; i < rawLines.length; i += 1) {
-    try {
-      const obj = JSON.parse(rawLines[i]);
-      parsedLines.push({
-        line: i + 1,
-        seq: obj.seq,
-        type: obj.type,
-        writer: obj.type === 'run.queued' ? obj.payload?.task?.goal : obj.payload?.text ?? null,
-      });
-    } catch (err) {
-      malformed.push({ line: i + 1, error: err.message, text: rawLines[i] });
-    }
-  }
-  const seqs = parsedLines.map((l) => l.seq);
+  const events = readEvents(eventsPath);
+  const seqs = events.map((e) => e.seq);
   const duplicateSeqs = seqs.filter((s, i) => seqs.indexOf(s) !== i);
+  const terminals = events.filter((e) => ['run.finished', 'run.failed', 'run.cancelled', 'budget.exceeded'].includes(e.type));
 
   let directReplay;
   try {
-    const events = readEvents(eventsPath);
     const summary = replayEvents(events);
-    directReplay = { threw: false, status: summary.status, events: events.length };
+    directReplay = {
+      threw: false,
+      status: summary.status,
+      finalText: summary.finalText,
+      eventCount: events.length,
+      terminalEvents: terminals.length,
+      truncatedTail: events.truncatedTail,
+    };
   } catch (err) {
     directReplay = { threw: true, error: `${err.name}: ${err.message}` };
   }
 
   const cli = runBaton(['replay', '--file', eventsPath, '--json']);
 
+  const workers = { A: a, B: b };
+  const winners = [a, b].filter((w) => w.result?.ok === true);
+  const losers = [a, b].filter((w) => w.result?.ok === false);
+
   const result = {
     generatedAt: new Date().toISOString(),
     question:
-      '两个进程同时向同一 run 目录 append（同一 events.jsonl、同一 runId），观察 seq 冲突/行交错/回放结果。',
+      '两个独立进程以同一 runId 调用 runTask（同一 dataDir），契约 v0 的独占 run 目录（单写者锁）是否能防止双写？',
     answer:
-      '两个写者各自从 seq=1 递增且都“成功”写入（各自 EventLog 状态正常），但共享文件按写入时序交错，出现重复 seq（1,1,2,2,...,6,6），行本身大多仍是完整 JSON；回放/readEvents 直接抛 non-monotonic seq 错误，整条 run 不可回放。源码里 runTask 的 existsSync 检查与首次 append 之间是 TOCTOU 窗口，且 EventLog 没有独占创建/文件锁/seq 协调。',
-    workers: { A: a, B: b },
+      '能：run 目录用独占 mkdir 创建，恰好一个写者成功（succeeded），另一个立刻被拒绝（code=RUN_ID_CONFLICT，run directory already exists），不会出现重复 seq 或交错行；events.jsonl 是合法的单 run 日志（seq 连续、恰好一个终态事件），baton replay exit 0。',
+    workers: {
+      A: { exitCode: a.exitCode, result: a.result, stderr: a.stderr },
+      B: { exitCode: b.exitCode, result: b.result, stderr: b.stderr },
+    },
     file: {
-      path: 'experiments/d4-pre/evidence/boundary-double-write/runs/run_double_write_demo/events.jsonl',
+      path: 'experiments/d4-pre/evidence/boundary-double-write/data/runs/run_double_write_demo/events.jsonl',
       lineCount: rawLines.length,
-      malformedLineCount: malformed.length,
-      malformed,
       seqOrder: seqs,
       duplicateSeqs: [...new Set(duplicateSeqs)],
-      lines: parsedLines,
     },
     directReplay,
     cliReplay: {
       exitCode: cli.exitCode,
-      stdout: cli.stdout.trim(),
+      status: (() => {
+        try {
+          return JSON.parse(cli.stdout).status;
+        } catch {
+          return null;
+        }
+      })(),
       stderr: cli.stderr.trim(),
+    },
+    summary: {
+      winners: winners.map((w) => w.writerId),
+      losers: losers.map((w) => ({ writerId: w.writerId, errorCode: w.result?.errorCode, message: w.result?.message })),
     },
   };
 
   writeJson(path.join(OUT_DIR, 'results.json'), result);
+  fs.rmSync(workDir, { recursive: true, force: true });
 
-  console.log('Boundary (b) double-write complete');
-  console.log(`  workers: A exit=${a.exitCode}, B exit=${b.exitCode}`);
-  console.log(`  file lines: ${rawLines.length}, malformed: ${malformed.length}`);
-  console.log(`  seq order: ${seqs.join(',')}`);
-  console.log(`  duplicate seqs: ${[...new Set(duplicateSeqs)].join(',') || '(none)'}`);
-  console.log(`  direct replay: ${directReplay.threw ? `THREW ${directReplay.error}` : directReplay.status}`);
+  console.log('Boundary (b) double-write complete (contract v0)');
+  console.log(`  workers: A ok=${a.result?.ok} (${a.result?.errorCode ?? a.result?.status}), B ok=${b.result?.ok} (${b.result?.errorCode ?? b.result?.status})`);
+  console.log(`  file lines: ${rawLines.length}, duplicate seqs: ${[...new Set(duplicateSeqs)].join(',') || '(none)'}`);
+  console.log(`  replay: ${directReplay.threw ? `THREW ${directReplay.error}` : `${directReplay.status} (terminals=${directReplay.terminalEvents})`}`);
   console.log(`  CLI replay exit=${cli.exitCode}`);
   console.log(`  evidence: ${OUT_DIR}`);
+
+  if (winners.length !== 1 || losers.length !== 1 || losers[0].result?.errorCode !== 'RUN_ID_CONFLICT') {
+    throw new Error('expected exactly one winner and one RUN_ID_CONFLICT loser');
+  }
+  if (directReplay.threw || directReplay.status !== 'succeeded' || directReplay.terminalEvents !== 1) {
+    throw new Error('expected a valid single-terminal event log');
+  }
 }
 
 main().catch((err) => {

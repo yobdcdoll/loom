@@ -1,8 +1,18 @@
-# run / task / event 最小模型（D1–D3 提案）
+# BATON run / task / event 契约 v0
 
-状态：**提案，待拍板**（spike 实现已按此落地于 `src/`，但数据模型对外契约属于单向门，需 lead / 老板拍板）。
-范围：D1–D3 单 agent 单工具内核。真实 LLM（D4）、多 agent（D7–D9）、Web UI 均未在此文档定案。
-实现：`src/run-state.js`、`src/events.js`、`src/replay.js`、`src/agent-loop.js`、`src/runner.js`、`src/tools/run-command.js`、`src/transport.js`、`bin/baton.js`。
+状态：**契约 v0（已拍板）**。2026-12-29 老板拍板：独立评审 `event-model-review.md` 的 5 条建议**全收**；核心语言留 **TS/Node**；首发平台 **Windows 优先**；desktop 壳 **Tauri 2 薄壳**（不影响本步）。仍属单向门、本文件只记录已拍板内容与明确延后的条目。
+实现：`src/run-state.js`、`src/events.js`、`src/replay.js`、`src/task.js`、`src/workspace.js`、`src/actions.js`、`src/agent-loop.js`、`src/runner.js`、`src/transport.js`、`src/tools/*`、`src/providers/*`、`src/web/server.js`、`bin/baton.js`。
+验证：`test/*.test.js`（node --test）；D4 前演练与分析：`experiments/d4-pre/`。
+
+## 0. 拍板记录（2026-12-29）
+
+评审 5 条全部采纳，作为契约 v0 的冻结语义：
+
+1. **终态语义**：`succeeded` 必须意味验证通过。验证由编排器（runner / agent loop，不是 LLM 自觉）在 LLM 收尾（无 tool_call）后执行；失败输出回填实现步重试，默认 `maxVerifyRetries=2`（初始验证 + ≤2 轮重试，共最多 3 次验证）；仍失败 `run.failed{code:"VERIFICATION_FAILED"}`，不得 `run.finished`；未配置验证 → `run.failed{code:"VERIFICATION_REQUIRED"}`（不静默成功）。
+2. **契约版本化**：每条事件加顶层 `v`（=1）；新增字段可选；消费者忽略未知被动事件类型（running 状态下忽略并记入摘要 `unknownTypes`）；冻结 `usage{inputTokens,outputTokens,totalTokens}`、`provider{name,model}`、`error{message,name,code,retryable}`；step 级事件带 `actor`（默认 `"main"`）。
+3. **workspace/diff 事实源**：`run.queued` 记 `workspace{dir,baselineHead}`；终态前由 runner 追加 `workspace.changed{files[],patchSha256,headBefore,headAfter}`；`files` 元素冻结为 `{path,change,sha256Before,sha256After}`（`change ∈ added|modified|deleted`）；`run_command` 加命令级 deny 与事后 HEAD/越界复核，拒绝时记 `tool.result ok=false` 并回填。
+4. **终态后动作建模**：`events.jsonl` 终态后只读、不再追加；用户动作/结果写入独立 `<dataDir>/runs/<runId>/actions.jsonl`；重跑/改一步 = 新 run，`run.queued` 带 `parentRunId` + `origin`。
+5. **单写者与崩溃尾部**：run 目录独占创建（防同 runId 双写，冲突拒绝）；`readEvents` 仅容忍末尾无换行的半行并标记 `truncatedTail`，中间坏行仍报错；无终态摘要 `status:"incomplete"`；回放按 `seq` 排序；负 `durationMs` 夹为 0 并标 `clockAnomaly`。
 
 ## 1. Run 状态机
 
@@ -18,91 +28,165 @@
 | 当前状态 | 允许的事件 → 下一状态 |
 |---|---|
 | `(无)` | `run.queued` → `queued` |
-| `queued` | `run.started` → `running`；`run.failed` → `failed`；`run.cancelled` → `cancelled` |
-| `running` | 被动事件（见 §2）保持 `running`；`run.finished` → `succeeded`；`run.failed` → `failed`；`run.cancelled` → `cancelled`；`budget.exceeded` → `budget_exceeded` |
-| `succeeded` / `failed` / `cancelled` / `budget_exceeded` | 任何事件都被拒绝（终态唯一、不可逆） |
+| `queued` | `run.started` → `running`；`run.failed` → `failed`（例如缺少 verify 配置：`VERIFICATION_REQUIRED`，不进入 running、不调用 LLM）；`run.cancelled` → `cancelled` |
+| `running` | 被动事件（见 §3）保持 `running`；`run.finished` → `succeeded`；`run.failed` → `failed`；`run.cancelled` → `cancelled`；`budget.exceeded` → `budget_exceeded` |
+| 终态（`succeeded`/`failed`/`cancelled`/`budget_exceeded`） | 任何事件都被拒绝（终态唯一、不可逆） |
 
-- 终态事件就是最后一个事件：`run.finished` / `run.failed` / `run.cancelled` / `budget.exceeded`。
-  `budget.exceeded` **本身即终态事件**，不再追加 `run.finished`。
-- 合法性由 `nextState(currentState, type)` 在一处定义；写日志（`EventLog.append`）和回放（`replayEvents`）共用同一张表，非法迁移抛 `StateTransitionError`。
-- 终态可能在一步中途到达（如工具执行中预算超限）：不补发 `step.finished`，回放以 `stepsStarted` / `stepsCompleted` 区分。
+- 终态事件即最后一个事件；`budget.exceeded` 本身即终态事件。
+- 进入过 `running` 的 run，终态前必定由 runner 追加 `workspace.changed`（含 `succeeded` / `failed` / `cancelled` / `budget_exceeded`；内部快照失败则改为 `run.failed{code:"WORKSPACE_SNAPSHOT_FAILED"}`）。
+- 合法性只在 `nextState(currentState, type)` 定义；写日志（`EventLog.append`）与回放（`replayEvents`）共用；非法迁移抛 `StateTransitionError`。
+- 终态可在一步中途到达（如工具/验证执行中预算超限或取消）：不补发 `step.finished`；回放以 `stepsStarted`/`stepsCompleted` 区分。
 
-## 2. 事件类型与字段
+## 2. 事件顶层字段与兼容规则
 
-每条事件是 JSONL 一行，**恰好 5 个字段**：`{ seq, ts, runId, type, payload }`
-- `seq`：从 1 开始连续递增的整数（每个 run 独立）。
-- `ts`：ISO-8601 时间戳（写入时取时钟）。
-- `runId`：`run_<UTC时间戳>_<随机hex>`。
-- `type`：见下表。
-- `payload`：普通 JSON 对象（场景无关的通用字段；工具参数/结果在 `arguments` / 结果对象中视为不透明 JSON）。
+每条事件 JSONL 一行，顶层**恰好 6 个字段**：
 
-| 事件类型 | 状态迁移 | payload 字段 |
+| 字段 | 类型 | 说明 |
 |---|---|---|
-| `run.queued` | → `queued` | `task: { goal, inputs: string[], context: object }`、`budget: { maxSteps, maxMs, maxTokens }`、`provider: string` |
+| `v` | number | schema 版本，当前 `1`（缺省视为 legacy v1，兼容 D1–D3 日志；`v !== 1` 拒绝） |
+| `seq` | integer | 每个 run 从 1 开始、逐个 +1；回放按 `seq` 排序，不按 `ts`/文件顺序 |
+| `ts` | ISO-8601 string | 写入时的墙钟时间；仅展示用，消费者不得依赖其单调性 |
+| `runId` | string | `run_<UTC时间戳>_<8位hex>` |
+| `type` | string | 事件类型（§3） |
+| `payload` | object | 事件负载（普通 JSON 对象） |
+
+**兼容规则（冻结）**：
+- 新增 payload 字段一律可选；消费者忽略不认识的字段。
+- 消费者遇到未知 `type`：若当前状态为 `running`，视为被动事件忽略，并把 type 记入摘要 `unknownTypes`（去重排序）；在 `queued` 或终态之后遇到的未知 type 仍拒绝。未知的未来状态迁移事件必须升 `v`。
+- `v` 不匹配（如 `v:2`）直接拒绝。不做字段级迁移（v0 范围）。
+- 序列化约定：数字为有限 JSON number；缺失的可选字符串字段用 `null`（不是省略/`undefined`）；`ts` 为 UTC ISO-8601。
+
+## 3. 事件类型与冻结字段
+
+| 事件类型 | 状态迁移 | payload 字段（冻结） |
+|---|---|---|
+| `run.queued` | → `queued` | `task:{goal, inputs:string[], context:object, verify?:{command:string}}`、`budget:{maxSteps,maxMs,maxTokens}`、`provider:{name,model}`、`workspace:{dir,baselineHead:string\|null}`、`parentRunId:string\|null`、`origin:string`（如 `cli` / `web` / `run` / `rerun`） |
 | `run.started` | `queued` → `running` | `{}` |
-| `step.started` | 被动（仅 `running`） | `step`（1 起） |
-| `llm.responded` | 被动 | `step`、`text: string\|null`、`toolCall: { name, arguments }\|null`、`usage: { totalTokens }` |
-| `tool.called` | 被动 | `step`、`callId`（`call_<step>`）、`name`、`arguments: object`（工具自解释，核心不解释） |
-| `tool.result` | 被动 | `step`、`callId`、`name`、`ok: boolean`、`exitCode: number\|null`、`stdout: string`、`stderr: string`、`truncated: { stdout, stderr }`、`timedOut: boolean`、`aborted: boolean`、`durationMs: number`、`error?: { message }`（工具通用结果形状；`run_command` 与后续工具共用） |
-| `step.finished` | 被动 | `step`、`outcome: "final" \| "continue"` |
-| `budget.exceeded` | `running` → `budget_exceeded`（终态） | `step: number\|null`、`limit: "maxSteps" \| "maxMs" \| "maxTokens"`、`limitValue`、`observed` |
-| `run.finished` | `running` → `succeeded`（终态） | `finalText: string` |
-| `run.failed` | `queued`/`running` → `failed`（终态） | `step: number\|null`、`error: { message, name?, code? }` |
-| `run.cancelled` | `queued`/`running` → `cancelled`（终态） | `reason: string`、`step?` |
+| `step.started` | 被动 | `step`（1 起）、`actor:"main"` |
+| `llm.responded` | 被动 | `step`、`actor`、`text:string\|null`、`toolCall:{name,arguments}\|null`、`usage:{inputTokens,outputTokens,totalTokens}`（冻结；恒有 `totalTokens === inputTokens + outputTokens`） |
+| `tool.called` | 被动 | `step`、`actor`、`callId`（`call_<step>`）、`name`、`arguments:object`（工具自解释） |
+| `tool.result` | 被动 | `step`、`actor`、`callId`、`name`、`ok:boolean`、`exitCode:number\|null`、`stdout:string`、`stderr:string`、`truncated:{stdout,stderr}`、`timedOut:boolean`、`aborted:boolean`、`durationMs:number`、`error?:{message,code?}`（工具错误如 `COMMAND_DENIED` / `WORKSPACE_VIOLATION`） |
+| `step.finished` | 被动 | `step`、`actor`、`outcome:"final" \| "continue"` |
+| `verify.completed` | 被动 | `step`、`actor`、`attempt:integer`（1 起）、`ok:boolean`、`exitCode:number\|null`、`command:string`、`stdout:string`、`stderr:string`、`truncated:{stdout,stderr}`、`timedOut:boolean`、`aborted:boolean`、`durationMs:number` |
+| `workspace.changed` | 被动（终态前 runner 追加） | `files:[{path:string, change:"added"\|"modified"\|"deleted", sha256Before:string\|null, sha256After:string\|null}]`、`patchSha256:string`、`headBefore:string\|null`、`headAfter:string\|null` |
+| `budget.exceeded` | `running` → `budget_exceeded`（终态） | `step:number\|null`、`limit:"maxSteps"\|"maxMs"\|"maxTokens"`、`limitValue:number`、`observed:number` |
+| `run.finished` | `running` → `succeeded`（终态） | `finalText:string` |
+| `run.failed` | `queued`/`running` → `failed`（终态） | `step:number\|null`、`error:{message:string, name:string, code:string\|null, retryable:boolean}`（冻结四字段恒在） |
+| `run.cancelled` | `queued`/`running` → `cancelled`（终态） | `reason:string`、`step?` |
 
-一步 = 一次 LLM 调用 + 可选的一次工具调用。工具非零退出 / 超时（工具级）记 `tool.result.ok=false` 并把结果回填给 LLM，循环继续；工具本身不决定 run 成败。
+### 3.1 验证语义与重试（点 1）
 
-## 3. 不变量
+- 一步 = 一次 LLM 调用 + 可选一次工具调用。LLM 回复**无 tool_call** 时视为收尾候选：编排器直接以 `task.verify.command` 在任务目录内（经 `run_command` 执行器：超时/取消/deny/workspace guard 同样生效）运行验证，记录 `verify.completed`。
+- `verify.completed.ok = (exitCode === 0 && !timedOut && !aborted && 工具 ok)`。`attempt` 在 run 内从 1 递增。
+- **通过**：`step.finished{outcome:"final"}` → runner `workspace.changed` → `run.finished`。
+- **失败且 `attempt <= maxVerifyRetries`**（默认 2）：`step.finished{outcome:"continue"}`，把验证命令/退出码/输出（截断至 8k 字符）作为一条 user 反馈消息追加到对话，进入下一步重试（消耗 `maxSteps`/`maxMs` 预算）。
+- **失败且 `attempt > maxVerifyRetries`**（第 3 次，默认）：`step.finished{outcome:"continue"}` → `workspace.changed` → `run.failed{error:{code:"VERIFICATION_FAILED", name:"VerificationFailedError", retryable:false, ...}}`；不产生 `run.finished`。
+- **未配置 `task.verify`**：runner 在 `run.queued` 后直接 `run.failed{step:null, error:{code:"VERIFICATION_REQUIRED", name:"VerificationRequiredError", ...}}`，不发出 `run.started`、不调用 LLM。（可逆默认：spike 阶段所有 run 都必须配置验证；未来非 C1 场景引入可替换 verifier 策略时再放宽，需升契约版本。）
+- 验证命令超时（`toolTimeoutMs`，默认 30s）计为一次失败验证（可重试）；`maxMs` 到点/取消则直接进入 `budget.exceeded`/`run.cancelled`（此前仍会记一条 `verify.completed{aborted:true}`）。
+- 重试后 `succeeded` 只依据最后一次 `verify.completed{ok:true}`；`finalText` 是产生该次通过验证的 LLM 回复文本。
 
-1. **追加式**：事件只追加不改写；`fs.appendFileSync` 同步写，文件行序 = `seq` 序；`readEvents` 严格解析，坏行直接报错（spike 不做截断恢复）。
-2. **seq 单调**：`seq` 从 1 起逐个 +1；写入与回放都校验，错位/跳号/重复/乱序直接拒绝。
-3. **终态唯一且不可逆**：每个 run 恰好一个终态事件且为最后一个事件；终态后 `EventLog.append` 与 `replayEvents` 均拒绝任何后续事件。
+### 3.2 workspace / diff 事实源（点 3）
+
+- **基线**：run 创建时快照任务目录：`run.queued.workspace = { dir: 绝对路径, baselineHead: git rev-parse HEAD 或 null }`。快照范围：任务目录内普通文件（SHA-256），排除 `.git`、`node_modules`、`__pycache__` 及位于工作区内的本地数据目录；不跟随符号链接。
+- **终态前** runner 比较基线与终态快照，生成 `workspace.changed` 并写 `<runDir>/workspace.patch`（`patchSha256` 即该文件内容 sha256）：
+  - 变更文件清单 `files` 按 path 排序，`change ∈ added|modified|deleted`，未改动文件不出现；
+  - git 工作区：`patch` 为 `git diff HEAD`（受跟踪文件）+ 未跟踪新增文件的 unified diff（二进制文件记 `Binary files ... differ`）；
+  - 非 git 工作区：`patch` 为确定性 hash 清单（不是可应用的 unified diff，文件注明），`patchSha256` 对清单文本取哈希；
+  - `headBefore = workspace.baselineHead`，`headAfter` 为终态实际 `git rev-parse HEAD`（非 git 为 null）。
+- **`run_command` 约束**：
+  - 命令级 deny（执行前，保守字符串扫描，拒绝时 `tool.result{ok:false, error:{code:"COMMAND_DENIED"}}` 且不 spawn）：`git commit / push / merge / tag / rebase / cherry-pick / revert / update-ref / gc / prune / am / filter-branch`、`git reset --hard/--merge/--keep`、`git clean -f`、`git checkout -b`、`git switch -c`、`git branch -d/-D/-m/-M`、`git remote add/remove/rm/rename/set-url`。
+  - 事后 workspace guard（`tool.result` 前检查；违反时 `ok:false, error:{code:"WORKSPACE_VIOLATION"}`，保留命令输出供排查）：git HEAD 必须与基线一致（基线无 HEAD 时不得出现 git 仓库或 HEAD）；若任务目录位于更大的 git worktree 的子目录，`git status --porcelain` 中所有变更路径必须位于任务目录内。
+  - 已知限制：字符串扫描可被 shell 构造绕过（由事后 HEAD 复核兜底 HEAD 类破坏）；无 OS 沙箱，非 git 父目录的目录外写入无法通用检测；二者为可逆默认，非安全边界承诺。
+- 文件工具（`read_file` / `write_file` / `list_files`）全部使用相对任务目录路径：拒绝绝对路径、`..` 穿越、解析到目录外的符号链接；`write_file` 拒绝写入 `.git` 下；输出截断（默认 64 KiB），结果复用 `tool.result` 通用形状（`stdout` 承载文本输出/清单）。
+
+### 3.3 终态后动作与重跑（点 4）
+
+- `events.jsonl` 终态后只读；用户动作与结果追加到独立日志 `<dataDir>/runs/<runId>/actions.jsonl`，每行：
+  `{ v:1, seq, ts, runId, type, actor, payload }`（`seq` 按 actions 文件从 1 递增；文件不存在视为空）。
+- 冻结 action 类型：`verify_rerun`（在任务目录内实际复跑该 run 的验证命令，记录 `{command, ok, exitCode, stdout, stderr, truncated, timedOut, durationMs}`）、`export_patch`（记录 `{patchFile:"workspace.patch", patchSha256, files:[{path,change}]}`）、`accept_diff`、`mark_done`（记录调用方 payload）。
+- action 只在 run 终态后接受（非终态/不存在/未知类型拒绝）；CLI：`baton action --run <id> --type <type> [--payload '<json>'] [--actor user]`、`baton actions --run <id>`；Web API：`GET/POST /api/runs/:id/actions`。
+- 重跑 / 改一步 = 新 run：`runTask({parentRunId, origin})` / CLI `--parent-run-id` / `--origin`；旧 run 日志永不修改。
+
+### 3.4 单写者与崩溃尾部（点 5）
+
+- run 目录 `runs/<runId>/` 用独占 `mkdir` 创建（不加 `recursive` 的已存在报错）；`events.jsonl` 以 `wx` 创建。同 `runId` 并发/重复创建直接拒绝（`err.code = "RUN_ID_CONFLICT"`）；`EventLog` 也拒绝以新实例打开已存在非空文件。
+- `readEvents(file)`：空行忽略；**末尾无换行的坏行**视为崩溃撕裂尾，丢弃并令返回数组 `truncatedTail = true`（非枚举属性）；中间坏行或带换行的坏行仍抛错；干净文件 `truncatedTail = false`。
+- 无终态事件（含崩溃残留/撕裂尾）的日志回放：`status: "incomplete"`，`lastState` 记录最后状态（`queued`/`running`），`stopReason: null`，`endedAt/durationMs: null`。
+- 回放按 `seq` 排序（文件乱序可在回放时纠正）；`seq` 必须连续 1..N，重复/缺口拒绝。
+- 墙钟回拨：`ts` 不保证单调；`durationMs = max(0, endedAt − startedAt)`，原始差为负时 `clockAnomaly: true`；事件逻辑顺序始终按 `seq`。
+- 已知限制：actions.jsonl 的 seq 由读取现有最大 seq +1 生成，多进程同时写同一 run 的 actions 无跨进程锁（spike 默认单用户/单写者）；事件本身无 fsync/原子 rename（依赖半行容忍）。
+
+## 4. 不变量
+
+1. **追加式**：事件只追加不改写；`appendFileSync` 同步写；行序=写入序（回放仍按 seq）。
+2. **seq 单调连续**：从 1 起逐个 +1；写入与回放都校验。
+3. **终态唯一且不可逆**：每个 run 恰好一个终态事件且为最后一个事件；终态后拒绝任何事件。
 4. **预算硬上限**：
-   - `maxSteps`：开始新一步之前检查 `stepsStarted >= maxSteps` 即终止；
-   - `maxMs`：从 `run.started` 起算，每个边界检查 + 定时器通过 `AbortSignal` 打断进行中的 LLM 调用和工具命令（命令进程树被杀），到点即 `budget.exceeded`；
-   - `maxTokens`：每次 `llm.responded` 后累加（provider 上报值，否则按字符数/4 估算），`tokensUsed > maxTokens` 即终止，**在执行工具之前**。
-   - 超限一律立刻落 `budget.exceeded` 并结束，不再有下一步。
-5. **可重放**：`replayEvents(events)` 是事件的纯函数（不读墙钟/外部状态；`durationMs = 终态 ts − run.started ts`）。runner 的 live 摘要就是"写完文件后回放文件"得到的，因此 **live 摘要 === 回放摘要** 由构造保证；摘要无隐藏字段。
-6. **取消**：外部 `AbortSignal`（CLI 收到 SIGINT/SIGTERM 会触发）在 LLM 等待或工具执行中均生效；中断先记 `tool.result`（若工具已启动）再落 `run.cancelled`。
+   - `maxSteps`：开始新一步之前检查 `stepsStarted >= maxSteps`；验证重试也计步；
+   - `maxMs`：从 run 开始计时，边界检查 + 定时器 `AbortSignal` 打断进行中的 LLM 调用、工具与验证命令（杀进程树）；
+   - `maxTokens`：每次 `llm.responded` 后按冻结 usage 累加，`tokensUsed > maxTokens` 立即终止（在执行工具/验证之前）。
+   - 超限落 `budget.exceeded` 并终止。
+5. **可重放**：`replayEvents(events)` 是事件的纯函数（按 seq 排序后的顺序处理；不读墙钟/外部状态）；runner 的 live 摘要 = 回放落盘事件；live 摘要 === 回放摘要 由构造保证。
+6. **取消**：外部 `AbortSignal`（CLI SIGINT/SIGTERM、Web 取消接口、服务关闭）在 LLM/工具/验证等待中生效；先记已启动工具/验证的结果再落 `run.cancelled`。
+7. **终态语义**：`succeeded` ⇒ 存在 `verify.completed{ok:true}` 且其后无进一步步骤、且 `run.finished` 紧跟 `workspace.changed`；`VERIFICATION_FAILED` / `VERIFICATION_REQUIRED` 不得出现 `run.finished`。
 
-## 4. 回放摘要（run summary）
+## 5. 回放摘要（run summary）
 
-`replayEvents(events)` 返回：`runId, status, goal, inputs, context, budget, provider, stepsStarted, stepsCompleted, llmCalls, toolCalls, toolFailures, tokensUsed, finalText, error, stopReason, startedAt, endedAt, durationMs`。`stopReason ∈ final | error | cancelled | maxSteps | maxMs | maxTokens | null`（未终态）。CLI `baton replay --file events.jsonl` 输出同一结构。
+`replayEvents(events)` 返回：
 
-## 5. 场景无关的边界
+`runId, status, lastState, goal, inputs, context, budget, provider{name,model}|null, verifyCommand, parentRunId, origin, workspace{dir,baselineHead}|null, workspaceChanged{files,patchSha256,headBefore,headAfter}|null, stepsStarted, stepsCompleted, llmCalls, toolCalls, toolFailures, verifyAttempts, verified, inputTokens, outputTokens, tokensUsed, finalText, error{message,name,code,retryable}|null, stopReason, queuedAt, startedAt, endedAt, durationMs, clockAnomaly, unknownTypes[]`
 
-- 核心 `task` 只有 `goal`、`inputs: string[]`（如目录路径提示）、`budget`、`context: object`（自由 JSON）。**事件 schema / 状态机不含 `diff` / `patch` / `test` 等 code 专用字段**。
-- 工具结果只有通用形状（`ok/exitCode/stdout/stderr/...`），核心不解析业务语义；`run_command` 的命令、参数、目录约束都在工具层（`src/tools/run-command.js`），可由其他工具替换。
-- 核心循环不把 `task.inputs` 当目录；目录通过 `toolContext: { dir }` 显式传给工具。
-- 单步 `step` 循环只依赖两个薄接口：`LlmProvider`（`complete({messages, tools, signal}) → {text, toolCall, usage}`，`src/llm.js`）和 Tool（`name/description/parameters/execute(args, ctx)`）。D4 接真实 LLM 时只换 provider（`anthropic` 当前为抛 `NOT_IMPLEMENTED` 的占位）。
+- `status`：终态名，或 `"incomplete"`（无终态）。
+- `verified`：最后一次 `verify.completed.ok`（无验证事件为 `null`）；`verifyAttempts` 为验证次数。
+- `stopReason ∈ final | error | cancelled | maxSteps | maxMs | maxTokens | null`。
+- `tokensUsed = inputTokens + outputTokens`（累计冻结 usage）。
+- `durationMs = max(0, endedAt − startedAt)`；`clockAnomaly` 标记负差。
+- CLI：`baton replay --file events.jsonl [--json]` 输出同一结构；`baton run --json` 输出 `{runId, logPath, summary}`。
 
-## 6. 传输薄接口（与核心解耦）
+## 6. 场景无关的边界
 
-- 核心只通过 `transport.publish(event)`（可选 `finish(summary)` / `close()`）把已落盘事件实时投影出去，见 `src/transport.js`。
-- 已实现：`createCallbackTransport`（CLI 人类可读输出）、`createNdjsonStreamTransport`（每行一个事件 JSON，末行 `{ "stream": "summary", "summary": ... }`，走 stdio/管道）；CLI `--transport ndjson` 已可用。
-- 未实现（留口）：SSE / WebSocket 适配器（`createSseTransportPlaceholder` 占位）——后续只需包同一 `publish(event)`，不改编排核心。
-- 磁盘 `events.jsonl` 是唯一事实源；transport 只是事件流的实时投影，订阅者异常不影响落盘。
+- 核心 `task` 字段：`goal`、`inputs: string[]`、`context: object`、`verify?: { command }`（通用"如何确认完成"命令）；`budget`；事件与摘要中**没有** `diff`/`patch`/`test` 等 code 结果字段——`files`/`sha256`/`patch` 是通用工作区事实，`verify.completed` 是通用确认命令结果。
+- 核心循环不解析工具结果语义；工具（`run_command`、`read_file`、`write_file`、`list_files`）与后续 connector 共用 `tool.result` 通用形状；工作区目录经 `toolContext.dir` 显式传入。
+- 薄接口：`LlmProvider`（`complete({messages,tools,signal}) → {text,toolCall,usage}`，provider 暴露 `{name, model}`）与 Tool（`name/description/parameters/execute(args, ctx)`）。真实 Anthropic provider（`src/providers/anthropic.js`）与 scripted provider 共用同一接口。
+- LLM 协议细节（Anthropic Messages API、非流式、单步单工具调用、超时/错误分类）属 provider 实现，不进入核心事件 schema。
 
-## 7. Desktop 嵌入假设与待拍板点（提案，待拍板）
+## 7. 传输薄接口（与核心解耦）
 
-背景：BATON 最终形态是高性能 desktop app；本 spike 不打包、不做桌面壳，但后端按「本地进程 + 可嵌入」约束实现：无浏览器/云部署假设，核心与传输解耦，CLI 只是 transport 的一个消费者。
+- 核心仅通过 `transport.publish(event)`（可选 `finish(summary)` / `close()`）投影已落盘事件；`src/transport.js` 提供：`createCallbackTransport`、`createNdjsonStreamTransport`、SSE 帧辅助 `formatSseEvent` / `formatSseSummary` / `SSE_HEADERS`。
+- 已实现：CLI NDJSON（`--transport ndjson`，末行 `{stream:"summary",summary}`）；本地 Web UI 的 SSE（`GET /api/runs/:id/events`，`id: <seq>`，支持 `Last-Event-ID` / `?after=<seq>` 续传，终态后发送 `event: summary` 并结束；心跳 `: ping` 15s）。
+- 磁盘 `events.jsonl` 是唯一事实源；transport 只是实时投影，订阅者异常不影响落盘/循环。
 
-| 待拍板点 | 当前可逆默认（spike 做法） | 选项与代价 |
+## 8. Desktop 嵌入假设与待拍板点
+
+背景：最终产品为本地优先 desktop app；spike 保持「本地进程 + 可嵌入」：核心是纯 ESM 库，无浏览器/云假设；Web UI 只是事件流投影；HTTP 服务仅绑定 `127.0.0.1`。
+
+| 待拍板点 | 当前可逆默认（spike 做法） | 说明 / 代价 |
 |---|---|---|
-| 壳与后端：同进程 vs 子进程 | 核心是纯 ESM 库，既可被壳进程直接 `import` 同进程运行，也可作为独立 Node 子进程运行；CLI 走子进程方式 | 同进程：延迟低、调试简单，但壳崩溃/GC 影响 run，且 Node/原生边界耦合；子进程：隔离好、可独立升级/重启，但需 IPC 协议与生命周期管理。**提案，待拍板** |
-| 事件传输：IPC / stdio / SSE / WebSocket | 传输抽象为 `transport.publish(event)`；当前提供 stdio NDJSON + 回调；D4 可加 SSE/WS | stdio NDJSON：零依赖、只适合父子进程；SSE：简单单向、适合 Web UI，但重连/补齐需额外 seq 游标；WebSocket：双向、适合控制（取消/审批），复杂些；壳内 IPC：性能最好但锁定壳技术。**提案，待拍板** |
-| 本地数据目录 | 默认 `.baton/`（cwd 相对，已 gitignore），run 日志在 `.baton/runs/<runId>/events.jsonl`，`--data-dir` 可改 | 项目级 vs 用户级目录（如 appData）二选一；项目级便于随任务目录管理，用户级更贴合 desktop 多任务历史；需定迁移/清理/隐私策略。**提案，待拍板** |
-| 后续 API 形态 | `runTask()` 进程内 async API + CLI；尚无 HTTP/JSON-RPC 服务层 | 直接库调用 vs 本地 HTTP/IPC 服务（D4 Web UI 若独立进程则需要后者）。**提案，待拍板** |
-| 取消/审批控制通道 | 当前仅进程内 `AbortSignal`（CLI SIGINT/SIGTERM） | desktop 需要从 UI 向 run 发取消（及未来审批点），需定控制通道（WS/IPC 消息）与事件通道是否复用。**提案，待拍板** |
+| 壳与后端：同进程 vs 子进程/sidecar | 核心为可 import 的库；CLI 与 Web 服务是本地进程；Web 服务可作为 sidecar 运行 | 同进程延迟低但生命周期/崩溃耦合；sidecar 隔离好但需 IPC/生命周期管理。**提案，待拍板** |
+| 事件传输：HTTP+SSE / stdio NDJSON / IPC / WebSocket | 已有 stdio NDJSON 与本地 HTTP+SSE（带 seq 游标续传）；传输层可替换 | SSE 单向适合投影；控制通道（取消/审批）目前走 HTTP POST；WebSocket/IPC 是否统一双向待定。**提案，待拍板** |
+| 本地数据目录 | 默认 `.baton/`（cwd 相对，gitignore），`--data-dir` 可改；run 目录含 `events.jsonl`、`workspace.patch`、可选 `actions.jsonl` | 项目级（便于随任务目录管理）vs 用户级 appData（贴合 desktop 历史）需定。**提案，待拍板** |
+| 对外 API 形态 | `runTask()` 进程内 async API + CLI + 本地 HTTP JSON/SSE（`src/web/server.js`） | 直接库调用 vs HTTP/IPC 服务层（Tauri/其他壳反向影响）。**提案，待拍板** |
+| 控制通道 | 进程内 `AbortSignal` + HTTP `POST /api/runs/:id/cancel` | 暂停/恢复、审批点未建模（见 §10）。**提案，待拍板** |
+| 安全边界 | 仅 127.0.0.1 + 目录/命令约束（非 OS 沙箱）；无认证 | desktop 壳内本地信任模型；若暴露非回环地址需另定鉴权。**提案，待拍板** |
 
-这些点与立项文档的单向门清单一致：**runtime 选型、run/task/event 核心数据模型与对外契约、多 agent 协作拓扑、connector 路线、desktop 壳选型（由 lead/老板另行撰文）** 均不在本 spike 擅自决定。
+这些点与 `docs/architecture/desktop-stack-options.md` 的待拍单向门一致：runtime/SDK、核心语言（已拍板 TS/Node）、协作拓扑、connector 路线、desktop 壳选型（已拍板 Tauri 2 薄壳）、壳与后端进程模型与传输依赖壳/实测。
 
-## 8. 刻意留空 / 已知限制
+## 9. 已知限制
 
-- 真实 LLM provider（D4 接）；`maxTokens` 目前是估算/上报值，不是精确计费口径。
-- 事件日志只支持新建 run；不支持崩溃后从半截日志续跑/追加恢复（`runTask` 对已存在非空日志直接拒绝，重复跑请用新 runId）。回放可以读半截日志得到 `status: running` 摘要。
-- 不做事件版本迁移（无 `schemaVersion` 字段）；若对外契约拍板需演进，再补字段与兼容策略。
-- 工具隔离仅做 cwd 约束 + 超时/取消杀进程树 + 输出截断；不是安全沙箱（无权限/网络隔离），目录包含性基于路径规范化、未解析符号链接。
-- 多 agent handoff、审批点、并行步骤、run 列表/索引、事件压缩均未实现。
-- `docs/README.md` 的新文档登记（本文件归属与维护者）留给 curator。
-- 本模型为**提案**：命名、字段和终态集合都可能在拍板后调整；调整成本被限制在 `src/run-state.js` / `src/events.js` / `src/replay.js` 三个文件内。
+- 真实 LLM 为**非流式**（UI 事件实时上屏但单步文本一次性返回）；单步只支持 1 个工具调用（模型返回多个时仅取第一个）；`maxTokens` 为累计检查，单次响应可越过阈值后才终止。
+- 验证仅支持单条命令（无基线运行事件；基线红仍需外部记录）；无结构化测试计数（输出文本解析）。
+- 工作区快照不含符号链接；非 git 工作区 patch 为 hash 清单而非 unified diff；无 OS 沙箱（目录外写入仅能通过父 git worktree/外部校验发现）。
+- 事件日志不支持崩溃后追加续跑（不完整 run 保持 `incomplete`，重跑=新 run）；无事件压缩/索引缓存；actions 日志无跨进程锁。
+- Web UI 目录输入为文本路径（未做系统目录选择器）；不展示原始事件 JSON/内部术语；单用户本地使用，无鉴权。
+
+## 10. 可延后待办（本契约 v0 显式不做，需后续拍板/立项）
+
+- 暂停 / 恢复语义（experience 验收含「随时暂停」，当前仅取消；恢复与断点续跑需新状态/事件，升契约版本）。
+- handoff 事件与多 bot 协作事件（当前仅预留 step 级 `actor:"main"`；拓扑属单向门）。
+- 审批点 / 确认门事件（对外写操作确认）。
+- 多 run 索引与摘要缓存（当前 Web 列表每次扫描 `runs/*/events.jsonl` 回放；1000 条内性能待实测）。
+- 事件压缩 / 快照检查点 / 流式 token delta（不进入 JSONL）。
+- 基线验证记录事件（`verify.baseline` 或 `run.queued` 引用）、结构化测试计数、环境信息采集（OS/运行时版本）、价格/费用字段。
+- actions 并发单写者、事件 fsync/原子写、多进程控制通道（WS/IPC）。
+- Rust 热点切换（保持 JSON 事件 + 裁决表 + golden fixtures/JSON Schema 对拍）；schema 注册表与语言中立测试夹具生成。
+- 多 bot 拓扑、connector 抽象层、并行 run 调度（并行建模为多 run + `parentRunId`）。

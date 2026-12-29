@@ -1,7 +1,8 @@
 /**
- * Scenario-agnostic task and budget models.
+ * Scenario-agnostic task and budget models (contract v0).
  * Core fields only: goal, inputs (opaque string hints such as paths), budget,
- * context (free-form JSON). No code-specific fields belong here.
+ * context (free-form JSON), and the optional verifier configuration
+ * `verify: { command }`. No code-specific result fields belong here.
  */
 
 export const DEFAULT_BUDGET = Object.freeze({
@@ -9,6 +10,8 @@ export const DEFAULT_BUDGET = Object.freeze({
   maxMs: 10 * 60 * 1000,
   maxTokens: null, // reserved; checked against provider-reported or estimated tokens
 });
+
+export const DEFAULT_MAX_VERIFY_RETRIES = 2;
 
 export function normalizeBudget(input = {}) {
   const budget = { ...DEFAULT_BUDGET, ...(input ?? {}) };
@@ -32,7 +35,18 @@ export function normalizeBudget(input = {}) {
   };
 }
 
-export function createTask({ goal, inputs = [], context = {} } = {}) {
+export function normalizeVerify(verify) {
+  if (verify === undefined || verify === null) return undefined;
+  if (typeof verify !== 'object' || Array.isArray(verify)) {
+    throw new TypeError('task.verify must be an object like { command: "..." }');
+  }
+  if (typeof verify.command !== 'string' || verify.command.trim() === '') {
+    throw new TypeError('task.verify.command must be a non-empty string');
+  }
+  return { command: verify.command };
+}
+
+export function createTask({ goal, inputs = [], context = {}, verify } = {}) {
   if (typeof goal !== 'string' || goal.trim() === '') {
     throw new TypeError('task.goal must be a non-empty string');
   }
@@ -44,5 +58,8 @@ export function createTask({ goal, inputs = [], context = {} } = {}) {
   }
   // Ensure the context is JSON-serializable up front (throws on circular / BigInt).
   JSON.stringify(context);
-  return { goal, inputs: [...inputs], context };
+  const task = { goal, inputs: [...inputs], context };
+  const normalizedVerify = normalizeVerify(verify);
+  if (normalizedVerify) task.verify = normalizedVerify;
+  return task;
 }

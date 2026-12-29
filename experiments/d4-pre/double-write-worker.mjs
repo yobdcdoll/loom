@@ -1,51 +1,45 @@
 /**
- * Helper process for boundary (b): one independent EventLog writer process
- * appending a legal 6-event run to a shared events.jsonl path.
+ * Helper process for boundary (b): one independent process starts a runTask
+ * with a shared runId. With contract v0's exclusive run-directory lock, one
+ * writer succeeds and the other is rejected with RUN_ID_CONFLICT.
  *
- * Args: <eventsFilePath> <runId> <writerId> <initialDelayMs> <stepDelayMs>
+ * Args: <dataDir> <workDir> <runId> <writerId> <delayMs>
  */
 
-import { EventLog } from '../../src/events.js';
+import { runTask } from '../../src/runner.js';
+import { createScriptedProvider } from '../../src/providers/scripted.js';
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 async function main() {
-  const [filePath, runId, writerId, initialDelayMs = '0', stepDelayMs = '80'] = process.argv.slice(2);
-  const stepDelay = Number(stepDelayMs);
-  await sleep(Number(initialDelayMs));
+  const [dataDir, workDir, runId, writerId = 'A', delayMs = '0'] = process.argv.slice(2);
+  await sleep(Number(delayMs));
 
-  // Deliberately does NOT read/adopt the existing file: same as a second
-  // process opening a new run log for a runId that already has a writer.
-  const log = new EventLog({ runId, filePath });
-  log.append('run.queued', {
-    task: { goal: `double-write demo (writer ${writerId})`, inputs: [], context: {} },
-    budget: { maxSteps: 20, maxMs: 600000, maxTokens: null },
-    provider: 'scripted',
-  });
-  await sleep(stepDelay);
-  log.append('run.started', {});
-  await sleep(stepDelay);
-  log.append('step.started', { step: 1 });
-  await sleep(stepDelay);
-  log.append('llm.responded', {
-    step: 1,
-    text: `writer-${writerId}`,
-    toolCall: null,
-    usage: { totalTokens: 1 },
-  });
-  await sleep(stepDelay);
-  log.append('step.finished', { step: 1, outcome: 'final' });
-  await sleep(stepDelay);
-  log.append('run.finished', { finalText: `writer-${writerId} done` });
-
-  process.stdout.write(
-    `${JSON.stringify({ writerId, pid: process.pid, ownSeqs: log.events.map((e) => e.seq), ownState: log.state })}\n`,
-  );
+  try {
+    const result = await runTask({
+      goal: `double-write demo (writer ${writerId})`,
+      verify: { command: `"${process.execPath}" -e "process.exit(0)"` },
+      budget: { maxSteps: 5, maxMs: 20_000 },
+      provider: createScriptedProvider([{ type: 'text', text: `writer-${writerId}`, delayMs: 150 }]),
+      toolContext: { dir: workDir },
+      dataDir,
+      runId,
+      origin: 'boundary-double-write',
+    });
+    process.stdout.write(
+      `${JSON.stringify({ writerId, pid: process.pid, ok: true, status: result.summary.status, events: result.events.length })}\n`,
+    );
+  } catch (err) {
+    process.stdout.write(
+      `${JSON.stringify({ writerId, pid: process.pid, ok: false, errorCode: err?.code ?? null, message: err?.message ?? String(err) })}\n`,
+    );
+    process.exitCode = 1;
+  }
 }
 
 main().catch((err) => {
   process.stderr.write(`${err?.stack ?? err}\n`);
-  process.exitCode = 1;
+  process.exitCode = 2;
 });

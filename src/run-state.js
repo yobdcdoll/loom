@@ -48,6 +48,8 @@ export const PASSIVE_EVENT_TYPES = Object.freeze([
   'tool.called',
   'tool.result',
   'step.finished',
+  'verify.completed',
+  'workspace.changed',
 ]);
 
 export const EVENT_TYPES = Object.freeze([

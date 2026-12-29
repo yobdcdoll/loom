@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>BATON</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main class="app">
+      <header class="top">
+        <h1>BATON</h1>
+        <p class="sub">说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送。</p>
+      </header>
+
+      <section class="card composer" aria-label="新任务">
+        <form id="run-form" novalidate>
+          <label class="field">
+            <span>要完成什么？</span>
+            <textarea id="goal" rows="2" placeholder="比如：实现 slugify.py 里的 slugify，让测试通过" required></textarea>
+          </label>
+          <div class="grid-2">
+            <label class="field">
+              <span>本地目录</span>
+              <input id="dir" type="text" placeholder="例如 D:\work\my-task" autocomplete="off" spellcheck="false" required />
+            </label>
+            <label class="field">
+              <span>验证命令（跑什么来确认做好了）</span>
+              <input
+                id="verify"
+                type="text"
+                placeholder="例如 python -m unittest discover -s tests -v"
+                autocomplete="off"
+                spellcheck="false"
+                required
+              />
+            </label>
+          </div>
+          <details class="budget">
+            <summary>预算（默认即可）</summary>
+            <div class="grid-2">
+              <label class="field small">
+                <span>最多步数</span>
+                <input id="max-steps" type="number" min="0" step="1" value="20" />
+              </label>
+              <label class="field small">
+                <span>最多时间（秒）</span>
+                <input id="max-ms" type="number" min="1" step="1" value="600" />
+              </label>
+            </div>
+          </details>
+          <p id="form-error" class="error" role="alert" hidden></p>
+          <div class="actions">
+            <button id="primary-btn" type="submit" class="primary">开始</button>
+          </div>
+        </form>
+      </section>
+
+      <section id="run-panel" class="card panel" hidden aria-live="polite">
+        <div class="panel-head">
+          <div class="panel-title">
+            <h2 id="run-goal"></h2>
+            <p id="run-meta" class="muted small"></p>
+          </div>
+          <span id="run-status" class="status">进行中</span>
+        </div>
+
+        <ol id="timeline" class="timeline"></ol>
+
+        <div id="result" class="result" hidden>
+          <h3 id="result-title"></h3>
+          <p id="result-text" class="result-text" hidden></p>
+          <p id="result-reason" class="result-reason" hidden></p>
+          <p id="result-next" class="result-next" hidden></p>
+
+          <div id="verify-box" class="verify-box" hidden>
+            <h4>验证</h4>
+            <p id="verify-verdict" class="verdict"></p>
+            <p id="verify-command" class="muted small"></p>
+            <pre id="verify-output" class="output"></pre>
+          </div>
+
+          <div id="diff-box" class="diff-box" hidden>
+            <h4 id="diff-title">改动的文件</h4>
+            <ul id="diff-files" class="file-list"></ul>
+          </div>
+
+          <p id="result-summary" class="muted small"></p>
+          <div id="result-actions" class="result-actions"></div>
+        </div>
+
+        <div id="actions-box" class="actions-box" hidden>
+          <h4>之后的操作</h4>
+          <ul id="actions-list" class="actions-list"></ul>
+        </div>
+      </section>
+
+      <section class="card history-panel" aria-label="历史任务">
+        <h2>历史任务</h2>
+        <ul id="history" class="history"></ul>
+        <p id="history-empty" class="muted">还没有跑过的任务。</p>
+      </section>
+    </main>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

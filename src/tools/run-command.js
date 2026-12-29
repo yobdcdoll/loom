@@ -13,6 +13,75 @@
 
 import { spawn } from 'node:child_process';
 import path from 'node:path';
+import { checkWorkspaceGuard } from '../workspace.js';
+
+/**
+ * Command-level deny policy (contract v0): no commit / push / merge / tag /
+ * history rewrite / branch or remote mutation. Conservative string scan; the
+ * post-command workspace guard (git HEAD unchanged, no changes outside the
+ * task directory) is the second line of defence.
+ */
+const DENIED_GIT_SUBCOMMANDS = new Set([
+  'commit',
+  'push',
+  'merge',
+  'tag',
+  'rebase',
+  'cherry-pick',
+  'revert',
+  'update-ref',
+  'gc',
+  'prune',
+  'am',
+  'filter-branch',
+]);
+const GIT_VALUE_OPTIONS = new Set(['-C', '-c', '--git-dir', '--work-tree', '--namespace', '--exec-path', '--config-env']);
+
+export function checkCommandDenied(command) {
+  const text = typeof command === 'string' ? command : '';
+  const tokens = text.split(/[\s;|&()<>`]+/).filter(Boolean);
+  for (let i = 0; i < tokens.length; i += 1) {
+    const base = tokens[i].toLowerCase().replace(/^.*[\\/]/, '').replace(/^['"]|['"]$/g, '');
+    if (base !== 'git' && base !== 'git.exe') continue;
+    let j = i + 1;
+    while (j < tokens.length) {
+      const tok = tokens[j];
+      if (tok.startsWith('-')) {
+        j += GIT_VALUE_OPTIONS.has(tok) ? 2 : 1;
+        continue;
+      }
+      const sub = tok.toLowerCase().replace(/^['"]|['"]$/g, '');
+      if (DENIED_GIT_SUBCOMMANDS.has(sub)) {
+        return { denied: true, reason: `git ${sub} is not allowed (no commit/push/merge/tag/history rewrite)` };
+      }
+      const flags = tokens.slice(j + 1).filter((t) => t.startsWith('-'));
+      if (sub === 'reset' && flags.some((f) => ['--hard', '--merge', '--keep'].includes(f.toLowerCase()))) {
+        return { denied: true, reason: 'git reset --hard/--merge/--keep is not allowed' };
+      }
+      if (sub === 'clean' && flags.some((f) => /^-[a-z]*f/i.test(f))) {
+        return { denied: true, reason: 'git clean -f is not allowed' };
+      }
+      if (sub === 'checkout' && flags.some((f) => /^-[a-zA-Z]*[bB]/.test(f))) {
+        return { denied: true, reason: 'git checkout -b is not allowed' };
+      }
+      if (sub === 'switch' && flags.some((f) => /^-[a-zA-Z]*[cC]/.test(f))) {
+        return { denied: true, reason: 'git switch -c is not allowed' };
+      }
+      if (sub === 'branch' && flags.some((f) => /^-[a-zA-Z]*[dDmM]/.test(f))) {
+        return { denied: true, reason: 'git branch delete/rename is not allowed' };
+      }
+      if (sub === 'remote') {
+        const next = tokens.slice(j + 1).find((t) => !t.startsWith('-'));
+        const action = next ? next.toLowerCase().replace(/^['"]|['"]$/g, '') : '';
+        if (['add', 'remove', 'rm', 'rename', 'set-url'].includes(action)) {
+          return { denied: true, reason: `git remote ${action} is not allowed` };
+        }
+      }
+      break;
+    }
+  }
+  return { denied: false, reason: null };
+}
 
 export const RUN_COMMAND_TOOL_SPEC = Object.freeze({
   name: 'run_command',
@@ -98,6 +167,12 @@ export function createRunCommandTool() {
       const command = args.command;
       if (typeof command !== 'string' || command.trim() === '') {
         return failure('run_command requires a non-empty string "command"', startedAt);
+      }
+
+      const policy = checkCommandDenied(command);
+      if (policy.denied) {
+        const message = `command rejected by policy: ${policy.reason}`;
+        return failure(message, startedAt, { error: { message, code: 'COMMAND_DENIED' } });
       }
 
       let workdir = dir;
@@ -198,6 +273,22 @@ export function createRunCommandTool() {
           if (error) result.error = { message: error.message ? String(error.message) : String(error) };
           else if (aborted && !timedOut) result.error = { message: 'command aborted' };
           else if (timedOut) result.error = { message: `command timed out after ${Math.round(timeoutMs)}ms` };
+
+          if (ctx.workspace) {
+            try {
+              const guard = checkWorkspaceGuard(ctx.workspace);
+              if (!guard.ok) {
+                const message = `command rejected by workspace guard: ${guard.error}`;
+                result.ok = false;
+                result.error = { message, code: 'WORKSPACE_VIOLATION' };
+              }
+            } catch (err) {
+              const message = `workspace guard failed: ${err?.message ?? String(err)}`;
+              result.ok = false;
+              result.error = { message, code: 'WORKSPACE_VIOLATION' };
+            }
+          }
+
           resolve(result);
         };
 

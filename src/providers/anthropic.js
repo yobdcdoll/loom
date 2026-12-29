@@ -270,12 +270,14 @@ export function parseAnthropicResponse(json) {
 
   const u = json.usage && typeof json.usage === 'object' ? json.usage : {};
   const num = (v) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : 0);
+  // Effective input tokens include cache creation/read tokens; frozen invariant:
+  // totalTokens === inputTokens + outputTokens.
   const inputTokens = num(u.input_tokens) + num(u.cache_creation_input_tokens) + num(u.cache_read_input_tokens);
   const outputTokens = num(u.output_tokens);
   const usage = {
-    totalTokens: inputTokens + outputTokens,
-    inputTokens: num(u.input_tokens),
+    inputTokens,
     outputTokens,
+    totalTokens: inputTokens + outputTokens,
   };
 
   return { text, toolCall, usage };
@@ -293,6 +295,7 @@ function describeHttpError(status, rawText) {
   } catch {
     /* fall through to raw text */
   }
+  if (!detail) detail = text;
   detail = detail.replace(/\s+/g, ' ').trim().slice(0, MAX_ERROR_BODY_CHARS);
   const suffix = detail ? `: ${detail}` : '';
   return new AnthropicProviderError(`LLM request failed (HTTP ${status})${suffix}`, {
@@ -318,6 +321,9 @@ export function createAnthropicProvider(options = {}) {
 
   return {
     name: 'anthropic',
+    // Recorded in run.queued.provider{name,model} for the evidence pack; never
+    // shown in the user-facing UI and never contains credentials.
+    model: config.model,
 
     async complete({ messages = [], tools = [], signal } = {}) {
       if (signal?.aborted) throw createAbortError(signal.reason);

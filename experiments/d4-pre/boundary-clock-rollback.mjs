@@ -1,9 +1,12 @@
 /**
  * Boundary (c): wall-clock rollback (NTP step backward).
  *
- * Runs a real kernel runTask with an injected `now()` clock that steps
- * backwards mid-run (simulating NTP/clock rollback), then replays the written
- * events.jsonl with replayEvents() and `baton replay`.
+ * Runs a real kernel runTask (contract v0: with verify + workspace.changed)
+ * with an injected `now()` clock that steps backwards mid-run, then replays
+ * the written events.jsonl.
+ *
+ * Contract v0: replay orders by seq (never ts), clamps negative durationMs to
+ * 0 and sets summary.clockAnomaly = true.
  *
  * Usage: node experiments/d4-pre/boundary-clock-rollback.mjs
  */
@@ -45,6 +48,7 @@ async function main() {
   const result = await runTask({
     goal: 'clock rollback boundary demo',
     inputs: [workDir],
+    verify: { command: `"${process.execPath}" -e "process.exit(0)"` },
     budget: { maxSteps: 10, maxMs: 600000 },
     provider,
     dataDir,
@@ -75,12 +79,20 @@ async function main() {
   }
 
   const cli = runBaton(['replay', '--file', eventsPath, '--json']);
+  let cliSummary = null;
+  try {
+    cliSummary = JSON.parse(cli.stdout);
+  } catch {
+    cliSummary = null;
+  }
+
+  const rawDuration = Date.parse(replayed.endedAt) - Date.parse(replayed.startedAt);
 
   const output = {
     generatedAt: new Date().toISOString(),
-    question: '构造 ts 倒退的事件日志（或模拟时钟回拨），看 replay 摘要的 durationMs / 顺序是否异常。',
+    question: '构造 ts 倒退的事件日志（模拟墙钟回拨），看 replay 摘要的 durationMs / 顺序 / 标记。',
     answer:
-      'replay 不校验 ts 单调性，也不按 ts 排序：事件仍按文件/seq 顺序处理，回放 exit=0 且 status=succeeded。但 durationMs = 终态 ts - run.started ts 变成负值；startedAt 晚于 endedAt；摘要里没有任何告警/夹零。消费者若按 ts 展示时间线或计算耗时会出现负时长/乱序。',
+      '契约 v0：事件顺序只按 seq 不按 ts，回放仍得到 succeeded；durationMs = max(0, endedAt - startedAt) 被夹为 0，summary.clockAnomaly = true 标出异常，startedAt/endedAt 原始时间戳保留供排查。baton replay exit 0。',
     clock: {
       baseIso: new Date(base).toISOString(),
       rollbackAfterCalls: 8,
@@ -100,12 +112,17 @@ async function main() {
       startedAt: replayed.startedAt,
       endedAt: replayed.endedAt,
       durationMs: replayed.durationMs,
+      clockAnomaly: replayed.clockAnomaly,
+      rawDurationMs: rawDuration,
       durationIsNegative: replayed.durationMs < 0,
       endedBeforeStarted: Date.parse(replayed.endedAt) < Date.parse(replayed.startedAt),
+      verified: replayed.verified,
     },
     cliReplay: {
       exitCode: cli.exitCode,
-      stdout: cli.stdout.trim(),
+      status: cliSummary ? cliSummary.status : null,
+      durationMs: cliSummary ? cliSummary.durationMs : null,
+      clockAnomaly: cliSummary ? cliSummary.clockAnomaly : null,
       stderr: cli.stderr.trim(),
     },
   };
@@ -113,14 +130,16 @@ async function main() {
   writeJson(path.join(OUT_DIR, 'results.json'), output);
   fs.rmSync(tmpRoot, { recursive: true, force: true });
 
-  console.log('Boundary (c) clock-rollback complete');
-  console.log(`  events: ${events.length}, seqOrderOk: ${output.events.seqOrderOk}`);
-  console.log(`  backwards ts steps: ${backwardsSteps.length}`);
-  console.log(`  startedAt: ${replayed.startedAt}`);
-  console.log(`  endedAt:   ${replayed.endedAt}`);
-  console.log(`  durationMs: ${replayed.durationMs}`);
-  console.log(`  CLI replay exit=${cli.exitCode} status=${replayed.status}`);
+  console.log('Boundary (c) clock-rollback complete (contract v0)');
+  console.log(`  events: ${events.length}, seqOrderOk: ${output.events.seqOrderOk}, backwards ts steps: ${backwardsSteps.length}`);
+  console.log(`  startedAt: ${replayed.startedAt}  endedAt: ${replayed.endedAt}`);
+  console.log(`  rawDurationMs: ${rawDuration} -> durationMs: ${replayed.durationMs} (clockAnomaly=${replayed.clockAnomaly})`);
+  console.log(`  CLI replay exit=${cli.exitCode} status=${cliSummary ? cliSummary.status : 'n/a'}`);
   console.log(`  evidence: ${OUT_DIR}`);
+
+  if (replayed.status !== 'succeeded' || replayed.durationMs !== 0 || replayed.clockAnomaly !== true || !output.events.seqOrderOk) {
+    throw new Error('clock rollback expectations not met');
+  }
 }
 
 main().catch((err) => {

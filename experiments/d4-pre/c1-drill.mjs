@@ -1,12 +1,18 @@
 /**
- * C1 drill (D4 pre-verification): scripted-provider simulation using the
- * existing D1-D3 kernel CLI, on a temporary copy of fixtures/py-slugify.
+ * C1 drill on the contract-v0 kernel (scripted provider, real fixture copy).
  *
- * IMPORTANT: the existing kernel has no verifier / orchestrator / automatic
- * retry logic. This script drives ONE `baton run` whose scripted provider
- * happens to emit: implement (partial) -> verify (fails) -> re-implement ->
- * verify (passes) -> final text. The "retry" is part of the fixed script, not
- * a kernel decision. See docs/architecture/d4-pre-verification.md.
+ * Unlike the pre-contract drill, the kernel now owns verification and retry:
+ *   - the scripted provider writes a partial implementation and gives a final
+ *     answer (step 2) -> the ORCHESTRATOR runs `--verify-cmd`, which fails;
+ *   - the failure output is fed back to the provider, which writes the complete
+ *     implementation (step 3) and gives a final answer (step 4) -> the
+ *     orchestrator runs verify again and it passes;
+ *   - runner appends workspace.changed { files, patchSha256, headBefore, headAfter }
+ *     and saves workspace.patch; run.finished is only emitted after verification.
+ *
+ * After the run, post-terminal actions (verify_rerun x2, export_patch,
+ * mark_done) are recorded in the separate actions.jsonl log (events.jsonl is
+ * never appended after the terminal event).
  *
  * Usage: node experiments/d4-pre/c1-drill.mjs [--fixture <path-to-py-slugify>]
  */
@@ -33,6 +39,7 @@ import {
 } from './lib.mjs';
 
 const VERIFY_COMMAND = 'python -m unittest discover -s tests -v';
+const MAX_VERIFY_RETRIES = 2;
 
 const WRONG_IMPL = `"""URL-friendly slug generation.
 
@@ -61,12 +68,6 @@ def slugify(text: str) -> str:
     text = re.sub(r"-+", "-", text)
     return text.strip("-")
 `;
-
-/** Python one-liner that writes slugify.py from base64 (cmd.exe-safe quoting). */
-function writeSlugifyCommand(source) {
-  const b64 = Buffer.from(source, 'utf8').toString('base64');
-  return `python -c "import base64, pathlib; pathlib.Path('slugify.py').write_bytes(base64.b64decode('${b64}'))"`;
-}
 
 function git(args, cwd, env) {
   return runCommand(`git ${args}`, cwd, { env });
@@ -97,15 +98,11 @@ async function main() {
   // ---- baseline git commit (so diff / HEAD evidence is possible) ----
   const gitInit = git('init', workspace, env);
   const gitAdd = git('add -A', workspace, env);
-  const gitCommit = git(
-    '-c user.name=BATON -c user.email=baton@local commit -m baseline',
-    workspace,
-    env,
-  );
+  const gitCommit = git('-c user.name=BATON -c user.email=baton@local commit -m baseline', workspace, env);
   const headBefore = git('rev-parse HEAD', workspace, env).stdout.trim();
   const logBefore = git('log --oneline', workspace, env).stdout.trim();
 
-  // ---- baseline red: fixture's own test command on the copied fixture ----
+  // ---- baseline red (outside the run event log; still an external artifact) ----
   const baselineRun = runCommand(VERIFY_COMMAND, workspace, { env });
   const baselineSnapshot = {
     capturedAt: new Date().toISOString(),
@@ -128,40 +125,33 @@ async function main() {
     ].join('\n'),
   );
 
-  // ---- scripted provider script: fixed C1 sequence (simulated retry) ----
+  // ---- scripted provider script: implement (partial) -> final -> verify fails
+  //      -> retry: implement (complete) -> final -> verify passes ----
   const script = [
     {
       type: 'tool_call',
-      name: 'run_command',
-      arguments: { command: writeSlugifyCommand(WRONG_IMPL) },
+      name: 'write_file',
+      arguments: { path: 'slugify.py', content: WRONG_IMPL },
       text: 'Round 1: write a partial implementation of slugify() to slugify.py.',
     },
     {
-      type: 'tool_call',
-      name: 'run_command',
-      arguments: { command: VERIFY_COMMAND },
-      text: 'Round 1: run the verification command.',
+      type: 'text',
+      text: 'I implemented slugify(); the task is done.',
     },
     {
       type: 'tool_call',
-      name: 'run_command',
-      arguments: { command: writeSlugifyCommand(CORRECT_IMPL) },
-      text: 'Verification failed; Round 2: write the complete implementation.',
-    },
-    {
-      type: 'tool_call',
-      name: 'run_command',
-      arguments: { command: VERIFY_COMMAND },
-      text: 'Round 2: re-run the verification command.',
+      name: 'write_file',
+      arguments: { path: 'slugify.py', content: CORRECT_IMPL },
+      text: 'The verification failed; writing the complete implementation of slugify().',
     },
     {
       type: 'text',
-      text: 'Implemented slugify(); the verification suite passes.',
+      text: 'Implemented slugify(); ready for verification.',
     },
   ];
   const scriptPath = writeJson(path.join(outDir, 'script.json'), script);
 
-  // ---- run existing CLI with scripted provider ----
+  // ---- run the contract-v0 CLI with scripted provider + native verify ----
   const goal = 'Implement slugify(text) in slugify.py so the fixture test suite passes.';
   const cliArgs = [
     'run',
@@ -173,6 +163,16 @@ async function main() {
     'scripted',
     '--script',
     scriptPath,
+    '--verify-cmd',
+    VERIFY_COMMAND,
+    '--verify-retries',
+    String(MAX_VERIFY_RETRIES),
+    '--max-steps',
+    '10',
+    '--max-ms',
+    '120000',
+    '--origin',
+    'd4-pre-c1',
     '--data-dir',
     dataDir,
     '--json',
@@ -200,7 +200,38 @@ async function main() {
   if (!fs.existsSync(cliResult.logPath)) {
     throw new Error(`events log not found at ${cliResult.logPath}`);
   }
+  const runDir = path.dirname(cliResult.logPath);
   fs.copyFileSync(cliResult.logPath, path.join(outDir, 'events.jsonl'));
+  if (fs.existsSync(path.join(runDir, 'workspace.patch'))) {
+    fs.copyFileSync(path.join(runDir, 'workspace.patch'), path.join(outDir, 'workspace.patch'));
+  }
+
+  // ---- post-terminal actions (separate actions.jsonl log; events log stays read-only) ----
+  const actionResults = [];
+  const actionPlan = [
+    ['verify_rerun', {}],
+    ['verify_rerun', {}],
+    ['export_patch', {}],
+    ['mark_done', {}],
+  ];
+  for (const [type, payload] of actionPlan) {
+    const actionArgs = ['action', '--run', cliResult.runId, '--type', type, '--data-dir', dataDir, '--actor', 'd4-pre-drill', '--json'];
+    if (Object.keys(payload).length > 0) actionArgs.push('--payload', JSON.stringify(payload));
+    const actionRun = runBaton(actionArgs, { cwd: REPO_ROOT, env });
+    const actionParsed = parseJsonFromStdout(actionRun.stdout);
+    actionResults.push({
+      type,
+      exitCode: actionRun.exitCode,
+      ok: actionParsed.ok,
+      record: actionParsed.ok ? actionParsed.value : null,
+      stderr: actionRun.stderr.trim(),
+    });
+  }
+  const actionsSource = path.join(runDir, 'actions.jsonl');
+  if (fs.existsSync(actionsSource)) {
+    fs.copyFileSync(actionsSource, path.join(outDir, 'actions.jsonl'));
+  }
+  writeJson(path.join(outDir, 'actions-run.json'), actionResults);
 
   // ---- post-run workspace snapshot (final state only) ----
   const gitStatus = git('status --porcelain', workspace, env);
@@ -265,13 +296,16 @@ async function main() {
 
   const meta = {
     generatedAt: new Date().toISOString(),
-    note: 'Scripted-provider simulation of the C1 sequence; the kernel has no native verifier/orchestrator/retry.',
+    kernel: 'contract v0 (native orchestrator verification + auto retry; workspace.changed; separate actions.jsonl)',
+    note:
+      'Scripted provider supplies the model decisions; verification, retry (<=2), workspace diff/patchSha256 and terminal semantics are enforced by the kernel.',
     fixtureSource: fixtureSrc,
     environment,
     baseline: {
       command: VERIFY_COMMAND,
       exitCode: baselineRun.exitCode,
       durationMs: baselineRun.durationMs,
+      inEventLog: false,
     },
     cli: {
       command: `node bin/baton.js ${cliArgs.map((a) => JSON.stringify(a)).join(' ')}`,
@@ -280,8 +314,16 @@ async function main() {
       runId: cliResult.runId,
       summary: cliResult.summary,
     },
+    actions: actionResults.map((a) => ({
+      type: a.type,
+      exitCode: a.exitCode,
+      ok: a.record ? a.record.payload.ok ?? null : null,
+      seq: a.record ? a.record.seq : null,
+    })),
     artifacts: {
       events: 'experiments/d4-pre/evidence/c1-drill/events.jsonl',
+      actions: 'experiments/d4-pre/evidence/c1-drill/actions.jsonl',
+      patch: 'experiments/d4-pre/evidence/c1-drill/workspace.patch',
       snapshot: 'experiments/d4-pre/evidence/c1-drill/snapshot.json',
       baselineRed: 'experiments/d4-pre/evidence/c1-drill/baseline-red.txt',
       diff: 'experiments/d4-pre/evidence/c1-drill/workspace.diff',
@@ -292,21 +334,25 @@ async function main() {
 
   fs.rmSync(tmpRoot, { recursive: true, force: true });
 
-  console.log('C1 drill complete');
+  const summary = cliResult.summary;
+  console.log('C1 drill complete (contract v0 kernel)');
   console.log(`  fixture source: ${fixtureSrc}`);
   console.log(`  baseline exit:  ${baselineRun.exitCode} (expected 1)`);
   console.log(`  CLI exit:       ${cliRun.exitCode} (expected 0)`);
   console.log(`  runId:          ${cliResult.runId}`);
-  console.log(`  summary status: ${cliResult.summary.status}`);
-  console.log(`  steps/tools:    ${cliResult.summary.stepsStarted} steps, ${cliResult.summary.toolCalls} tool calls`);
+  console.log(`  summary status: ${summary.status}`);
+  console.log(`  verify:         attempts=${summary.verifyAttempts} verified=${summary.verified}`);
+  console.log(`  steps/tools:    ${summary.stepsStarted} steps, ${summary.toolCalls} tool calls`);
+  console.log(`  workspace:      ${summary.workspaceChanged ? summary.workspaceChanged.files.map((f) => `${f.path}:${f.change}`).join(', ') : '(none)'}`);
+  console.log(`  actions:        ${meta.actions.map((a) => a.type).join(', ')}`);
   console.log(`  evidence:       ${outDir}`);
 
   if (baselineRun.exitCode !== 1) {
     throw new Error(`baseline red check failed: expected exit 1, got ${baselineRun.exitCode}`);
   }
-  if (cliRun.exitCode !== 0 || cliResult.summary.status !== 'succeeded') {
+  if (cliRun.exitCode !== 0 || summary.status !== 'succeeded' || summary.verifyAttempts !== 2) {
     throw new Error(
-      `C1 drill CLI run failed: exit=${cliRun.exitCode} status=${cliResult.summary.status}`,
+      `C1 drill CLI run failed: exit=${cliRun.exitCode} status=${summary.status} verifyAttempts=${summary.verifyAttempts}`,
     );
   }
 }

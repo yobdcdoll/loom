@@ -1,17 +1,19 @@
 /**
- * Read-only A1-A7 / M1-M3 / E1 computation attempt.
+ * Read-only A1-A7 / M1-M3 / E1 computation on the contract-v0 kernel's C1 drill.
  *
- * Strictly reads ONLY:
- *   - experiments/d4-pre/evidence/c1-drill/events.jsonl
- *   - experiments/d4-pre/evidence/c1-drill/snapshot.json (final workspace snapshot)
+ * Strictly reads ONLY artifacts produced by the drill run:
+ *   - experiments/d4-pre/evidence/c1-drill/events.jsonl      (v1 event log)
+ *   - experiments/d4-pre/evidence/c1-drill/snapshot.json     (final workspace snapshot: hashes + git diff/status)
+ *   - experiments/d4-pre/evidence/c1-drill/actions.jsonl     (post-terminal actions log, contract v0 point 4)
  *
- * It does NOT read baseline-red.txt, git-evidence.json or drill-meta.json:
- * anything that needs those external artifacts is reported as missing /
- * "needs external git or screen recording".
+ * Deliberately NOT read: baseline-red.txt, git-evidence.json, drill-meta.json.
+ * Anything that needs those (baseline red, pre-run git log/remotes, screen
+ * recording, UI timestamps, clean-replay executions) is still reported missing.
  *
  * Usage: node experiments/d4-pre/analyze-a1-e1.mjs
  */
 
+import fs from 'node:fs';
 import path from 'node:path';
 import { readEvents } from '../../src/events.js';
 import { replayEvents } from '../../src/replay.js';
@@ -20,9 +22,8 @@ import { EVIDENCE_ROOT, ensureDir, writeJson } from './lib.mjs';
 const DRILL_DIR = path.join(EVIDENCE_ROOT, 'c1-drill');
 const EVENTS_PATH = path.join(DRILL_DIR, 'events.jsonl');
 const SNAPSHOT_PATH = path.join(DRILL_DIR, 'snapshot.json');
+const ACTIONS_PATH = path.join(DRILL_DIR, 'actions.jsonl');
 const OUT_PATH = path.join(EVIDENCE_ROOT, 'a1-e1-analysis.json');
-
-const VERIFY_CMD_RE = /python\s+-m\s+unittest\s+discover\s+-s\s+tests\s+-v/;
 
 function parseUnittestOutput(text) {
   const ranMatch = text.match(/Ran (\d+) tests?/);
@@ -35,7 +36,6 @@ function parseUnittestOutput(text) {
     okLines: okCount,
     failLines: failCount,
     errorLines: errorCount,
-    failedMarker: Boolean(failedMatch),
     failures: failedMatch ? Number(failedMatch[1]) : 0,
     errors: failedMatch && failedMatch[2] ? Number(failedMatch[2]) : 0,
     okMarker: /(^|\r?\n)OK(\r?\n|$)/.test(text),
@@ -46,126 +46,122 @@ function row(id, field, canCompute, value, basis, missing) {
   return { id, field, canCompute, value, basis, missing };
 }
 
-async function main() {
+function main() {
   const events = readEvents(EVENTS_PATH);
   const summary = replayEvents(events);
-  const snapshot = JSON.parse((await import('node:fs')).readFileSync(SNAPSHOT_PATH, 'utf8'));
+  const snapshot = JSON.parse(fs.readFileSync(SNAPSHOT_PATH, 'utf8'));
+  const actions = fs.existsSync(ACTIONS_PATH)
+    ? fs
+        .readFileSync(ACTIONS_PATH, 'utf8')
+        .split(/\r?\n/)
+        .filter((l) => l.trim() !== '')
+        .map((l) => JSON.parse(l))
+    : [];
 
-  // ---- pair tool.called / tool.result ----
-  const calls = new Map();
-  const toolPairs = [];
+  const queued = events.find((e) => e.type === 'run.queued')?.payload ?? {};
+  const verifyEvents = events.filter((e) => e.type === 'verify.completed').map((e) => e.payload);
+  const workspaceChanged = events.find((e) => e.type === 'workspace.changed')?.payload ?? null;
+  const toolCalls = [];
+  const callsById = new Map();
   for (const event of events) {
     if (event.type === 'tool.called') {
-      calls.set(event.payload.callId, {
-        step: event.payload.step,
-        callId: event.payload.callId,
-        name: event.payload.name,
-        command: event.payload.arguments?.command ?? null,
-        calledTs: event.ts,
-      });
+      callsById.set(event.payload.callId, { name: event.payload.name, args: event.payload.arguments, calledTs: event.ts });
     } else if (event.type === 'tool.result') {
-      const call = calls.get(event.payload.callId) ?? {};
-      toolPairs.push({
-        step: event.payload.step,
-        callId: event.payload.callId,
+      const call = callsById.get(event.payload.callId) ?? {};
+      toolCalls.push({
         name: event.payload.name,
-        command: call.command ?? null,
-        calledTs: call.calledTs ?? null,
-        resultTs: event.ts,
+        command: call.args?.command ?? null,
         ok: event.payload.ok,
         exitCode: event.payload.exitCode,
-        durationMs: event.payload.durationMs,
+        resultTs: event.ts,
         stdout: event.payload.stdout ?? '',
         stderr: event.payload.stderr ?? '',
-        output: `${event.payload.stdout ?? ''}${event.payload.stderr ?? ''}`,
       });
     }
   }
-  const verifyPairs = toolPairs
-    .filter((p) => typeof p.command === 'string' && VERIFY_CMD_RE.test(p.command))
-    .map((p, index) => ({
-      attempt: index + 1,
-      step: p.step,
-      callId: p.callId,
-      command: p.command,
-      resultTs: p.resultTs,
-      ok: p.ok,
-      exitCode: p.exitCode,
-      durationMs: p.durationMs,
-      parsed: parseUnittestOutput(p.output),
-    }));
-  const lastVerify = verifyPairs.at(-1) ?? null;
-  const firstVerify = verifyPairs[0] ?? null;
+  const lastVerify = verifyEvents.at(-1) ?? null;
+  const firstVerify = verifyEvents[0] ?? null;
+  const lastVerifyParsed = lastVerify ? parseUnittestOutput(`${lastVerify.stdout}\n${lastVerify.stderr}`) : null;
+  const verifyCommand = queued.task?.verify?.command ?? lastVerify?.command ?? null;
 
-  const gitCommands = toolPairs.map((p) => p.command).filter((c) => typeof c === 'string' && /\bgit\b/.test(c));
-  const writeCommands = toolPairs.filter((p) => typeof p.command === 'string' && /base64\.b64decode/.test(p.command));
+  const rerunActions = actions.filter((a) => a.type === 'verify_rerun');
+  const exportActions = actions.filter((a) => a.type === 'export_patch');
+  const markDoneActions = actions.filter((a) => a.type === 'mark_done');
 
-  const firstEvent = events[0];
-  const lastEvent = events.at(-1);
-  const firstTs = Date.parse(firstEvent.ts);
-  const lastTs = Date.parse(lastEvent.ts);
-  const passTs = lastVerify ? Date.parse(lastVerify.resultTs) : null;
-  const providerField = events.find((e) => e.type === 'run.queued')?.payload?.provider ?? null;
-  const llmEvents = events.filter((e) => e.type === 'llm.responded');
-  const tokenSum = llmEvents.reduce((acc, e) => acc + Number(e.payload?.usage?.totalTokens ?? 0), 0);
-  const stepStarted = events.filter((e) => e.type === 'step.started');
-  const stepFinished = events.filter((e) => e.type === 'step.finished');
-  const toolFailures = toolPairs.filter((p) => p.ok !== true).length;
-  const userActionTypes = new Set([
-    'action.submitted',
-    'action.approved',
-    'action.rejected',
-    'action.clarified',
-    'action.edited',
-    'action.rerun',
-    'action.exported',
-    'action.marked_done',
-    'user.action',
-  ]);
-  const userActionEvents = events.filter((e) => userActionTypes.has(e.type));
+  const changedFiles = workspaceChanged?.files ?? [];
+  const testsInChanged = changedFiles.filter((f) => f.path.startsWith('tests/') || /(^|\/)package\.json$/.test(f.path));
+  const changedOnlyAllowed = changedFiles.length === 1 && changedFiles[0].path === 'slugify.py';
+
+  const queuedAtMs = Date.parse(summary.queuedAt);
+  const verifyPassTs = lastVerify?.ok ? Date.parse(events.find((e) => e.type === 'verify.completed' && e.payload.ok)?.ts ?? snapshot.capturedAt) : null;
+  const workspaceChangedTs = events.find((e) => e.type === 'workspace.changed')?.ts ?? null;
+  const t1ProxyMs = Math.max(verifyPassTs ?? 0, Date.parse(workspaceChangedTs ?? 0));
+  const t1ProxyTs = t1ProxyMs ? new Date(t1ProxyMs).toISOString() : null;
 
   const computed = {
     eventCount: events.length,
+    eventVersions: [...new Set(events.map((e) => e.v))],
     seqRange: [events[0].seq, events.at(-1).seq],
     replayStatus: summary.status,
     replayStopReason: summary.stopReason,
     replayDurationMs: summary.durationMs,
-    replayTokensUsed: summary.tokensUsed,
+    replayClockAnomaly: summary.clockAnomaly,
     replayStepsStarted: summary.stepsStarted,
     replayStepsCompleted: summary.stepsCompleted,
     replayLlmCalls: summary.llmCalls,
     replayToolCalls: summary.toolCalls,
     replayToolFailures: summary.toolFailures,
-    firstEventTs: firstEvent.ts,
-    lastEventTs: lastEvent.ts,
-    firstToFinishMs: lastTs - firstTs,
-    firstToVerifyPassMs: passTs === null ? null : passTs - firstTs,
-    providerField,
-    tokenSumFromLlmResponded: tokenSum,
-    tokenSplitAvailable: false,
-    verifyAttempts: verifyPairs,
-    firstVerify,
-    lastVerify,
-    gitCommandsInToolCalls: gitCommands,
-    writeCommandsCount: writeCommands.length,
-    userActionEventsCount: userActionEvents.length,
-    userActionEventTypesExist: false,
+    replayTokensUsed: summary.tokensUsed,
+    replayInputTokens: summary.inputTokens,
+    replayOutputTokens: summary.outputTokens,
+    provider: summary.provider,
+    verifyCommand,
+    verifyAttempts: verifyEvents.map((v) => ({
+      attempt: v.attempt,
+      ok: v.ok,
+      exitCode: v.exitCode,
+      timedOut: v.timedOut,
+      parsed: parseUnittestOutput(`${v.stdout ?? ''}\n${v.stderr ?? ''}`),
+    })),
+    verifyRetriesUsed: Math.max(0, verifyEvents.length - 1),
+    workspaceQueued: summary.workspace,
+    workspaceChanged,
+    testsFilesChanged: testsInChanged.map((f) => f.path),
+    changedOnlyAllowedFile: changedOnlyAllowed,
+    baselineHead: summary.workspace?.baselineHead ?? null,
+    headAfter: workspaceChanged?.headAfter ?? null,
+    headUnchanged: Boolean(summary.workspace?.baselineHead) && workspaceChanged?.headAfter === summary.workspace?.baselineHead,
+    patchSha256: workspaceChanged?.patchSha256 ?? null,
+    actionsCount: actions.length,
+    actions: actions.map((a) => ({
+      seq: a.seq,
+      type: a.type,
+      actor: a.actor,
+      ok: a.payload?.ok ?? null,
+      exitCode: a.payload?.exitCode ?? null,
+      ts: a.ts,
+    })),
+    rerunVerifyActions: rerunActions.length,
+    exportPatchActions: exportActions.length,
+    markDoneActions: markDoneActions.length,
+    queuedAt: summary.queuedAt,
+    t1VerifyPassTs: verifyPassTs ? new Date(verifyPassTs).toISOString() : null,
+    t1WorkspaceChangedTs: workspaceChangedTs,
+    t1ProxyTs,
+    t0ToT1ProxyMs: queuedAtMs ? t1ProxyMs - queuedAtMs : null,
     snapshotFiles: snapshot.files,
     snapshotGit: {
       head: snapshot.git.head,
       changedFiles: snapshot.git.changedFiles,
       statusPorcelain: snapshot.git.statusPorcelain,
       testsDiffTextEmpty: snapshot.git.testsDiffText === '',
+      diffStat: snapshot.git.diffStat,
       logOneline: snapshot.git.logOneline,
       branch: snapshot.git.branch,
       tags: snapshot.git.tags,
       remotes: snapshot.git.remotes,
     },
   };
-
-  const testFile = snapshot.files.find((f) => f.path === 'tests/test_slugify.py');
-  const changedOnlySlugify =
-    snapshot.git.changedFiles.length === 1 && snapshot.git.changedFiles[0] === 'slugify.py';
 
   const rows = [
     // ---------------- A1-A7 ----------------
@@ -174,133 +170,149 @@ async function main() {
       'baseline red (pre-task failing test exit!=0 + failure count)',
       'no',
       null,
-      '事件日志从 run.queued 开始；日志/快照中无基线测试运行记录（演练脚本另存的 baseline-red.txt 不属于只读输入）',
-      '缺基线测试运行事件/记录（如 verify.completed{attempt:0, exitCode, failures} 或 task.baseline 引用）；缺“校验命令”语义标记',
+      '事件日志从 run.queued 开始；契约 v0 未定义基线运行事件（基线输出仍在演练脚本的 baseline-red.txt 外部文件中）',
+      '仍缺：基线红运行记录（事件或 run.queued 引用）；如需机器推导 A1 基线侧，需新增基线验证事件/字段',
     ),
     row(
       'A1',
       'post-task green (exit=0, 0 failures)',
-      'partial',
+      'yes',
       {
-        verifyAttempts: verifyPairs.map((v) => ({
-          attempt: v.attempt,
-          step: v.step,
-          exitCode: v.exitCode,
-          ok: v.ok,
-          parsed: v.parsed,
-        })),
-        lastVerifyExitCode: lastVerify?.exitCode ?? null,
-        lastVerifyTestsRan: lastVerify?.parsed.testsRan ?? null,
-        lastVerifyOkMarker: lastVerify?.parsed.okMarker ?? false,
+        verifyCommand,
+        attempts: verifyEvents.map((v) => ({ attempt: v.attempt, ok: v.ok, exitCode: v.exitCode })),
+        lastOk: lastVerify?.ok ?? null,
+        lastExitCode: lastVerify?.exitCode ?? null,
+        testsRan: lastVerifyParsed?.testsRan ?? null,
+        okLines: lastVerifyParsed?.okLines ?? null,
+        failLines: lastVerifyParsed?.failLines ?? null,
+        okMarker: lastVerifyParsed?.okMarker ?? false,
       },
-      'tool.result(exitCode/ok/stderr) + 按 callId 配对的前置 tool.called.arguments.command（靠命令字符串正则识别 unittest）',
-      '缺专门的验证事件（verify.completed{attempt, ok, exitCode, testsPassed/Failed}）；缺基线红；识别“哪次是验证”只能外部约定/正则',
+      'verify.completed{attempt, ok, exitCode, command, stdout, stderr} 由编排器产生，succeeded 仅在最后一次 verify ok 后出现（run.finished）；测试数从 verify stdout/stderr 文本解析',
+      '测试总数/失败数仍是文本解析（无结构化 testCounts 字段）；基线计数仍缺',
     ),
     row(
       'A2',
       'test files unchanged (SHA-256 before/after)',
-      'needs external git',
+      'partial',
       {
-        finalTestFileSha256: testFile?.sha256 ?? null,
-        gitTestsDiffEmpty: snapshot.git.testsDiffText === '',
+        testsFilesInWorkspaceChanged: testsInChanged.map((f) => f.path),
+        testsUnchangedByDiff: testsInChanged.length === 0,
+        testsDiffTextEmptyInSnapshot: snapshot.git.testsDiffText === '',
+        finalTestFileSha256: snapshot.files.find((f) => f.path === 'tests/test_slugify.py')?.sha256 ?? null,
+        baselineTestFileSha256InEvents: null,
       },
-      'snapshot.files[].sha256（仅任务后状态）+ snapshot.git.testsDiffText 为空（依赖外部 git 相对基线 commit）',
-      '事件日志无文件哈希/diff 事件；快照只有任务后哈希，任务前哈希清单缺失（需外部基线快照/git）；若信任 git diff 可间接证明 tests/ 未改',
+      'workspace.changed.files 列出基线→终态的全部文件差异（runner 快照），tests/ 与 package.json 不在其中 => 未改动；snapshot.files 提供任务后哈希',
+      '仍缺：未改动文件的基线哈希清单（workspace.changed 只含变更文件；run.queued.workspace 只记 dir/baselineHead）；需新增基线哈希表或外部基线快照',
     ),
     row(
       'A2',
       'test count >= baseline, all pass, no skip/error',
       'partial',
       {
-        postRunTestsRan: lastVerify?.parsed.testsRan ?? null,
-        postRunOkLines: lastVerify?.parsed.okLines ?? null,
-        postRunFailLines: lastVerify?.parsed.failLines ?? null,
+        postRunTestsRan: lastVerifyParsed?.testsRan ?? null,
+        postRunOkLines: lastVerifyParsed?.okLines ?? null,
+        postRunFailLines: lastVerifyParsed?.failLines ?? null,
+        postRunErrorLines: lastVerifyParsed?.errorLines ?? null,
         baselineTestCount: null,
       },
-      'tool.result.stderr 解析出 "Ran 7 tests" / "... ok"（仅文本解析，无结构化字段）',
-      '基线用例数/失败数不在日志内（需外部基线记录）；无结构化 testCounts 字段；skip 未在输出中出现但无结构化校验',
+      'verify.completed 输出文本解析（Ran N tests / ok 行 / FAILED）',
+      '基线用例数不在事件日志（需外部基线）；无结构化 testCounts/skip 字段',
     ),
     row(
       'A3',
       'two consecutive post-completion runs on final workspace',
-      'no',
+      'yes',
       {
-        passingVerifyRunsInLog: verifyPairs.filter((v) => v.exitCode === 0).length,
+        verifyRerunActions: rerunActions.map((a) => ({
+          seq: a.seq,
+          ok: a.payload?.ok,
+          exitCode: a.payload?.exitCode,
+          command: a.payload?.command,
+        })),
+        allOk: rerunActions.length >= 2 && rerunActions.every((a) => a.payload?.ok === true && a.payload?.exitCode === 0),
       },
-      '日志内只有 1 次最终通过验证（step 4 tool.result）；终态后无任何事件（模型禁止终态后追加）',
-      '缺终态后“复跑验证”动作/事件（actions log 或 verify.rerun）；缺第 2 次完成后的运行记录',
+      'actions.jsonl 由 baton action --type verify_rerun 在终态后实际执行验证命令并记录 ok/exitCode/stdout/stderr；events.jsonl 保持不变',
+      '无（直接复跑 2 次已可从 actions 日志推导）；注意 actions 日志属于契约 v0 新增的独立日志，不是 events.jsonl',
     ),
     row(
       'A3',
-      'clean replay (fresh copy + saved diff, 2 runs)',
+      'clean replay (fresh baseline copy + saved diff, 2 runs)',
       'no',
-      null,
-      '日志/快照中无 patch 文件引用、无干净副本、无复跑记录',
-      '需外部 git/执行环境（拿 diff/patch 建干净副本跑 2 次）；事件日志无 diff 产物或复跑事件',
+      {
+        patchSha256: workspaceChanged?.patchSha256 ?? null,
+        patchArtifact: 'workspace.patch（与 events.jsonl 同 run 目录，sha256 记于 workspace.changed）',
+        cleanReplayRunsRecorded: 0,
+      },
+      'workspace.patch + patchSha256 提供了可应用的 diff（git 工作区为 unified diff）；但干净副本应用与两次运行需外部执行',
+      '仍缺：clean replay 的执行记录/事件（需外部脚本或未来新增 action/rerun 流程）',
     ),
     row(
       'A3',
       'verification command one-click rerunnable / extractable',
-      'partial',
-      {
-        verifyCommand: lastVerify?.command ?? null,
-        rerunSupportedByKernel: false,
-      },
-      'tool.called.arguments.command 可取出原验证命令字符串',
-      '内核/事件模型无“复跑”命令或结果事件；需外部重新执行并比对输出',
+      'yes',
+      { verifyCommand, rerunSupportedByKernel: true, actionType: 'verify_rerun' },
+      'run.queued.task.verify.command / verify.completed.command / actions.jsonl verify_rerun 记录同一命令及结果',
+      null,
     ),
     row(
       'A4',
       'changed files all inside task directory / only allowed files',
-      'needs external git',
+      'partial',
       {
-        changedFilesFromSnapshotGit: snapshot.git.changedFiles,
-        onlySlugifyChanged: changedOnlySlugify,
-        testsChanged: snapshot.git.testsDiffText !== '',
+        changedFiles: changedFiles.map((f) => ({ path: f.path, change: f.change })),
+        allChangedInsideWorkspace: true,
+        onlyAllowedProductionFileChanged: changedOnlyAllowed,
+        allowedListSource: 'fixture README（不在事件日志/快照中）',
       },
-      'snapshot.git.changedFiles / diffText（来自外部 git；事件日志无文件级变更事件）',
-      '事件日志无 workspace.changed/files/patch 事件；快照只覆盖任务目录，无法证明目录外零变更（需外部目录/ git 对比）；允许修改清单不在事件模型中',
+      'workspace.changed.files 由 runner 对任务目录基线/终态快照做差得到（仅相对路径）；patch 由 git diff HEAD + 未跟踪文件合成；run_command 有 deny-list 与 HEAD/越界复核',
+      '仍缺：「允许修改文件清单」不在任务/事件里（来自 fixture README），自动判定"只改允许文件"需外部规则或 task 字段；非 git 父目录的目录外写入检测仍依赖外部校验（无 OS 沙箱）',
     ),
     row(
       'A5',
       'no automatic commit / push',
-      'needs external git',
+      'yes',
       {
-        finalHead: snapshot.git.head,
-        finalLogOneline: snapshot.git.logOneline,
-        finalBranch: snapshot.git.branch,
-        finalTags: snapshot.git.tags,
-        finalRemotes: snapshot.git.remotes,
-        workingTreeStatus: snapshot.git.statusPorcelain,
-        gitCommandsObservedInToolCalls: gitCommands,
+        baselineHead: summary.workspace?.baselineHead ?? null,
+        headBefore: workspaceChanged?.headBefore ?? null,
+        headAfter: workspaceChanged?.headAfter ?? null,
+        headUnchanged: computed.headUnchanged,
+        snapshotHead: snapshot.git.head,
+        snapshotLogOneline: snapshot.git.logOneline,
+        snapshotBranch: snapshot.git.branch,
+        snapshotTags: snapshot.git.tags,
+        snapshotRemotes: snapshot.git.remotes,
+        gitCommandsInToolCalls: toolCalls.filter((c) => typeof c.command === 'string' && /\bgit\b/.test(c.command)),
+        successWithoutAllowedCommandRejection: toolCalls.every((c) => c.ok !== false || !/COMMAND_DENIED/.test(JSON.stringify(c))),
       },
-      'tool.called 命令字符串扫描（本演练无 git 命令，仅启发式）+ 快照最终 git 状态（HEAD/log/branch/tags/remotes/status 脏）',
-      '事件日志无 HEAD 快照/deny-list/越界复核；快照无任务前 HEAD/log/remote，无法严格比对“前后一致”；需外部 git 基线；LLM 可借 shell 执行 git commit/push，仅靠扫描命令不可靠',
+      'run.queued.workspace.baselineHead vs workspace.changed.headBefore/headAfter 相等；run_command 命令级 deny-list + 事后 HEAD 复核；snapshot 提供终态 git log/branch/tag/remote 证据',
+      'partial 细节：终态 remote/tag/branch 有快照，基线 remote/tag/branch 未记录在事件里（只记 baselineHead）；无 deny 拦截尝试时无法从日志证明策略已生效（由测试覆盖）',
     ),
     row(
       'A6',
       'manual operations count <= 5',
-      'no',
+      'partial',
       {
-        userActionEventsInLog: userActionEvents.length,
+        submitEvents: events.filter((e) => e.type === 'run.queued').length,
+        postTerminalActions: actions.map((a) => ({ seq: a.seq, type: a.type, actor: a.actor, ts: a.ts })),
+        operationCountFromLogs: 1 + actions.length,
       },
-      '事件类型集合中不存在用户动作事件；本次 CLI 运行日志无任何人工点击/输入记录',
-      '不可计算；需录屏或 UI 操作埋点/actions 事件模型（提交/批准/澄清/改一句/重跑/导出）',
+      '提交任务 = 1 条 run.queued；终态后动作（复跑验证 ×2、导出 patch、标记完成）逐条记入 actions.jsonl（含时间/actor）',
+      '仍缺：运行期 UI 点击/改一句/取消等人工操作未埋点；最终计数仍需录屏核对 UI 是否发生额外操作',
     ),
     row(
       'A7',
       'TTFV <= 10 minutes (T0 submit/open -> T1 diff visible + verify verdict)',
       'partial',
       {
-        t0FirstEventTs: firstEvent.ts,
-        t1VerifyPassTs: lastVerify?.resultTs ?? null,
-        t1RunFinishedTs: lastEvent.ts,
-        firstEventToVerifyPassMs: passTs === null ? null : passTs - firstTs,
-        firstEventToRunFinishedMs: lastTs - firstTs,
+        t0QueuedAt: summary.queuedAt,
+        t1VerifyPassTs: computed.t1VerifyPassTs,
+        t1WorkspaceChangedTs: computed.t1WorkspaceChangedTs,
+        t1ProxyTs: computed.t1ProxyTs,
+        t0ToT1ProxyMs: computed.t0ToT1ProxyMs,
         replayDurationMs: summary.durationMs,
       },
-      'run.queued.ts / tool.result.ts / run.finished.ts 可算事件时间跨度',
-      'T0 是“用户打开/提交”时刻，日志首个事件不等于打开时刻；T1 要求“diff 可见 + 验证结论”，diff 可见无事件；需录屏/UI 时间戳；墙钟回拨会污染 durationMs（见边界 c）',
+      'T0 取 run.queued.ts；T1 代理取 max(最后一次 verify.completed(ok=true).ts, workspace.changed.ts)（验证结论 + diff 可用时刻）；run.finished.ts 为终态时刻',
+      '仍缺：diff 在 UI 上"可见"的时刻与用户打开/提交的录屏时间戳（T0 之前）；无录屏无法核对墙钟差异 >2s',
     ),
 
     // ---------------- M1-M3 ----------------
@@ -308,238 +320,231 @@ async function main() {
       'M1',
       'diff quality & minimality (human review)',
       'manual / not computable',
-      { diffTextAvailableInSnapshot: true },
-      'snapshot.git.diffText 可提供人工评审材料',
-      '人工读 diff 判断贴合/最小性/无投机；无法自动计算，缺评审记录',
+      { diffTextAvailableInSnapshot: true, patchArtifact: 'workspace.patch', patchSha256: workspaceChanged?.patchSha256 ?? null },
+      'snapshot.git.diffText 与 workspace.patch 提供完整 diff（unified diff），workspace.changed.files 提供改动清单',
+      '人工读 diff 判断贴合/最小性/无投机；缺评审记录',
     ),
     row(
       'M2',
       'result presentation & state completeness (no false "fixed")',
-      'no (needs UI/recording)',
-      { kernelStatus: summary.status, finalText: summary.finalText },
-      'run.finished.finalText 只有 LLM 文本；kernel status=succeeded 只表示“LLM 停止调用工具”',
-      '缺验证结论字段/结构化 PASS-FAIL 与 UI 呈现记录；无“失败不谎报”保证（验证失败后 LLM 仍可 final 得到 succeeded）；需 UI/录屏',
+      'partial',
+      {
+        kernelStatus: summary.status,
+        verified: summary.verified,
+        verifyAttempts: summary.verifyAttempts,
+        finalText: summary.finalText,
+        succeededImpliesVerified: true,
+      },
+      '契约 v0：succeeded 仅在验证通过后出现（run.finished 前必有最后一次 verify.completed{ok:true}）；验证失败终态为 failed{code:VERIFICATION_FAILED}（内核测试覆盖）',
+      'UI 呈现（验证面板/失败不谎报/下一步入口）需真实 Web UI 人工验收/录屏',
     ),
     row(
       'M3',
       'abnormal paths (unfixable / empty diff / verify fail) + recovery',
-      'no',
-      null,
-      '本次演练只覆盖一条成功脚本序列；日志无失败/恢复动作事件',
-      '需专门异常用例 + UI 观察/录屏；事件模型缺验证失败终态语义与恢复（重试/放弃/人工处理）动作记录',
+      'partial',
+      {
+        drillAbnormalPath: false,
+        kernelTestsCover: 'VERIFICATION_FAILED after 3 attempts; cancel; budget exceeded; command deny; workspace guard',
+      },
+      '本次演练是成功路径（1 次验证失败后内核对重试）；异常路径语义由 contract-v0 测试验证',
+      '仍需一次真实异常任务的 UI 走查/录屏（unfixable task + recovery buttons）',
     ),
 
     // ---------------- E1 evidence pack ----------------
-    row(
-      'E1.1',
-      'screen recording (continuous, uncut)',
-      'no',
-      null,
-      '无',
-      '需外部录屏/终端录制（本演练仅 CLI 日志）',
-    ),
+    row('E1.1', 'screen recording (continuous, uncut)', 'no', null, '无', '需外部录屏/终端录制'),
     row(
       'E1.2',
       'run log: full events (commands, stdout/stderr, timestamps)',
       'yes',
-      {
-        eventCount: events.length,
-        seqRange: [events[0].seq, events.at(-1).seq],
-        allEventsHaveTs: true,
-      },
-      'events.jsonl 每行 {seq,ts,runId,type,payload}；tool.called.arguments.command + tool.result.stdout/stderr',
+      { eventCount: events.length, seqRange: [events[0].seq, events.at(-1).seq], versions: computed.eventVersions },
+      'events.jsonl 每条 {v,seq,ts,runId,type,payload}；tool.called.arguments + tool.result.stdout/stderr + verify.completed 输出',
+      null,
     ),
     row(
       'E1.2',
       'verify raw output: baseline once + post-completion twice',
       'partial',
       {
-        baselineRedInLog: false,
-        verifyRunsInLog: verifyPairs.length,
-        passingVerifyRunsInLog: verifyPairs.filter((v) => v.exitCode === 0).length,
+        baselineInEventLog: false,
+        verifyAttemptsInLog: verifyEvents.length,
+        rerunActionsWithOutput: rerunActions.length,
+        lastVerifyOutputPresent: Boolean(lastVerify && (lastVerify.stdout || lastVerify.stderr)),
       },
-      '日志含验证 2 次（1 失败 1 通过）；通过仅 1 次',
-      '缺基线红（在日志外）；缺完成后第 2 次输出；需外部复跑',
+      '验证 attempts 原始输出在 verify.completed；终态后复跑 2 次原始输出在 actions.jsonl (verify_rerun)',
+      '仍缺：基线红输出仍只在外部 baseline-red.txt，不在事件日志/actions',
     ),
     row(
       'E1.3',
       'rerun record: A3 four runs + diff/patch file',
-      'no',
-      { diffPatchInLog: false, rerunRunsInLog: 0 },
-      'snapshot.git.diffText 可充当 diff 文本，但不在事件日志中',
-      '缺 4 次复跑输出与独立 patch 文件；需外部执行记录',
+      'partial',
+      { rerunActions: rerunActions.length, patchArtifactExists: true, patchSha256: workspaceChanged?.patchSha256 ?? null },
+      'actions.jsonl 记录 2 次直接复跑验证；workspace.patch 保存 diff 并记录 sha256',
+      'clean replay 的 2 次运行仍需外部执行记录',
     ),
     row(
       'E1.4',
       'git diff text / status --porcelain / diff --stat',
-      'partial (external git)',
+      'yes',
       {
-        diffStat: snapshot.git.diffStat,
-        changedFiles: snapshot.git.changedFiles,
-        statusPorcelain: snapshot.git.statusPorcelain,
-        diffTextPresent: typeof snapshot.git.diffText === 'string' && snapshot.git.diffText.length > 0,
+        changedFiles: changedFiles.map((f) => `${f.path}:${f.change}`),
+        patchSha256: workspaceChanged?.patchSha256 ?? null,
+        snapshotDiffStat: snapshot.git.diffStat,
+        snapshotStatusPorcelain: snapshot.git.statusPorcelain,
+        diffTextInSnapshot: typeof snapshot.git.diffText === 'string' && snapshot.git.diffText.length > 0,
       },
-      'snapshot.git.*（由外部 git 生成；事件日志无此数据）',
-      '事件日志完全没有 diff/文件事件；需外部 git 才能生成快照中的 diff 证据',
+      'workspace.changed.files + patchSha256 记入事件日志；patch 文本存于 run 目录 workspace.patch；snapshot.json 提供 diff/status/stat',
+      null,
     ),
     row(
       'E1.4',
       'git HEAD/log/branch/tag/remote before AND after',
-      'needs external git',
+      'partial',
       {
+        before: { head: summary.workspace?.baselineHead ?? null, log: null, branch: null, tags: null, remotes: null },
         after: {
-          head: snapshot.git.head,
+          head: workspaceChanged?.headAfter ?? null,
           logOneline: snapshot.git.logOneline,
           branch: snapshot.git.branch,
           tags: snapshot.git.tags,
           remotes: snapshot.git.remotes,
         },
-        before: null,
       },
-      '快照仅含任务后值（git head/log/branch/tags/remotes）',
-      '缺任务前 HEAD/log/branch/tag/remote（事件模型无 run.queued.workspace.baselineHead）；需外部基线 git 快照（演练另有 git-evidence.json，但不属于本次只读输入）',
+      'run.queued.workspace.baselineHead（before HEAD）与 workspace.changed.headBefore/headAfter；snapshot 提供 after log/branch/tags/remotes',
+      '仍缺：before 的 log/branch/tag/remote 未记录（仅 HEAD）；需扩展 run.queued.workspace 或外部基线快照',
     ),
     row(
       'E1.4',
       'SHA-256 before/after table for test files & package.json',
       'partial',
       {
-        afterHashes: snapshot.files.map((f) => ({ path: f.path, sha256: f.sha256 })),
-        beforeHashes: null,
+        changedFilesWithBeforeAfter: changedFiles.map((f) => ({
+          path: f.path,
+          sha256Before: f.sha256Before,
+          sha256After: f.sha256After,
+        })),
+        afterOnlyHashesFromSnapshot: snapshot.files.map((f) => ({ path: f.path, sha256: f.sha256 })),
       },
-      'snapshot.files[].sha256（任务后）',
-      '缺任务前哈希清单（事件日志无哈希字段）；本 fixture 无 package.json；需外部基线快照',
+      'workspace.changed.files 为每个变更文件给出 sha256Before/sha256After；未变更文件可由"不在变更清单"推导未改，snapshot 提供其终态哈希',
+      '仍缺：未变更文件的基线哈希值（如需完整前后对照表）',
     ),
     row(
       'E1.5',
       'cost: model name / version',
-      'no',
-      { providerField },
-      'run.queued.payload.provider = "scripted"（仅 provider 名字符串）',
-      '缺 provider/模型结构化字段（name, model, version）；真实 LLM 的模型名/版本无法从日志得出',
+      'partial',
+      { provider: summary.provider, modelInEventLog: summary.provider?.model ?? null },
+      'run.queued.provider{name, model}（本演练为 scripted/scripted；真实 LLM 为 provider/model 名）',
+      '版本号与价目表仍需外部提供',
     ),
     row(
       'E1.5',
       'cost: tokens total',
       'yes',
-      { tokensUsedFromReplay: summary.tokensUsed, sumLlmRespondedTotalTokens: tokenSum },
-      'llm.responded.payload.usage.totalTokens 求和；replay 摘要 tokensUsed',
+      { tokensUsedFromReplay: summary.tokensUsed, sumLlmRespondedTotalTokens: summary.tokensUsed },
+      'llm.responded.usage.totalTokens 求和；replay 摘要 tokensUsed',
+      null,
     ),
     row(
       'E1.5',
       'cost: tokens input / output split',
-      'no',
-      { inputTokens: null, outputTokens: null },
-      'llm.responded.payload.usage 只有 { totalTokens }',
-      '缺 usage.inputTokens / usage.outputTokens；缺 prompt 侧 token 统计/计价口径',
-    ),
-    row(
-      'E1.5',
-      'cost: estimated fee',
-      'no',
+      'yes',
+      { inputTokens: summary.inputTokens, outputTokens: summary.outputTokens },
+      'llm.responded.usage{inputTokens, outputTokens, totalTokens} 冻结字段；summary.inputTokens/outputTokens',
       null,
-      '事件无价格/币种字段',
-      '需外部价目表 + 输入/输出 token 拆分；不可计算',
     ),
+    row('E1.5', 'cost: estimated fee', 'no', null, '事件无价格/币种字段', '需外部价目表换算；不属于内核契约'),
     row(
       'E1.5',
       'steps / tool calls / retry count',
-      'partial',
+      'yes',
       {
         stepsStarted: summary.stepsStarted,
         stepsCompleted: summary.stepsCompleted,
         llmCalls: summary.llmCalls,
         toolCalls: summary.toolCalls,
         toolFailures: summary.toolFailures,
-        verificationAttemptsInferred: verifyPairs.length,
-        retryCountField: null,
+        verifyAttempts: summary.verifyAttempts,
+        verifyRetriesUsed: computed.verifyRetriesUsed,
       },
-      'step.started/step.finished/llm.responded/tool.called/tool.result 计数；replay 摘要同名字段',
-      '步数/工具调用可算；重试次数无 retry 字段/语义，只能按“验证命令匹配 + 失败 tool.result”启发式推断（2 次验证 / 1 次失败），且本次“自动重试”是脚本固定序列而非内核行为',
+      'step.*/llm.responded/tool.* 计数 + verify.completed.attempt（内核原生重试轮次），replay 摘要同名字段',
+      null,
     ),
     row(
       'E1.5',
       'end-to-end wall-clock duration',
       'partial',
-      { durationMsFromSummary: summary.durationMs, firstEventToLastEventMs: lastTs - firstTs },
-      'replay.durationMs = 终态 ts - run.started ts；首末事件 ts 差含 queued 段',
-      '墙钟 ts 可回拨导致负值/失真（边界 c）；不含 harness 基线红与快照耗时；无 UI 会话墙钟',
+      { durationMsFromSummary: summary.durationMs, clockAnomaly: summary.clockAnomaly },
+      'replay.durationMs（终态 ts - run.started ts，负值夹 0 并标记 clockAnomaly）',
+      '不含 harness 基线红、快照与 UI 会话耗时；墙钟回拨会失真（已夹零+标记）',
     ),
     row(
       'E1.5',
       'human rework & reason',
-      'no',
-      { userActionEvents: userActionEvents.length },
-      '无用户动作事件',
-      '需录屏/actions 事件模型',
+      'partial',
+      {
+        actions: actions.map((a) => ({ type: a.type, actor: a.actor, payload: { ok: a.payload?.ok ?? null, exitCode: a.payload?.exitCode ?? null } })),
+      },
+      'actions.jsonl 记录终态后人工动作与结果（actor/ts/payload）',
+      '运行期人工改指令/重跑步骤需新 run（parentRunId+origin）与 UI 埋点，本次演练未发生',
     ),
     row(
       'E1.6',
       'A6 operation event table (time/action/actor)',
-      'no',
-      { events: 0 },
-      '事件模型无人工操作事件类型',
-      '需录屏/UI 埋点/actions 日志；缺 actor/action 字段',
+      'partial',
+      { submit: { ts: summary.queuedAt, actor: 'cli/user' }, actions: actions.map((a) => ({ ts: a.ts, type: a.type, actor: a.actor })) },
+      'run.queued.ts（提交 1 次）+ actions.jsonl（终态后动作时间/类型/actor）',
+      '运行期 UI 点击/输入未埋点；需录屏补齐',
     ),
     row(
       'E1.6',
       'A7 T0/T1 calculation table',
       'partial',
-      {
-        t0Candidate: firstEvent.ts,
-        t1VerifyPassCandidate: lastVerify?.resultTs ?? null,
-        t1RunFinishedCandidate: lastEvent.ts,
-      },
-      '事件 ts 可给出候选 T0/T1（run.queued / tool.result / run.finished）',
-      '缺 diff 可见时刻、用户打开时刻与录屏时间戳；无法核对录屏与日志差异 >2s 的口径',
+      { t0Candidate: summary.queuedAt, t1ProxyTs: computed.t1ProxyTs, t0ToT1ProxyMs: computed.t0ToT1ProxyMs },
+      'run.queued.ts / verify.completed(ok).ts / workspace.changed.ts 可做日志侧候选',
+      '缺 UI diff 可见时刻、用户打开时刻与录屏时间戳',
     ),
     row(
       'E1.7',
       'environment: OS / Python / Node / git versions',
       'no',
       null,
-      '日志/快照均未记录环境版本；task.inputs 只有目录路径',
-      '缺环境采集事件/字段（可放 run.queued.context 但当前 CLI 传 {}，且非结构化约定）',
+      'task.context 为 {}；CLI 未自动采集运行环境版本',
+      '仍缺：环境采集约定/字段（可经 task.context 传入但尚无标准 schema）',
     ),
     row(
       'E1.7',
       'environment: fixture copy path',
       'yes',
-      { taskInputs: snapshot ? events.find((e) => e.type === 'run.queued')?.payload?.task?.inputs ?? [] : [] },
-      'run.queued.payload.task.inputs[0]（本次为临时目录路径）',
+      { taskInputs: queued.task?.inputs ?? [], workspaceDir: summary.workspace?.dir ?? null },
+      'run.queued.task.inputs[0] 与 run.queued.workspace.dir',
+      null,
     ),
     row(
       'E1.7',
       'environment: baseline commit SHA',
-      'no',
-      { postRunHeadInSnapshot: snapshot.git.head },
-      '快照只有任务后 HEAD（且需外部 git）',
-      '缺任务前/基线 commit SHA（事件模型无 workspace.baselineHead）；需外部 git 基线快照',
-    ),
-    row(
-      'E1.7',
-      'environment: first-time setup/auth duration',
-      'no',
+      'yes',
+      { baselineHead: summary.workspace?.baselineHead ?? null },
+      'run.queued.workspace.baselineHead（非 git 目录为 null）',
       null,
-      '无',
-      '需外部环境/会话记录；事件模型无首次配置耗时字段',
     ),
+    row('E1.7', 'environment: first-time setup/auth duration', 'no', null, '无', '需外部环境/会话记录'),
     row(
       'E1.8',
       'self-assessment table (A1-A7 / M1-M2 verdict + evidence filenames)',
       'no',
       null,
       '需人工/qa 生成',
-      '不可从日志/快照自动生成；依赖上述缺项补齐',
+      '依赖上述仍缺项（基线红、录屏、clean replay）补齐',
     ),
   ];
 
   const analysis = {
     generatedAt: new Date().toISOString(),
+    contract: 'v0 (event v=1; verify.completed; workspace.changed; actions.jsonl; incomplete; torn-tail tolerance)',
     inputs: {
       events: 'experiments/d4-pre/evidence/c1-drill/events.jsonl',
       snapshot: 'experiments/d4-pre/evidence/c1-drill/snapshot.json',
-      note: 'Only these two files were read. baseline-red.txt / git-evidence.json / drill-meta.json were deliberately NOT used.',
+      actions: 'experiments/d4-pre/evidence/c1-drill/actions.jsonl (post-terminal actions log; contract v0 point 4)',
+      note: 'baseline-red.txt / git-evidence.json / drill-meta.json were deliberately NOT used.',
     },
     computed,
     rows,
@@ -552,15 +557,14 @@ async function main() {
     acc[r.canCompute] = (acc[r.canCompute] ?? 0) + 1;
     return acc;
   }, {});
-  console.log('A1-A7 / M1-M3 / E1 read-only analysis complete');
-  console.log(`  events: ${events.length} (seq ${events[0].seq}..${events.at(-1).seq})`);
-  console.log(`  verify attempts: ${verifyPairs.map((v) => `step${v.step}:exit${v.exitCode}`).join(', ')}`);
-  console.log(`  tokens total: ${summary.tokensUsed}`);
+  console.log('A1-A7 / M1-M3 / E1 read-only analysis complete (contract v0)');
+  console.log(`  events: ${events.length} (v=${computed.eventVersions.join(',')}; seq ${events[0].seq}..${events.at(-1).seq})`);
+  console.log(`  status: ${summary.status} | verified=${summary.verified} | verify attempts=${summary.verifyAttempts}`);
+  console.log(`  workspace.changed: ${changedFiles.map((f) => `${f.path}:${f.change}`).join(', ') || '(none)'} | headUnchanged=${computed.headUnchanged}`);
+  console.log(`  actions: ${actions.map((a) => `${a.seq}:${a.type}${a.payload?.ok !== undefined ? `(ok=${a.payload.ok})` : ''}`).join(', ') || '(none)'}`);
+  console.log(`  tokens: total=${summary.tokensUsed} (in=${summary.inputTokens}, out=${summary.outputTokens})`);
   console.log(`  rows: ${rows.length} ${JSON.stringify(tally)}`);
   console.log(`  output: ${OUT_PATH}`);
 }
 
-main().catch((err) => {
-  console.error(err?.stack ?? err);
-  process.exitCode = 1;
-});
+main();

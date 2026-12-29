@@ -60,13 +60,37 @@ function normalizeEntry(entry, index) {
 
   let usage = null;
   if (entry.usage !== undefined && entry.usage !== null) {
-    if (typeof entry.usage !== 'object' || typeof entry.usage.totalTokens !== 'number') {
-      throw new TypeError(`script[${index}]: usage must be an object with numeric totalTokens`);
+    if (typeof entry.usage !== 'object' || Array.isArray(entry.usage)) {
+      throw new TypeError(`script[${index}]: usage must be an object`);
     }
-    usage = { totalTokens: entry.usage.totalTokens };
+    for (const key of ['inputTokens', 'outputTokens', 'totalTokens']) {
+      if (entry.usage[key] !== undefined && (typeof entry.usage[key] !== 'number' || !Number.isFinite(entry.usage[key]))) {
+        throw new TypeError(`script[${index}]: usage.${key} must be a finite number`);
+      }
+    }
+    usage = { ...entry.usage };
   }
 
   return { kind, name, arguments: args, text, delayMs, usage };
+}
+
+/** Normalize to the frozen usage shape { inputTokens, outputTokens, totalTokens }. */
+function buildUsage(entry, messages, fallbackResponseValue) {
+  if (entry.usage) {
+    const inputTokens = Math.max(0, Math.round(entry.usage.inputTokens ?? 0));
+    let outputTokens;
+    if (typeof entry.usage.outputTokens === 'number') {
+      outputTokens = Math.max(0, Math.round(entry.usage.outputTokens));
+    } else if (typeof entry.usage.totalTokens === 'number') {
+      outputTokens = Math.max(0, Math.round(entry.usage.totalTokens) - inputTokens);
+    } else {
+      outputTokens = 0;
+    }
+    return { inputTokens, outputTokens, totalTokens: inputTokens + outputTokens };
+  }
+  const inputTokens = estimateTokens(JSON.stringify(messages ?? []));
+  const outputTokens = estimateTokens(fallbackResponseValue);
+  return { inputTokens, outputTokens, totalTokens: inputTokens + outputTokens };
 }
 
 function sleep(ms, signal) {
@@ -100,6 +124,7 @@ export function createScriptedProvider(script = DEFAULT_SCRIPT) {
 
   return {
     name: 'scripted',
+    model: 'scripted',
     get calls() {
       return cursor;
     },
@@ -120,15 +145,16 @@ export function createScriptedProvider(script = DEFAULT_SCRIPT) {
         return {
           text: entry.text,
           toolCall: null,
-          usage: entry.usage ?? { totalTokens: estimateTokens(entry.text) },
+          usage: buildUsage(entry, messages, entry.text),
         };
       }
 
       const toolCall = { name: entry.name, arguments: entry.arguments };
+      const fallback = `${entry.text ?? ''}${entry.name}${JSON.stringify(entry.arguments)}`;
       return {
         text: entry.text,
         toolCall,
-        usage: entry.usage ?? { totalTokens: estimateTokens(entry.name + JSON.stringify(entry.arguments)) },
+        usage: buildUsage(entry, messages, fallback),
       };
     },
   };

@@ -1,24 +1,51 @@
 /**
- * Single-agent step loop.
+ * Single-agent step loop (contract v0).
  *
- * One step = one LLM call + (optional) one tool call. The loop keeps no state
- * that is not reconstructible from the event log, and it always ends by
- * appending exactly one terminal event:
- *   run.finished | run.failed | run.cancelled | budget.exceeded
+ * One step = one LLM call + (optional) one tool call. When the LLM replies
+ * without a tool call, the ORCHESTRATOR (this loop, not the LLM's own claim)
+ * runs `task.verify.command` in the task directory:
+ *   - pass  -> step.finished{outcome:"final"} and return { status:"succeeded" }
+ *   - fail  -> verification output is fed back to the LLM for up to
+ *              `maxVerifyRetries` retries (default 2: 1 initial + <=2 retries,
+ *              at most 3 verify attempts). Exhausted -> { status:"failed",
+ *              error.code:"VERIFICATION_FAILED" }.
  *
- * Hard budgets (checked at every boundary, and interrupting in-flight LLM/tool
- * calls via AbortSignal):
+ * This loop only appends passive events (step.*, llm.*, tool.*,
+ * verify.completed). The runner owns run.queued / run.started /
+ * workspace.changed / the single terminal event, based on the returned outcome:
+ *   { status: "succeeded", finalText }
+ *   { status: "failed", step, error:{message,name,code,retryable} }
+ *   { status: "cancelled", reason, step? }
+ *   { status: "budget_exceeded", step, limit, limitValue, observed }
+ *
+ * Hard budgets (checked at every boundary, interrupting in-flight LLM/tool/
+ * verify calls via AbortSignal):
  *   maxSteps  — max number of steps started; checked before starting a new step.
- *   maxMs     — wall-clock deadline from run.started; checked before/after every await.
- *   maxTokens — cumulative provider-reported (or estimated) tokens; checked after each llm.responded.
+ *   maxMs     — wall-clock deadline from run start; checked before/after every await.
+ *   maxTokens — cumulative tokens; checked right after llm.responded.
  *
  * Scenario-agnostic: this file never interprets task.inputs or tool results.
  */
 
 import { createAbortError, estimateTokens } from './llm.js';
+import { DEFAULT_MAX_VERIFY_RETRIES } from './task.js';
+import { createRunCommandTool } from './tools/run-command.js';
 
 const DEFAULT_TOOL_TIMEOUT_MS = 30_000;
 const MAX_TIMER_MS = 2_147_483_647;
+const ACTOR = 'main';
+const MAX_FEEDBACK_CHARS = 8000;
+
+const RETRYABLE_CODES = new Set([
+  'LLM_TIMEOUT',
+  'NETWORK_ERROR',
+  'RATE_LIMIT',
+  'OVERLOADED',
+  'HTTP_408',
+  'HTTP_409',
+  'HTTP_425',
+  'HTTP_429',
+]);
 
 function buildUserPrompt(task) {
   const lines = [`Goal: ${task.goal}`];
@@ -29,15 +56,29 @@ function buildUserPrompt(task) {
   return lines.join('\n');
 }
 
-function serializeError(err) {
+function makeError(message, { name = 'Error', code = null, retryable = false } = {}) {
+  return { message: String(message), name, code: code === null || code === undefined ? null : String(code), retryable: retryable === true };
+}
+
+function isRetryableCode(code) {
+  if (!code) return false;
+  const c = String(code);
+  return RETRYABLE_CODES.has(c) || /^HTTP_5\d\d$/.test(c);
+}
+
+function normalizeError(err, overrides = {}) {
   if (err && typeof err === 'object') {
     const message = typeof err.message === 'string' && err.message ? err.message : String(err);
-    const out = { message };
-    if (typeof err.name === 'string' && err.name && err.name !== 'Error') out.name = err.name;
-    if (typeof err.code === 'string' || typeof err.code === 'number') out.code = err.code;
-    return out;
+    const name = typeof err.name === 'string' && err.name ? err.name : 'Error';
+    const code = err.code === undefined || err.code === null ? null : String(err.code);
+    const retryable = typeof err.retryable === 'boolean' ? err.retryable : isRetryableCode(code);
+    return makeError(message, {
+      name: overrides.name ?? name,
+      code: overrides.code ?? code,
+      retryable: overrides.retryable ?? retryable,
+    });
   }
-  return { message: String(err) };
+  return makeError(String(err), overrides);
 }
 
 function abortReason(signal) {
@@ -97,6 +138,30 @@ function normalizeToolCall(toolCall) {
   return { name: toolCall.name, arguments: toolCall.arguments ?? {} };
 }
 
+/**
+ * Frozen usage shape: { inputTokens, outputTokens, totalTokens } with
+ * totalTokens === inputTokens + outputTokens.
+ */
+function normalizeUsage(rawUsage, fallbackValue) {
+  const r = rawUsage && typeof rawUsage === 'object' ? rawUsage : {};
+  const toNonNegInt = (v) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.round(v) : 0);
+  const hasSplit = typeof r.inputTokens === 'number' || typeof r.outputTokens === 'number';
+  let inputTokens = 0;
+  let outputTokens = 0;
+  if (hasSplit) {
+    inputTokens = toNonNegInt(r.inputTokens);
+    outputTokens = toNonNegInt(r.outputTokens);
+  } else if (typeof r.totalTokens === 'number' && Number.isFinite(r.totalTokens)) {
+    // Legacy/simple shape: count as output tokens.
+    inputTokens = 0;
+    outputTokens = toNonNegInt(r.totalTokens);
+  } else {
+    inputTokens = 0;
+    outputTokens = estimateTokens(fallbackValue);
+  }
+  return { inputTokens, outputTokens, totalTokens: inputTokens + outputTokens };
+}
+
 function normalizeToolResult(result) {
   const base = {
     ok: false,
@@ -147,6 +212,7 @@ export async function runAgent({
   toolContext = {},
   signal,
   toolTimeoutMs = DEFAULT_TOOL_TIMEOUT_MS,
+  maxVerifyRetries = DEFAULT_MAX_VERIFY_RETRIES,
   now = () => Date.now(),
 }) {
   const toolMap = new Map();
@@ -158,17 +224,31 @@ export async function runAgent({
   }
   const toolSpecs = toolSpecsFor(tools);
 
+  const verify = task.verify;
+  if (!verify || typeof verify.command !== 'string' || verify.command.trim() === '') {
+    return {
+      status: 'failed',
+      step: null,
+      error: makeError('task.verify.command is required (verification must be configured)', {
+        name: 'VerificationRequiredError',
+        code: 'VERIFICATION_REQUIRED',
+        retryable: false,
+      }),
+    };
+  }
+  const maxRetries =
+    Number.isInteger(maxVerifyRetries) && maxVerifyRetries >= 0 ? maxVerifyRetries : DEFAULT_MAX_VERIFY_RETRIES;
+  const verifyTool = createRunCommandTool();
+
   const messages = [
     {
       role: 'system',
       content:
-        'You are a single agent working on one task. Use the provided tools when needed to make progress toward the goal, then reply with a final text answer.',
+        'You are a single agent working on one task inside a task directory. Use the provided tools when needed to make progress toward the goal, then reply with a final text answer. An automated verification command will run after your final answer; if it fails you will receive the output and may fix the problem and try again.',
     },
     { role: 'user', content: buildUserPrompt(task) },
   ];
 
-  // First event of the running state. State machine guarantees this is legal.
-  log.append('run.started', {});
   const startedAtMs = now();
   const maxMs = typeof budget.maxMs === 'number' && Number.isFinite(budget.maxMs) ? budget.maxMs : null;
   const deadline = maxMs === null ? Infinity : startedAtMs + maxMs;
@@ -178,48 +258,35 @@ export async function runAgent({
   let step = 0;
   let stepsStarted = 0;
   let tokensUsed = 0;
-
-  const emitCancelled = (stepNumber) => {
-    log.append('run.cancelled', {
-      reason: abortReason(signal),
-      ...(stepNumber ? { step: stepNumber } : {}),
-    });
-  };
-
-  const emitBudget = (stepNumber, limit, limitValue, observed) => {
-    log.append('budget.exceeded', {
-      step: stepNumber ?? null,
-      limit,
-      limitValue,
-      observed,
-    });
-  };
-
-  const emitFailed = (stepNumber, err) => {
-    log.append('run.failed', {
-      step: stepNumber ?? null,
-      error: serializeError(err),
-    });
-  };
+  let verifyAttempts = 0;
 
   while (true) {
     // ---- boundary checks between steps ----
     if (signal?.aborted) {
-      emitCancelled(step || null);
-      return;
+      return { status: 'cancelled', reason: abortReason(signal), step: step || null };
     }
     if (maxMs !== null && now() >= deadline) {
-      emitBudget(step || null, 'maxMs', maxMs, Math.max(0, now() - startedAtMs));
-      return;
+      return {
+        status: 'budget_exceeded',
+        step: step || null,
+        limit: 'maxMs',
+        limitValue: maxMs,
+        observed: Math.max(0, now() - startedAtMs),
+      };
     }
     if (stepsStarted >= maxSteps) {
-      emitBudget(step || null, 'maxSteps', maxSteps, stepsStarted);
-      return;
+      return {
+        status: 'budget_exceeded',
+        step: step || null,
+        limit: 'maxSteps',
+        limitValue: maxSteps,
+        observed: stepsStarted,
+      };
     }
 
     step += 1;
     stepsStarted += 1;
-    log.append('step.started', { step });
+    log.append('step.started', { step, actor: ACTOR });
 
     // ---- guards active for the duration of this step ----
     const callController = new AbortController();
@@ -258,21 +325,25 @@ export async function runAgent({
     };
 
     /**
-     * If cancellation or the time budget fired (or the deadline has passed),
-     * emit the terminal event and return true. Otherwise return false.
+     * If cancellation or the time budget tripped (or the deadline passed),
+     * return a terminal outcome descriptor. Otherwise return null.
      */
-    const stopIfGuardTripped = (stepNumber) => {
+    const guardStop = (stepNumber) => {
       if (signal?.aborted || limitKind === 'cancelled') {
         clearGuards();
-        emitCancelled(stepNumber);
-        return true;
+        return { status: 'cancelled', reason: abortReason(signal), step: stepNumber };
       }
       if (limitKind === 'maxMs' || (maxMs !== null && now() >= deadline)) {
         clearGuards();
-        emitBudget(stepNumber, 'maxMs', maxMs, Math.max(0, now() - startedAtMs));
-        return true;
+        return {
+          status: 'budget_exceeded',
+          step: stepNumber,
+          limit: 'maxMs',
+          limitValue: maxMs,
+          observed: Math.max(0, now() - startedAtMs),
+        };
       }
-      return false;
+      return null;
     };
 
     // ---- LLM call ----
@@ -288,39 +359,47 @@ export async function runAgent({
       response = await raceAbort(invocation, callController.signal);
       validateResponse(response);
     } catch (err) {
-      if (stopIfGuardTripped(step)) return;
+      const stop = guardStop(step);
+      if (stop) return stop;
       clearGuards();
-      emitFailed(step, err);
-      return;
+      return { status: 'failed', step, error: normalizeError(err) };
     }
-    if (stopIfGuardTripped(step)) return;
+    const stoppedAfterLlm = guardStop(step);
+    if (stoppedAfterLlm) return stoppedAfterLlm;
 
     const toolCall = normalizeToolCall(response.toolCall);
     const text = typeof response.text === 'string' ? response.text : null;
-    const reported = Number(response.usage?.totalTokens);
-    const stepTokens = Number.isFinite(reported)
-      ? Math.max(0, Math.round(reported))
-      : estimateTokens(text ?? JSON.stringify(toolCall?.arguments ?? ''));
+    const usage = normalizeUsage(
+      response.usage,
+      text ?? JSON.stringify(toolCall?.arguments ?? ''),
+    );
 
-    tokensUsed += stepTokens;
+    tokensUsed += usage.totalTokens;
     log.append('llm.responded', {
       step,
+      actor: ACTOR,
       text,
       toolCall,
-      usage: { totalTokens: stepTokens },
+      usage,
     });
 
     if (maxTokens !== null && tokensUsed > maxTokens) {
       clearGuards();
-      emitBudget(step, 'maxTokens', maxTokens, tokensUsed);
-      return;
+      return {
+        status: 'budget_exceeded',
+        step,
+        limit: 'maxTokens',
+        limitValue: maxTokens,
+        observed: tokensUsed,
+      };
     }
 
-    // ---- tool call (optional) ----
+    // ---- tool call ----
     if (toolCall) {
       const callId = `call_${step}`;
       log.append('tool.called', {
         step,
+        actor: ACTOR,
         callId,
         name: toolCall.name,
         arguments: toolCall.arguments,
@@ -351,7 +430,7 @@ export async function runAgent({
           result = {
             ok: false,
             aborted: callController.signal.aborted,
-            error: serializeError(err),
+            error: normalizeError(err),
           };
         }
         result = normalizeToolResult(result);
@@ -359,36 +438,108 @@ export async function runAgent({
 
       log.append('tool.result', {
         step,
+        actor: ACTOR,
         callId,
         name: toolCall.name,
         ...result,
       });
 
-      if (stopIfGuardTripped(step)) return;
+      const stopAfterTool = guardStop(step);
+      if (stopAfterTool) return stopAfterTool;
       clearGuards();
 
-      log.append('step.finished', { step, outcome: 'continue' });
-      messages.push({
-        role: 'assistant',
-        content: text ?? '',
-        toolCall,
-        callId,
-      });
-      messages.push({
-        role: 'tool',
-        name: toolCall.name,
-        callId,
-        content: toolResultToContent(result),
-      });
+      log.append('step.finished', { step, actor: ACTOR, outcome: 'continue' });
+      messages.push({ role: 'assistant', content: text ?? '', toolCall, callId });
+      messages.push({ role: 'tool', name: toolCall.name, callId, content: toolResultToContent(result) });
       continue;
     }
 
-    // ---- final answer ----
-    clearGuards();
-    const finalText = text ?? '';
-    log.append('step.finished', { step, outcome: 'final' });
-    messages.push({ role: 'assistant', content: finalText });
-    log.append('run.finished', { finalText });
-    return;
+    // ---- LLM finished: orchestrator runs verification ----
+    const candidateText = text ?? '';
+
+    let verifyResult;
+    try {
+      verifyAttempts += 1;
+      const attempt = verifyAttempts;
+      let remaining = Infinity;
+      if (maxMs !== null) remaining = deadline - now();
+      const effectiveTimeout =
+        remaining === Infinity ? toolTimeoutMs : Math.min(toolTimeoutMs, remaining > 0 ? remaining : 1);
+
+      verifyResult = normalizeToolResult(
+        await verifyTool.execute(
+          { command: verify.command },
+          {
+            ...toolContext,
+            signal: callController.signal,
+            timeoutMs: effectiveTimeout,
+            task,
+            step,
+          },
+        ),
+      );
+
+      const vOk = verifyResult.ok === true && verifyResult.exitCode === 0;
+      log.append('verify.completed', {
+        step,
+        actor: ACTOR,
+        attempt,
+        ok: vOk,
+        exitCode: verifyResult.exitCode,
+        command: verify.command,
+        stdout: verifyResult.stdout,
+        stderr: verifyResult.stderr,
+        truncated: verifyResult.truncated,
+        timedOut: verifyResult.timedOut,
+        aborted: verifyResult.aborted,
+        durationMs: verifyResult.durationMs,
+      });
+
+      const stopAfterVerify = guardStop(step);
+      if (stopAfterVerify) return stopAfterVerify;
+      clearGuards();
+
+      if (vOk) {
+        log.append('step.finished', { step, actor: ACTOR, outcome: 'final' });
+        messages.push({ role: 'assistant', content: candidateText });
+        return { status: 'succeeded', finalText: candidateText };
+      }
+
+      log.append('step.finished', { step, actor: ACTOR, outcome: 'continue' });
+
+      // attempt 1..maxRetries may retry; attempt maxRetries+1 is the last one.
+      if (attempt > maxRetries) {
+        const exitDesc = verifyResult.exitCode === null ? 'no exit code' : `exit code ${verifyResult.exitCode}`;
+        return {
+          status: 'failed',
+          step,
+          error: makeError(
+            `verification failed after ${attempt} attempt(s): "${verify.command}" (${exitDesc}${verifyResult.timedOut ? ', timed out' : ''})`,
+            { name: 'VerificationFailedError', code: 'VERIFICATION_FAILED', retryable: false },
+          ),
+        };
+      }
+
+      // Feed verification output back to the implementation loop.
+      messages.push({ role: 'assistant', content: candidateText });
+      const output = [verifyResult.stdout, verifyResult.stderr].filter((s) => s && s.trim() !== '').join('\n').trim();
+      const clipped = output.length > MAX_FEEDBACK_CHARS ? `${output.slice(0, MAX_FEEDBACK_CHARS)}\n...[truncated]` : output;
+      messages.push({
+        role: 'user',
+        content: [
+          `Verification failed (attempt ${attempt} of ${maxRetries + 1}; command: ${verify.command}; exit code: ${verifyResult.exitCode}${verifyResult.timedOut ? '; timed out' : ''}).`,
+          '--- verification output ---',
+          clipped || '(no output)',
+          '--- end output ---',
+          'Fix the problem in the task directory and reply again with your final answer.',
+        ].join('\n'),
+      });
+      continue;
+    } catch (err) {
+      const stopAfterVerifyError = guardStop(step);
+      if (stopAfterVerifyError) return stopAfterVerifyError;
+      clearGuards();
+      return { status: 'failed', step, error: normalizeError(err) };
+    }
   }
 }

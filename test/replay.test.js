@@ -16,6 +16,8 @@ import {
 } from '../src/run-state.js';
 import { makeTempDir, nodeCommand } from './_helpers.js';
 
+const PASS_VERIFY = { command: nodeCommand('process.exit(0)') };
+
 const TERMINAL_EVENT_TYPES = new Set(['run.finished', 'run.failed', 'run.cancelled', 'budget.exceeded']);
 
 function setup(t) {
@@ -32,6 +34,7 @@ test('replaying the events file reproduces the live run summary exactly and dete
   ]);
   const result = await runTask({
     goal: 'Replay check',
+    verify: PASS_VERIFY,
     inputs: [workDir],
     context: { any: 'free-form json', nested: { a: [1, 2, 3] } },
     budget: { maxSteps: 4, maxMs: 15_000 },
@@ -59,7 +62,8 @@ test('replaying the events file reproduces the live run summary exactly and dete
   assert.equal(rawLines.length, result.events.length);
   for (const [index, line] of rawLines.entries()) {
     const parsed = JSON.parse(line);
-    assert.deepEqual(Object.keys(parsed).sort(), ['payload', 'runId', 'seq', 'ts', 'type']);
+    assert.deepEqual(Object.keys(parsed).sort(), ['payload', 'runId', 'seq', 'ts', 'type', 'v']);
+    assert.equal(parsed.v, 1);
     assert.equal(parsed.seq, index + 1);
     assert.equal(parsed.runId, result.runId);
     assert.equal(Number.isNaN(Date.parse(parsed.ts)), false);
@@ -98,6 +102,7 @@ test('event seq is strictly monotonic (1..N, step 1) for every outcome', async (
     if (scenario.aborted) controller.abort('pre-aborted');
     const result = await runTask({
       goal: `seq monotonic: ${scenario.name}`,
+      verify: PASS_VERIFY,
       budget: scenario.budget,
       provider: scenario.provider(),
       toolContext: { dir: workDir },
@@ -113,6 +118,7 @@ test('event seq is strictly monotonic (1..N, step 1) for every outcome', async (
     assert.equal(result.events.at(-1).type, terminals[0].type, 'terminal event must be last');
     assert.equal(result.summary.durationMs >= 0, true);
     for (const ev of result.events) {
+      assert.equal(ev.v, 1);
       assert.equal(typeof ev.ts, 'string');
       assert.equal(ev.runId, result.runId);
       assert.equal(typeof ev.payload, 'object');
@@ -121,14 +127,19 @@ test('event seq is strictly monotonic (1..N, step 1) for every outcome', async (
   }
 });
 
-test('seq monotonicity is enforced on replay: reordered / skipped / duplicated seq rejects', () => {
+test('replay orders by seq (reordered array replays identically); duplicates/gaps still reject', () => {
   const base = [
     { seq: 1, ts: new Date().toISOString(), runId: 'r1', type: 'run.queued', payload: { task: { goal: 'g', inputs: [], context: {} }, budget: {}, provider: 'p' } },
     { seq: 2, ts: new Date().toISOString(), runId: 'r1', type: 'run.started', payload: {} },
     { seq: 3, ts: new Date().toISOString(), runId: 'r1', type: 'step.started', payload: { step: 1 } },
     { seq: 4, ts: new Date().toISOString(), runId: 'r1', type: 'run.finished', payload: { finalText: 'x' } },
   ];
+  // Legacy pre-v0 events (no `v` field) are treated as v=1.
   assert.equal(replayEvents(base).status, 'succeeded');
+
+  // Consumers order by seq: a shuffled array yields the same summary.
+  const swapped = [base[3], base[1], base[0], base[2]];
+  assert.deepEqual(replayEvents(swapped), replayEvents(base));
 
   const duplicated = base.map((e) => ({ ...e }));
   duplicated[3].seq = 3;
@@ -137,9 +148,6 @@ test('seq monotonicity is enforced on replay: reordered / skipped / duplicated s
   const skipped = base.map((e) => ({ ...e }));
   skipped[2].seq = 7;
   assert.throws(() => replayEvents(skipped), /non-monotonic seq/);
-
-  const swapped = [base[0], base[2], base[1], base[3]];
-  assert.throws(() => replayEvents(swapped), /non-monotonic seq/);
 
   assert.throws(() => replayEvents([]), /empty event log/);
   assert.throws(() => replayEvents(base.map((e, i) => (i === 1 ? { ...e, runId: 'other' } : e))), /runId mismatch/);
@@ -171,9 +179,10 @@ test('terminal states are unique and irreversible on replay: any event after a t
     assert.throws(() => replayEvents(withPassive), StateTransitionError);
   }
 
-  // In-progress logs replay to a non-terminal state with no endedAt.
+  // In-progress logs replay as status "incomplete" with no endedAt.
   const inProgress = replayEvents([...prefix, { seq: 3, ts, runId: 'r1', type: 'step.started', payload: { step: 1 } }]);
-  assert.equal(inProgress.status, 'running');
+  assert.equal(inProgress.status, 'incomplete');
+  assert.equal(inProgress.lastState, 'running');
   assert.equal(inProgress.endedAt, null);
   assert.equal(inProgress.durationMs, null);
   assert.equal(inProgress.stopReason, null);
@@ -241,6 +250,7 @@ test('event log paths are confined to dataDir/runs/<runId>/events.jsonl and neve
   const provider = createScriptedProvider([{ type: 'text', text: 'once' }]);
   const first = await runTask({
     goal: 'first',
+    verify: PASS_VERIFY,
     budget: { maxSteps: 2, maxMs: 10_000 },
     provider,
     toolContext: { dir: workDir },
@@ -253,6 +263,7 @@ test('event log paths are confined to dataDir/runs/<runId>/events.jsonl and neve
     () =>
       runTask({
         goal: 'second',
+        verify: PASS_VERIFY,
         budget: { maxSteps: 2, maxMs: 10_000 },
         provider: createScriptedProvider([{ type: 'text', text: 'twice' }]),
         toolContext: { dir: workDir },
