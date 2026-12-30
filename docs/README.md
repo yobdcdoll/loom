@@ -12,6 +12,7 @@
 | `docs/experience.md` | 体验规范与验收口径（C1） | product |
 | `docs/metrics.md` | 指标口径、埋点与否决线（C1） | product |
 | `docs/prd.md` | 产品需求（现行唯一权威 PRD，C1 单一锚点版） | product |
+| `docs/ui-polish.md` | UI 精致化规范：视觉 token、组件样式、P0 优先级与验收 | product |
 
 PRD 现状（2026-12-29）：`docs/prd.md` 为现行唯一权威 PRD（C1 单一锚点版，product 维护），细节口径以 `problem.md` / `experience.md` / `metrics.md` 三份活文档为准。`docs/discovery/product-prd-v0.md` 为立项讨论时的快照，转只读归档，不再修订。
 
