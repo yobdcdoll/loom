@@ -3,60 +3,66 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
     <title>BATON</title>
+    <link rel="preload" href="/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/styles.css" />
   </head>
   <body>
-    <!-- Inline SVG icon sprite: 16px line icons, stroke uses currentColor. -->
+    <!-- Inline SVG icon sprite: 16px line icons, stroke uses currentColor, stroke-width 1.5. -->
     <svg class="icon-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
       <symbol id="i-plus" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10" /></symbol>
       <symbol id="i-chevron-right" viewBox="0 0 16 16"><path d="M6 3.5 10.5 8 6 12.5" /></symbol>
       <symbol id="i-chevron-down" viewBox="0 0 16 16"><path d="M3.5 6 8 10.5 12.5 6" /></symbol>
+      <symbol id="i-chevron-up" viewBox="0 0 16 16"><path d="M3.5 10 8 5.5 12.5 10" /></symbol>
       <symbol id="i-chevron-left" viewBox="0 0 16 16"><path d="M10 3.5 5.5 8l4.5 4.5" /></symbol>
       <symbol id="i-arrow-left" viewBox="0 0 16 16"><path d="M12.5 8H3M7 4 3 8l4 4" /></symbol>
       <symbol id="i-arrow-down" viewBox="0 0 16 16"><path d="M8 3v9.5M4.5 9 8 12.5 11.5 9" /></symbol>
       <symbol id="i-folder" viewBox="0 0 16 16"><path d="M2 4.2A1.2 1.2 0 0 1 3.2 3h2.4l1.4 1.6h5.8A1.2 1.2 0 0 1 14 5.8v6A1.2 1.2 0 0 1 12.8 13H3.2A1.2 1.2 0 0 1 2 11.8z" /></symbol>
+      <symbol id="i-folder-open" viewBox="0 0 16 16"><path d="M2 4.2A1.2 1.2 0 0 1 3.2 3h2.4l1.4 1.6h5.8A1.2 1.2 0 0 1 14 5.8V7" /><path d="M2 11.8V7h12l-1.1 4.9a1.1 1.1 0 0 1-1.1.9H3.2A1.2 1.2 0 0 1 2 12.8z" /></symbol>
       <symbol id="i-folder-plus" viewBox="0 0 16 16"><path d="M2 4.2A1.2 1.2 0 0 1 3.2 3h2.4l1.4 1.6h5.8A1.2 1.2 0 0 1 14 5.8v6A1.2 1.2 0 0 1 12.8 13H3.2A1.2 1.2 0 0 1 2 11.8z" /><path d="M8 7.2v3.4M6.3 8.9h3.4" /></symbol>
       <symbol id="i-archive" viewBox="0 0 16 16"><path d="M2.5 3.5h11v2.6h-11zM3.5 6.1V12a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1V6.1M6.5 8.8h3" /></symbol>
       <symbol id="i-message-square" viewBox="0 0 16 16"><path d="M2.5 4.2A1.2 1.2 0 0 1 3.7 3h8.6a1.2 1.2 0 0 1 1.2 1.2v5.6a1.2 1.2 0 0 1-1.2 1.2H7.2L4.3 13v-2H3.7a1.2 1.2 0 0 1-1.2-1.2z" /></symbol>
       <symbol id="i-message-square-plus" viewBox="0 0 16 16"><path d="M2.5 4.2A1.2 1.2 0 0 1 3.7 3h8.6a1.2 1.2 0 0 1 1.2 1.2v5.6a1.2 1.2 0 0 1-1.2 1.2H7.2L4.3 13v-2H3.7a1.2 1.2 0 0 1-1.2-1.2z" /><path d="M8 5.4v3.6M6.2 7.2h3.6" /></symbol>
       <symbol id="i-send" viewBox="0 0 16 16"><path d="M8 13V3.5M4.2 7.3 8 3.5l3.8 3.8" /></symbol>
-      <symbol id="i-stop" viewBox="0 0 16 16"><rect x="4" y="4" width="8" height="8" rx="1.5" fill="currentColor" stroke="none" /></symbol>
+      <symbol id="i-stop" viewBox="0 0 16 16"><rect x="3" y="3" width="10" height="10" rx="1.5" fill="currentColor" stroke="none" /></symbol>
       <symbol id="i-pause" viewBox="0 0 16 16"><path d="M5.8 4v8M10.2 4v8" /></symbol>
       <symbol id="i-copy" viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.3" /><path d="M10.5 5.5V4.3A1.3 1.3 0 0 0 9.2 3H3.8A1.3 1.3 0 0 0 2.5 4.3v5.4a1.3 1.3 0 0 0 1.3 1.3h1.7" /></symbol>
       <symbol id="i-check" viewBox="0 0 16 16"><path d="M3.2 8.4 6.4 11.6 12.8 4.6" /></symbol>
       <symbol id="i-check-circle" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.8" /><path d="M5.4 8.2 7.2 10l3.4-3.8" /></symbol>
       <symbol id="i-x" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" /></symbol>
       <symbol id="i-x-circle" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.8" /><path d="M5.8 5.8l4.4 4.4M10.2 5.8l-4.4 4.4" /></symbol>
-      <symbol id="i-alert-triangle" viewBox="0 0 16 16"><path d="M8 2.6 14 13H2z" /><path d="M8 6.4v3.2" /><circle cx="8" cy="11.3" r=".5" fill="currentColor" stroke="none" /></symbol>
-      <symbol id="i-info" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.8" /><path d="M8 7.3v3.6" /><circle cx="8" cy="5" r=".6" fill="currentColor" stroke="none" /></symbol>
+      <symbol id="i-alert-triangle" viewBox="0 0 16 16"><path d="M8 2.6 14 13H2z" /><path d="M8 6.4v3.2M8 11.4h.01" stroke-width="2" /></symbol>
+      <symbol id="i-info" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.8" /><path d="M8 7.3v3.6M8 4.9h.01" stroke-width="2" /></symbol>
       <symbol id="i-download" viewBox="0 0 16 16"><path d="M8 2.5v8M4.5 7.5 8 11l3.5-3.5M3 13.5h10" /></symbol>
       <symbol id="i-pencil" viewBox="0 0 16 16"><path d="M11.2 2.8l2 2L5.2 12.8l-2.7.7.7-2.7z" /><path d="M9.8 4.2l2 2" /></symbol>
       <symbol id="i-trash" viewBox="0 0 16 16"><path d="M3 4.5h10M6 4.5V3h4v1.5M4.6 4.5l.5 8.1a1 1 0 0 0 1 .9h3.8a1 1 0 0 0 1-.9l.5-8.1M6.8 7.2v3.8M9.2 7.2v3.8" /></symbol>
-      <symbol id="i-more-horizontal" viewBox="0 0 16 16"><circle cx="3.5" cy="8" r=".9" fill="currentColor" stroke="none" /><circle cx="8" cy="8" r=".9" fill="currentColor" stroke="none" /><circle cx="12.5" cy="8" r=".9" fill="currentColor" stroke="none" /></symbol>
+      <symbol id="i-more-horizontal" viewBox="0 0 16 16"><path d="M3.5 8h.01M8 8h.01M12.5 8h.01" stroke-width="2" /></symbol>
       <symbol id="i-rotate-ccw" viewBox="0 0 16 16"><path d="M3 8a5 5 0 1 0 1.5-3.6M3 2.8v2.7h2.7" /></symbol>
       <symbol id="i-clock" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.8" /><path d="M8 4.6V8l2.3 1.5" /></symbol>
+      <symbol id="i-file" viewBox="0 0 16 16"><path d="M4 2.5h5l3 3v8H4z" /><path d="M9 2.5v3h3" /></symbol>
       <symbol id="i-file-text" viewBox="0 0 16 16"><path d="M4 2.5h5l3 3v8H4z" /><path d="M9 2.5v3h3M6 8h4M6 10.5h4" /></symbol>
       <symbol id="i-git-compare" viewBox="0 0 16 16"><circle cx="4.5" cy="3.8" r="1.5" /><circle cx="11.5" cy="12.2" r="1.5" /><path d="M4.5 5.3v3.2a2 2 0 0 0 2 2h3M11.5 10.7V7.5a2 2 0 0 0-2-2h-3" /><path d="M8.5 4 7 5.5 8.5 7" /></symbol>
+      <symbol id="i-diff" viewBox="0 0 16 16"><circle cx="4.5" cy="3.8" r="1.5" /><circle cx="11.5" cy="12.2" r="1.5" /><path d="M4.5 5.3v3.2a2 2 0 0 0 2 2h3M11.5 10.7V7.5a2 2 0 0 0-2-2h-3" /><path d="M8.5 4 7 5.5 8.5 7" /></symbol>
       <symbol id="i-wrap-text" viewBox="0 0 16 16"><path d="M2.5 4h11M2.5 8h8.5a2 2 0 1 1 0 4H7.5M2.5 12h2.5M9.5 10.8 8.2 12l1.3 1.2" /></symbol>
       <symbol id="i-baton" viewBox="0 0 16 16"><path d="M4 3.5v9M8 3.5v9M12 3.5v9" /><path d="M2.5 8h11" /></symbol>
     </svg>
 
     <div class="shell">
       <aside class="sidebar" aria-label="项目与工作区">
-        <div class="brand" title="BATON — 一个项目多个会话，一个会话可以一直聊下去">
-          <span class="brand-mark" aria-hidden="true">
-            <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-baton"></use></svg>
-          </span>
-          <h1>BATON</h1>
+        <div class="brand">
+          <div class="brand-id" title="BATON — 一个项目多个会话，一个会话可以一直聊下去">
+            <span class="brand-mark" aria-hidden="true"></span>
+            <h1>BATON</h1>
+          </div>
+          <button id="add-project-toggle" type="button" class="ghost sm side-action" aria-expanded="false" aria-controls="add-project-form" title="添加项目">
+            <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-plus"></use></svg>
+            <span>添加项目</span>
+          </button>
         </div>
 
         <div class="side-head">
           <h2>项目</h2>
-          <button id="add-project-toggle" type="button" class="secondary sm side-action" aria-expanded="false" aria-controls="add-project-form">
-            <svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="#i-plus"></use></svg>
-            <span>添加项目</span>
-          </button>
         </div>
 
         <form id="add-project-form" class="add-project" hidden novalidate>
@@ -76,8 +82,8 @@
           </label>
           <p id="add-project-error" class="error inline-error" role="alert" hidden></p>
           <div class="form-row">
-            <button id="add-project-submit" type="submit" class="secondary">添加</button>
-            <button id="add-project-cancel" type="button" class="ghost">取消</button>
+            <button id="add-project-submit" type="submit" class="primary sm">添加</button>
+            <button id="add-project-cancel" type="button" class="ghost sm">取消</button>
           </div>
         </form>
 
@@ -86,7 +92,7 @@
         </nav>
 
         <button id="unassigned-btn" type="button" class="side-item unassigned-item" hidden>
-          <svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="#i-archive"></use></svg>
+          <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-archive"></use></svg>
           <span class="p-name">未归属记录</span>
           <span id="unassigned-count" class="count"></span>
         </button>
@@ -97,156 +103,165 @@
         <section id="view-no-project" class="view empty-view" hidden>
           <div class="empty-state">
             <div class="empty-icon" aria-hidden="true">
-              <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-folder-plus"></use></svg>
+              <svg class="icon icon-lg" aria-hidden="true" focusable="false"><use href="#i-folder-plus"></use></svg>
             </div>
             <h2>还没有项目</h2>
-            <p class="empty-lead">添加一个本地代码目录，我会记住它。每个项目下可以建多个会话，每个会话可以持续多轮交流。</p>
-            <button id="empty-add-project" type="button" class="primary lg">
-              <svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="#i-plus"></use></svg>
+            <p class="empty-lead">添加一个本地代码目录，我会记住它。</p>
+            <button id="empty-add-project" type="button" class="primary">
+              <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-plus"></use></svg>
               <span class="btn-label">添加项目</span>
             </button>
-            <p class="empty-tip">没有现成目录？启动脚本会在 <code>%USERPROFILE%\baton-trial</code> 下准备样例副本，把副本路径填进「添加项目」就能开始。</p>
           </div>
         </section>
 
         <!-- 项目页 -->
         <section id="view-project" class="view project-view" hidden>
-          <header class="project-head">
-            <div class="project-title">
-              <h2 id="project-name"></h2>
-              <div class="project-path-row">
-                <span id="project-dir" class="path project-path" title=""></span>
-                <button id="project-path-copy" type="button" class="icon-btn" aria-label="复制项目路径" title="复制项目路径">
-                  <svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="#i-copy"></use></svg>
-                </button>
+          <div class="page-col">
+            <header class="project-head">
+              <div class="project-title">
+                <h2 id="project-name"></h2>
+                <div class="project-path-row">
+                  <span id="project-dir" class="path project-path mono" title=""></span>
+                  <button id="project-path-copy" type="button" class="icon-btn sm" aria-label="复制项目路径" title="复制项目路径">
+                    <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-copy"></use></svg>
+                  </button>
+                </div>
               </div>
-            </div>
-            <button id="overview-new-session-btn" type="button" class="primary">
-              <svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="#i-message-square-plus"></use></svg>
-              <span class="btn-label">新建会话</span>
-            </button>
-          </header>
+              <button id="overview-new-session-btn" type="button" class="primary">
+                <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-message-square-plus"></use></svg>
+                <span class="btn-label">新建会话</span>
+              </button>
+            </header>
 
-          <div class="project-chips" aria-label="项目默认配置">
-            <span class="meta-chip" id="project-agent-chip">
-              <svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="#i-baton"></use></svg>
-              <span id="overview-agent"></span>
-            </span>
-            <span class="meta-chip" id="project-permission-chip">
-              <svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="#i-check-circle"></use></svg>
-              <span id="overview-permission"></span>
-            </span>
-            <span id="overview-dir" class="sr-only"></span>
+            <div class="project-chips" aria-label="项目默认配置">
+              <span class="meta-chip" id="project-agent-chip">
+                <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-baton"></use></svg>
+                <span id="overview-agent"></span>
+              </span>
+              <span class="meta-chip" id="project-permission-chip">
+                <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check-circle"></use></svg>
+                <span id="overview-permission"></span>
+              </span>
+              <span id="overview-dir" class="sr-only"></span>
+            </div>
+
+            <section id="project-overview" class="card overview-card">
+              <div id="project-empty-state" class="empty-state compact" hidden>
+                <div class="empty-icon" aria-hidden="true">
+                  <svg class="icon icon-lg" aria-hidden="true" focusable="false"><use href="#i-message-square"></use></svg>
+                </div>
+                <p id="project-empty-overline" class="overline"></p>
+                <h3>这个项目还没有会话</h3>
+                <p class="empty-lead">说一件事，让 agent 开始干活。</p>
+              </div>
+              <div id="project-started-state" class="started-state" hidden>
+                <h3>开始新的一轮</h3>
+                <p class="empty-lead">从左侧点一个会话继续，或者新建会话交给 agent。</p>
+              </div>
+              <p class="section-label">试试这些目标</p>
+              <div id="overview-samples" class="sample-row" aria-label="示例目标"></div>
+            </section>
+
+            <section id="legacy-runs-box" class="card" hidden>
+              <h3>单独运行（未归入会话）</h3>
+              <p class="sub-note">旧版「任务」或直接调用接口创建的单个 run，不属于任何会话；点开仍可看历史回放。</p>
+              <ul id="legacy-runs-list" class="session-list"></ul>
+            </section>
           </div>
-
-          <section id="project-overview" class="card overview-card">
-            <div id="project-empty-state" class="empty-state compact" hidden>
-              <div class="empty-icon" aria-hidden="true">
-                <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-message-square"></use></svg>
-              </div>
-              <h3>这个项目还没有会话</h3>
-              <p class="empty-lead">说一件事，让 agent 开始干活。</p>
-            </div>
-            <div id="project-started-state" class="started-state" hidden>
-              <h3>开始新的一轮</h3>
-              <p class="empty-lead">从左侧点一个会话继续，或者新建会话交给 agent。</p>
-            </div>
-            <p class="section-label">试试这些目标</p>
-            <div id="overview-samples" class="sample-row" aria-label="示例目标"></div>
-          </section>
-
-          <section id="legacy-runs-box" class="card" hidden>
-            <h3>单独运行（未归入会话）</h3>
-            <p class="sub-note">旧版「任务」或直接调用接口创建的单个 run，不属于任何会话；点开仍可看历史回放。</p>
-            <ul id="legacy-runs-list" class="session-list"></ul>
-          </section>
         </section>
 
         <!-- 新建会话 -->
         <section id="view-new-session" class="view" hidden>
-          <div class="page-topbar">
-            <button id="back-from-new" class="icon-btn" type="button" aria-label="返回项目" title="返回项目">
-              <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-left"></use></svg>
-            </button>
-            <span class="crumb" id="new-session-crumb">项目</span>
-          </div>
-          <header class="project-head compact">
-            <div class="project-title">
-              <h2 id="new-session-title">新建会话</h2>
-              <p id="new-session-dir" class="muted small path" title=""></p>
+          <div class="page-col">
+            <div class="page-topbar">
+              <button id="back-from-new" class="icon-btn sm" type="button" aria-label="返回项目" title="返回项目">
+                <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-left"></use></svg>
+              </button>
+              <span class="crumb" id="new-session-crumb">项目</span>
             </div>
-          </header>
-
-          <section class="card composer new-session-composer" aria-label="新建会话">
-            <form id="run-form" novalidate>
-              <label class="field">
-                <span>要完成什么？说结果，不用说步骤。</span>
-                <textarea
-                  id="goal"
-                  rows="4"
-                  placeholder="比如：修好这个失败的测试，让 tests 里全部通过；不要提交。"
-                  required
-                ></textarea>
-              </label>
-              <div id="goal-samples" class="sample-row" aria-label="示例目标"></div>
-
-              <details id="composer-advanced" class="advanced">
-                <summary class="advanced-summary">
-                  <span class="advanced-summary-text">高级（agent 与权限）</span>
-                  <span id="advanced-current" class="advanced-current"></span>
-                </summary>
-                <div class="advanced-body">
-                  <div class="field">
-                    <span class="field-label">agent</span>
-                    <div id="agent-list" class="option-list" role="radiogroup" aria-label="agent"></div>
-                  </div>
-                  <div class="field">
-                    <span class="field-label">权限</span>
-                    <div id="permission-list" class="option-list" role="radiogroup" aria-label="权限"></div>
-                    <div id="advanced-permissions"></div>
-                    <p id="permission-risk-note" class="risk-note" role="status" hidden></p>
-                  </div>
-                </div>
-              </details>
-
-              <p id="form-error" class="error" role="alert" hidden></p>
-              <div class="composer-actions">
-                <p id="form-hint" class="muted small">
-                  第一轮交给 agent 后，它会自己安排并自己跑测试；同一会话可以继续发下一轮。
-                </p>
-                <div class="composer-buttons">
-                  <p id="form-status" class="form-status" role="status" hidden></p>
-                  <button id="primary-btn" type="submit" class="primary lg">
-                    <svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="#i-send"></use></svg>
-                    <span class="btn-label">开始</span>
-                  </button>
-                </div>
+            <header class="project-head compact">
+              <div class="project-title">
+                <h2 id="new-session-title">新建会话</h2>
+                <p id="new-session-dir" class="muted small path mono" title=""></p>
               </div>
-            </form>
-          </section>
+            </header>
+
+            <section class="card composer new-session-composer" aria-label="新建会话">
+              <form id="run-form" novalidate>
+                <label class="field">
+                  <span>要完成什么？说结果，不用说步骤。</span>
+                  <textarea
+                    id="goal"
+                    rows="4"
+                    placeholder="比如：修好这个失败的测试，让 tests 里全部通过；不要提交。"
+                    required
+                  ></textarea>
+                </label>
+                <div id="goal-samples" class="sample-row" aria-label="示例目标"></div>
+
+                <details id="composer-advanced" class="advanced">
+                  <summary class="advanced-summary">
+                    <span class="advanced-summary-text">高级（agent 与权限）</span>
+                    <span id="advanced-current" class="advanced-current"></span>
+                  </summary>
+                  <div class="advanced-body">
+                    <div class="field">
+                      <span class="field-label">agent</span>
+                      <div id="agent-list" class="option-list" role="radiogroup" aria-label="agent"></div>
+                    </div>
+                    <div class="field">
+                      <span class="field-label">权限</span>
+                      <div id="permission-list" class="option-list" role="radiogroup" aria-label="权限"></div>
+                      <div id="advanced-permissions"></div>
+                      <p id="permission-risk-note" class="risk-note" role="status" hidden></p>
+                    </div>
+                  </div>
+                </details>
+
+                <p id="form-error" class="error" role="alert" hidden></p>
+                <div class="composer-actions">
+                  <p id="form-hint" class="form-hint" hidden></p>
+                  <div class="composer-buttons">
+                    <p id="form-status" class="form-status" role="status" hidden></p>
+                    <button id="primary-btn" type="submit" class="primary">
+                      <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-send"></use></svg>
+                      <span class="btn-label">开始</span>
+                    </button>
+                  </div>
+                </div>
+              </form>
+            </section>
+          </div>
         </section>
 
         <!-- 会话视图（多轮连续时间线） -->
         <section id="view-session" class="view view-session" hidden>
-          <header class="session-topbar">
+          <header class="session-topbar" id="session-topbar">
             <div class="session-topbar-row">
-              <button id="back-from-session" class="icon-btn" type="button" aria-label="返回项目" title="返回项目">
+              <button id="back-from-session" class="icon-btn sm" type="button" aria-label="返回项目" title="返回项目">
                 <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-left"></use></svg>
               </button>
-              <span id="session-project-name" class="crumb"></span>
-              <span class="crumb-sep" aria-hidden="true">/</span>
-              <span class="crumb-current">会话</span>
+              <nav class="crumbs" aria-label="面包屑">
+                <span id="session-project-name" class="crumb"></span>
+                <span class="crumb-sep" aria-hidden="true">/</span>
+                <span id="session-crumb-title" class="crumb-current"></span>
+              </nav>
               <div class="session-actions">
                 <button id="session-export-btn" type="button" class="secondary sm" hidden>
-                  <svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="#i-download"></use></svg>
+                  <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-download"></use></svg>
                   <span class="btn-label">导出 patch</span>
                 </button>
                 <details class="menu" id="session-more">
-                  <summary class="icon-btn" aria-label="会话详情" title="会话详情">
+                  <summary class="icon-btn sm" aria-label="会话详情" title="会话详情">
                     <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-more-horizontal"></use></svg>
                   </summary>
-                  <div class="menu-panel">
-                    <p class="menu-title">会话详情</p>
+                  <div class="menu-panel menu-panel-details">
+                    <div class="menu-head">
+                      <p class="menu-title">会话详情</p>
+                      <button type="button" class="icon-btn sm menu-close" data-close-menu aria-label="关闭" title="关闭">
+                        <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"></use></svg>
+                      </button>
+                    </div>
                     <dl class="menu-list">
                       <div>
                         <dt>目录</dt>
@@ -265,34 +280,47 @@
                         <dd id="session-detail-id" class="mono"></dd>
                       </div>
                     </dl>
+                    <div class="menu-foot">
+                      <button id="session-copy-dir-btn" type="button" class="ghost sm" title="复制项目路径">
+                        <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-copy"></use></svg>
+                        <span class="copy-label">复制路径</span>
+                      </button>
+                    </div>
                   </div>
                 </details>
               </div>
             </div>
-            <div class="session-title-line">
-              <h2 id="session-title-text" class="session-title-text" title=""></h2>
-              <input id="session-title-input" class="session-title-input" type="text" maxlength="200" readonly aria-label="会话标题" hidden />
-              <button id="session-title-edit" type="button" class="icon-btn title-edit-btn" aria-label="改标题" title="改标题">
-                <svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="#i-pencil"></use></svg>
-              </button>
-              <button id="session-title-save" type="button" class="secondary sm" hidden>
-                <svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="#i-check"></use></svg>
-                <span>保存</span>
-              </button>
-              <button id="session-title-cancel" type="button" class="secondary sm" hidden>
-                <svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="#i-x"></use></svg>
-                <span>取消</span>
-              </button>
-            </div>
-            <div class="session-summary-row">
-              <span id="session-status" class="status">—</span>
-              <span id="session-agent-label" class="summary-text"></span>
-              <span class="dot-sep" aria-hidden="true">·</span>
-              <span id="session-turn-count" class="summary-text"></span>
-              <span class="dot-sep" aria-hidden="true">·</span>
-              <span id="session-updated" class="summary-text"></span>
-            </div>
-            <p id="session-meta" class="sr-only" title=""></p>
+          </header>
+
+          <div id="session-scroll" class="session-scroll">
+            <div class="session-col">
+              <header class="session-head">
+                <div class="session-title-line">
+                  <h2 id="session-title-text" class="session-title-text" title=""></h2>
+                  <input id="session-title-input" class="session-title-input" type="text" maxlength="200" readonly aria-label="会话标题" hidden />
+                  <button id="session-title-edit" type="button" class="icon-btn sm title-edit-btn" aria-label="改标题" title="改标题">
+                    <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-pencil"></use></svg>
+                  </button>
+                  <button id="session-title-save" type="button" class="primary sm" hidden>
+                    <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"></use></svg>
+                    <span>保存</span>
+                  </button>
+                  <button id="session-title-cancel" type="button" class="ghost sm" hidden>
+                    <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"></use></svg>
+                    <span>取消</span>
+                  </button>
+                </div>
+                <div class="session-summary-row">
+                  <span id="session-status" class="sr-only"></span>
+                  <span id="session-agent-label" class="summary-text"></span>
+                  <span class="dot-sep" aria-hidden="true">·</span>
+                  <span id="session-turn-count" class="summary-text"></span>
+                  <span class="dot-sep" aria-hidden="true">·</span>
+                  <span id="session-updated" class="summary-text"></span>
+                </div>
+                <p id="session-meta" class="sr-only" title=""></p>
+                <p id="session-title-error" class="error" role="alert" hidden></p>
+              </header>
               <div id="session-running-bar" class="running-bar" hidden>
                 <span class="running-bar-main">
                   <span class="spinner" aria-hidden="true"></span>
@@ -300,138 +328,152 @@
                   <span id="session-queue-count" class="running-queue"></span>
                 </span>
                 <button id="session-stop-btn" type="button" class="secondary sm danger" hidden>
-                  <svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="#i-stop"></use></svg>
+                  <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-stop"></use></svg>
                   <span class="btn-label">停止</span>
                 </button>
               </div>
-            <p id="session-title-error" class="error" role="alert" hidden></p>
-          </header>
 
-          <div id="session-turns" class="session-turns" aria-live="polite">
-            <p id="session-turns-empty" class="sr-only">正在读取会话…</p>
+              <div id="session-turns" class="session-turns" aria-live="polite">
+                <p id="session-turns-empty" class="sr-only">正在读取会话…</p>
+              </div>
+            </div>
           </div>
 
           <div class="session-dock">
-            <button id="jump-latest-btn" type="button" class="jump-latest" hidden>
-              <svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="#i-arrow-down"></use></svg>
-              <span>跳到底部</span>
-            </button>
-            <div id="queue-tray" class="queue-tray" hidden>
-              <div class="queue-head">
-                <span id="queue-status" class="queue-status"></span>
-                <span class="queue-head-actions">
-                  <button id="queue-toggle-btn" type="button" class="ghost sm queue-toggle" hidden></button>
-                  <button id="queue-resume-btn" type="button" class="secondary sm" hidden>恢复发送</button>
-                  <button id="queue-clear-btn" type="button" class="ghost sm">清空</button>
-                </span>
-              </div>
-              <ul id="queue-list" class="queue-list"></ul>
-            </div>
-            <section class="card composer session-composer" id="session-composer" aria-label="继续会话">
-            <form id="turn-form" novalidate>
-              <label class="sr-only" for="turn-goal">继续这个会话</label>
-              <textarea id="turn-goal" rows="1" placeholder="继续说点什么…"></textarea>
-              <p id="turn-error" class="error" role="alert" hidden></p>
-              <div class="composer-actions">
-                <div class="composer-left">
-                  <span class="agent-chip" id="composer-agent-chip">
-                    <svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="#i-baton"></use></svg>
-                    <span id="composer-agent-name">Claude Code</span>
+            <div class="dock-inner">
+              <div id="queue-tray" class="queue-tray" hidden>
+                <div class="queue-head">
+                  <span id="queue-status" class="queue-status"></span>
+                  <span class="queue-head-actions">
+                    <button id="queue-resume-btn" type="button" class="secondary sm" hidden>恢复发送</button>
+                    <details class="menu queue-menu" id="queue-menu">
+                      <summary class="icon-btn sm" aria-label="队列操作" title="队列操作">
+                        <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-more-horizontal"></use></svg>
+                      </summary>
+                      <div class="menu-panel menu-panel-compact">
+                        <button id="queue-toggle-btn" type="button" class="menu-item" hidden>展开全部</button>
+                        <button id="queue-clear-btn" type="button" class="menu-item danger">清空队列</button>
+                      </div>
+                    </details>
                   </span>
-                  <span class="composer-mode" id="composer-mode" hidden></span>
                 </div>
-                <p id="turn-hint" class="sr-only"></p>
-                <div class="composer-buttons">
-                  <button id="turn-send-btn" type="submit" class="primary">
-                    <svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="#i-send"></use></svg>
-                    <span class="btn-label">发送</span>
-                  </button>
-                </div>
+                <ul id="queue-list" class="queue-list"></ul>
               </div>
-            </form>
-            </section>
+              <div class="composer-wrap">
+                <button id="jump-latest-btn" type="button" class="jump-latest" hidden title="回到最新" aria-label="回到最新">
+                  <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-down"></use></svg>
+                </button>
+                <section class="composer session-composer" id="session-composer" aria-label="继续会话">
+                  <form id="turn-form" novalidate>
+                    <label class="sr-only" for="turn-goal">继续这个会话</label>
+                    <textarea id="turn-goal" rows="1" placeholder="继续说点什么…"></textarea>
+                    <p id="turn-error" class="error" role="alert" hidden></p>
+                    <div class="composer-actions">
+                      <div class="composer-left">
+                        <span class="agent-chip" id="composer-agent-chip">
+                          <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-baton"></use></svg>
+                          <span id="composer-agent-name">Claude Code</span>
+                        </span>
+                        <span class="composer-mode" id="composer-mode" hidden></span>
+                      </div>
+                      <p id="turn-hint" class="sr-only"></p>
+                      <div class="composer-buttons">
+                        <kbd class="send-hint" aria-hidden="true">↵</kbd>
+                        <button id="turn-send-btn" type="submit" class="send-circle" aria-label="发送" title="发送">
+                          <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-send"></use></svg>
+                        </button>
+                      </div>
+                    </div>
+                  </form>
+                </section>
+              </div>
+            </div>
           </div>
         </section>
 
         <!-- 单次运行视图（互斥提示跳转 / 未归属） -->
         <section id="view-run" class="view" hidden>
-          <div class="run-top">
-            <div class="page-topbar">
-              <button id="back-from-run" class="icon-btn" type="button" aria-label="返回项目" title="返回项目">
-                <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-left"></use></svg>
-              </button>
-              <span class="crumb" id="run-back-label">项目</span>
-            </div>
-            <div class="run-head">
-              <div class="run-title">
-                <h2 id="run-goal">任务</h2>
-                <p id="run-meta" class="muted small path" title=""></p>
-              </div>
-              <div class="run-controls">
-                <span id="legacy-badge" class="badge legacy" hidden>旧版记录</span>
-                <span id="run-status" class="status">进行中</span>
-                <button id="stop-btn" type="button" class="secondary sm danger" hidden>
-                  <svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="#i-stop"></use></svg>
-                  <span class="btn-label">停止</span>
+          <div class="page-col">
+            <div class="run-top">
+              <div class="page-topbar">
+                <button id="back-from-run" class="icon-btn sm" aria-label="返回项目" title="返回项目">
+                  <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-left"></use></svg>
                 </button>
+                <span class="crumb" id="run-back-label">项目</span>
+              </div>
+              <div class="run-head">
+                <div class="run-title">
+                  <h2 id="run-goal">任务</h2>
+                  <p id="run-meta" class="muted small path mono" title=""></p>
+                </div>
+                <div class="run-controls">
+                  <span id="legacy-badge" class="badge legacy" hidden>旧版记录</span>
+                  <span id="run-status" class="status">进行中</span>
+                  <button id="stop-btn" type="button" class="secondary sm danger" hidden>
+                    <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-stop"></use></svg>
+                    <span class="btn-label">停止</span>
+                  </button>
+                </div>
               </div>
             </div>
+
+            <section id="result" class="card result" hidden aria-live="polite">
+              <div class="result-head">
+                <h3 id="result-title"></h3>
+              </div>
+              <p id="result-meta" class="result-meta" title=""></p>
+              <p id="result-reason" class="result-reason" hidden></p>
+              <details id="error-detail" class="tech-detail" hidden>
+                <summary>技术详情</summary>
+                <pre id="error-detail-text"></pre>
+              </details>
+              <p id="outside-note" class="outside-note" role="note" hidden></p>
+              <div id="result-actions" class="result-actions"></div>
+              <p id="action-note" class="action-note" role="status" hidden></p>
+              <div id="actions-box" class="actions-box" hidden>
+                <h4>操作记录</h4>
+                <ul id="actions-list" class="actions-list"></ul>
+              </div>
+              <div id="result-text-box" class="result-text-box" hidden>
+                <h4>agent 的回复</h4>
+                <div id="result-text" class="result-text md-body"></div>
+              </div>
+              <div id="diff-box" class="sub-box diff-box" hidden>
+                <h4 id="diff-title">改动的文件</h4>
+                <p id="diff-note" class="sub-note" hidden></p>
+                <ul id="diff-files" class="file-list"></ul>
+              </div>
+              <div id="commands-box" class="sub-box commands-box" hidden>
+                <h4>agent 自己跑的命令 / 测试输出</h4>
+                <p class="sub-note">
+                  以下是 agent 自报的命令与输出，不是 BATON 的独立判定；只展示 agent 自己报告的命令与输出。
+                </p>
+                <ul id="commands-list" class="commands-list"></ul>
+              </div>
+            </section>
+
+            <section id="live-box" class="card live-box">
+              <h3 id="timeline-title">过程时间线</h3>
+              <ol id="timeline" class="timeline" aria-live="polite"></ol>
+              <p id="timeline-empty" class="muted small timeline-empty">正在连接 agent 输出…</p>
+            </section>
           </div>
-
-          <section id="result" class="card result" hidden aria-live="polite">
-            <div class="result-head">
-              <h3 id="result-title"></h3>
-            </div>
-            <p id="result-meta" class="result-meta" title=""></p>
-            <p id="result-reason" class="result-reason" hidden></p>
-            <details id="error-detail" class="tech-detail" hidden>
-              <summary>技术详情</summary>
-              <pre id="error-detail-text"></pre>
-            </details>
-            <p id="outside-note" class="outside-note" role="note" hidden></p>
-            <div id="result-actions" class="result-actions"></div>
-            <p id="action-note" class="action-note" role="status" hidden></p>
-            <div id="actions-box" class="actions-box" hidden>
-              <h4>操作记录</h4>
-              <ul id="actions-list" class="actions-list"></ul>
-            </div>
-            <div id="result-text-box" class="result-text-box" hidden>
-              <h4>agent 的回复</h4>
-              <div id="result-text" class="result-text md-body"></div>
-            </div>
-            <div id="diff-box" class="sub-box diff-box" hidden>
-              <h4 id="diff-title">改动的文件</h4>
-              <p id="diff-note" class="sub-note" hidden></p>
-              <ul id="diff-files" class="file-list"></ul>
-            </div>
-            <div id="commands-box" class="sub-box commands-box" hidden>
-              <h4>agent 自己跑的命令 / 测试输出</h4>
-              <p class="sub-note">
-                以下是 agent 自报的命令与输出，不是 BATON 的独立判定；只展示 agent 自己报告的命令与输出。
-              </p>
-              <ul id="commands-list" class="commands-list"></ul>
-            </div>
-          </section>
-
-          <section id="live-box" class="card live-box">
-            <h3 id="timeline-title">过程时间线</h3>
-            <ol id="timeline" class="timeline" aria-live="polite"></ol>
-            <p id="timeline-empty" class="muted small timeline-empty">正在连接 agent 输出…</p>
-          </section>
         </section>
 
         <!-- 未归属 / 旧版记录 -->
         <section id="view-unassigned" class="view" hidden>
-          <header class="project-head">
-            <div class="project-title">
-              <h2>未归属记录</h2>
-              <p class="muted small">没有匹配到已添加项目的历史任务；旧版记录只读展示基本信息。</p>
-            </div>
-          </header>
-          <section class="card">
-            <ul id="unassigned-list" class="session-list"></ul>
-            <p id="unassigned-empty" class="muted small" hidden>还没有未归属的记录。</p>
-          </section>
+          <div class="page-col">
+            <header class="project-head">
+              <div class="project-title">
+                <h2>未归属记录</h2>
+                <p class="muted small">没有匹配到已添加项目的历史任务；旧版记录只读展示基本信息。</p>
+              </div>
+            </header>
+            <section class="card">
+              <ul id="unassigned-list" class="session-list"></ul>
+              <p id="unassigned-empty" class="muted small" hidden>还没有未归属的记录。</p>
+            </section>
+          </div>
         </section>
       </main>
     </div>

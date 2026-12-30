@@ -1,0 +1,904 @@
+[
+  {
+    "state": "empty-1280",
+    "viewport": "1280x800",
+    "horizontalOverflow": false,
+    "scrollerOverflowX": false,
+    "fontPairs": [
+      "13/20",
+      "15/22",
+      "12/18",
+      "20/28"
+    ],
+    "fontWeights": [
+      400,
+      500,
+      600
+    ],
+    "bodyFont": "15px/24px",
+    "geistLoaded": false,
+    "smallTextCount": 0,
+    "buttonHeights": [
+      28,
+      32,
+      64
+    ],
+    "unusualButtons": [],
+    "smallTargets": [],
+    "iconSizes": [
+      "16x16",
+      "20x20"
+    ],
+    "sidebarW": 272,
+    "sessionCol": {
+      "innerWidth": -48,
+      "leftSpace": -248,
+      "rightSpace": 1304
+    },
+    "composer": {
+      "width": 0,
+      "left": -272,
+      "right": 1280
+    },
+    "topbarH": 0,
+    "bottomGap": null,
+    "jumpHiddenAtBottom": true,
+    "trayHeight": null,
+    "empty": {
+      "width": 380,
+      "centerXOffset": 0,
+      "centerYRatio": 0.435,
+      "centerYViewportRatio": 0.435
+    },
+    "primaryVisible": [
+      "添加项目"
+    ],
+    "forbidden": []
+  },
+  {
+    "state": "project-1280",
+    "viewport": "1280x800",
+    "horizontalOverflow": false,
+    "scrollerOverflowX": false,
+    "fontPairs": [
+      "13/20",
+      "12/18",
+      "15/22",
+      "20/28"
+    ],
+    "fontWeights": [
+      400,
+      500,
+      600
+    ],
+    "bodyFont": "15px/24px",
+    "geistLoaded": true,
+    "smallTextCount": 0,
+    "buttonHeights": [
+      28,
+      32,
+      52
+    ],
+    "unusualButtons": [],
+    "smallTargets": [],
+    "iconSizes": [
+      "16x16"
+    ],
+    "sidebarW": 272,
+    "sessionCol": {
+      "innerWidth": -48,
+      "leftSpace": -248,
+      "rightSpace": 1304
+    },
+    "composer": {
+      "width": 0,
+      "left": -272,
+      "right": 1280
+    },
+    "topbarH": 0,
+    "bottomGap": null,
+    "jumpHiddenAtBottom": true,
+    "trayHeight": null,
+    "empty": null,
+    "primaryVisible": [
+      "新建会话"
+    ],
+    "forbidden": []
+  },
+  {
+    "state": "session-1280",
+    "viewport": "1280x800",
+    "horizontalOverflow": false,
+    "scrollerOverflowX": false,
+    "fontPairs": [
+      "12/18",
+      "13/20",
+      "13/21",
+      "15/24",
+      "18/26",
+      "15/22"
+    ],
+    "fontWeights": [
+      400,
+      500,
+      600
+    ],
+    "bodyFont": "15px/24px",
+    "geistLoaded": true,
+    "smallTextCount": 0,
+    "buttonHeights": [
+      28,
+      32,
+      52
+    ],
+    "unusualButtons": [],
+    "smallTargets": [],
+    "iconSizes": [
+      "16x16"
+    ],
+    "sidebarW": 272,
+    "sessionCol": {
+      "innerWidth": 760,
+      "leftSpace": 124,
+      "rightSpace": 124
+    },
+    "composer": {
+      "width": 760,
+      "left": 124,
+      "right": 124
+    },
+    "topbarH": 56,
+    "bottomGap": 64,
+    "jumpHiddenAtBottom": true,
+    "trayHeight": null,
+    "empty": null,
+    "primaryVisible": [
+      "发送"
+    ],
+    "forbidden": []
+  },
+  {
+    "state": "running-1280",
+    "viewport": "1280x800",
+    "horizontalOverflow": false,
+    "scrollerOverflowX": false,
+    "fontPairs": [
+      "12/18",
+      "13/20",
+      "13/21",
+      "15/24",
+      "18/26",
+      "15/22"
+    ],
+    "fontWeights": [
+      400,
+      500,
+      600
+    ],
+    "bodyFont": "15px/24px",
+    "geistLoaded": true,
+    "smallTextCount": 0,
+    "buttonHeights": [
+      28,
+      32,
+      52
+    ],
+    "unusualButtons": [],
+    "smallTargets": [],
+    "iconSizes": [
+      "16x16"
+    ],
+    "sidebarW": 272,
+    "sessionCol": {
+      "innerWidth": 760,
+      "leftSpace": 124,
+      "rightSpace": 124
+    },
+    "composer": {
+      "width": 760,
+      "left": 124,
+      "right": 124
+    },
+    "topbarH": 56,
+    "bottomGap": 265,
+    "jumpHiddenAtBottom": true,
+    "trayHeight": 193,
+    "empty": null,
+    "primaryVisible": [
+      "发送"
+    ],
+    "forbidden": [
+      "run_2026"
+    ]
+  },
+  {
+    "state": "empty-1440",
+    "viewport": "1440x900",
+    "horizontalOverflow": false,
+    "scrollerOverflowX": false,
+    "fontPairs": [
+      "13/20",
+      "15/22",
+      "12/18",
+      "20/28"
+    ],
+    "fontWeights": [
+      400,
+      500,
+      600
+    ],
+    "bodyFont": "15px/24px",
+    "geistLoaded": false,
+    "smallTextCount": 0,
+    "buttonHeights": [
+      28,
+      32,
+      64
+    ],
+    "unusualButtons": [],
+    "smallTargets": [],
+    "iconSizes": [
+      "16x16",
+      "20x20"
+    ],
+    "sidebarW": 272,
+    "sessionCol": {
+      "innerWidth": -48,
+      "leftSpace": -248,
+      "rightSpace": 1464
+    },
+    "composer": {
+      "width": 0,
+      "left": -272,
+      "right": 1440
+    },
+    "topbarH": 0,
+    "bottomGap": null,
+    "jumpHiddenAtBottom": true,
+    "trayHeight": null,
+    "empty": {
+      "width": 380,
+      "centerXOffset": 0,
+      "centerYRatio": 0.433,
+      "centerYViewportRatio": 0.433
+    },
+    "primaryVisible": [
+      "添加项目"
+    ],
+    "forbidden": []
+  },
+  {
+    "state": "project-1440",
+    "viewport": "1440x900",
+    "horizontalOverflow": false,
+    "scrollerOverflowX": false,
+    "fontPairs": [
+      "13/20",
+      "12/18",
+      "15/22",
+      "20/28"
+    ],
+    "fontWeights": [
+      400,
+      500,
+      600
+    ],
+    "bodyFont": "15px/24px",
+    "geistLoaded": true,
+    "smallTextCount": 0,
+    "buttonHeights": [
+      28,
+      32,
+      52
+    ],
+    "unusualButtons": [],
+    "smallTargets": [],
+    "iconSizes": [
+      "16x16"
+    ],
+    "sidebarW": 272,
+    "sessionCol": {
+      "innerWidth": -48,
+      "leftSpace": -248,
+      "rightSpace": 1464
+    },
+    "composer": {
+      "width": 0,
+      "left": -272,
+      "right": 1440
+    },
+    "topbarH": 0,
+    "bottomGap": null,
+    "jumpHiddenAtBottom": true,
+    "trayHeight": null,
+    "empty": null,
+    "primaryVisible": [
+      "新建会话"
+    ],
+    "forbidden": []
+  },
+  {
+    "state": "session-1440",
+    "viewport": "1440x900",
+    "horizontalOverflow": false,
+    "scrollerOverflowX": false,
+    "fontPairs": [
+      "12/18",
+      "13/20",
+      "13/21",
+      "15/24",
+      "18/26",
+      "15/22"
+    ],
+    "fontWeights": [
+      400,
+      500,
+      600
+    ],
+    "bodyFont": "15px/24px",
+    "geistLoaded": true,
+    "smallTextCount": 0,
+    "buttonHeights": [
+      28,
+      32,
+      52
+    ],
+    "unusualButtons": [],
+    "smallTargets": [],
+    "iconSizes": [
+      "16x16"
+    ],
+    "sidebarW": 272,
+    "sessionCol": {
+      "innerWidth": 760,
+      "leftSpace": 204,
+      "rightSpace": 204
+    },
+    "composer": {
+      "width": 760,
+      "left": 204,
+      "right": 204
+    },
+    "topbarH": 56,
+    "bottomGap": 64,
+    "jumpHiddenAtBottom": true,
+    "trayHeight": null,
+    "empty": null,
+    "primaryVisible": [
+      "发送"
+    ],
+    "forbidden": []
+  },
+  {
+    "state": "running-1440",
+    "viewport": "1440x900",
+    "horizontalOverflow": false,
+    "scrollerOverflowX": false,
+    "fontPairs": [
+      "12/18",
+      "13/20",
+      "13/21",
+      "15/24",
+      "18/26",
+      "15/22"
+    ],
+    "fontWeights": [
+      400,
+      500,
+      600
+    ],
+    "bodyFont": "15px/24px",
+    "geistLoaded": true,
+    "smallTextCount": 0,
+    "buttonHeights": [
+      28,
+      32,
+      52
+    ],
+    "unusualButtons": [],
+    "smallTargets": [],
+    "iconSizes": [
+      "16x16"
+    ],
+    "sidebarW": 272,
+    "sessionCol": {
+      "innerWidth": 760,
+      "leftSpace": 204,
+      "rightSpace": 204
+    },
+    "composer": {
+      "width": 760,
+      "left": 204,
+      "right": 204
+    },
+    "topbarH": 56,
+    "bottomGap": 265,
+    "jumpHiddenAtBottom": true,
+    "trayHeight": 193,
+    "empty": null,
+    "primaryVisible": [
+      "发送"
+    ],
+    "forbidden": [
+      "run_2026"
+    ]
+  },
+  {
+    "state": "empty-960",
+    "viewport": "960x640",
+    "horizontalOverflow": false,
+    "scrollerOverflowX": false,
+    "fontPairs": [
+      "13/20",
+      "15/22",
+      "12/18",
+      "20/28"
+    ],
+    "fontWeights": [
+      400,
+      500,
+      600
+    ],
+    "bodyFont": "15px/24px",
+    "geistLoaded": false,
+    "smallTextCount": 0,
+    "buttonHeights": [
+      28,
+      32,
+      64
+    ],
+    "unusualButtons": [],
+    "smallTargets": [],
+    "iconSizes": [
+      "16x16",
+      "20x20"
+    ],
+    "sidebarW": 272,
+    "sessionCol": {
+      "innerWidth": -32,
+      "leftSpace": -256,
+      "rightSpace": 976
+    },
+    "composer": {
+      "width": 0,
+      "left": -272,
+      "right": 960
+    },
+    "topbarH": 0,
+    "bottomGap": null,
+    "jumpHiddenAtBottom": true,
+    "trayHeight": null,
+    "empty": {
+      "width": 380,
+      "centerXOffset": 0,
+      "centerYRatio": 0.439,
+      "centerYViewportRatio": 0.439
+    },
+    "primaryVisible": [
+      "添加项目"
+    ],
+    "forbidden": []
+  },
+  {
+    "state": "project-960",
+    "viewport": "960x640",
+    "horizontalOverflow": false,
+    "scrollerOverflowX": false,
+    "fontPairs": [
+      "13/20",
+      "12/18",
+      "15/22",
+      "20/28"
+    ],
+    "fontWeights": [
+      400,
+      500,
+      600
+    ],
+    "bodyFont": "15px/24px",
+    "geistLoaded": true,
+    "smallTextCount": 0,
+    "buttonHeights": [
+      28,
+      32,
+      52
+    ],
+    "unusualButtons": [],
+    "smallTargets": [],
+    "iconSizes": [
+      "16x16"
+    ],
+    "sidebarW": 272,
+    "sessionCol": {
+      "innerWidth": -32,
+      "leftSpace": -256,
+      "rightSpace": 976
+    },
+    "composer": {
+      "width": 0,
+      "left": -272,
+      "right": 960
+    },
+    "topbarH": 0,
+    "bottomGap": null,
+    "jumpHiddenAtBottom": true,
+    "trayHeight": null,
+    "empty": null,
+    "primaryVisible": [
+      "新建会话"
+    ],
+    "forbidden": []
+  },
+  {
+    "state": "session-960",
+    "viewport": "960x640",
+    "horizontalOverflow": false,
+    "scrollerOverflowX": false,
+    "fontPairs": [
+      "12/18",
+      "13/20",
+      "13/21",
+      "15/24",
+      "18/26",
+      "15/22"
+    ],
+    "fontWeights": [
+      400,
+      500,
+      600
+    ],
+    "bodyFont": "15px/24px",
+    "geistLoaded": true,
+    "smallTextCount": 0,
+    "buttonHeights": [
+      28,
+      32,
+      52
+    ],
+    "unusualButtons": [],
+    "smallTargets": [],
+    "iconSizes": [
+      "16x16"
+    ],
+    "sidebarW": 272,
+    "sessionCol": {
+      "innerWidth": 624,
+      "leftSpace": 32,
+      "rightSpace": 32
+    },
+    "composer": {
+      "width": 624,
+      "left": 32,
+      "right": 32
+    },
+    "topbarH": 56,
+    "bottomGap": 64,
+    "jumpHiddenAtBottom": true,
+    "trayHeight": null,
+    "empty": null,
+    "primaryVisible": [
+      "发送"
+    ],
+    "forbidden": []
+  },
+  {
+    "state": "running-960",
+    "viewport": "960x640",
+    "horizontalOverflow": false,
+    "scrollerOverflowX": false,
+    "fontPairs": [
+      "12/18",
+      "13/20",
+      "13/21",
+      "15/24",
+      "18/26",
+      "15/22"
+    ],
+    "fontWeights": [
+      400,
+      500,
+      600
+    ],
+    "bodyFont": "15px/24px",
+    "geistLoaded": true,
+    "smallTextCount": 0,
+    "buttonHeights": [
+      28,
+      32,
+      52
+    ],
+    "unusualButtons": [],
+    "smallTargets": [],
+    "iconSizes": [
+      "16x16"
+    ],
+    "sidebarW": 272,
+    "sessionCol": {
+      "innerWidth": 624,
+      "leftSpace": 32,
+      "rightSpace": 32
+    },
+    "composer": {
+      "width": 624,
+      "left": 32,
+      "right": 32
+    },
+    "topbarH": 56,
+    "bottomGap": 265,
+    "jumpHiddenAtBottom": true,
+    "trayHeight": 193,
+    "empty": null,
+    "primaryVisible": [
+      "发送"
+    ],
+    "forbidden": [
+      "run_2026"
+    ]
+  },
+  {
+    "state": "empty-640",
+    "viewport": "640x427",
+    "horizontalOverflow": false,
+    "scrollerOverflowX": false,
+    "fontPairs": [
+      "13/20",
+      "15/22",
+      "20/28"
+    ],
+    "fontWeights": [
+      400,
+      500,
+      600
+    ],
+    "bodyFont": "15px/24px",
+    "geistLoaded": false,
+    "smallTextCount": 0,
+    "buttonHeights": [
+      28,
+      32,
+      64
+    ],
+    "unusualButtons": [],
+    "smallTargets": [],
+    "iconSizes": [
+      "16x16",
+      "20x20"
+    ],
+    "sidebarW": 640,
+    "sessionCol": {
+      "innerWidth": -24,
+      "leftSpace": 12,
+      "rightSpace": 652
+    },
+    "composer": {
+      "width": 0,
+      "left": 0,
+      "right": 640
+    },
+    "topbarH": 0,
+    "bottomGap": null,
+    "jumpHiddenAtBottom": true,
+    "trayHeight": null,
+    "empty": {
+      "width": 380,
+      "centerXOffset": 0,
+      "centerYRatio": 0.444,
+      "centerYViewportRatio": 0.589
+    },
+    "primaryVisible": [
+      "添加项目"
+    ],
+    "forbidden": []
+  },
+  {
+    "state": "project-640",
+    "viewport": "640x427",
+    "horizontalOverflow": false,
+    "scrollerOverflowX": false,
+    "fontPairs": [
+      "13/20",
+      "12/18",
+      "15/22",
+      "20/28"
+    ],
+    "fontWeights": [
+      400,
+      500,
+      600
+    ],
+    "bodyFont": "15px/24px",
+    "geistLoaded": true,
+    "smallTextCount": 0,
+    "buttonHeights": [
+      28,
+      32,
+      52
+    ],
+    "unusualButtons": [],
+    "smallTargets": [],
+    "iconSizes": [
+      "16x16"
+    ],
+    "sidebarW": 640,
+    "sessionCol": {
+      "innerWidth": -24,
+      "leftSpace": 12,
+      "rightSpace": 652
+    },
+    "composer": {
+      "width": 0,
+      "left": 0,
+      "right": 640
+    },
+    "topbarH": 0,
+    "bottomGap": null,
+    "jumpHiddenAtBottom": true,
+    "trayHeight": null,
+    "empty": null,
+    "primaryVisible": [
+      "新建会话"
+    ],
+    "forbidden": []
+  },
+  {
+    "state": "session-640",
+    "viewport": "640x427",
+    "horizontalOverflow": false,
+    "scrollerOverflowX": false,
+    "fontPairs": [
+      "12/18",
+      "13/20",
+      "13/21",
+      "15/24",
+      "18/26",
+      "15/22"
+    ],
+    "fontWeights": [
+      400,
+      500,
+      600
+    ],
+    "bodyFont": "15px/24px",
+    "geistLoaded": true,
+    "smallTextCount": 0,
+    "buttonHeights": [
+      28,
+      32,
+      52
+    ],
+    "unusualButtons": [],
+    "smallTargets": [],
+    "iconSizes": [
+      "16x16"
+    ],
+    "sidebarW": 640,
+    "sessionCol": {
+      "innerWidth": 616,
+      "leftSpace": 12,
+      "rightSpace": 12
+    },
+    "composer": {
+      "width": 616,
+      "left": 12,
+      "right": 12
+    },
+    "topbarH": 48,
+    "bottomGap": 48,
+    "jumpHiddenAtBottom": true,
+    "trayHeight": null,
+    "empty": null,
+    "primaryVisible": [
+      "发送"
+    ],
+    "forbidden": []
+  },
+  {
+    "state": "running-640",
+    "viewport": "640x427",
+    "horizontalOverflow": false,
+    "scrollerOverflowX": false,
+    "fontPairs": [
+      "12/18",
+      "13/20",
+      "13/21",
+      "15/24",
+      "18/26",
+      "15/22"
+    ],
+    "fontWeights": [
+      400,
+      500,
+      600
+    ],
+    "bodyFont": "15px/24px",
+    "geistLoaded": true,
+    "smallTextCount": 0,
+    "buttonHeights": [
+      28,
+      32,
+      52
+    ],
+    "unusualButtons": [],
+    "smallTargets": [],
+    "iconSizes": [
+      "16x16"
+    ],
+    "sidebarW": 640,
+    "sessionCol": {
+      "innerWidth": 616,
+      "leftSpace": 12,
+      "rightSpace": 12
+    },
+    "composer": {
+      "width": 616,
+      "left": 12,
+      "right": 12
+    },
+    "topbarH": 48,
+    "bottomGap": 226,
+    "jumpHiddenAtBottom": true,
+    "trayHeight": 170,
+    "empty": null,
+    "primaryVisible": [
+      "发送"
+    ],
+    "forbidden": [
+      "run_2026"
+    ]
+  },
+  {
+    "state": "project-empty-1280",
+    "viewport": "1280x800",
+    "horizontalOverflow": false,
+    "scrollerOverflowX": false,
+    "fontPairs": [
+      "13/20",
+      "12/18",
+      "15/22",
+      "20/28"
+    ],
+    "fontWeights": [
+      400,
+      500,
+      600
+    ],
+    "bodyFont": "15px/24px",
+    "geistLoaded": true,
+    "smallTextCount": 0,
+    "buttonHeights": [
+      28,
+      32
+    ],
+    "unusualButtons": [],
+    "smallTargets": [],
+    "iconSizes": [
+      "16x16",
+      "20x20"
+    ],
+    "sidebarW": 272,
+    "sessionCol": {
+      "innerWidth": -48,
+      "leftSpace": -248,
+      "rightSpace": 1304
+    },
+    "composer": {
+      "width": 0,
+      "left": -272,
+      "right": 1280
+    },
+    "topbarH": 0,
+    "bottomGap": null,
+    "jumpHiddenAtBottom": true,
+    "trayHeight": null,
+    "empty": {
+      "width": 380,
+      "centerXOffset": -173,
+      "centerYRatio": 0.284,
+      "centerYViewportRatio": 0.284
+    },
+    "primaryVisible": [
+      "新建会话"
+    ],
+    "forbidden": []
+  }
+]
