@@ -50,7 +50,7 @@ function jsonl(lines) {
   return `${lines.map((l) => (typeof l === 'string' ? l : JSON.stringify(l))).join('\n')}\n`;
 }
 
-test('registry: getAgent/listAgents expose the claude-code adapter', () => {
+test('registry: claude-code is the SDK adapter; handwritten adapter stays registered as claude-code-direct fallback', () => {
   assert.equal(id, 'claude-code');
   assert.equal(displayName, 'Claude Code');
   assert.equal(DEFAULT_AGENT_ID, 'claude-code');
@@ -58,11 +58,15 @@ test('registry: getAgent/listAgents expose the claude-code adapter', () => {
     listAgents().map((a) => a.id),
     ['claude-code'],
   );
-  const agent = getAgent('claude-code');
-  assert.equal(agent, adapter);
-  assert.equal(agent.id, 'claude-code');
+  const primary = getAgent('claude-code');
+  assert.ok(primary);
+  assert.equal(primary.id, 'claude-code');
+  assert.equal(typeof primary.runSession, 'function'); // S3 main path: Agent SDK query()
+  const direct = getAgent('claude-code-direct');
+  assert.equal(direct, adapter);
+  assert.equal(direct.id, 'claude-code');
   for (const method of ['detect', 'buildLaunch', 'createParser', 'classifyExit', 'resumeArgs']) {
-    assert.equal(typeof agent[method], 'function');
+    assert.equal(typeof direct[method], 'function');
   }
   assert.equal(getAgent('nope'), null);
   assert.equal(getAgent(undefined), null);

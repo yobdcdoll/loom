@@ -148,6 +148,8 @@ function serializeAgent(adapter) {
   };
   if (typeof detection.command === 'string') out.command = detection.command;
   if (typeof detection.reason === 'string') out.reason = detection.reason;
+  if (typeof detection.sdkVersion === 'string') out.sdkVersion = detection.sdkVersion;
+  if (typeof detection.kind === 'string') out.entryKind = detection.kind;
   return out;
 }
 
@@ -155,9 +157,13 @@ function normalizeResumeInput(value) {
   if (value === undefined || value === null) return null;
   if (typeof value === 'string' && value.trim() !== '') return { sessionId: value.trim() };
   if (value && typeof value === 'object' && !Array.isArray(value) && typeof value.sessionId === 'string' && value.sessionId.trim() !== '') {
-    return { sessionId: value.sessionId.trim() };
+    const out = { sessionId: value.sessionId.trim() };
+    if (typeof value.parentRunId === 'string' && value.parentRunId.trim() !== '') {
+      out.parentRunId = value.parentRunId.trim();
+    }
+    return out;
   }
-  throw new HttpError(400, 'resumeOf must be a session id string or { sessionId }');
+  throw new HttpError(400, 'resumeOf must be a session id string or { sessionId, parentRunId? }');
 }
 
 function createHub(runId) {

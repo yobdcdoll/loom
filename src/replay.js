@@ -56,7 +56,11 @@ function normalizeWorkspaceChanged(p) {
 function normalizeSessionRef(value) {
   if (typeof value === 'string' && value.trim() !== '') return { sessionId: value.trim() };
   if (value && typeof value === 'object' && typeof value.sessionId === 'string' && value.sessionId.trim() !== '') {
-    return { sessionId: value.sessionId.trim() };
+    const out = { sessionId: value.sessionId.trim() };
+    if (typeof value.parentRunId === 'string' && value.parentRunId.trim() !== '') {
+      out.parentRunId = value.parentRunId.trim();
+    }
+    return out;
   }
   return null;
 }
@@ -111,6 +115,8 @@ function normalizeCommandActivity(event) {
     output: typeof d.output === 'string' ? d.output : '',
   };
   if (d.truncated && typeof d.truncated === 'object') entry.truncated = d.truncated;
+  if (typeof d.sha256 === 'string' && d.sha256) entry.sha256 = d.sha256;
+  if (typeof d.artifact === 'string' && d.artifact) entry.artifact = d.artifact;
   if (typeof d.description === 'string' && d.description) entry.description = d.description;
   if (typeof d.toolUseId === 'string' && d.toolUseId) entry.toolUseId = d.toolUseId;
   return entry;

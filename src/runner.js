@@ -1,5 +1,12 @@
 /**
- * Thin-shell run engine (ADR v3 §2): wraps ONE external agent CLI per run.
+ * Thin-shell run engine (ADR v3 §2 + v4 §0): wraps ONE external agent per run.
+ *
+ * Two adapter shapes are supported:
+ *   - session adapters (primary: claude-sdk.js): adapter.runSession({...})
+ *     drives the Claude Agent SDK query() + BATON Windows spawn layer; events
+ *     arrive via onEvent and the session returns the outcome.
+ *   - direct adapters (fallback: claude-code.js): buildLaunch() -> spawn() ->
+ *     createParser() -> classifyExit() (S1/S2 hand-written path, kept intact).
  *
  *   1. exclusive creation of <dataDir>/runs/<runId>/ (single writer)
  *   2. workspace baseline snapshot (files + git fingerprint + parent tree)
@@ -29,7 +36,7 @@ import { EventLog, readEvents } from './events.js';
 import { replayEvents } from './replay.js';
 import { initWorkspace, computeWorkspaceChanges, auditOutsideChanges, sha256Text } from './workspace.js';
 import { capEventPayload, capStderrLine } from './event-caps.js';
-import { getAgent, DEFAULT_AGENT_ID } from './agents/index.js';
+import { selectAdapter, DEFAULT_AGENT_ID } from './agents/index.js';
 
 export const DEFAULT_DATA_DIR = '.baton';
 export const DEFAULT_PERMISSION = 'default';
@@ -59,9 +66,13 @@ function normalizeResumeRef(resumeOf) {
   if (resumeOf === undefined || resumeOf === null) return null;
   if (typeof resumeOf === 'string' && resumeOf.trim() !== '') return { sessionId: resumeOf.trim() };
   if (resumeOf && typeof resumeOf === 'object' && typeof resumeOf.sessionId === 'string' && resumeOf.sessionId.trim() !== '') {
-    return { sessionId: resumeOf.sessionId.trim() };
+    const out = { sessionId: resumeOf.sessionId.trim() };
+    if (typeof resumeOf.parentRunId === 'string' && resumeOf.parentRunId.trim() !== '') {
+      out.parentRunId = resumeOf.parentRunId.trim();
+    }
+    return out;
   }
-  throw makeError('INVALID_RESUME', 'resumeOf must be a session id string or { sessionId }');
+  throw makeError('INVALID_RESUME', 'resumeOf must be a session id string or { sessionId, parentRunId? }');
 }
 
 function collapseLine(text) {
@@ -174,8 +185,12 @@ export async function runTask(options = {}) {
   }
   if (!stat.isDirectory()) throw makeError('INVALID_DIR', `project path is not a directory: ${resolvedDir}`);
 
-  const agentImpl = adapter ?? getAgent(agentId);
-  if (!agentImpl || typeof agentImpl.buildLaunch !== 'function' || typeof agentImpl.createParser !== 'function') {
+  const agentImpl = adapter ?? selectAdapter(agentId);
+  const sessionAdapter = Boolean(agentImpl && typeof agentImpl.runSession === 'function');
+  if (
+    !agentImpl ||
+    (!sessionAdapter && (typeof agentImpl.buildLaunch !== 'function' || typeof agentImpl.createParser !== 'function'))
+  ) {
     throw makeError('INVALID_AGENT', `unknown agent: ${String(agentId)}`);
   }
   const effectiveAgentId = typeof agentImpl.id === 'string' && agentImpl.id ? agentImpl.id : agentId;
@@ -187,9 +202,10 @@ export async function runTask(options = {}) {
     );
   }
   const resumeRef = normalizeResumeRef(resumeOf);
-  if (resumeRef && typeof agentImpl.resumeArgs !== 'function') {
+  if (resumeRef && !sessionAdapter && typeof agentImpl.resumeArgs !== 'function') {
     throw makeError('INVALID_RESUME', `agent "${effectiveAgentId}" does not support resume`);
   }
+  const effectiveParentRunId = parentRunId || (resumeRef && resumeRef.parentRunId) || null;
   if (transport !== null && (typeof transport !== 'object' || typeof transport.publish !== 'function')) {
     throw new TypeError('transport must be an object with publish(event)');
   }
@@ -253,7 +269,7 @@ export async function runTask(options = {}) {
     origin: typeof origin === 'string' && origin ? origin : 'run',
   };
   if (projectId) queuedPayload.projectId = projectId;
-  if (parentRunId) queuedPayload.parentRunId = parentRunId;
+  if (effectiveParentRunId) queuedPayload.parentRunId = effectiveParentRunId;
   if (resumeRef) queuedPayload.resumeOf = resumeRef;
   append('run.queued', queuedPayload);
   writeMeta();
@@ -286,6 +302,222 @@ export async function runTask(options = {}) {
     append('run.failed', { error: { code, message } });
     return finalize();
   };
+
+  // ---- session adapter path (Claude Agent SDK query() + win-spawn) ----
+  if (sessionAdapter) {
+    let detection = null;
+    try {
+      if (typeof agentImpl.detect === 'function') detection = agentImpl.detect();
+    } catch (err) {
+      return failBeforeSpawn('ADAPTER_ERROR', `adapter detect() failed: ${err?.message ?? String(err)}`);
+    }
+    if (detection && typeof detection === 'object') {
+      if (detection.available === false) {
+        return failBeforeSpawn(
+          'SPAWN_FAILED',
+          typeof detection.reason === 'string' && detection.reason ? detection.reason : 'agent is not available',
+        );
+      }
+      if (typeof detection.version === 'string' && detection.version) meta.agent.version = detection.version;
+    }
+    if (signal?.aborted) {
+      append('run.cancelled', { reason: 'cancelled_by_user' });
+      return finalize();
+    }
+
+    // BATON owns a stable session UUID: first launch passes sessionId,
+    // resume passes resume=<sessionId> (never --continue).
+    const newSessionId = resumeRef?.sessionId ?? crypto.randomUUID();
+    meta.agent.sessionId = newSessionId;
+    writeMeta();
+
+    const artifactsDir = path.join(runDir, 'artifacts');
+    let started = false;
+    let sessionAppendError = null;
+    const earlyEvents = [];
+
+    const safeAppendAgentEvent = (ev) => {
+      if (!ev || typeof ev !== 'object' || typeof ev.type !== 'string') return;
+      if (!started) {
+        earlyEvents.push(ev);
+        return;
+      }
+      try {
+        append(ev.type, ev.payload && typeof ev.payload === 'object' ? ev.payload : {});
+      } catch (err) {
+        sessionAppendError = sessionAppendError ?? err;
+      }
+    };
+    const handleAgentEvent = (ev) => {
+      if (ev && ev.type === 'agent.session' && ev.payload && typeof ev.payload === 'object') {
+        if (typeof ev.payload.sessionId === 'string' && ev.payload.sessionId) {
+          meta.agent.sessionId = ev.payload.sessionId;
+          if (meta.agent.providerHandle && typeof meta.agent.providerHandle === 'object') {
+            meta.agent.providerHandle.nativeSessionId = ev.payload.sessionId;
+          }
+        }
+        if (typeof ev.payload.model === 'string' && ev.payload.model) meta.agent.model = ev.payload.model;
+        if (started) writeMeta();
+      }
+      safeAppendAgentEvent(ev);
+    };
+
+    const onSpawn = (info = {}) => {
+      if (started) return;
+      started = true;
+      append('run.started', {});
+      meta.status = 'running';
+      meta.startedAt = log.events[log.events.length - 1].ts;
+      meta.agent.providerHandle = {
+        type: 'claude-agent-sdk',
+        sdkVersion: detection?.sdkVersion ?? agentImpl.sdkVersion ?? null,
+        pid: typeof info.pid === 'number' ? info.pid : null,
+        nativeSessionId: null,
+      };
+      if (typeof info.command === 'string' && info.command) meta.agent.providerHandle.command = info.command;
+      writeMeta();
+      append('agent.launched', {
+        agent: { id: effectiveAgentId, version: meta.agent.version },
+        cwd: resolvedDir,
+        permission,
+      });
+      for (const ev of earlyEvents.splice(0)) safeAppendAgentEvent(ev);
+    };
+
+    let result;
+    try {
+      result = await agentImpl.runSession({
+        goal,
+        cwd: resolvedDir,
+        permission,
+        model: typeof model === 'string' && model.trim() !== '' ? model.trim() : undefined,
+        sessionId: newSessionId,
+        resume: resumeRef?.sessionId ?? null,
+        signal,
+        onEvent: handleAgentEvent,
+        onSpawn,
+        artifactsDir,
+      });
+    } catch (err) {
+      result = {
+        status: signal?.aborted ? 'cancelled' : 'failed',
+        errorKind: started ? 'ADAPTER_ERROR' : 'SPAWN_FAILED',
+        error: err?.message ?? String(err),
+        isError: true,
+        finalText: null,
+        exitCode: null,
+      };
+    }
+    if (!result || typeof result !== 'object') {
+      result = {
+        status: 'failed',
+        errorKind: 'ADAPTER_ERROR',
+        error: 'adapter runSession returned no result',
+        isError: true,
+        finalText: null,
+        exitCode: null,
+      };
+    }
+
+    if (!started && (result.spawned === true || result.status === 'completed' || typeof result.pid === 'number')) {
+      onSpawn({ pid: typeof result.pid === 'number' ? result.pid : null });
+    }
+    if (started) {
+      for (const ev of earlyEvents.splice(0)) safeAppendAgentEvent(ev);
+    }
+    if (result.providerHandle && typeof result.providerHandle === 'object' && meta.agent.providerHandle) {
+      meta.agent.providerHandle = { ...meta.agent.providerHandle, ...result.providerHandle };
+    }
+    if (typeof result.sessionId === 'string' && result.sessionId) meta.agent.sessionId = result.sessionId;
+    if (typeof result.model === 'string' && result.model) meta.agent.model = result.model;
+    writeMeta();
+
+    const appendWorkspaceAndAudit = () => {
+      let changed;
+      try {
+        changed = workspace
+          ? computeWorkspaceChanges(workspace, { runDir })
+          : { files: [], patchSha256: sha256Text(''), headBefore: null, headAfter: null };
+      } catch {
+        changed = {
+          files: [],
+          patchSha256: sha256Text(''),
+          headBefore: workspace?.baselineHead ?? null,
+          headAfter: null,
+        };
+      }
+      append('workspace.changed', changed);
+      try {
+        const audit = workspace ? auditOutsideChanges(workspace) : { changed: false };
+        if (audit.changed) {
+          const payload = { paths: audit.paths, gitChanged: audit.gitChanged === true };
+          if (audit.detail) payload.detail = audit.detail;
+          append('workspace.outside_changed', payload);
+        }
+      } catch {
+        /* best-effort fact; never blocks the terminal event */
+      }
+    };
+
+    const cancelled = signal?.aborted === true || result.status === 'cancelled';
+    if (log.state === 'running') {
+      appendWorkspaceAndAudit();
+      if (cancelled) {
+        append('run.cancelled', { reason: 'cancelled_by_user' });
+      } else if (result.status === 'completed' && !sessionAppendError) {
+        append('run.finished', {
+          finalText: typeof result.finalText === 'string' ? result.finalText : '',
+          exitCode: typeof result.exitCode === 'number' ? result.exitCode : 0,
+        });
+      } else {
+        let code;
+        if (result.errorKind === 'SPAWN_FAILED') code = 'SPAWN_FAILED';
+        else if (result.errorKind === 'ADAPTER_ERROR' || sessionAppendError) code = 'ADAPTER_ERROR';
+        else code = 'AGENT_ERROR';
+        const exitCode = typeof result.exitCode === 'number' ? result.exitCode : null;
+        let reason;
+        let message;
+        if (code !== 'AGENT_ERROR') {
+          reason = code === 'SPAWN_FAILED' ? 'spawn_failed' : 'adapter_error';
+          message =
+            result.error ||
+            (sessionAppendError && sessionAppendError.message
+              ? `adapter error: ${sessionAppendError.message}`
+              : code === 'SPAWN_FAILED'
+                ? 'failed to spawn agent'
+                : 'adapter error');
+        } else if (result.isError === true) {
+          reason = 'agent_error';
+          message = `agent reported an error${result.subtype ? ` (${result.subtype})` : ''}${result.error ? `: ${result.error}` : ''}`;
+        } else if (exitCode !== null && exitCode !== 0) {
+          reason = 'nonzero_exit';
+          message = result.error || `agent exited with code ${exitCode}`;
+        } else {
+          reason = 'agent_error';
+          message = result.error || 'agent failed';
+        }
+        const error = { code, message, reason };
+        if (exitCode !== null) error.exitCode = exitCode;
+        append('run.failed', { error });
+      }
+    } else if (!started) {
+      if (cancelled) {
+        append('run.cancelled', { reason: 'cancelled_by_user' });
+      } else {
+        const code = result.errorKind === 'ADAPTER_ERROR' ? 'ADAPTER_ERROR' : 'SPAWN_FAILED';
+        append('run.failed', {
+          error: {
+            code,
+            message:
+              result.error ||
+              (code === 'SPAWN_FAILED' ? 'failed to spawn agent' : 'adapter error'),
+            reason: code === 'SPAWN_FAILED' ? 'spawn_failed' : 'adapter_error',
+          },
+        });
+      }
+    }
+    return finalize();
+  }
 
   if (signal?.aborted) {
     append('run.cancelled', { reason: 'cancelled_by_user' });
