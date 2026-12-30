@@ -1,0 +1,4 @@
+total 4
+drwxr-xr-x 1 rose 197121    0 12月 30 10:21 .
+drwxr-xr-x 1 rose 197121    0 12月 30 10:21 ..
+-rw-r--r-- 1 rose 197121 1407 12月 30 10:21 test_slugify.py

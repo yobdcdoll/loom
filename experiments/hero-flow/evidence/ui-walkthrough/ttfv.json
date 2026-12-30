@@ -1,0 +1,56 @@
+{
+  "generatedAt": "2026-12-29T11:59:09.998Z",
+  "rows": [
+    {
+      "scenario": "scripted-web: success-with-retry",
+      "kind": "scripted-web",
+      "runId": "run_20261229115846_fb814c2b",
+      "t0SubmitClick": "2026-12-29T11:58:46.656Z",
+      "t1ResultVisible": "2026-12-29T11:58:55.072Z",
+      "ttfvWallMs": 8416,
+      "t0QueuedEventTs": "2026-12-29T11:58:46.688Z",
+      "t1VerifyPassTs": "2026-12-29T11:58:55.018Z",
+      "t1WorkspaceChangedTs": "2026-12-29T11:58:55.026Z",
+      "t1ProxyEventTs": "2026-12-29T11:58:55.026Z",
+      "t1RunFinishedTs": "2026-12-29T11:58:55.026Z",
+      "ttfvEventProxyMs": 8338,
+      "note": "T0/T1 measured from browser-automation action timestamps; event proxy from run.queued → verify.completed(ok)+workspace.changed."
+    },
+    {
+      "scenario": "scripted-web: abnormal-failure (no success T1)",
+      "kind": "scripted-web",
+      "runId": "run_20261229115857_613f4c06",
+      "t0SubmitClick": "2026-12-29T11:58:57.458Z",
+      "t1ResultVisible": "2026-12-29T11:58:59.097Z",
+      "ttfvWallMs": 1639,
+      "t0QueuedEventTs": "2026-12-29T11:58:57.483Z",
+      "t1VerifyPassTs": null,
+      "t1WorkspaceChangedTs": "2026-12-29T11:58:59.014Z",
+      "t1ProxyEventTs": null,
+      "t1RunFinishedTs": null,
+      "ttfvEventProxyMs": null,
+      "note": "T1 here = failure result visible (not a successful TTFV sample)."
+    },
+    {
+      "scenario": "scripted-web: cancel",
+      "kind": "scripted-web",
+      "runId": "run_20261229115859_989966b2",
+      "t0SubmitClick": "2026-12-29T11:58:59.605Z",
+      "t1ResultVisible": "2026-12-29T11:58:59.873Z",
+      "ttfvWallMs": 268,
+      "t0QueuedEventTs": "2026-12-29T11:58:59.631Z",
+      "t1VerifyPassTs": null,
+      "t1WorkspaceChangedTs": "2026-12-29T11:58:59.791Z",
+      "t1ProxyEventTs": null,
+      "t1RunFinishedTs": null,
+      "ttfvEventProxyMs": null,
+      "note": "T1 = cancelled state visible (not a successful TTFV sample)."
+    },
+    {
+      "scenario": "scripted-web: history re-open",
+      "kind": "scripted-web-history",
+      "tAction": "2026-12-29T11:59:00.158Z",
+      "note": "Re-opened a previous run from the history list; events/result/actions reconstructed from disk via SSE."
+    }
+  ]
+}

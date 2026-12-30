@@ -1,0 +1,21 @@
+{
+  "capturedAt": "2026-12-29T12:28:25.312Z",
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 804,
+      "sha256": "383b1e99327fc2acc1781602ab0ea95abba19399eea36f20db6dc472d5049779"
+    },
+    {
+      "path": "slugify.py",
+      "bytes": 225,
+      "sha256": "10a67bdd19de4e73ea455e44e5012d2621f811821a6e7b675bc22d3f5ff4e2ea"
+    },
+    {
+      "path": "tests/test_slugify.py",
+      "bytes": 1407,
+      "sha256": "96fc30706f4ecdbcea5e7cd849eef24947daa3258edfe44d6009c8529ceb8054"
+    }
+  ],
+  "head": "6b34d67129f67e819b92947a0f690dd7ccf03561"
+}

@@ -1,0 +1,73 @@
+{
+  "generatedAt": "2026-12-29T11:51:06.863Z",
+  "fixture": "node-cart",
+  "verifyCommand": "node --test",
+  "autocrlf": "core.autocrlf=false",
+  "patchArtifact": "workspace.patch",
+  "applicable": true,
+  "fixtureSource": "D:\\workspace\\orca-workspace\\baton\\baton-spike-d1d3\\fixtures\\node-cart",
+  "sourceRun": {
+    "events": "../events.jsonl",
+    "patchSha256Expected": "9623719279bd18b66ef65a2075bd6f35be7b5a4c4be47ad5955124c38ba48231"
+  },
+  "patch": {
+    "sha256Expected": "9623719279bd18b66ef65a2075bd6f35be7b5a4c4be47ad5955124c38ba48231",
+    "sha256Actual": "9623719279bd18b66ef65a2075bd6f35be7b5a4c4be47ad5955124c38ba48231",
+    "match": true
+  },
+  "gitSetup": {
+    "headBefore": "19da4f365c6ba9c1b2ec4590f9edcf4f644909e4",
+    "headAfter": "19da4f365c6ba9c1b2ec4590f9edcf4f644909e4",
+    "headUnchanged": true
+  },
+  "apply": {
+    "exitCode": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  "fileHashes": {
+    "match": true,
+    "files": [
+      {
+        "path": "cart.js",
+        "change": "modified",
+        "expected": "faddb002f698aad459cb171ab564a21fd9296800c59d8f14a7600b542715a75a",
+        "actual": "faddb002f698aad459cb171ab564a21fd9296800c59d8f14a7600b542715a75a",
+        "match": true
+      }
+    ]
+  },
+  "testsFilesUnchangedVsSnapshot": {
+    "match": true,
+    "files": [
+      {
+        "path": "package.json",
+        "expected": "a5d0a6e94a0625c2aef60d8c2861cff4a338073488cfb2e0131db7365efeee3d",
+        "actual": "a5d0a6e94a0625c2aef60d8c2861cff4a338073488cfb2e0131db7365efeee3d",
+        "match": true
+      },
+      {
+        "path": "test/cart.test.js",
+        "expected": "4afa141edec2e736c3a7b1533395b809afb5cc0e3091b68e49cdd4515fcda721",
+        "actual": "4afa141edec2e736c3a7b1533395b809afb5cc0e3091b68e49cdd4515fcda721",
+        "match": true
+      }
+    ]
+  },
+  "runs": [
+    {
+      "attempt": 1,
+      "command": "node --test",
+      "exitCode": 0,
+      "durationMs": 97
+    },
+    {
+      "attempt": 2,
+      "command": "node --test",
+      "exitCode": 0,
+      "durationMs": 97
+    }
+  ],
+  "allPass": true,
+  "ok": true
+}

@@ -1,0 +1,24 @@
+{
+  "capturedAt": "2026-12-29T11:49:58.991Z",
+  "fixture": "py-duration",
+  "command": "python -m unittest discover -s tests -v",
+  "exitCode": 1,
+  "files": [
+    {
+      "path": "duration.py",
+      "bytes": 425,
+      "sha256": "9ef174bcd8c9f7f4456b240dafd6357edeacd7292c4f6cc36385be938c885b84"
+    },
+    {
+      "path": "README.md",
+      "bytes": 1056,
+      "sha256": "0994f9e8846e647e2b12bc9a22017293bc8831d0bc80f27dd414921aabc82d7a"
+    },
+    {
+      "path": "tests/test_duration.py",
+      "bytes": 1524,
+      "sha256": "f011914ffb41456ca2ccf45672a19f52b80baf242a48f02d053c0ba864b6bfae"
+    }
+  ],
+  "head": "d674eeecfe6363ffa50190cfc3c7b28917aac6fc"
+}

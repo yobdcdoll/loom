@@ -1,0 +1,93 @@
+{
+  "generatedAt": "2026-12-29T11:58:57.123Z",
+  "kind": "scripted-web-ui-walkthrough",
+  "scenario": "success-with-retry",
+  "provider": {
+    "name": "scripted",
+    "model": "scripted"
+  },
+  "runId": "run_20261229115846_fb814c2b",
+  "goal": "Create fix.txt with content final so verification passes",
+  "verifyCommand": "node verify.cjs",
+  "result": {
+    "status": "succeeded",
+    "stopReason": "final",
+    "verified": true,
+    "verifyAttempts": 3,
+    "error": null,
+    "finalText": "Round 3: done (final)."
+  },
+  "metrics": {
+    "stepsStarted": 8,
+    "stepsCompleted": 8,
+    "llmCalls": 5,
+    "toolCalls": 2,
+    "handoffs": 5,
+    "verifyAttempts": 3,
+    "inputTokens": 1607,
+    "outputTokens": 44,
+    "tokensUsed": 1651,
+    "durationMs": 8338,
+    "roles": {
+      "implementer": "implementer",
+      "verifier": "verifier"
+    },
+    "maxVerifyRetries": 2
+  },
+  "workspace": {
+    "baselineHead": null,
+    "headBefore": null,
+    "headAfter": null,
+    "files": [
+      {
+        "path": "fix.txt",
+        "change": "added",
+        "sha256Before": null,
+        "sha256After": "2443630b4620165c8b173e7265e17526fe2787ae594364dd6d839ad58f2fc007"
+      }
+    ],
+    "patchSha256": "b61ee253b8dec7c6bee5ae68edcdba671a3f3453992ffa05af7f4e2f1df0cc94"
+  },
+  "actions": {
+    "note": "Actions below were clicked in the Web UI by browser automation (actor=user in actions.jsonl); separate from harness actions in CLI evidence.",
+    "records": [
+      {
+        "seq": 1,
+        "type": "verify_rerun",
+        "actor": "user",
+        "ts": "2026-12-29T11:58:56.591Z",
+        "ok": true,
+        "exitCode": 0
+      },
+      {
+        "seq": 2,
+        "type": "export_patch",
+        "actor": "user",
+        "ts": "2026-12-29T11:58:56.827Z",
+        "ok": null,
+        "exitCode": null
+      },
+      {
+        "seq": 3,
+        "type": "mark_done",
+        "actor": "user",
+        "ts": "2026-12-29T11:58:56.986Z",
+        "ok": null,
+        "exitCode": null
+      }
+    ]
+  },
+  "ui": {
+    "screenshots": [
+      "05-success.png",
+      "06-after-rerun-verify.png",
+      "07-after-export-patch.png",
+      "08-after-mark-done.png"
+    ],
+    "note": "Run with two verification failures then success; 复跑验证/导出 patch/标记完成 clicked in UI."
+  },
+  "env": {
+    "node": "v24.22.3",
+    "platform": "win32"
+  }
+}

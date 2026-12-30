@@ -1,0 +1,374 @@
+{
+  "generatedAt": "2026-12-29T11:59:09.998Z",
+  "session": "baton-hero-29064903a7e6",
+  "note": "Browser automation actions (agent-browser) against the local Web UI using the scripted provider. actor=automation-browser actions simulate a human user; scenario scripts/SSE/actions/server are background. countedForA6 follows qa-c1-acceptance §4 (submission = 1; cancel = 1; post-result actions do not count toward submission→result).",
+  "operations": [
+    {
+      "t": "2026-12-29T11:58:45.655Z",
+      "tEnd": "2026-12-29T11:58:46.067Z",
+      "actor": "automation-browser",
+      "action": "open UI (retry scenario)",
+      "detail": "open http://127.0.0.1:59031",
+      "countedForA6": false,
+      "ok": true,
+      "durationMs": 412
+    },
+    {
+      "t": "2026-12-29T11:58:46.379Z",
+      "actor": "automation-browser",
+      "action": "screenshot 01-empty.png",
+      "detail": "scenario=retry",
+      "countedForA6": false,
+      "ok": true,
+      "durationMs": 0
+    },
+    {
+      "t": "2026-12-29T11:58:46.379Z",
+      "tEnd": "2026-12-29T11:58:46.450Z",
+      "actor": "automation-browser",
+      "action": "type goal (retry) [part of submit]",
+      "detail": "fill #goal Create fix.txt with content final so verification passes",
+      "countedForA6": false,
+      "ok": true,
+      "durationMs": 71
+    },
+    {
+      "t": "2026-12-29T11:58:46.450Z",
+      "tEnd": "2026-12-29T11:58:46.522Z",
+      "actor": "automation-browser",
+      "action": "type dir (retry)",
+      "detail": "fill #dir C:\\Users\\rose\\AppData\\Local\\Temp\\baton-hero-web-retry-KlHBcU\\task",
+      "countedForA6": false,
+      "ok": true,
+      "durationMs": 72
+    },
+    {
+      "t": "2026-12-29T11:58:46.522Z",
+      "tEnd": "2026-12-29T11:58:46.593Z",
+      "actor": "automation-browser",
+      "action": "type verify command (retry)",
+      "detail": "fill #verify node verify.cjs",
+      "countedForA6": false,
+      "ok": true,
+      "durationMs": 71
+    },
+    {
+      "t": "2026-12-29T11:58:46.656Z",
+      "actor": "automation-browser",
+      "action": "screenshot 02-form-filled.png",
+      "detail": "scenario=retry",
+      "countedForA6": false,
+      "ok": true,
+      "durationMs": 0
+    },
+    {
+      "t": "2026-12-29T11:58:46.656Z",
+      "tEnd": "2026-12-29T11:58:46.736Z",
+      "actor": "automation-browser",
+      "action": "click 开始 (submit task, retry scenario)",
+      "detail": "click #primary-btn",
+      "countedForA6": true,
+      "ok": true,
+      "durationMs": 80
+    },
+    {
+      "t": "2026-12-29T11:58:47.729Z",
+      "actor": "automation-browser",
+      "action": "screenshot 03-running-verifier-step.png",
+      "detail": "scenario=retry",
+      "countedForA6": false,
+      "ok": true,
+      "durationMs": 0
+    },
+    {
+      "t": "2026-12-29T11:58:49.038Z",
+      "actor": "automation-browser",
+      "action": "screenshot 04-running-retry-1of2.png",
+      "detail": "scenario=retry",
+      "countedForA6": false,
+      "ok": true,
+      "durationMs": 0
+    },
+    {
+      "t": "2026-12-29T11:58:55.162Z",
+      "actor": "automation-browser",
+      "action": "screenshot 05-success.png",
+      "detail": "scenario=retry",
+      "countedForA6": false,
+      "ok": true,
+      "durationMs": 0
+    },
+    {
+      "t": "2026-12-29T11:58:55.257Z",
+      "tEnd": "2026-12-29T11:58:55.335Z",
+      "actor": "automation-browser",
+      "action": "click 复跑验证 (retry scenario)",
+      "detail": "find role button",
+      "countedForA6": false,
+      "ok": true,
+      "durationMs": 78
+    },
+    {
+      "t": "2026-12-29T11:58:56.782Z",
+      "actor": "automation-browser",
+      "action": "screenshot 06-after-rerun-verify.png",
+      "detail": "scenario=retry",
+      "countedForA6": false,
+      "ok": true,
+      "durationMs": 0
+    },
+    {
+      "t": "2026-12-29T11:58:56.782Z",
+      "tEnd": "2026-12-29T11:58:56.828Z",
+      "actor": "automation-browser",
+      "action": "click 导出 patch (retry scenario)",
+      "detail": "find role button",
+      "countedForA6": false,
+      "ok": true,
+      "durationMs": 46
+    },
+    {
+      "t": "2026-12-29T11:58:56.956Z",
+      "actor": "automation-browser",
+      "action": "screenshot 07-after-export-patch.png",
+      "detail": "scenario=retry",
+      "countedForA6": false,
+      "ok": true,
+      "durationMs": 0
+    },
+    {
+      "t": "2026-12-29T11:58:56.956Z",
+      "tEnd": "2026-12-29T11:58:56.987Z",
+      "actor": "automation-browser",
+      "action": "click 标记完成 (retry scenario)",
+      "detail": "find role button",
+      "countedForA6": false,
+      "ok": true,
+      "durationMs": 31
+    },
+    {
+      "t": "2026-12-29T11:58:57.098Z",
+      "actor": "automation-browser",
+      "action": "screenshot 08-after-mark-done.png",
+      "detail": "scenario=retry",
+      "countedForA6": false,
+      "ok": true,
+      "durationMs": 0
+    },
+    {
+      "t": "2026-12-29T11:58:57.185Z",
+      "tEnd": "2026-12-29T11:58:57.231Z",
+      "actor": "automation-browser",
+      "action": "open UI (fail scenario)",
+      "detail": "open http://127.0.0.1:64171",
+      "countedForA6": false,
+      "ok": true,
+      "durationMs": 46
+    },
+    {
+      "t": "2026-12-29T11:58:57.252Z",
+      "tEnd": "2026-12-29T11:58:57.316Z",
+      "actor": "automation-browser",
+      "action": "type goal (fail) [part of submit]",
+      "detail": "fill #goal Fix the failing test (unfixable demo)",
+      "countedForA6": false,
+      "ok": true,
+      "durationMs": 64
+    },
+    {
+      "t": "2026-12-29T11:58:57.316Z",
+      "tEnd": "2026-12-29T11:58:57.386Z",
+      "actor": "automation-browser",
+      "action": "type dir (fail)",
+      "detail": "fill #dir C:\\Users\\rose\\AppData\\Local\\Temp\\baton-hero-web-fail-QwwQKw\\task",
+      "countedForA6": false,
+      "ok": true,
+      "durationMs": 70
+    },
+    {
+      "t": "2026-12-29T11:58:57.386Z",
+      "tEnd": "2026-12-29T11:58:57.458Z",
+      "actor": "automation-browser",
+      "action": "type verify command (fail)",
+      "detail": "fill #verify node verify.cjs",
+      "countedForA6": false,
+      "ok": true,
+      "durationMs": 72
+    },
+    {
+      "t": "2026-12-29T11:58:57.458Z",
+      "tEnd": "2026-12-29T11:58:57.529Z",
+      "actor": "automation-browser",
+      "action": "click 开始 (submit task, fail scenario)",
+      "detail": "click #primary-btn",
+      "countedForA6": true,
+      "ok": true,
+      "durationMs": 71
+    },
+    {
+      "t": "2026-12-29T11:58:59.203Z",
+      "actor": "automation-browser",
+      "action": "screenshot 09-failed.png",
+      "detail": "scenario=fail",
+      "countedForA6": false,
+      "ok": true,
+      "durationMs": 0
+    },
+    {
+      "t": "2026-12-29T11:58:59.328Z",
+      "tEnd": "2026-12-29T11:58:59.372Z",
+      "actor": "automation-browser",
+      "action": "open UI (cancel scenario)",
+      "detail": "open http://127.0.0.1:59102",
+      "countedForA6": false,
+      "ok": true,
+      "durationMs": 44
+    },
+    {
+      "t": "2026-12-29T11:58:59.393Z",
+      "tEnd": "2026-12-29T11:58:59.459Z",
+      "actor": "automation-browser",
+      "action": "type goal (cancel) [part of submit]",
+      "detail": "fill #goal Cancel me while running",
+      "countedForA6": false,
+      "ok": true,
+      "durationMs": 66
+    },
+    {
+      "t": "2026-12-29T11:58:59.459Z",
+      "tEnd": "2026-12-29T11:58:59.530Z",
+      "actor": "automation-browser",
+      "action": "type dir (cancel)",
+      "detail": "fill #dir C:\\Users\\rose\\AppData\\Local\\Temp\\baton-hero-web-cancel-O1w8fq\\task",
+      "countedForA6": false,
+      "ok": true,
+      "durationMs": 71
+    },
+    {
+      "t": "2026-12-29T11:58:59.530Z",
+      "tEnd": "2026-12-29T11:58:59.605Z",
+      "actor": "automation-browser",
+      "action": "type verify command (cancel)",
+      "detail": "fill #verify node verify.cjs",
+      "countedForA6": false,
+      "ok": true,
+      "durationMs": 75
+    },
+    {
+      "t": "2026-12-29T11:58:59.605Z",
+      "tEnd": "2026-12-29T11:58:59.671Z",
+      "actor": "automation-browser",
+      "action": "click 开始 (submit task, cancel scenario)",
+      "detail": "click #primary-btn",
+      "countedForA6": true,
+      "ok": true,
+      "durationMs": 66
+    },
+    {
+      "t": "2026-12-29T11:58:59.770Z",
+      "actor": "automation-browser",
+      "action": "screenshot 10-running-before-cancel.png",
+      "detail": "scenario=cancel",
+      "countedForA6": false,
+      "ok": true,
+      "durationMs": 0
+    },
+    {
+      "t": "2026-12-29T11:58:59.770Z",
+      "tEnd": "2026-12-29T11:58:59.829Z",
+      "actor": "automation-browser",
+      "action": "click 取消 (cancel running task)",
+      "detail": "click #primary-btn",
+      "countedForA6": true,
+      "ok": true,
+      "durationMs": 59
+    },
+    {
+      "t": "2026-12-29T11:58:59.986Z",
+      "actor": "automation-browser",
+      "action": "screenshot 11-cancelled.png",
+      "detail": "scenario=cancel",
+      "countedForA6": false,
+      "ok": true,
+      "durationMs": 0
+    },
+    {
+      "t": "2026-12-29T11:59:00.158Z",
+      "actor": "automation-browser",
+      "action": "screenshot 12-history-list.png",
+      "detail": "scenario=history",
+      "countedForA6": false,
+      "ok": true,
+      "durationMs": 0
+    },
+    {
+      "t": "2026-12-29T11:59:00.158Z",
+      "tEnd": "2026-12-29T11:59:00.186Z",
+      "actor": "automation-browser",
+      "action": "click history item (re-open success run)",
+      "detail": "find text Create fix.txt with content final so verification passes",
+      "countedForA6": false,
+      "ok": true,
+      "durationMs": 28
+    },
+    {
+      "t": "2026-12-29T11:59:00.356Z",
+      "actor": "automation-browser",
+      "action": "screenshot 13-history-reopen-success.png",
+      "detail": "scenario=history",
+      "countedForA6": false,
+      "ok": true,
+      "durationMs": 0
+    },
+    {
+      "t": "2026-12-29T11:59:00.502Z",
+      "tEnd": "2026-12-29T11:59:00.547Z",
+      "actor": "automation-browser-recording",
+      "action": "open UI (video recording pass)",
+      "detail": "open http://127.0.0.1:52783",
+      "countedForA6": false,
+      "ok": true,
+      "durationMs": 45
+    },
+    {
+      "t": "2026-12-29T11:59:00.666Z",
+      "tEnd": "2026-12-29T11:59:00.741Z",
+      "actor": "automation-browser",
+      "action": "type goal (record-pass) [part of submit]",
+      "detail": "fill #goal Create fix.txt with content final so verification passes",
+      "countedForA6": false,
+      "ok": true,
+      "durationMs": 75
+    },
+    {
+      "t": "2026-12-29T11:59:00.741Z",
+      "tEnd": "2026-12-29T11:59:00.813Z",
+      "actor": "automation-browser",
+      "action": "type dir (record-pass)",
+      "detail": "fill #dir C:\\Users\\rose\\AppData\\Local\\Temp\\baton-hero-web-rec-task-uZYjSc\\task",
+      "countedForA6": false,
+      "ok": true,
+      "durationMs": 72
+    },
+    {
+      "t": "2026-12-29T11:59:00.813Z",
+      "tEnd": "2026-12-29T11:59:00.883Z",
+      "actor": "automation-browser",
+      "action": "type verify command (record-pass)",
+      "detail": "fill #verify node verify.cjs",
+      "countedForA6": false,
+      "ok": true,
+      "durationMs": 70
+    },
+    {
+      "t": "2026-12-29T11:59:00.883Z",
+      "tEnd": "2026-12-29T11:59:00.956Z",
+      "actor": "automation-browser-recording",
+      "action": "click 开始 (video recording pass)",
+      "detail": "click #primary-btn",
+      "countedForA6": false,
+      "ok": true,
+      "durationMs": 73
+    }
+  ]
+}

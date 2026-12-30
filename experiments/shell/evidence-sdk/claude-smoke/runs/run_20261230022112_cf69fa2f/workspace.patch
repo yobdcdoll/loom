@@ -1,0 +1,5 @@
+# BATON workspace patch manifest (non-git workspace; hash summary only)
+diff --git a/slugify.py b/slugify.py
+change: modified
+sha256Before: 10a67bdd19de4e73ea455e44e5012d2621f811821a6e7b675bc22d3f5ff4e2ea
+sha256After: 8ee8dfbf4e0872635a63cb906a91806f8e152347b523241905fb70d856ebde06

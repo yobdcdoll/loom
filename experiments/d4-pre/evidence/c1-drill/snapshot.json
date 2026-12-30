@@ -1,0 +1,35 @@
+{
+  "capturedAt": "2026-12-29T12:28:26.586Z",
+  "description": "Final workspace snapshot: file list with SHA-256 hashes, plus git diff/status evidence relative to the baseline commit.",
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 804,
+      "sha256": "383b1e99327fc2acc1781602ab0ea95abba19399eea36f20db6dc472d5049779"
+    },
+    {
+      "path": "slugify.py",
+      "bytes": 364,
+      "sha256": "9c06e384c19a2661e9d688579a0b5854c5948216871a97e8f1c7e59c6aba27e2"
+    },
+    {
+      "path": "tests/test_slugify.py",
+      "bytes": 1407,
+      "sha256": "96fc30706f4ecdbcea5e7cd849eef24947daa3258edfe44d6009c8529ceb8054"
+    }
+  ],
+  "git": {
+    "head": "6b34d67129f67e819b92947a0f690dd7ccf03561",
+    "statusPorcelain": " M slugify.py\n",
+    "diffStat": " slugify.py | 8 +++++++-\n 1 file changed, 7 insertions(+), 1 deletion(-)\n",
+    "changedFiles": [
+      "slugify.py"
+    ],
+    "diffText": "diff --git a/slugify.py b/slugify.py\nindex 38d463f..988648e 100644\n--- a/slugify.py\n+++ b/slugify.py\n@@ -3,7 +3,13 @@\n See README.md for the full specification.\n \"\"\"\n \n+import re\n+\n \n def slugify(text: str) -> str:\n     \"\"\"Return a lowercase, hyphen-separated ASCII slug for *text*.\"\"\"\n-    return text.lower().replace(\" \", \"-\")\n+    text = text.lower()\n+    text = re.sub(r\"[\\s_]+\", \"-\", text)\n+    text = re.sub(r\"[^a-z0-9-]\", \"\", text)\n+    text = re.sub(r\"-+\", \"-\", text)\n+    return text.strip(\"-\")\n",
+    "testsDiffText": "",
+    "logOneline": "6b34d67 baseline\n",
+    "branch": "master",
+    "tags": [],
+    "remotes": ""
+  }
+}

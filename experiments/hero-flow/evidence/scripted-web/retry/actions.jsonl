@@ -1,0 +1,3 @@
+{"v":1,"seq":1,"ts":"2026-12-29T11:58:56.591Z","runId":"run_20261229115846_fb814c2b","type":"verify_rerun","actor":"user","payload":{"command":"node verify.cjs","ok":true,"exitCode":0,"stdout":"final ok\n","stderr":"","truncated":{"stdout":false,"stderr":false},"timedOut":false,"durationMs":1257}}
+{"v":1,"seq":2,"ts":"2026-12-29T11:58:56.827Z","runId":"run_20261229115846_fb814c2b","type":"export_patch","actor":"user","payload":{"patchFile":"workspace.patch","patchSha256":"b61ee253b8dec7c6bee5ae68edcdba671a3f3453992ffa05af7f4e2f1df0cc94","files":[{"path":"fix.txt","change":"added"}]}}
+{"v":1,"seq":3,"ts":"2026-12-29T11:58:56.986Z","runId":"run_20261229115846_fb814c2b","type":"mark_done","actor":"user","payload":{}}

@@ -1,0 +1,5 @@
+{"v":1,"seq":1,"ts":"2026-12-29T10:00:00.000Z","runId":"run_crash_tail_demo","type":"run.queued","payload":{"task":{"goal":"crash tail demo","inputs":[],"context":{}},"budget":{"maxSteps":20,"maxMs":600000,"maxTokens":null},"provider":{"name":"scripted","model":"scripted"},"workspace":{"dir":"D:\\workspace\\orca-workspace\\baton\\baton-spike-d1d3\\experiments\\d4-pre\\evidence\\boundary-crash-tail","baselineHead":null},"parentRunId":null,"origin":"boundary"}}
+{"v":1,"seq":2,"ts":"2026-12-29T10:00:00.100Z","runId":"run_crash_tail_demo","type":"run.started","payload":{}}
+{"v":1,"seq":3,"ts":"2026-12-29T10:00:00.200Z","runId":"run_crash_tail_demo","type":"step.started","payload":{"step":1,"actor":"main"}}
+{"v":1,"seq":4,"ts":"2026-12-29T10:00:00.300Z","runId":"run_crash_tail_demo","type":"llm.responded","payload":{"step":1,"actor":"main","text":"working...","toolCall":null,"usage":{"inputTokens":3,"outputTokens":2,"totalTokens":5}}}
+{"v":1,"seq":5,"ts":"2026-12-29T10:00:00.400Z","runId":"run_crash_tail_demo","type":"tool.result","payload":{"step":2,"ok":tr

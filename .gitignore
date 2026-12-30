@@ -1,0 +1,22 @@
+# BATON runtime data (event logs, run artifacts)
+.baton/
+node_modules/
+# Local secrets/config (never commit real credentials; .env.example is the template)
+.env
+.env.*
+!.env.example
+# Local trial workspace (boss trial copies)
+trial/
+# S5 e2e runtime state (fixture copies, launcher trial, server data); evidence is under experiments/shell/e2e/evidence/
+experiments/shell/e2e/work/
+experiments/shell/e2e/launcher-trial/
+experiments/shell/e2e/data/
+# S6 e2e sessions runtime state (fixture copy + server data); evidence is under experiments/shell/e2e-sessions/evidence/
+experiments/shell/e2e-sessions/work/
+experiments/shell/e2e-sessions/data/
+experiments/shell/e2e-sessions/server.log
+
+# S7 e2e runtime state (fixture copy + server data); evidence is under experiments/shell/e2e-s7/evidence/
+experiments/shell/e2e-s7/work/
+experiments/shell/e2e-s7/data/
+experiments/shell/e2e-s7/server.log

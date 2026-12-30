@@ -1,0 +1,94 @@
+[
+  {
+    "type": "verify_rerun",
+    "cliExitCode": 0,
+    "ok": true,
+    "record": {
+      "v": 1,
+      "seq": 1,
+      "ts": "2026-12-29T11:51:06.186Z",
+      "runId": "run_20261229115048_26376cea",
+      "type": "verify_rerun",
+      "actor": "hero-flow-harness",
+      "payload": {
+        "command": "node --test",
+        "ok": true,
+        "exitCode": 0,
+        "stdout": "✔ empty order is zero (0.5458ms)\n✔ single line item (0.0793ms)\n✔ multiple line items and zero quantity (0.0501ms)\n✔ percentage discount (0.4517ms)\n✔ tax on subtotal (0.0914ms)\n✔ discount is applied before tax (0.0701ms)\n✔ rounds half up to whole cents (0.0551ms)\n✔ rejects invalid items (0.2951ms)\n✔ rejects invalid options (0.162ms)\nℹ tests 9\nℹ suites 0\nℹ pass 9\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 52.848\n",
+        "stderr": "",
+        "truncated": {
+          "stdout": false,
+          "stderr": false
+        },
+        "timedOut": false,
+        "durationMs": 102
+      }
+    },
+    "stderr": ""
+  },
+  {
+    "type": "verify_rerun",
+    "cliExitCode": 0,
+    "ok": true,
+    "record": {
+      "v": 1,
+      "seq": 2,
+      "ts": "2026-12-29T11:51:06.360Z",
+      "runId": "run_20261229115048_26376cea",
+      "type": "verify_rerun",
+      "actor": "hero-flow-harness",
+      "payload": {
+        "command": "node --test",
+        "ok": true,
+        "exitCode": 0,
+        "stdout": "✔ empty order is zero (0.5313ms)\n✔ single line item (0.0857ms)\n✔ multiple line items and zero quantity (0.0496ms)\n✔ percentage discount (0.4316ms)\n✔ tax on subtotal (0.0884ms)\n✔ discount is applied before tax (0.0689ms)\n✔ rounds half up to whole cents (0.0563ms)\n✔ rejects invalid items (0.3016ms)\n✔ rejects invalid options (0.163ms)\nℹ tests 9\nℹ suites 0\nℹ pass 9\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 53.5401\n",
+        "stderr": "",
+        "truncated": {
+          "stdout": false,
+          "stderr": false
+        },
+        "timedOut": false,
+        "durationMs": 103
+      }
+    },
+    "stderr": ""
+  },
+  {
+    "type": "export_patch",
+    "cliExitCode": 0,
+    "ok": true,
+    "record": {
+      "v": 1,
+      "seq": 3,
+      "ts": "2026-12-29T11:51:06.431Z",
+      "runId": "run_20261229115048_26376cea",
+      "type": "export_patch",
+      "actor": "hero-flow-harness",
+      "payload": {
+        "patchFile": "workspace.patch",
+        "patchSha256": "9623719279bd18b66ef65a2075bd6f35be7b5a4c4be47ad5955124c38ba48231",
+        "files": [
+          {
+            "path": "cart.js",
+            "change": "modified"
+          }
+        ]
+      }
+    },
+    "stderr": ""
+  },
+  {
+    "type": "accept_diff",
+    "cliExitCode": 2,
+    "ok": false,
+    "record": null,
+    "stderr": "error: --payload is not valid JSON: Expected property name or '}' in JSON at position 1 (line 1 column 2)\n\nBATON CLI (C1 spike, contract v0)\n\nUsage:\n  baton run --goal \"<goal>\" --dir <task-dir> --verify-cmd \"<cmd>\" [options]\n    --goal <text>             Task goal (required)\n    --dir <path>              Task workspace directory (required); tools are confined to it\n    --verify-cmd <cmd>        Verification command run by the orchestrator after the LLM finishes\n                              (required for C1; missing -> run.failed VERIFICATION_REQUIRED)\n    --verify-retries <n>      Max verification retries after the initial run (default 2)\n    --max-steps <n>           Hard step budget (default 20)\n    --max-ms <n>              Hard wall-clock budget in ms (default 600000)\n    --max-tokens <n>          Token budget (optional; checked against reported/estimated usage)\n    --provider <name>         scripted | anthropic                [default: scripted]\n    --script <file>           JSON array of scripted provider responses (provider=scripted)\n    --tool-timeout-ms <n>     Per-command timeout for run_command/verify (default 30000)\n    --roles <json>            Role names, e.g. '{\"implementer\":\"implementer\",\"verifier\":\"verifier\"}'\n    --parent-run-id <id>      Optional parent run id (rerun / edited step = new run)\n    --origin <tag>            Run origin tag (default: cli)\n    --data-dir <path>         Local data directory for runs/<runId>/   [default: .baton]\n    --transport <mode>        human | ndjson (NDJSON events on stdout) [default: human]\n    --json                    Print only a single JSON result object\n\n  baton replay --file <events.jsonl> [--json]\n\n  baton action --run <runId> --type <verify_rerun|export_patch|accept_diff|mark_done>\n               [--payload '<json>'] [--actor user] [--timeout-ms <n>] [--data-dir .baton] [--json]\n  baton actions --run <runId> [--data-dir .baton] [--json]\n\n  baton serve [--port 3717] [--host 127.0.0.1] [--provider anthropic|scripted]\n              [--script <file>] [--data-dir .baton] [--max-steps N] [--max-ms N] [--tool-timeout-ms N]"
+  },
+  {
+    "type": "mark_done",
+    "cliExitCode": 2,
+    "ok": false,
+    "record": null,
+    "stderr": "error: --payload is not valid JSON: Expected property name or '}' in JSON at position 1 (line 1 column 2)\n\nBATON CLI (C1 spike, contract v0)\n\nUsage:\n  baton run --goal \"<goal>\" --dir <task-dir> --verify-cmd \"<cmd>\" [options]\n    --goal <text>             Task goal (required)\n    --dir <path>              Task workspace directory (required); tools are confined to it\n    --verify-cmd <cmd>        Verification command run by the orchestrator after the LLM finishes\n                              (required for C1; missing -> run.failed VERIFICATION_REQUIRED)\n    --verify-retries <n>      Max verification retries after the initial run (default 2)\n    --max-steps <n>           Hard step budget (default 20)\n    --max-ms <n>              Hard wall-clock budget in ms (default 600000)\n    --max-tokens <n>          Token budget (optional; checked against reported/estimated usage)\n    --provider <name>         scripted | anthropic                [default: scripted]\n    --script <file>           JSON array of scripted provider responses (provider=scripted)\n    --tool-timeout-ms <n>     Per-command timeout for run_command/verify (default 30000)\n    --roles <json>            Role names, e.g. '{\"implementer\":\"implementer\",\"verifier\":\"verifier\"}'\n    --parent-run-id <id>      Optional parent run id (rerun / edited step = new run)\n    --origin <tag>            Run origin tag (default: cli)\n    --data-dir <path>         Local data directory for runs/<runId>/   [default: .baton]\n    --transport <mode>        human | ndjson (NDJSON events on stdout) [default: human]\n    --json                    Print only a single JSON result object\n\n  baton replay --file <events.jsonl> [--json]\n\n  baton action --run <runId> --type <verify_rerun|export_patch|accept_diff|mark_done>\n               [--payload '<json>'] [--actor user] [--timeout-ms <n>] [--data-dir .baton] [--json]\n  baton actions --run <runId> [--data-dir .baton] [--json]\n\n  baton serve [--port 3717] [--host 127.0.0.1] [--provider anthropic|scripted]\n              [--script <file>] [--data-dir .baton] [--max-steps N] [--max-ms N] [--tool-timeout-ms N]"
+  }
+]

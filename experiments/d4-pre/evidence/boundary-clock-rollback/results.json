@@ -1,0 +1,144 @@
+{
+  "generatedAt": "2026-12-29T12:28:29.483Z",
+  "question": "构造 ts 倒退的事件日志（模拟墙钟回拨），看 replay 摘要的 durationMs / 顺序 / 标记。",
+  "answer": "契约 v0：事件顺序只按 seq 不按 ts，回放仍得到 succeeded；durationMs = max(0, endedAt - startedAt) 被夹为 0，summary.clockAnomaly = true 标出异常，startedAt/endedAt 原始时间戳保留供排查。baton replay exit 0。",
+  "clock": {
+    "baseIso": "2026-12-29T10:00:00.000Z",
+    "rollbackAfterCalls": 8,
+    "rollbackOffsetMs": -30000,
+    "totalNowCalls": 29
+  },
+  "events": {
+    "path": "experiments/d4-pre/evidence/boundary-clock-rollback/events.jsonl",
+    "count": 16,
+    "tsSequence": [
+      {
+        "seq": 1,
+        "ts": "2026-12-29T10:00:00.000Z",
+        "ms": 1798538400000,
+        "type": "run.queued"
+      },
+      {
+        "seq": 2,
+        "ts": "2026-12-29T10:00:00.010Z",
+        "ms": 1798538400010,
+        "type": "run.started"
+      },
+      {
+        "seq": 3,
+        "ts": "2026-12-29T10:00:00.040Z",
+        "ms": 1798538400040,
+        "type": "step.started"
+      },
+      {
+        "seq": 4,
+        "ts": "2026-12-29T10:00:00.070Z",
+        "ms": 1798538400070,
+        "type": "llm.responded"
+      },
+      {
+        "seq": 5,
+        "ts": "2026-12-29T09:59:30.000Z",
+        "ms": 1798538370000,
+        "type": "tool.called"
+      },
+      {
+        "seq": 6,
+        "ts": "2026-12-29T09:59:30.020Z",
+        "ms": 1798538370020,
+        "type": "tool.result"
+      },
+      {
+        "seq": 7,
+        "ts": "2026-12-29T09:59:30.040Z",
+        "ms": 1798538370040,
+        "type": "step.finished"
+      },
+      {
+        "seq": 8,
+        "ts": "2026-12-29T09:59:30.060Z",
+        "ms": 1798538370060,
+        "type": "step.started"
+      },
+      {
+        "seq": 9,
+        "ts": "2026-12-29T09:59:30.090Z",
+        "ms": 1798538370090,
+        "type": "llm.responded"
+      },
+      {
+        "seq": 10,
+        "ts": "2026-12-29T09:59:30.100Z",
+        "ms": 1798538370100,
+        "type": "step.finished"
+      },
+      {
+        "seq": 11,
+        "ts": "2026-12-29T09:59:30.120Z",
+        "ms": 1798538370120,
+        "type": "handoff"
+      },
+      {
+        "seq": 12,
+        "ts": "2026-12-29T09:59:30.130Z",
+        "ms": 1798538370130,
+        "type": "step.started"
+      },
+      {
+        "seq": 13,
+        "ts": "2026-12-29T09:59:30.160Z",
+        "ms": 1798538370160,
+        "type": "verify.completed"
+      },
+      {
+        "seq": 14,
+        "ts": "2026-12-29T09:59:30.180Z",
+        "ms": 1798538370180,
+        "type": "step.finished"
+      },
+      {
+        "seq": 15,
+        "ts": "2026-12-29T09:59:30.190Z",
+        "ms": 1798538370190,
+        "type": "workspace.changed"
+      },
+      {
+        "seq": 16,
+        "ts": "2026-12-29T09:59:30.200Z",
+        "ms": 1798538370200,
+        "type": "run.finished"
+      }
+    ],
+    "backwardsSteps": [
+      {
+        "fromSeq": 4,
+        "fromTs": "2026-12-29T10:00:00.070Z",
+        "fromType": "llm.responded",
+        "toSeq": 5,
+        "toTs": "2026-12-29T09:59:30.000Z",
+        "toType": "tool.called",
+        "deltaMs": -30070
+      }
+    ],
+    "seqOrderOk": true
+  },
+  "directReplay": {
+    "status": "succeeded",
+    "stopReason": "final",
+    "startedAt": "2026-12-29T10:00:00.010Z",
+    "endedAt": "2026-12-29T09:59:30.200Z",
+    "durationMs": 0,
+    "clockAnomaly": true,
+    "rawDurationMs": -29810,
+    "durationIsNegative": false,
+    "endedBeforeStarted": true,
+    "verified": true
+  },
+  "cliReplay": {
+    "exitCode": 0,
+    "status": "succeeded",
+    "durationMs": 0,
+    "clockAnomaly": true,
+    "stderr": ""
+  }
+}

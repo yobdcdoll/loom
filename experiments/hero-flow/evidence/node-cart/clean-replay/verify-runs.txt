@@ -1,0 +1,51 @@
+fixture: node-cart
+patch sha256 expected: 9623719279bd18b66ef65a2075bd6f35be7b5a4c4be47ad5955124c38ba48231
+patch sha256 actual:   9623719279bd18b66ef65a2075bd6f35be7b5a4c4be47ad5955124c38ba48231 (match=true)
+git apply exit:       0
+hashes match:          true (core.autocrlf=false)
+
+=== run 1: node --test (exit 0, 97ms) ===
+--- stdout ---
+✔ empty order is zero (0.5701ms)
+✔ single line item (0.0804ms)
+✔ multiple line items and zero quantity (0.0501ms)
+✔ percentage discount (0.5095ms)
+✔ tax on subtotal (0.1053ms)
+✔ discount is applied before tax (0.0774ms)
+✔ rounds half up to whole cents (0.0529ms)
+✔ rejects invalid items (0.3291ms)
+✔ rejects invalid options (0.1617ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 52.7397
+
+--- stderr ---
+
+
+=== run 2: node --test (exit 0, 97ms) ===
+--- stdout ---
+✔ empty order is zero (0.5452ms)
+✔ single line item (0.0795ms)
+✔ multiple line items and zero quantity (0.0492ms)
+✔ percentage discount (0.4444ms)
+✔ tax on subtotal (0.0938ms)
+✔ discount is applied before tax (0.0809ms)
+✔ rounds half up to whole cents (0.0514ms)
+✔ rejects invalid items (0.2981ms)
+✔ rejects invalid options (0.1688ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 51.769
+
+--- stderr ---
+

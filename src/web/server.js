@@ -1,0 +1,1309 @@
+/**
+ * Local Web server for the BATON thin shell (ADR v3, zero dependencies).
+ *
+ * - Binds 127.0.0.1 by default; no auth (local desktop-style shell).
+ * - Each session = one external agent CLI subprocess (Claude Code) wrapped by
+ *   src/runner.js; the UI only projects events and reads run artifacts.
+ * - Per-project mutex: in-memory Map<normalizedDir, runId>; a second run in the
+ *   same directory while one is active -> 409 {code:"PROJECT_BUSY", activeRunId}.
+ *   Different directories run in parallel; terminal/cancel releases the lock;
+ *   runs left without a terminal event after a restart do not hold a lock.
+ *
+ * API:
+ *   GET  /api/health                     -> { ok: true }
+ *   GET  /api/agents                     -> [{ id, displayName, available, version, permissionProfiles[], ... }]
+ *   GET  /api/projects                   -> { projects: [...] }
+ *   POST /api/projects                   { dir, name?, defaultAgent? } -> 201 project | 400/409
+ *   POST /api/runs                       { projectId?|dir, goal, agent?, permission?, parentRunId?, resumeOf? } -> 201 { runId }
+ *   GET  /api/runs?projectId=            -> { runs: [summary...] }  (projectId=unassigned for legacy/unassigned)
+ *   GET  /api/runs/:id                   -> summary (legacy:true for old v0 logs)
+ *   GET  /api/runs/:id/events            -> text/event-stream (replay + live; final `event: summary`)
+ *   POST /api/runs/:id/cancel            -> 202 { runId, status:'cancelling', cancelled:true } | 200 | 409
+ *   POST /api/runs/:id/messages          { text } -> 200 { messageId } (append while run active; 409 RUN_NOT_ACTIVE otherwise; 400 empty text)
+ *   GET  /api/runs/:id/actions           -> { runId, actions: [...] }
+ *   POST /api/runs/:id/actions           { type, payload?, actor? } -> 201 { action }
+ *   GET  /api/runs/:id/patch             -> workspace.patch text/plain
+ *   GET  /api/projects/:id/sessions      -> { sessions: [...] }
+ *   POST /api/projects/:id/sessions      { goal, agent?, permission? } -> 201 { sessionId, runId, turnIndex:1 }
+ *   GET  /api/sessions/:id               -> session detail + turns:[...]
+ *   PATCH /api/sessions/:id              { title } -> updated session detail
+ *   POST /api/sessions/:id/turns         { goal } -> 201 { runId, turnIndex } (resume, 409 SESSION_NOT_RESUMABLE)
+ *   GET  /                               -> static UI (index.html / app.js / styles.css / markdown.js)
+ *
+ * Sessions (S6): a project can hold many sessions; a session holds turns
+ * (each turn is one run in `runs`, ordered). Turn 1 generates a BATON-owned
+ * Claude session UUID and stores it in session.claudeSessionId on success;
+ * turn N resumes it with resumeOf { sessionId: claudeSessionId, parentRunId }.
+ * The per-project directory mutex still allows only one active run per
+ * project, so it also serializes turns inside one session. Legacy
+ * `POST /api/runs` stays unchanged: without a session it creates a standalone
+ * single run (not attached to any session).
+ *
+ * Legacy runs (old v0 event logs without task.agent) are read-only: they are
+ * listed with legacy:true and assigned to a project by matching
+ * run.queued.workspace.dir against registered project dirs; unmatched ones go
+ * to the `unassigned` group. Their logs are never rewritten.
+ */
+
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { readEvents } from '../events.js';
+import { replayEvents } from '../replay.js';
+import { runTask, newRunId, normalizeDirKey, getActiveRun, DEFAULT_DATA_DIR } from '../runner.js';
+import { isTerminalState } from '../run-state.js';
+import { formatSseEvent, formatSseSummary, SSE_HEADERS } from '../transport.js';
+import { performAction, readActions, runDirFor } from '../actions.js';
+import {
+  listProjects,
+  getProject,
+  addProject,
+  ProjectStoreError,
+} from '../projects.js';
+import {
+  createSession,
+  getSession,
+  listSessions,
+  renameSession,
+  appendSessionRun,
+  updateSessionRun,
+  newSessionId,
+  SessionStoreError,
+} from '../sessions.js';
+import * as agentRegistry from '../agents/index.js';
+
+const PUBLIC_DIR = path.join(import.meta.dirname, 'public');
+const MAX_BODY_BYTES = 1024 * 1024;
+const HEARTBEAT_MS = 15_000;
+const RUN_ID_RE = /^[A-Za-z0-9_-]+$/;
+const SESSION_ID_RE = /^ses_[A-Za-z0-9_-]+$/;
+const DEFAULT_AGENT_ID = 'claude-code';
+const UNASSIGNED_ALIASES = new Set(['unassigned', '__unassigned__', 'legacy']);
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+};
+
+class HttpError extends Error {
+  constructor(status, message, extra = undefined) {
+    super(message);
+    this.status = status;
+    this.extra = extra;
+  }
+}
+
+function sendJson(res, status, body) {
+  if (res.writableEnded) return;
+  const text = JSON.stringify(body);
+  res.writeHead(status, {
+    'content-type': 'application/json; charset=utf-8',
+    'content-length': Buffer.byteLength(text),
+    'cache-control': 'no-store',
+  });
+  res.end(text);
+}
+
+async function readJsonBody(req) {
+  const chunks = [];
+  let total = 0;
+  for await (const chunk of req) {
+    total += chunk.length;
+    if (total > MAX_BODY_BYTES) throw new HttpError(413, 'request body is too large');
+    chunks.push(chunk);
+  }
+  const raw = Buffer.concat(chunks).toString('utf8').trim();
+  if (raw === '') return {};
+  let parsed;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    throw new HttpError(400, 'request body is not valid JSON');
+  }
+  if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new HttpError(400, 'request body must be a JSON object');
+  }
+  return parsed;
+}
+
+function assertRunId(runId) {
+  if (typeof runId !== 'string' || !RUN_ID_RE.test(runId)) {
+    throw new HttpError(400, 'invalid run id');
+  }
+}
+
+function assertSessionId(sessionId) {
+  if (typeof sessionId !== 'string' || !SESSION_ID_RE.test(sessionId)) {
+    throw new HttpError(400, 'invalid session id');
+  }
+}
+
+function deriveSessionTitle(goal) {
+  const first = String(goal ?? '')
+    .split(/\r?\n/)
+    .map((l) => l.replace(/\s+/g, ' ').trim())
+    .find((l) => l !== '');
+  if (!first) return '新会话';
+  return first.length <= 80 ? first : `${first.slice(0, 79)}…`;
+}
+
+function eventsFileFor(dataDir, runId) {
+  return path.join(runDirFor({ dataDir, runId }), 'events.jsonl');
+}
+
+function readDiskSummary(dataDir, runId) {
+  try {
+    const file = eventsFileFor(dataDir, runId);
+    if (!fs.existsSync(file)) return null;
+    const events = readEvents(file);
+    if (events.length === 0) return null;
+    return replayEvents(events);
+  } catch {
+    return null;
+  }
+}
+
+function serializeAgent(adapter) {
+  let detection = { available: false };
+  try {
+    if (typeof adapter.detect === 'function') detection = adapter.detect() ?? detection;
+  } catch (err) {
+    detection = { available: false, reason: err?.message ?? String(err) };
+  }
+  const profiles = Object.values(adapter.permissionProfiles ?? {}).map((p) => ({
+    id: p.id,
+    label: p.label,
+    description: p.description,
+    isSandbox: p.isSandbox === true,
+  }));
+  const out = {
+    id: adapter.id,
+    displayName: adapter.displayName,
+    available: detection.available === true,
+    version: typeof detection.version === 'string' ? detection.version : null,
+    permissionProfiles: profiles,
+    defaultPermission: 'default',
+  };
+  if (typeof detection.command === 'string') out.command = detection.command;
+  if (typeof detection.reason === 'string') out.reason = detection.reason;
+  if (typeof detection.sdkVersion === 'string') out.sdkVersion = detection.sdkVersion;
+  if (typeof detection.kind === 'string') out.entryKind = detection.kind;
+  return out;
+}
+
+function normalizeResumeInput(value) {
+  if (value === undefined || value === null) return null;
+  if (typeof value === 'string' && value.trim() !== '') return { sessionId: value.trim() };
+  if (value && typeof value === 'object' && !Array.isArray(value) && typeof value.sessionId === 'string' && value.sessionId.trim() !== '') {
+    const out = { sessionId: value.sessionId.trim() };
+    if (typeof value.parentRunId === 'string' && value.parentRunId.trim() !== '') {
+      out.parentRunId = value.parentRunId.trim();
+    }
+    return out;
+  }
+  throw new HttpError(400, 'resumeOf must be a session id string or { sessionId, parentRunId? }');
+}
+
+function createHub(runId) {
+  const subscribers = new Set();
+  const hub = {
+    runId,
+    events: [],
+    subscribers,
+    controller: new AbortController(),
+    finished: false,
+    summary: null,
+    done: null,
+    publish(event) {
+      if (hub.finished) return;
+      hub.events.push(event);
+      for (const sub of [...subscribers]) {
+        try {
+          sub(event);
+        } catch {
+          /* subscriber errors never affect the run */
+        }
+      }
+    },
+    finishRun(summary) {
+      if (hub.finished) return;
+      hub.finished = true;
+      hub.summary = summary;
+      for (const sub of [...subscribers]) {
+        try {
+          sub({ summary });
+        } catch {
+          /* ignore */
+        }
+      }
+      subscribers.clear();
+    },
+    subscribe(fn) {
+      subscribers.add(fn);
+      return () => subscribers.delete(fn);
+    },
+  };
+  return hub;
+}
+
+function syntheticFailedSummary(runId, goal, err, agentId = DEFAULT_AGENT_ID, permission = null) {
+  const ts = new Date().toISOString();
+  const code = typeof err?.code === 'string' && err.code ? err.code : 'INTERNAL_ERROR';
+  return {
+    runId,
+    legacy: false,
+    status: 'failed',
+    lastState: 'failed',
+    goal: typeof goal === 'string' ? goal : null,
+    agent: { id: agentId, permission, version: null, sessionId: null, model: null },
+    workspace: null,
+    projectId: null,
+    sessionId: null,
+    turnIndex: null,
+    claudeSessionId: null,
+    parentRunId: null,
+    origin: 'web',
+    resumeOf: null,
+    finalText: null,
+    exitCode: null,
+    error: { message: `internal error: ${err?.message ?? String(err)}`, code, exitCode: null, reason: null },
+    stopReason: 'error',
+    cancelledReason: null,
+    filesChanged: [],
+    workspaceChanged: null,
+    commands: [],
+    userMessages: [],
+    outsideChanges: [],
+    activityCount: 0,
+    kindCounts: {},
+    usage: null,
+    queuedAt: ts,
+    startedAt: null,
+    endedAt: ts,
+    durationMs: 0,
+    clockAnomaly: false,
+    unknownTypes: [],
+  };
+}
+
+export function createWebServer({
+  dataDir = DEFAULT_DATA_DIR,
+  agents = agentRegistry,
+  publicDir = PUBLIC_DIR,
+} = {}) {
+  const resolvedDataDir = path.resolve(dataDir);
+  const registry = agents && typeof agents.getAgent === 'function' && typeof agents.listAgents === 'function' ? agents : agentRegistry;
+
+  /** @type {Map<string, ReturnType<typeof createHub>>} */
+  const runs = new Map();
+  /** @type {Map<string, string>} normalized project dir -> active runId */
+  const activeProjects = new Map();
+  /** @type {Map<string, string>} normalized project dir -> active sessionId (for PROJECT_BUSY) */
+  const activeSessionByLock = new Map();
+  const sseResponses = new Set();
+  let shutdownPromise = null;
+
+  function listDiskRunIds() {
+    const runsDir = path.join(resolvedDataDir, 'runs');
+    let entries;
+    try {
+      entries = fs.readdirSync(runsDir, { withFileTypes: true });
+    } catch {
+      return [];
+    }
+    return entries.filter((e) => e.isDirectory() && RUN_ID_RE.test(e.name)).map((e) => e.name);
+  }
+
+  function summarizeRun(runId) {
+    const hub = runs.get(runId);
+    if (hub && hub.finished && hub.summary) return hub.summary;
+    let summary = readDiskSummary(resolvedDataDir, runId);
+    if (!summary && hub && hub.events.length > 0) {
+      try {
+        summary = replayEvents(hub.events);
+      } catch {
+        summary = null;
+      }
+    }
+    if (summary && hub && !hub.finished && !isTerminalState(summary.status)) {
+      summary.status = 'running';
+      summary.lastState = 'running';
+    }
+    return summary;
+  }
+
+  function listAllSummaries() {
+    const out = [];
+    for (const runId of listDiskRunIds()) {
+      const summary = summarizeRun(runId);
+      if (summary) out.push(summary);
+    }
+    // Active runs whose events file does not exist yet (very early startup).
+    for (const [runId, hub] of runs) {
+      if (out.some((s) => s.runId === runId)) continue;
+      if (hub.finished && hub.summary) out.push(hub.summary);
+    }
+    out.sort((a, b) =>
+      String(b.queuedAt ?? b.startedAt ?? '').localeCompare(String(a.queuedAt ?? a.startedAt ?? '')),
+    );
+    return out;
+  }
+
+  /** ADR §4 legacy/unassigned rule: missing projectId is matched by workspace.dir. */
+  function annotateWithProjects(summaries) {
+    let projects = [];
+    try {
+      projects = listProjects(resolvedDataDir);
+    } catch {
+      projects = [];
+    }
+    const byDir = new Map();
+    for (const project of projects) {
+      try {
+        byDir.set(normalizeDirKey(project.dir), project.id);
+      } catch {
+        /* ignore malformed stored dir */
+      }
+    }
+    for (const summary of summaries) {
+      if (summary.projectId) continue;
+      const dir = summary.workspace && typeof summary.workspace.dir === 'string' ? summary.workspace.dir : null;
+      if (!dir) continue;
+      let key;
+      try {
+        key = normalizeDirKey(dir);
+      } catch {
+        key = null;
+      }
+      const matched = key ? byDir.get(key) : null;
+      if (matched) {
+        summary.projectId = matched;
+        summary.assignedByDir = true;
+      }
+    }
+    return summaries;
+  }
+
+  async function handleCreateProject(req, res) {
+    const body = await readJsonBody(req);
+    if (typeof body.dir !== 'string' || body.dir.trim() === '') {
+      throw new HttpError(400, 'dir is required');
+    }
+    if (body.name !== undefined && body.name !== null && typeof body.name !== 'string') {
+      throw new HttpError(400, 'name must be a string');
+    }
+    if (body.defaultAgent !== undefined && body.defaultAgent !== null && typeof body.defaultAgent !== 'string') {
+      throw new HttpError(400, 'defaultAgent must be a string');
+    }
+    try {
+      const project = addProject(resolvedDataDir, {
+        dir: body.dir,
+        name: body.name,
+        defaultAgent: body.defaultAgent,
+      });
+      sendJson(res, 201, project);
+    } catch (err) {
+      if (err instanceof ProjectStoreError) {
+        if (err.code === 'PROJECT_DIR_INVALID') throw new HttpError(400, err.message);
+        if (err.code === 'PROJECT_EXISTS') {
+          throw new HttpError(409, err.message, { code: 'PROJECT_EXISTS', existingId: err.existingId });
+        }
+        throw new HttpError(500, err.message);
+      }
+      if (err instanceof TypeError) throw new HttpError(400, err.message);
+      throw err;
+    }
+  }
+
+  function requireProject(projectId) {
+    if (typeof projectId !== 'string' || projectId.trim() === '') {
+      throw new HttpError(400, 'projectId is required');
+    }
+    let project;
+    try {
+      project = getProject(resolvedDataDir, projectId);
+    } catch (err) {
+      throw new HttpError(500, err?.message ?? 'failed to read projects store');
+    }
+    if (!project) throw new HttpError(404, `project not found: ${projectId}`, { code: 'PROJECT_NOT_FOUND' });
+    return project;
+  }
+
+  function busyError(lockKey) {
+    const activeRunId = activeProjects.get(lockKey) ?? null;
+    const activeSessionId = activeSessionByLock.get(lockKey) ?? null;
+    const extra = { code: 'PROJECT_BUSY', activeRunId };
+    if (activeSessionId) extra.activeSessionId = activeSessionId;
+    return new HttpError(409, `project directory is busy (active run ${activeRunId})`, extra);
+  }
+
+  function mapSessionStoreError(err) {
+    if (!(err instanceof SessionStoreError)) return err;
+    if (err.code === 'SESSION_NOT_FOUND') {
+      return new HttpError(404, err.message, { code: err.code, sessionId: err.sessionId });
+    }
+    if (err.code === 'SESSION_RUN_NOT_FOUND') return new HttpError(404, err.message, { code: err.code });
+    if (err.code === 'SESSION_EXISTS') return new HttpError(409, err.message, { code: err.code });
+    return new HttpError(500, err.message, { code: err.code });
+  }
+
+  function allocateRunId() {
+    let runId = newRunId();
+    for (let attempt = 0; attempt < 8; attempt += 1) {
+      if (!fs.existsSync(path.join(resolvedDataDir, 'runs', runId)) && !runs.has(runId)) break;
+      runId = newRunId();
+    }
+    return runId;
+  }
+
+  function sessionSummaryView(session) {
+    const lastRunId = session.runs.length ? session.runs[session.runs.length - 1] : null;
+    const summary = lastRunId ? summarizeRun(lastRunId) : null;
+    const activeRunId =
+      session.runs.find((rid) => {
+        const hub = runs.get(rid);
+        return hub && !hub.finished;
+      }) ?? null;
+    const running = Boolean(activeRunId);
+    let lastStatus = summary?.status ?? session.lastStatus ?? null;
+    if (running) lastStatus = 'running';
+    else if (lastRunId && !summary) lastStatus = session.lastStatus ?? 'missing';
+    return {
+      id: session.id,
+      projectId: session.projectId,
+      title: session.title,
+      agent: session.agent,
+      permission: session.permission,
+      createdAt: session.createdAt,
+      updatedAt: session.updatedAt,
+      turnCount: session.turnCount,
+      lastStatus,
+      runs: [...session.runs],
+      running,
+      activeRunId,
+      resumable: typeof session.claudeSessionId === 'string' && session.claudeSessionId !== '',
+      claudeSessionId: session.claudeSessionId,
+    };
+  }
+
+  function sessionDetailView(session) {
+    const base = sessionSummaryView(session);
+    const turns = session.runs.map((runId, i) => {
+      const summary = summarizeRun(runId);
+      const hub = runs.get(runId);
+      const active = Boolean(hub && !hub.finished);
+      const status = active ? 'running' : (summary?.status ?? 'missing');
+      return {
+        turnIndex: Number.isInteger(summary?.turnIndex) ? summary.turnIndex : i + 1,
+        runId,
+        goal: summary?.goal ?? null,
+        status,
+        createdAt: summary?.queuedAt ?? summary?.startedAt ?? null,
+        startedAt: summary?.startedAt ?? null,
+        endedAt: summary?.endedAt ?? null,
+        durationMs: summary?.durationMs ?? null,
+        exitCode: summary?.exitCode ?? null,
+        filesChanged: Array.isArray(summary?.filesChanged) ? summary.filesChanged.length : 0,
+        commandsCount: Array.isArray(summary?.commands) ? summary.commands.length : 0,
+        finalText: typeof summary?.finalText === 'string' ? summary.finalText : null,
+        error: summary?.error ?? null,
+        parentRunId: summary?.parentRunId ?? null,
+        resumeOf: summary?.resumeOf ?? null,
+        claudeSessionId: summary?.claudeSessionId ?? summary?.agent?.sessionId ?? null,
+        active,
+      };
+    });
+    return { ...base, turns };
+  }
+
+  function launchRun({
+    runId: fixedRunId = null,
+    projectId = null,
+    dir,
+    goal,
+    agentId,
+    adapter,
+    permission,
+    parentRunId = null,
+    resumeOf = null,
+    sessionId = null,
+    turnIndex = null,
+    claudeSessionId = null,
+    origin = 'web',
+  }) {
+    const lockKey = normalizeDirKey(dir);
+    if (activeProjects.has(lockKey)) throw busyError(lockKey);
+    const runId = fixedRunId || allocateRunId();
+    const hub = createHub(runId);
+    hub.sessionId = sessionId;
+    runs.set(runId, hub);
+    activeProjects.set(lockKey, runId);
+    if (sessionId) activeSessionByLock.set(lockKey, sessionId);
+    const release = () => {
+      if (activeProjects.get(lockKey) === runId) activeProjects.delete(lockKey);
+      if (sessionId && activeSessionByLock.get(lockKey) === sessionId) activeSessionByLock.delete(lockKey);
+    };
+    const persistSessionFinish = (summary) => {
+      if (!sessionId) return;
+      try {
+        const nextClaudeId =
+          summary && summary.status === 'succeeded'
+            ? summary.claudeSessionId || summary.agent?.sessionId || null
+            : null;
+        updateSessionRun(resolvedDataDir, sessionId, {
+          runId,
+          status: summary?.status ?? 'failed',
+          ...(nextClaudeId ? { claudeSessionId: nextClaudeId } : {}),
+        });
+      } catch {
+        /* session bookkeeping must never break a run */
+      }
+    };
+
+    hub.done = (async () => {
+      try {
+        return await runTask({
+          runId,
+          goal,
+          dir,
+          projectId,
+          agentId,
+          adapter,
+          permission,
+          dataDir: resolvedDataDir,
+          parentRunId,
+          resumeOf,
+          sessionId,
+          turnIndex,
+          claudeSessionId,
+          origin,
+          signal: hub.controller.signal,
+          transport: {
+            publish: (event) => hub.publish(event),
+            finish: (summary) => {
+              persistSessionFinish(summary);
+              hub.finishRun(summary);
+            },
+          },
+        });
+      } catch (err) {
+        if (!hub.finished) {
+          const fallback = syntheticFailedSummary(runId, goal, err, agentId, permission);
+          persistSessionFinish(fallback);
+          hub.finishRun(fallback);
+        }
+        return null;
+      } finally {
+        release();
+      }
+    })();
+    return { runId, hub };
+  }
+
+  async function handleCreateRun(req, res) {
+    const body = await readJsonBody(req);
+
+    if (typeof body.goal !== 'string' || body.goal.trim() === '') {
+      throw new HttpError(400, 'goal is required');
+    }
+
+    let project = null;
+    if (body.projectId !== undefined && body.projectId !== null && body.projectId !== '') {
+      if (typeof body.projectId !== 'string') throw new HttpError(400, 'projectId must be a string');
+      try {
+        project = getProject(resolvedDataDir, body.projectId);
+      } catch (err) {
+        throw new HttpError(500, err?.message ?? 'failed to read projects store');
+      }
+      if (!project) throw new HttpError(404, `project not found: ${body.projectId}`, { code: 'PROJECT_NOT_FOUND' });
+    }
+
+    let dir;
+    if (project) {
+      dir = project.dir;
+    } else if (typeof body.dir === 'string' && body.dir.trim() !== '') {
+      dir = path.resolve(body.dir);
+      let stat;
+      try {
+        stat = fs.statSync(dir);
+      } catch {
+        throw new HttpError(400, `directory does not exist: ${dir}`);
+      }
+      if (!stat.isDirectory()) throw new HttpError(400, `not a directory: ${dir}`);
+    } else {
+      throw new HttpError(400, 'projectId or dir is required');
+    }
+
+    let agentId;
+    if (body.agent !== undefined && body.agent !== null) {
+      if (typeof body.agent !== 'string' || body.agent.trim() === '') throw new HttpError(400, 'agent must be a non-empty string');
+      agentId = body.agent.trim();
+    } else {
+      agentId = (project && project.defaultAgent) || DEFAULT_AGENT_ID;
+    }
+    const adapter = registry.getAgent(agentId);
+    if (!adapter) throw new HttpError(400, `unknown agent: ${agentId}`, { code: 'INVALID_AGENT' });
+
+    let permission = 'default';
+    if (body.permission !== undefined && body.permission !== null) {
+      if (typeof body.permission !== 'string') throw new HttpError(400, 'permission must be a string');
+      permission = body.permission;
+    }
+    const profiles = adapter.permissionProfiles && typeof adapter.permissionProfiles === 'object' ? adapter.permissionProfiles : {};
+    if (!profiles[permission]) {
+      throw new HttpError(
+        400,
+        `unknown permission profile "${permission}" (allowed: ${Object.keys(profiles).join(', ') || 'none'})`,
+        { code: 'INVALID_PERMISSION' },
+      );
+    }
+
+    let parentRunId = null;
+    if (body.parentRunId !== undefined && body.parentRunId !== null && body.parentRunId !== '') {
+      if (typeof body.parentRunId !== 'string') throw new HttpError(400, 'parentRunId must be a string');
+      parentRunId = body.parentRunId;
+    }
+    const resumeOf = normalizeResumeInput(body.resumeOf);
+    if (resumeOf && typeof adapter.resumeArgs !== 'function' && typeof adapter.runSession !== 'function') {
+      throw new HttpError(400, `agent "${agentId}" does not support resume`, { code: 'INVALID_RESUME' });
+    }
+
+    const lockKey = normalizeDirKey(dir);
+    if (activeProjects.has(lockKey)) throw busyError(lockKey);
+
+    const origin =
+      typeof body.origin === 'string' && /^[A-Za-z0-9_-]{1,32}$/.test(body.origin) ? body.origin : 'web';
+
+    const { runId } = launchRun({
+      projectId: project ? project.id : null,
+      dir,
+      goal: body.goal,
+      agentId,
+      adapter,
+      permission,
+      parentRunId,
+      resumeOf,
+      sessionId: null,
+      turnIndex: null,
+      claudeSessionId: null,
+      origin,
+    });
+
+    sendJson(res, 201, { runId, status: 'running' });
+  }
+
+  function handleListProjectSessions(res, projectId) {
+    const project = requireProject(projectId);
+    let sessions;
+    try {
+      sessions = listSessions(resolvedDataDir, { projectId: project.id });
+    } catch (err) {
+      throw mapSessionStoreError(err);
+    }
+    sendJson(res, 200, { sessions: sessions.map(sessionSummaryView) });
+  }
+
+  async function handleCreateProjectSession(req, res, projectId) {
+    const body = await readJsonBody(req);
+    if (typeof body.goal !== 'string' || body.goal.trim() === '') {
+      throw new HttpError(400, 'goal is required');
+    }
+    const goal = body.goal;
+    const project = requireProject(projectId);
+
+    let agentId;
+    if (body.agent !== undefined && body.agent !== null) {
+      if (typeof body.agent !== 'string' || body.agent.trim() === '') {
+        throw new HttpError(400, 'agent must be a non-empty string');
+      }
+      agentId = body.agent.trim();
+    } else {
+      agentId = project.defaultAgent || DEFAULT_AGENT_ID;
+    }
+    const adapter = registry.getAgent(agentId);
+    if (!adapter) throw new HttpError(400, `unknown agent: ${agentId}`, { code: 'INVALID_AGENT' });
+
+    let permission = 'default';
+    if (body.permission !== undefined && body.permission !== null) {
+      if (typeof body.permission !== 'string') throw new HttpError(400, 'permission must be a string');
+      permission = body.permission;
+    }
+    const profiles = adapter.permissionProfiles && typeof adapter.permissionProfiles === 'object' ? adapter.permissionProfiles : {};
+    if (!profiles[permission]) {
+      throw new HttpError(
+        400,
+        `unknown permission profile "${permission}" (allowed: ${Object.keys(profiles).join(', ') || 'none'})`,
+        { code: 'INVALID_PERMISSION' },
+      );
+    }
+
+    const dir = project.dir;
+    const lockKey = normalizeDirKey(dir);
+    if (activeProjects.has(lockKey)) throw busyError(lockKey);
+
+    const runId = allocateRunId();
+    const claudeSessionId = crypto.randomUUID();
+    let sessionId = newSessionId();
+    for (let attempt = 0; attempt < 8; attempt += 1) {
+      let clash = false;
+      try {
+        clash = Boolean(getSession(resolvedDataDir, sessionId));
+      } catch {
+        break; // corrupt store: createSession below reports it
+      }
+      if (!clash) break;
+      sessionId = newSessionId();
+    }
+    const title = deriveSessionTitle(goal);
+    try {
+      createSession(resolvedDataDir, {
+        id: sessionId,
+        projectId: project.id,
+        title,
+        agent: agentId,
+        permission,
+      });
+      appendSessionRun(resolvedDataDir, sessionId, { runId, status: 'queued' });
+    } catch (err) {
+      throw mapSessionStoreError(err);
+    }
+
+    launchRun({
+      runId,
+      projectId: project.id,
+      dir,
+      goal,
+      agentId,
+      adapter,
+      permission,
+      parentRunId: null,
+      resumeOf: null,
+      sessionId,
+      turnIndex: 1,
+      claudeSessionId,
+      origin: 'web',
+    });
+    sendJson(res, 201, { sessionId, runId, turnIndex: 1 });
+  }
+
+  function handleGetSession(res, sessionId) {
+    let session;
+    try {
+      session = getSession(resolvedDataDir, sessionId);
+    } catch (err) {
+      throw mapSessionStoreError(err);
+    }
+    if (!session) throw new HttpError(404, `session not found: ${sessionId}`, { code: 'SESSION_NOT_FOUND' });
+    sendJson(res, 200, sessionDetailView(session));
+  }
+
+  async function handlePatchSession(req, res, sessionId) {
+    const body = await readJsonBody(req);
+    if (typeof body.title !== 'string') throw new HttpError(400, 'title must be a non-empty string');
+    let updated;
+    try {
+      updated = renameSession(resolvedDataDir, sessionId, body.title);
+    } catch (err) {
+      if (err instanceof TypeError) throw new HttpError(400, err.message);
+      throw mapSessionStoreError(err);
+    }
+    sendJson(res, 200, sessionDetailView(updated));
+  }
+
+  async function handleCreateSessionTurn(req, res, sessionId) {
+    const body = await readJsonBody(req);
+    if (typeof body.goal !== 'string' || body.goal.trim() === '') {
+      throw new HttpError(400, 'goal is required');
+    }
+    const goal = body.goal;
+    let session;
+    try {
+      session = getSession(resolvedDataDir, sessionId);
+    } catch (err) {
+      throw mapSessionStoreError(err);
+    }
+    if (!session) throw new HttpError(404, `session not found: ${sessionId}`, { code: 'SESSION_NOT_FOUND' });
+    const project = requireProject(session.projectId);
+    const adapter = registry.getAgent(session.agent);
+    if (!adapter) throw new HttpError(400, `unknown agent: ${session.agent}`, { code: 'INVALID_AGENT' });
+    const profiles = adapter.permissionProfiles && typeof adapter.permissionProfiles === 'object' ? adapter.permissionProfiles : {};
+    if (!profiles[session.permission]) {
+      throw new HttpError(
+        409,
+        `session permission profile "${session.permission}" is not available for agent "${session.agent}"`,
+        { code: 'INVALID_PERMISSION' },
+      );
+    }
+    const dir = project.dir;
+    const lockKey = normalizeDirKey(dir);
+    if (activeProjects.has(lockKey)) throw busyError(lockKey);
+    if (typeof session.claudeSessionId !== 'string' || session.claudeSessionId === '' || session.runs.length === 0) {
+      throw new HttpError(409, 'session is not resumable yet: the first turn has no Claude session id', {
+        code: 'SESSION_NOT_RESUMABLE',
+      });
+    }
+    if (typeof adapter.runSession !== 'function' && typeof adapter.resumeArgs !== 'function') {
+      throw new HttpError(400, `agent "${session.agent}" does not support resume`, { code: 'INVALID_RESUME' });
+    }
+    const parentRunId = session.runs[session.runs.length - 1];
+    const turnIndex = session.runs.length + 1;
+    const runId = allocateRunId();
+    try {
+      appendSessionRun(resolvedDataDir, sessionId, { runId, status: 'queued' });
+    } catch (err) {
+      throw mapSessionStoreError(err);
+    }
+    launchRun({
+      runId,
+      projectId: project.id,
+      dir,
+      goal,
+      agentId: session.agent,
+      adapter,
+      permission: session.permission,
+      parentRunId,
+      resumeOf: { sessionId: session.claudeSessionId, parentRunId },
+      sessionId,
+      turnIndex,
+      claudeSessionId: null,
+      origin: 'web',
+    });
+    sendJson(res, 201, { runId, turnIndex, sessionId });
+  }
+
+  function handleRunEvents(req, res, url, runId) {
+    assertRunId(runId);
+    const hub = runs.get(runId);
+    const file = eventsFileFor(resolvedDataDir, runId);
+    const hasFile = fs.existsSync(file);
+    if (!hub && !hasFile) throw new HttpError(404, 'run not found');
+
+    let afterSeq = 0;
+    const headerLast = req.headers['last-event-id'];
+    const rawAfter = (Array.isArray(headerLast) ? headerLast[0] : headerLast) ?? url.searchParams.get('after');
+    if (rawAfter !== undefined && rawAfter !== null && /^\d+$/.test(String(rawAfter).trim())) {
+      afterSeq = Number(rawAfter);
+    }
+
+    res.writeHead(200, SSE_HEADERS);
+    res.flushHeaders?.();
+
+    let closed = false;
+    let unsubscribe = null;
+    let heartbeat = null;
+    const cleanup = () => {
+      if (closed) return;
+      closed = true;
+      if (heartbeat) clearInterval(heartbeat);
+      if (unsubscribe) unsubscribe();
+      sseResponses.delete(res);
+    };
+    const sendEvent = (event) => {
+      if (closed || res.writableEnded) return;
+      res.write(formatSseEvent(event));
+    };
+    const sendSummaryAndEnd = (summary) => {
+      if (closed || res.writableEnded) return;
+      res.write(formatSseSummary(summary));
+      cleanup();
+      res.end();
+    };
+
+    sseResponses.add(res);
+    req.on('close', cleanup);
+    res.on('error', cleanup);
+
+    let events;
+    if (hub) {
+      events = hub.events;
+    } else {
+      try {
+        events = readEvents(file);
+      } catch {
+        cleanup();
+        res.end();
+        return;
+      }
+    }
+
+    for (const event of events) {
+      if (event.seq > afterSeq) sendEvent(event);
+    }
+
+    if (hub) {
+      if (hub.finished) {
+        let summary = hub.summary;
+        if (!summary) {
+          try {
+            summary = replayEvents(events);
+          } catch {
+            summary = null;
+          }
+        }
+        if (summary) sendSummaryAndEnd(summary);
+        else {
+          cleanup();
+          res.end();
+        }
+        return;
+      }
+      unsubscribe = hub.subscribe((item) => {
+        if (closed) return;
+        if (item.summary) sendSummaryAndEnd(item.summary);
+        else sendEvent(item);
+      });
+      heartbeat = setInterval(() => {
+        if (!closed && !res.writableEnded) res.write(': ping\n\n');
+      }, HEARTBEAT_MS);
+      heartbeat.unref?.();
+      return;
+    }
+
+    if (events.length === 0) {
+      cleanup();
+      res.end();
+      return;
+    }
+    let summary;
+    try {
+      summary = replayEvents(events);
+    } catch {
+      cleanup();
+      res.end();
+      return;
+    }
+    sendSummaryAndEnd(summary);
+  }
+
+  async function handleRunMessage(req, res, runId) {
+    const body = await readJsonBody(req);
+    if (typeof body.text !== 'string' || body.text.trim() === '') {
+      throw new HttpError(400, 'text is required', { code: 'INVALID_MESSAGE' });
+    }
+    const entry = getActiveRun(runId);
+    if (!entry) {
+      throw new HttpError(409, 'run is not active; cannot append a message', { code: 'RUN_NOT_ACTIVE' });
+    }
+    const messageId = entry.pushMessage(body.text);
+    if (!messageId) {
+      throw new HttpError(409, 'run is not accepting more messages', { code: 'RUN_NOT_ACTIVE' });
+    }
+    sendJson(res, 200, { messageId });
+  }
+
+  async function handleAction(req, res, runId) {
+    assertRunId(runId);
+    if (!fs.existsSync(eventsFileFor(resolvedDataDir, runId))) {
+      throw new HttpError(404, 'run not found');
+    }
+    const body = await readJsonBody(req);
+    if (typeof body.type !== 'string' || body.type === '') {
+      throw new HttpError(400, 'action type is required');
+    }
+    try {
+      const record = await performAction({
+        dataDir: resolvedDataDir,
+        runId,
+        type: body.type,
+        payload: body.payload && typeof body.payload === 'object' && !Array.isArray(body.payload) ? body.payload : {},
+        actor: typeof body.actor === 'string' && body.actor ? body.actor : 'user',
+      });
+      sendJson(res, 201, { action: record });
+    } catch (err) {
+      if (err && err.code === 'RUN_NOT_FOUND') throw new HttpError(404, err.message);
+      if (err && err.code === 'INVALID_ACTION_TYPE') throw new HttpError(400, err.message);
+      if (err && ['RUN_NOT_TERMINAL', 'NO_PATCH', 'WORKSPACE_REQUIRED'].includes(err.code)) {
+        throw new HttpError(409, err.message, { code: err.code });
+      }
+      throw err;
+    }
+  }
+
+  function serveStatic(res, pathname) {
+    const fileName = pathname === '/' ? 'index.html' : pathname.slice(1);
+    if (!/^[A-Za-z0-9_.-]+$/.test(fileName) || fileName.includes('..')) {
+      sendJson(res, 404, { error: 'not found' });
+      return;
+    }
+    const full = path.join(publicDir, fileName);
+    if (!fs.existsSync(full) || !fs.statSync(full).isFile()) {
+      sendJson(res, 404, { error: 'not found' });
+      return;
+    }
+    const ext = path.extname(fileName).toLowerCase();
+    const body = fs.readFileSync(full);
+    res.writeHead(200, {
+      'content-type': MIME[ext] ?? 'application/octet-stream',
+      'content-length': body.length,
+      'cache-control': 'no-store',
+    });
+    res.end(body);
+  }
+
+  async function handleRequest(req, res) {
+    const url = new URL(req.url, 'http://127.0.0.1');
+    const pathname = url.pathname;
+    const method = req.method ?? 'GET';
+
+    if (pathname === '/api/health' && method === 'GET') {
+      sendJson(res, 200, { ok: true });
+      return;
+    }
+
+    if (pathname === '/api/agents' && method === 'GET') {
+      const list = registry
+        .listAgents()
+        .map(serializeAgent)
+        .sort((a, b) => (a.id === DEFAULT_AGENT_ID ? -1 : b.id === DEFAULT_AGENT_ID ? 1 : String(a.id).localeCompare(String(b.id))));
+      sendJson(res, 200, list);
+      return;
+    }
+
+    if (pathname === '/api/projects' && method === 'GET') {
+      let projects;
+      try {
+        projects = listProjects(resolvedDataDir);
+      } catch (err) {
+        throw new HttpError(500, err?.message ?? 'failed to read projects store');
+      }
+      sendJson(res, 200, { projects });
+      return;
+    }
+    if (pathname === '/api/projects' && method === 'POST') {
+      await handleCreateProject(req, res);
+      return;
+    }
+
+    const projectSessionsMatch = /^\/api\/projects\/([^/]+)\/sessions$/.exec(pathname);
+    if (projectSessionsMatch) {
+      const projectId = decodeURIComponent(projectSessionsMatch[1]);
+      if (method === 'GET') {
+        handleListProjectSessions(res, projectId);
+        return;
+      }
+      if (method === 'POST') {
+        await handleCreateProjectSession(req, res, projectId);
+        return;
+      }
+      throw new HttpError(405, 'method not allowed');
+    }
+
+    const sessionMatch = /^\/api\/sessions\/([^/]+)(?:\/(turns))?$/.exec(pathname);
+    if (sessionMatch) {
+      const sessionId = decodeURIComponent(sessionMatch[1]);
+      const sub = sessionMatch[2] ?? null;
+      assertSessionId(sessionId);
+      if (sub === null && method === 'GET') {
+        handleGetSession(res, sessionId);
+        return;
+      }
+      if (sub === null && method === 'PATCH') {
+        await handlePatchSession(req, res, sessionId);
+        return;
+      }
+      if (sub === 'turns' && method === 'POST') {
+        await handleCreateSessionTurn(req, res, sessionId);
+        return;
+      }
+      throw new HttpError(405, 'method not allowed');
+    }
+
+    if (pathname === '/api/runs' && method === 'POST') {
+      await handleCreateRun(req, res);
+      return;
+    }
+    if (pathname === '/api/runs' && method === 'GET') {
+      let summaries = annotateWithProjects(listAllSummaries());
+      const projectFilter = url.searchParams.get('projectId');
+      if (projectFilter !== null && projectFilter !== '') {
+        if (UNASSIGNED_ALIASES.has(projectFilter)) {
+          summaries = summaries.filter((s) => !s.projectId);
+        } else {
+          summaries = summaries.filter((s) => s.projectId === projectFilter);
+        }
+      }
+      sendJson(res, 200, { runs: summaries });
+      return;
+    }
+
+    const runMatch = /^\/api\/runs\/([^/]+)(?:\/(events|cancel|actions|patch|messages))?$/.exec(pathname);
+    if (runMatch) {
+      const runId = decodeURIComponent(runMatch[1]);
+      const sub = runMatch[2] ?? null;
+      assertRunId(runId);
+
+      if (sub === null && method === 'GET') {
+        const summary = summarizeRun(runId);
+        if (!summary) throw new HttpError(404, 'run not found');
+        if (!summary.projectId) annotateWithProjects([summary]);
+        sendJson(res, 200, summary);
+        return;
+      }
+
+      if (sub === 'events' && method === 'GET') {
+        handleRunEvents(req, res, url, runId);
+        return;
+      }
+
+      if (sub === 'cancel' && method === 'POST') {
+        const hub = runs.get(runId);
+        if (hub) {
+          if (hub.finished) {
+            sendJson(res, 200, { runId, status: hub.summary?.status ?? 'finished', cancelled: false });
+          } else {
+            hub.controller.abort('user-cancelled');
+            sendJson(res, 202, { runId, status: 'cancelling', cancelled: true });
+          }
+          return;
+        }
+        const summary = readDiskSummary(resolvedDataDir, runId);
+        if (!summary) throw new HttpError(404, 'run not found');
+        if (isTerminalState(summary.status)) {
+          sendJson(res, 200, { runId, status: summary.status, cancelled: false });
+        } else {
+          throw new HttpError(409, 'run is not active (incomplete on disk)', { code: 'RUN_NOT_ACTIVE' });
+        }
+        return;
+      }
+
+      if (sub === 'messages' && method === 'POST') {
+        await handleRunMessage(req, res, runId);
+        return;
+      }
+
+      if (sub === 'actions' && method === 'GET') {
+        if (!fs.existsSync(eventsFileFor(resolvedDataDir, runId))) {
+          throw new HttpError(404, 'run not found');
+        }
+        sendJson(res, 200, { runId, actions: readActions({ dataDir: resolvedDataDir, runId }) });
+        return;
+      }
+
+      if (sub === 'actions' && method === 'POST') {
+        await handleAction(req, res, runId);
+        return;
+      }
+
+      if (sub === 'patch' && method === 'GET') {
+        if (!fs.existsSync(eventsFileFor(resolvedDataDir, runId))) {
+          throw new HttpError(404, 'run not found');
+        }
+        const patchPath = path.join(runDirFor({ dataDir: resolvedDataDir, runId }), 'workspace.patch');
+        if (!fs.existsSync(patchPath)) throw new HttpError(404, 'this run has no workspace patch');
+        const text = fs.readFileSync(patchPath, 'utf8');
+        res.writeHead(200, {
+          'content-type': 'text/plain; charset=utf-8',
+          'content-length': Buffer.byteLength(text),
+          'cache-control': 'no-store',
+        });
+        res.end(text);
+        return;
+      }
+
+      throw new HttpError(405, 'method not allowed');
+    }
+
+    if (
+      method === 'GET' &&
+      (pathname === '/' ||
+        pathname === '/index.html' ||
+        pathname === '/app.js' ||
+        pathname === '/styles.css' ||
+        pathname === '/markdown.js')
+    ) {
+      serveStatic(res, pathname);
+      return;
+    }
+    if (pathname === '/favicon.ico') {
+      res.writeHead(204);
+      res.end();
+      return;
+    }
+
+    throw new HttpError(404, 'not found');
+  }
+
+  const server = http.createServer((req, res) => {
+    handleRequest(req, res).catch((err) => {
+      if (res.headersSent) {
+        try {
+          res.end();
+        } catch {
+          /* ignore */
+        }
+        return;
+      }
+      if (err instanceof HttpError) {
+        sendJson(res, err.status, {
+          error: err.message,
+          ...(err.extra && typeof err.extra === 'object' ? err.extra : {}),
+        });
+      } else {
+        sendJson(res, 500, { error: `internal error: ${err?.message ?? String(err)}` });
+      }
+    });
+  });
+
+  async function shutdown() {
+    if (shutdownPromise) return shutdownPromise;
+    shutdownPromise = (async () => {
+      const closePromise = server.listening
+        ? new Promise((resolve) => {
+            server.close(() => resolve());
+          })
+        : Promise.resolve();
+
+      for (const hub of runs.values()) {
+        if (!hub.finished) hub.controller.abort('server-shutdown');
+      }
+      for (const sse of [...sseResponses]) {
+        try {
+          sse.end();
+        } catch {
+          /* ignore */
+        }
+      }
+      sseResponses.clear();
+      server.closeAllConnections?.();
+
+      const dones = [...runs.values()].map((h) => h.done).filter(Boolean);
+      await Promise.allSettled(dones);
+      await closePromise;
+    })();
+    return shutdownPromise;
+  }
+
+  return { server, shutdown, dataDir: resolvedDataDir, runs, activeProjects };
+}
+
+export async function startWebServer({ host = '127.0.0.1', port = 3717, ...options } = {}) {
+  const app = createWebServer(options);
+  await new Promise((resolve, reject) => {
+    const onError = (err) => {
+      app.server.removeListener('listening', onListening);
+      reject(err);
+    };
+    const onListening = () => {
+      app.server.removeListener('error', onError);
+      resolve();
+    };
+    app.server.once('error', onError);
+    app.server.once('listening', onListening);
+    app.server.listen(port, host);
+  });
+  const address = app.server.address();
+  const actualPort = typeof address === 'object' && address ? address.port : port;
+  const urlHost = host.includes(':') ? `[${host}]` : host;
+  return {
+    server: app.server,
+    url: `http://${urlHost}:${actualPort}`,
+    host,
+    port: actualPort,
+    dataDir: app.dataDir,
+    close: () => app.shutdown(),
+  };
+}

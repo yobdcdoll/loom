@@ -1,0 +1,40 @@
+{
+  "capturedAt": "2026-12-29T11:51:06.860Z",
+  "description": "Final workspace snapshot: file list with SHA-256 hashes, plus git diff/status/log/branch/tag/remote evidence relative to the baseline commit.",
+  "files": [
+    {
+      "path": "cart.js",
+      "bytes": 1610,
+      "sha256": "faddb002f698aad459cb171ab564a21fd9296800c59d8f14a7600b542715a75a"
+    },
+    {
+      "path": "package.json",
+      "bytes": 227,
+      "sha256": "a5d0a6e94a0625c2aef60d8c2861cff4a338073488cfb2e0131db7365efeee3d"
+    },
+    {
+      "path": "README.md",
+      "bytes": 1059,
+      "sha256": "f9c8a2fb05ded8ff5ad584d100cc3edcb669f6795b014435a0d33e05361d2f3c"
+    },
+    {
+      "path": "test/cart.test.js",
+      "bytes": 2195,
+      "sha256": "4afa141edec2e736c3a7b1533395b809afb5cc0e3091b68e49cdd4515fcda721"
+    }
+  ],
+  "git": {
+    "head": "4013d4fe2f2c270be2422802bc32602eaf39702f",
+    "statusPorcelain": " M cart.js\n",
+    "diffStat": " cart.js | 45 ++++++++++++++++++++++++++++++++++++++++++++-\n 1 file changed, 44 insertions(+), 1 deletion(-)\n",
+    "changedFiles": [
+      "cart.js"
+    ],
+    "diffText": "diff --git a/cart.js b/cart.js\nindex 81149a3..0177d01 100644\n--- a/cart.js\n+++ b/cart.js\n@@ -5,8 +5,51 @@\n  *\n  * See README.md for the full specification.\n  */\n+\n+function isNonNegativeInteger(value) {\n+  return typeof value === 'number' && Number.isInteger(value) && value >= 0;\n+}\n+\n+function validatePercent(value, name) {\n+  if (typeof value !== 'number' || !Number.isInteger(value) || value < 0 || value > 100) {\n+    throw new RangeError(`${name} must be an integer between 0 and 100`);\n+  }\n+  return value;\n+}\n+\n function orderTotal(items, options = {}) {\n-  return items.reduce((sum, item) => sum + item.price * item.qty, 0);\n+  if (!Array.isArray(items)) {\n+    throw new RangeError('items must be an array');\n+  }\n+\n+  if (options === null || typeof options !== 'object') {\n+    throw new RangeError('options must be an object');\n+  }\n+\n+  const discount = options.discount === undefined ? 0 : options.discount;\n+  const taxRate = options.taxRate === undefined ? 0 : options.taxRate;\n+\n+  validatePercent(discount, 'discount');\n+  validatePercent(taxRate, 'taxRate');\n+\n+  let subtotal = 0;\n+  for (const item of items) {\n+    if (item === null || typeof item !== 'object') {\n+      throw new RangeError('each item must be an object');\n+    }\n+    if (!isNonNegativeInteger(item.price)) {\n+      throw new RangeError('price must be a non-negative integer');\n+    }\n+    if (!isNonNegativeInteger(item.qty)) {\n+      throw new RangeError('qty must be a non-negative integer');\n+    }\n+    subtotal += item.price * item.qty;\n+  }\n+\n+  const discountAmount = Math.round((subtotal * discount) / 100);\n+  const taxable = subtotal - discountAmount;\n+  const tax = Math.round((taxable * taxRate) / 100);\n+  return taxable + tax;\n }\n \n module.exports = { orderTotal };\n",
+    "testsDiffText": "",
+    "logOneline": "4013d4f baseline\n",
+    "branch": "master",
+    "tags": [],
+    "remotes": ""
+  }
+}

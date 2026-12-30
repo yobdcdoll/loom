@@ -1,0 +1,121 @@
+{
+  "generatedAt": "2026-12-29T12:28:27.528Z",
+  "observations": {
+    "question": "在 events.jsonl 末尾追加无换行/截断的半行 JSON（模拟 kill 时撕裂），readEvents / replay / baton replay 的行为？",
+    "answer": "契约 v0：readEvents 仅容忍文件末尾无换行的半行，丢弃该半行并标记 truncatedTail=true，其余事件正常返回；baton replay 以 exit 0 回放。mid-run 前缀回放为 status=incomplete / lastState=running；完整终态 run + 撕裂尾回放仍为 succeeded。中间坏行或带换行的坏行仍抛错（exit 2）。",
+    "detail": {
+      "cleanRunning": {
+        "cliExitCode": 0,
+        "status": "incomplete",
+        "lastState": "running",
+        "truncatedTail": false
+      },
+      "tornMidRun": {
+        "cliExitCode": 0,
+        "truncatedTail": true,
+        "status": "incomplete",
+        "lastState": "running"
+      },
+      "completeControl": {
+        "cliExitCode": 0,
+        "status": "succeeded"
+      },
+      "tornAfterTerminal": {
+        "cliExitCode": 0,
+        "truncatedTail": true,
+        "status": "succeeded"
+      }
+    },
+    "tornTailFragment": "{\"v\":1,\"seq\":5,\"ts\":\"2026-12-29T10:00:00.400Z\",\"runId\":\"run_crash_tail_demo\",\"type\":\"tool.result\",\"payload\":{\"step\":2,\"ok\":tr"
+  },
+  "results": [
+    {
+      "name": "clean-running-prefix",
+      "file": "clean-running.jsonl",
+      "directRead": {
+        "threw": false,
+        "events": 4,
+        "truncatedTail": false
+      },
+      "directReplay": {
+        "threw": false,
+        "status": "incomplete",
+        "lastState": "running",
+        "stopReason": null,
+        "durationMs": null
+      },
+      "cliReplay": {
+        "exitCode": 0,
+        "status": "incomplete",
+        "lastState": "running",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "torn-tail-mid-run",
+      "file": "torn-tail.jsonl",
+      "directRead": {
+        "threw": false,
+        "events": 4,
+        "truncatedTail": true
+      },
+      "directReplay": {
+        "threw": false,
+        "status": "incomplete",
+        "lastState": "running",
+        "stopReason": null,
+        "durationMs": null
+      },
+      "cliReplay": {
+        "exitCode": 0,
+        "status": "incomplete",
+        "lastState": "running",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "complete-control",
+      "file": "complete.jsonl",
+      "directRead": {
+        "threw": false,
+        "events": 7,
+        "truncatedTail": false
+      },
+      "directReplay": {
+        "threw": false,
+        "status": "succeeded",
+        "lastState": "succeeded",
+        "stopReason": "final",
+        "durationMs": 500
+      },
+      "cliReplay": {
+        "exitCode": 0,
+        "status": "succeeded",
+        "lastState": "succeeded",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "torn-tail-after-terminal",
+      "file": "complete-torn-tail.jsonl",
+      "directRead": {
+        "threw": false,
+        "events": 7,
+        "truncatedTail": true
+      },
+      "directReplay": {
+        "threw": false,
+        "status": "succeeded",
+        "lastState": "succeeded",
+        "stopReason": "final",
+        "durationMs": 500
+      },
+      "cliReplay": {
+        "exitCode": 0,
+        "status": "succeeded",
+        "lastState": "succeeded",
+        "stderr": ""
+      }
+    }
+  ]
+}

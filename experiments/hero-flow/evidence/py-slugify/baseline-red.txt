@@ -1,0 +1,85 @@
+fixture: py-slugify
+cwd: C:\Users\rose\AppData\Local\Temp\baton-hero-real-XwpwVB\py-slugify
+command: python -m unittest discover -s tests -v
+exitCode: 1
+durationMs: 114
+--- stdout ---
+
+--- stderr ---
+test_basic (test_slugify.TestSlugify.test_basic) ... ok
+test_collapses_existing_hyphens (test_slugify.TestSlugify.test_collapses_existing_hyphens) ... FAIL
+test_drops_punctuation_and_symbols (test_slugify.TestSlugify.test_drops_punctuation_and_symbols) ... FAIL
+test_empty_and_punctuation_only (test_slugify.TestSlugify.test_empty_and_punctuation_only) ... FAIL
+test_keeps_digits (test_slugify.TestSlugify.test_keeps_digits) ... ok
+test_trims_and_collapses_whitespace (test_slugify.TestSlugify.test_trims_and_collapses_whitespace) ... FAIL
+test_underscores_are_separators (test_slugify.TestSlugify.test_underscores_are_separators) ... FAIL
+
+======================================================================
+FAIL: test_collapses_existing_hyphens (test_slugify.TestSlugify.test_collapses_existing_hyphens)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\rose\AppData\Local\Temp\baton-hero-real-XwpwVB\py-slugify\tests\test_slugify.py", line 27, in test_collapses_existing_hyphens
+    self.assertEqual(slugify("a--b -- c"), "a-b-c")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'a--b----c' != 'a-b-c'
+- a--b----c
+?  -   ---
++ a-b-c
+
+
+======================================================================
+FAIL: test_drops_punctuation_and_symbols (test_slugify.TestSlugify.test_drops_punctuation_and_symbols)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\rose\AppData\Local\Temp\baton-hero-real-XwpwVB\py-slugify\tests\test_slugify.py", line 23, in test_drops_punctuation_and_symbols
+    self.assertEqual(slugify("Hello, World!"), "hello-world")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'hello,-world!' != 'hello-world'
+- hello,-world!
+?      -      -
++ hello-world
+
+
+======================================================================
+FAIL: test_empty_and_punctuation_only (test_slugify.TestSlugify.test_empty_and_punctuation_only)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\rose\AppData\Local\Temp\baton-hero-real-XwpwVB\py-slugify\tests\test_slugify.py", line 35, in test_empty_and_punctuation_only
+    self.assertEqual(slugify("   "), "")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+AssertionError: '---' != ''
+- ---
+
+
+======================================================================
+FAIL: test_trims_and_collapses_whitespace (test_slugify.TestSlugify.test_trims_and_collapses_whitespace)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\rose\AppData\Local\Temp\baton-hero-real-XwpwVB\py-slugify\tests\test_slugify.py", line 15, in test_trims_and_collapses_whitespace
+    self.assertEqual(slugify("  Hello   World  "), "hello-world")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: '--hello---world--' != 'hello-world'
+- --hello---world--
+? --      --     --
++ hello-world
+
+
+======================================================================
+FAIL: test_underscores_are_separators (test_slugify.TestSlugify.test_underscores_are_separators)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\rose\AppData\Local\Temp\baton-hero-real-XwpwVB\py-slugify\tests\test_slugify.py", line 19, in test_underscores_are_separators
+    self.assertEqual(slugify("hello_world_again"), "hello-world-again")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'hello_world_again' != 'hello-world-again'
+- hello_world_again
+?      ^     ^
++ hello-world-again
+?      ^     ^
+
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.001s
+
+FAILED (failures=5)
+

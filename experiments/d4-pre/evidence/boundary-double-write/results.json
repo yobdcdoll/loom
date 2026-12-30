@@ -1,0 +1,72 @@
+{
+  "generatedAt": "2026-12-29T12:28:29.274Z",
+  "question": "两个独立进程以同一 runId 调用 runTask（同一 dataDir），契约 v0 的独占 run 目录（单写者锁）是否能防止双写？",
+  "answer": "能：run 目录用独占 mkdir 创建，恰好一个写者成功（succeeded），另一个立刻被拒绝（code=RUN_ID_CONFLICT，run directory already exists），不会出现重复 seq 或交错行；events.jsonl 是合法的单 run 日志（seq 连续、恰好一个终态事件），baton replay exit 0。",
+  "workers": {
+    "A": {
+      "exitCode": 0,
+      "result": {
+        "writerId": "A",
+        "pid": 32496,
+        "ok": true,
+        "status": "succeeded",
+        "events": 11
+      },
+      "stderr": ""
+    },
+    "B": {
+      "exitCode": 1,
+      "result": {
+        "writerId": "B",
+        "pid": 2168,
+        "ok": false,
+        "errorCode": "RUN_ID_CONFLICT",
+        "message": "run directory already exists (single writer only; refusing runId \"run_double_write_demo\"): D:\\workspace\\orca-workspace\\baton\\baton-spike-d1d3\\experiments\\d4-pre\\evidence\\boundary-double-write\\data\\runs\\run_double_write_demo"
+      },
+      "stderr": ""
+    }
+  },
+  "file": {
+    "path": "experiments/d4-pre/evidence/boundary-double-write/data/runs/run_double_write_demo/events.jsonl",
+    "lineCount": 11,
+    "seqOrder": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "duplicateSeqs": []
+  },
+  "directReplay": {
+    "threw": false,
+    "status": "succeeded",
+    "finalText": "writer-A",
+    "eventCount": 11,
+    "terminalEvents": 1,
+    "truncatedTail": false
+  },
+  "cliReplay": {
+    "exitCode": 0,
+    "status": "succeeded",
+    "stderr": ""
+  },
+  "summary": {
+    "winners": [
+      "A"
+    ],
+    "losers": [
+      {
+        "writerId": "B",
+        "errorCode": "RUN_ID_CONFLICT",
+        "message": "run directory already exists (single writer only; refusing runId \"run_double_write_demo\"): D:\\workspace\\orca-workspace\\baton\\baton-spike-d1d3\\experiments\\d4-pre\\evidence\\boundary-double-write\\data\\runs\\run_double_write_demo"
+      }
+    ]
+  }
+}

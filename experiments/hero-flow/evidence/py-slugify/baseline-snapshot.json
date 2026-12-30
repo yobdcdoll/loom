@@ -1,0 +1,24 @@
+{
+  "capturedAt": "2026-12-29T11:49:33.683Z",
+  "fixture": "py-slugify",
+  "command": "python -m unittest discover -s tests -v",
+  "exitCode": 1,
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 804,
+      "sha256": "383b1e99327fc2acc1781602ab0ea95abba19399eea36f20db6dc472d5049779"
+    },
+    {
+      "path": "slugify.py",
+      "bytes": 225,
+      "sha256": "10a67bdd19de4e73ea455e44e5012d2621f811821a6e7b675bc22d3f5ff4e2ea"
+    },
+    {
+      "path": "tests/test_slugify.py",
+      "bytes": 1407,
+      "sha256": "96fc30706f4ecdbcea5e7cd849eef24947daa3258edfe44d6009c8529ceb8054"
+    }
+  ],
+  "head": "7f6fe9ca6ce5399dc6afbccd508655cc5bfbc5d4"
+}

@@ -1,0 +1,6 @@
+total 9
+drwxr-xr-x 1 rose 197121   0 12月 30 10:21 .
+drwxr-xr-x 1 rose 197121   0 12月 30 10:21 ..
+-rw-r--r-- 1 rose 197121 804 12月 30 10:21 README.md
+-rw-r--r-- 1 rose 197121 225 12月 30 10:21 slugify.py
+drwxr-xr-x 1 rose 197121   0 12月 30 10:21 tests

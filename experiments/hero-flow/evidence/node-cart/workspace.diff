@@ -1,0 +1,57 @@
+diff --git a/cart.js b/cart.js
+index 81149a3..0177d01 100644
+--- a/cart.js
++++ b/cart.js
+@@ -5,8 +5,51 @@
+  *
+  * See README.md for the full specification.
+  */
++
++function isNonNegativeInteger(value) {
++  return typeof value === 'number' && Number.isInteger(value) && value >= 0;
++}
++
++function validatePercent(value, name) {
++  if (typeof value !== 'number' || !Number.isInteger(value) || value < 0 || value > 100) {
++    throw new RangeError(`${name} must be an integer between 0 and 100`);
++  }
++  return value;
++}
++
+ function orderTotal(items, options = {}) {
+-  return items.reduce((sum, item) => sum + item.price * item.qty, 0);
++  if (!Array.isArray(items)) {
++    throw new RangeError('items must be an array');
++  }
++
++  if (options === null || typeof options !== 'object') {
++    throw new RangeError('options must be an object');
++  }
++
++  const discount = options.discount === undefined ? 0 : options.discount;
++  const taxRate = options.taxRate === undefined ? 0 : options.taxRate;
++
++  validatePercent(discount, 'discount');
++  validatePercent(taxRate, 'taxRate');
++
++  let subtotal = 0;
++  for (const item of items) {
++    if (item === null || typeof item !== 'object') {
++      throw new RangeError('each item must be an object');
++    }
++    if (!isNonNegativeInteger(item.price)) {
++      throw new RangeError('price must be a non-negative integer');
++    }
++    if (!isNonNegativeInteger(item.qty)) {
++      throw new RangeError('qty must be a non-negative integer');
++    }
++    subtotal += item.price * item.qty;
++  }
++
++  const discountAmount = Math.round((subtotal * discount) / 100);
++  const taxable = subtotal - discountAmount;
++  const tax = Math.round((taxable * taxRate) / 100);
++  return taxable + tax;
+ }
+ 
+ module.exports = { orderTotal };

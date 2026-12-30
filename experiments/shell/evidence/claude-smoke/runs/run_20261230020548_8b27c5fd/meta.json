@@ -1,0 +1,43 @@
+{
+  "runId": "run_20261230020548_8b27c5fd",
+  "goal": "Run the test suite, fix slugify.py so all tests pass, run the tests again, and summarize.",
+  "projectId": null,
+  "agent": {
+    "id": "claude-code",
+    "version": "2.1.357",
+    "permission": "default",
+    "sessionId": "3b4ae38a-b1c4-4a8b-adb1-8b974e82fb47",
+    "model": "opencode-go/deepseek-v4.1-flash[1m]"
+  },
+  "workspace": {
+    "dir": "C:\\Users\\rose\\AppData\\Local\\Temp\\baton-shell-spike\\py-slugify-smoke",
+    "baselineHead": null
+  },
+  "startedAt": "2026-12-30T02:05:48.931Z",
+  "endedAt": "2026-12-30T02:06:04.326Z",
+  "durationMs": 15395,
+  "exitCode": 0,
+  "status": "succeeded",
+  "usage": {
+    "input_tokens": 24025,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 112128,
+    "output_tokens": 902,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  }
+}

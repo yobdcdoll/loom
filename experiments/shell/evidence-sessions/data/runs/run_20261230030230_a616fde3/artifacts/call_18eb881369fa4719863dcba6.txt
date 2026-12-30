@@ -1,0 +1,10 @@
+1	"""URL-friendly slug generation.
+2	
+3	See README.md for the full specification.
+4	"""
+5	
+6	
+7	def slugify(text: str) -> str:
+8	    """Return a lowercase, hyphen-separated ASCII slug for *text*."""
+9	    return text.lower().replace(" ", "-")
+10	

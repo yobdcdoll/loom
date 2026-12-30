@@ -1,0 +1,4 @@
+BATON web UI: http://127.0.0.1:3737
+data dir:     D:\workspace\orca-workspace\baton\baton-spike-d1d3\experiments\shell\e2e-s7\data
+agent:        claude-code
+Press Ctrl+C to stop.

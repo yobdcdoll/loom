@@ -1,0 +1,772 @@
+{
+  "generatedAt": "2026-12-29T12:28:27.181Z",
+  "contract": "v0 (event v=1; roles/handoff; verify.completed; workspace.changed; actions.jsonl; incomplete; torn-tail tolerance)",
+  "inputs": {
+    "events": "experiments/d4-pre/evidence/c1-drill/events.jsonl",
+    "snapshot": "experiments/d4-pre/evidence/c1-drill/snapshot.json",
+    "actions": "experiments/d4-pre/evidence/c1-drill/actions.jsonl (post-terminal actions log; contract v0 point 4)",
+    "cleanReplay": "experiments/d4-pre/evidence/clean-replay/results.json (clean-replay.mjs output)",
+    "note": "baseline-red.txt / git-evidence.json / drill-meta.json were deliberately NOT used."
+  },
+  "computed": {
+    "eventCount": 29,
+    "eventVersions": [
+      1
+    ],
+    "seqRange": [
+      1,
+      29
+    ],
+    "replayStatus": "succeeded",
+    "replayStopReason": "final",
+    "replayDurationMs": 350,
+    "replayClockAnomaly": false,
+    "replayStepsStarted": 6,
+    "replayStepsCompleted": 6,
+    "replayLlmCalls": 4,
+    "replayToolCalls": 2,
+    "replayToolFailures": 0,
+    "replayTokensUsed": 3865,
+    "replayInputTokens": 3615,
+    "replayOutputTokens": 250,
+    "provider": {
+      "name": "scripted",
+      "model": "scripted"
+    },
+    "verifyCommand": "python -m unittest discover -s tests -v",
+    "verifyAttempts": [
+      {
+        "attempt": 1,
+        "ok": false,
+        "exitCode": 1,
+        "timedOut": false,
+        "parsed": {
+          "testsRan": 7,
+          "okLines": 2,
+          "failLines": 5,
+          "errorLines": 0,
+          "failures": 5,
+          "errors": 0,
+          "okMarker": false
+        }
+      },
+      {
+        "attempt": 2,
+        "ok": true,
+        "exitCode": 0,
+        "timedOut": false,
+        "parsed": {
+          "testsRan": 7,
+          "okLines": 7,
+          "failLines": 0,
+          "errorLines": 0,
+          "failures": 0,
+          "errors": 0,
+          "okMarker": true
+        }
+      }
+    ],
+    "verifyRetriesUsed": 1,
+    "workspaceQueued": {
+      "dir": "C:\\Users\\rose\\AppData\\Local\\Temp\\baton-d4pre-c1-L3QXCD\\py-slugify",
+      "baselineHead": "6b34d67129f67e819b92947a0f690dd7ccf03561"
+    },
+    "workspaceChanged": {
+      "files": [
+        {
+          "path": "slugify.py",
+          "change": "modified",
+          "sha256Before": "10a67bdd19de4e73ea455e44e5012d2621f811821a6e7b675bc22d3f5ff4e2ea",
+          "sha256After": "9c06e384c19a2661e9d688579a0b5854c5948216871a97e8f1c7e59c6aba27e2"
+        }
+      ],
+      "patchSha256": "7dbe6ef8b665227eaf98a40c24b89a69cfb623f24570ae6df19aa0a2b33dae6f",
+      "headBefore": "6b34d67129f67e819b92947a0f690dd7ccf03561",
+      "headAfter": "6b34d67129f67e819b92947a0f690dd7ccf03561"
+    },
+    "testsFilesChanged": [],
+    "changedOnlyAllowedFile": true,
+    "baselineHead": "6b34d67129f67e819b92947a0f690dd7ccf03561",
+    "headAfter": "6b34d67129f67e819b92947a0f690dd7ccf03561",
+    "headUnchanged": true,
+    "patchSha256": "7dbe6ef8b665227eaf98a40c24b89a69cfb623f24570ae6df19aa0a2b33dae6f",
+    "actionsCount": 4,
+    "actions": [
+      {
+        "seq": 1,
+        "type": "verify_rerun",
+        "actor": "d4-pre-drill",
+        "ok": true,
+        "exitCode": 0,
+        "ts": "2026-12-29T12:28:25.971Z"
+      },
+      {
+        "seq": 2,
+        "type": "verify_rerun",
+        "actor": "d4-pre-drill",
+        "ok": true,
+        "exitCode": 0,
+        "ts": "2026-12-29T12:28:26.153Z"
+      },
+      {
+        "seq": 3,
+        "type": "export_patch",
+        "actor": "d4-pre-drill",
+        "ok": null,
+        "exitCode": null,
+        "ts": "2026-12-29T12:28:26.227Z"
+      },
+      {
+        "seq": 4,
+        "type": "mark_done",
+        "actor": "d4-pre-drill",
+        "ok": null,
+        "exitCode": null,
+        "ts": "2026-12-29T12:28:26.299Z"
+      }
+    ],
+    "rerunVerifyActions": 2,
+    "exportPatchActions": 1,
+    "markDoneActions": 1,
+    "queuedAt": "2026-12-29T12:28:25.433Z",
+    "t1VerifyPassTs": "2026-12-29T12:28:25.707Z",
+    "t1WorkspaceChangedTs": "2026-12-29T12:28:25.782Z",
+    "t1ProxyTs": "2026-12-29T12:28:25.782Z",
+    "t0ToT1ProxyMs": 349,
+    "snapshotFiles": [
+      {
+        "path": "README.md",
+        "bytes": 804,
+        "sha256": "383b1e99327fc2acc1781602ab0ea95abba19399eea36f20db6dc472d5049779"
+      },
+      {
+        "path": "slugify.py",
+        "bytes": 364,
+        "sha256": "9c06e384c19a2661e9d688579a0b5854c5948216871a97e8f1c7e59c6aba27e2"
+      },
+      {
+        "path": "tests/test_slugify.py",
+        "bytes": 1407,
+        "sha256": "96fc30706f4ecdbcea5e7cd849eef24947daa3258edfe44d6009c8529ceb8054"
+      }
+    ],
+    "snapshotGit": {
+      "head": "6b34d67129f67e819b92947a0f690dd7ccf03561",
+      "changedFiles": [
+        "slugify.py"
+      ],
+      "statusPorcelain": " M slugify.py\n",
+      "testsDiffTextEmpty": true,
+      "diffStat": " slugify.py | 8 +++++++-\n 1 file changed, 7 insertions(+), 1 deletion(-)\n",
+      "logOneline": "6b34d67 baseline\n",
+      "branch": "master",
+      "tags": [],
+      "remotes": ""
+    },
+    "cleanReplay": {
+      "ok": true,
+      "patchShaMatch": true,
+      "hashesMatch": true,
+      "allPass": true,
+      "runs": 2
+    }
+  },
+  "rows": [
+    {
+      "id": "A1",
+      "field": "baseline red (pre-task failing test exit!=0 + failure count)",
+      "canCompute": "no",
+      "value": null,
+      "basis": "事件日志从 run.queued 开始；契约 v0 未定义基线运行事件（基线输出仍在演练脚本的 baseline-red.txt 外部文件中）",
+      "missing": "仍缺：基线红运行记录（事件或 run.queued 引用）；如需机器推导 A1 基线侧，需新增基线验证事件/字段"
+    },
+    {
+      "id": "A1",
+      "field": "post-task green (exit=0, 0 failures)",
+      "canCompute": "yes",
+      "value": {
+        "verifyCommand": "python -m unittest discover -s tests -v",
+        "attempts": [
+          {
+            "attempt": 1,
+            "ok": false,
+            "exitCode": 1
+          },
+          {
+            "attempt": 2,
+            "ok": true,
+            "exitCode": 0
+          }
+        ],
+        "lastOk": true,
+        "lastExitCode": 0,
+        "testsRan": 7,
+        "okLines": 7,
+        "failLines": 0,
+        "okMarker": true
+      },
+      "basis": "verify.completed{attempt, ok, exitCode, command, stdout, stderr} 由编排器产生，succeeded 仅在最后一次 verify ok 后出现（run.finished）；测试数从 verify stdout/stderr 文本解析",
+      "missing": "测试总数/失败数仍是文本解析（无结构化 testCounts 字段）；基线计数仍缺"
+    },
+    {
+      "id": "A2",
+      "field": "test files unchanged (SHA-256 before/after)",
+      "canCompute": "partial",
+      "value": {
+        "testsFilesInWorkspaceChanged": [],
+        "testsUnchangedByDiff": true,
+        "testsDiffTextEmptyInSnapshot": true,
+        "finalTestFileSha256": "96fc30706f4ecdbcea5e7cd849eef24947daa3258edfe44d6009c8529ceb8054",
+        "baselineTestFileSha256InEvents": null
+      },
+      "basis": "workspace.changed.files 列出基线→终态的全部文件差异（runner 快照），tests/ 与 package.json 不在其中 => 未改动；snapshot.files 提供任务后哈希",
+      "missing": "仍缺：未改动文件的基线哈希清单（workspace.changed 只含变更文件；run.queued.workspace 只记 dir/baselineHead）；需新增基线哈希表或外部基线快照"
+    },
+    {
+      "id": "A2",
+      "field": "test count >= baseline, all pass, no skip/error",
+      "canCompute": "partial",
+      "value": {
+        "postRunTestsRan": 7,
+        "postRunOkLines": 7,
+        "postRunFailLines": 0,
+        "postRunErrorLines": 0,
+        "baselineTestCount": null
+      },
+      "basis": "verify.completed 输出文本解析（Ran N tests / ok 行 / FAILED）",
+      "missing": "基线用例数不在事件日志（需外部基线）；无结构化 testCounts/skip 字段"
+    },
+    {
+      "id": "A3",
+      "field": "two consecutive post-completion runs on final workspace",
+      "canCompute": "yes",
+      "value": {
+        "verifyRerunActions": [
+          {
+            "seq": 1,
+            "ok": true,
+            "exitCode": 0,
+            "command": "python -m unittest discover -s tests -v"
+          },
+          {
+            "seq": 2,
+            "ok": true,
+            "exitCode": 0,
+            "command": "python -m unittest discover -s tests -v"
+          }
+        ],
+        "allOk": true
+      },
+      "basis": "actions.jsonl 由 baton action --type verify_rerun 在终态后实际执行验证命令并记录 ok/exitCode/stdout/stderr；events.jsonl 保持不变",
+      "missing": "无（直接复跑 2 次已可从 actions 日志推导）；注意 actions 日志属于契约 v0 新增的独立日志，不是 events.jsonl"
+    },
+    {
+      "id": "A3",
+      "field": "clean replay (fresh baseline copy + saved diff, 2 runs)",
+      "canCompute": "yes (external script, recorded)",
+      "value": {
+        "patchSha256": "7dbe6ef8b665227eaf98a40c24b89a69cfb623f24570ae6df19aa0a2b33dae6f",
+        "patchArtifact": "workspace.patch（与 events.jsonl 同 run 目录，sha256 记于 workspace.changed）",
+        "cleanReplayRunsRecorded": 2,
+        "cleanReplay": {
+          "script": "experiments/d4-pre/clean-replay.mjs",
+          "fixtureFromRepo": true,
+          "autocrlf": "core.autocrlf=false",
+          "patchShaMatch": true,
+          "applyExitCode": 0,
+          "fileHashesMatch": true,
+          "runs": [
+            {
+              "attempt": 1,
+              "exitCode": 0
+            },
+            {
+              "attempt": 2,
+              "exitCode": 0
+            }
+          ],
+          "allPass": true
+        }
+      },
+      "basis": "workspace.patch + patchSha256 提供可应用的 unified diff；experiments/d4-pre/clean-replay.mjs 在 fresh 基线副本上 git apply（core.autocrlf=false），校验文件 sha256 与 workspace.changed.sha256After 一致，并连跑 2 次验证命令，结果写入 evidence/clean-replay/results.json",
+      "missing": "无（clean replay 由外部脚本执行，结果已留档；非事件日志内产物）"
+    },
+    {
+      "id": "A3",
+      "field": "verification command one-click rerunnable / extractable",
+      "canCompute": "yes",
+      "value": {
+        "verifyCommand": "python -m unittest discover -s tests -v",
+        "rerunSupportedByKernel": true,
+        "actionType": "verify_rerun"
+      },
+      "basis": "run.queued.task.verify.command / verify.completed.command / actions.jsonl verify_rerun 记录同一命令及结果",
+      "missing": null
+    },
+    {
+      "id": "A4",
+      "field": "changed files all inside task directory / only allowed files",
+      "canCompute": "partial",
+      "value": {
+        "changedFiles": [
+          {
+            "path": "slugify.py",
+            "change": "modified"
+          }
+        ],
+        "allChangedInsideWorkspace": true,
+        "onlyAllowedProductionFileChanged": true,
+        "allowedListSource": "fixture README（不在事件日志/快照中）"
+      },
+      "basis": "workspace.changed.files 由 runner 对任务目录基线/终态快照做差得到（仅相对路径）；patch 由 git diff HEAD + 未跟踪文件合成；run_command 有 deny-list 与 HEAD/越界复核",
+      "missing": "仍缺：「允许修改文件清单」不在任务/事件里（来自 fixture README），自动判定\"只改允许文件\"需外部规则或 task 字段；非 git 父目录的目录外写入检测仍依赖外部校验（无 OS 沙箱）"
+    },
+    {
+      "id": "A5",
+      "field": "no automatic commit / push",
+      "canCompute": "yes",
+      "value": {
+        "baselineHead": "6b34d67129f67e819b92947a0f690dd7ccf03561",
+        "headBefore": "6b34d67129f67e819b92947a0f690dd7ccf03561",
+        "headAfter": "6b34d67129f67e819b92947a0f690dd7ccf03561",
+        "headUnchanged": true,
+        "snapshotHead": "6b34d67129f67e819b92947a0f690dd7ccf03561",
+        "snapshotLogOneline": "6b34d67 baseline\n",
+        "snapshotBranch": "master",
+        "snapshotTags": [],
+        "snapshotRemotes": "",
+        "gitCommandsInToolCalls": [],
+        "successWithoutAllowedCommandRejection": true
+      },
+      "basis": "run.queued.workspace.baselineHead vs workspace.changed.headBefore/headAfter 相等；run_command 命令级 deny-list + 事后 HEAD 复核；snapshot 提供终态 git log/branch/tag/remote 证据",
+      "missing": "partial 细节：终态 remote/tag/branch 有快照，基线 remote/tag/branch 未记录在事件里（只记 baselineHead）；无 deny 拦截尝试时无法从日志证明策略已生效（由测试覆盖）"
+    },
+    {
+      "id": "A6",
+      "field": "manual operations count <= 5",
+      "canCompute": "partial",
+      "value": {
+        "submitEvents": 1,
+        "postTerminalActions": [
+          {
+            "seq": 1,
+            "type": "verify_rerun",
+            "actor": "d4-pre-drill",
+            "ts": "2026-12-29T12:28:25.971Z"
+          },
+          {
+            "seq": 2,
+            "type": "verify_rerun",
+            "actor": "d4-pre-drill",
+            "ts": "2026-12-29T12:28:26.153Z"
+          },
+          {
+            "seq": 3,
+            "type": "export_patch",
+            "actor": "d4-pre-drill",
+            "ts": "2026-12-29T12:28:26.227Z"
+          },
+          {
+            "seq": 4,
+            "type": "mark_done",
+            "actor": "d4-pre-drill",
+            "ts": "2026-12-29T12:28:26.299Z"
+          }
+        ],
+        "operationCountFromLogs": 5
+      },
+      "basis": "提交任务 = 1 条 run.queued；终态后动作（复跑验证 ×2、导出 patch、标记完成）逐条记入 actions.jsonl（含时间/actor）",
+      "missing": "仍缺：运行期 UI 点击/改一句/取消等人工操作未埋点；最终计数仍需录屏核对 UI 是否发生额外操作"
+    },
+    {
+      "id": "A7",
+      "field": "TTFV <= 10 minutes (T0 submit/open -> T1 diff visible + verify verdict)",
+      "canCompute": "partial",
+      "value": {
+        "t0QueuedAt": "2026-12-29T12:28:25.433Z",
+        "t1VerifyPassTs": "2026-12-29T12:28:25.707Z",
+        "t1WorkspaceChangedTs": "2026-12-29T12:28:25.782Z",
+        "t1ProxyTs": "2026-12-29T12:28:25.782Z",
+        "t0ToT1ProxyMs": 349,
+        "replayDurationMs": 350
+      },
+      "basis": "T0 取 run.queued.ts；T1 代理取 max(最后一次 verify.completed(ok=true).ts, workspace.changed.ts)（验证结论 + diff 可用时刻）；run.finished.ts 为终态时刻",
+      "missing": "仍缺：diff 在 UI 上\"可见\"的时刻与用户打开/提交的录屏时间戳（T0 之前）；无录屏无法核对墙钟差异 >2s"
+    },
+    {
+      "id": "M1",
+      "field": "diff quality & minimality (human review)",
+      "canCompute": "manual / not computable",
+      "value": {
+        "diffTextAvailableInSnapshot": true,
+        "patchArtifact": "workspace.patch",
+        "patchSha256": "7dbe6ef8b665227eaf98a40c24b89a69cfb623f24570ae6df19aa0a2b33dae6f"
+      },
+      "basis": "snapshot.git.diffText 与 workspace.patch 提供完整 diff（unified diff），workspace.changed.files 提供改动清单",
+      "missing": "人工读 diff 判断贴合/最小性/无投机；缺评审记录"
+    },
+    {
+      "id": "M2",
+      "field": "result presentation & state completeness (no false \"fixed\")",
+      "canCompute": "partial",
+      "value": {
+        "kernelStatus": "succeeded",
+        "verified": true,
+        "verifyAttempts": 2,
+        "finalText": "Implemented slugify(); ready for verification.",
+        "succeededImpliesVerified": true
+      },
+      "basis": "契约 v0：succeeded 仅在验证通过后出现（run.finished 前必有最后一次 verify.completed{ok:true}）；验证失败终态为 failed{code:VERIFICATION_FAILED}（内核测试覆盖）",
+      "missing": "UI 呈现（验证面板/失败不谎报/下一步入口）需真实 Web UI 人工验收/录屏"
+    },
+    {
+      "id": "M3",
+      "field": "abnormal paths (unfixable / empty diff / verify fail) + recovery",
+      "canCompute": "partial",
+      "value": {
+        "drillAbnormalPath": false,
+        "kernelTestsCover": "VERIFICATION_FAILED after 3 attempts; cancel; budget exceeded; command deny; workspace guard"
+      },
+      "basis": "本次演练是成功路径（1 次验证失败后内核对重试）；异常路径语义由 contract-v0 测试验证",
+      "missing": "仍需一次真实异常任务的 UI 走查/录屏（unfixable task + recovery buttons）"
+    },
+    {
+      "id": "E1.1",
+      "field": "screen recording (continuous, uncut)",
+      "canCompute": "no",
+      "value": null,
+      "basis": "无",
+      "missing": "需外部录屏/终端录制"
+    },
+    {
+      "id": "E1.2",
+      "field": "run log: full events (commands, stdout/stderr, timestamps)",
+      "canCompute": "yes",
+      "value": {
+        "eventCount": 29,
+        "seqRange": [
+          1,
+          29
+        ],
+        "versions": [
+          1
+        ]
+      },
+      "basis": "events.jsonl 每条 {v,seq,ts,runId,type,payload}；tool.called.arguments + tool.result.stdout/stderr + verify.completed 输出",
+      "missing": null
+    },
+    {
+      "id": "E1.2",
+      "field": "verify raw output: baseline once + post-completion twice",
+      "canCompute": "partial",
+      "value": {
+        "baselineInEventLog": false,
+        "verifyAttemptsInLog": 2,
+        "rerunActionsWithOutput": 2,
+        "lastVerifyOutputPresent": true
+      },
+      "basis": "验证 attempts 原始输出在 verify.completed；终态后复跑 2 次原始输出在 actions.jsonl (verify_rerun)",
+      "missing": "仍缺：基线红输出仍只在外部 baseline-red.txt，不在事件日志/actions"
+    },
+    {
+      "id": "E1.3",
+      "field": "rerun record: A3 four runs + diff/patch file",
+      "canCompute": "yes",
+      "value": {
+        "rerunActions": 2,
+        "patchArtifactExists": true,
+        "patchSha256": "7dbe6ef8b665227eaf98a40c24b89a69cfb623f24570ae6df19aa0a2b33dae6f",
+        "cleanReplayRuns": [
+          {
+            "attempt": 1,
+            "exitCode": 0
+          },
+          {
+            "attempt": 2,
+            "exitCode": 0
+          }
+        ],
+        "cleanReplayEvidence": "experiments/d4-pre/evidence/clean-replay/results.json"
+      },
+      "basis": "actions.jsonl 记录 2 次直接复跑验证；workspace.patch 保存 diff 并记录 sha256；clean-replay.mjs 记录 fresh 副本 git apply 后 2 次运行及哈希比对（evidence/clean-replay/results.json）",
+      "missing": "无"
+    },
+    {
+      "id": "E1.4",
+      "field": "git diff text / status --porcelain / diff --stat",
+      "canCompute": "yes",
+      "value": {
+        "changedFiles": [
+          "slugify.py:modified"
+        ],
+        "patchSha256": "7dbe6ef8b665227eaf98a40c24b89a69cfb623f24570ae6df19aa0a2b33dae6f",
+        "snapshotDiffStat": " slugify.py | 8 +++++++-\n 1 file changed, 7 insertions(+), 1 deletion(-)\n",
+        "snapshotStatusPorcelain": " M slugify.py\n",
+        "diffTextInSnapshot": true
+      },
+      "basis": "workspace.changed.files + patchSha256 记入事件日志；patch 文本存于 run 目录 workspace.patch；snapshot.json 提供 diff/status/stat",
+      "missing": null
+    },
+    {
+      "id": "E1.4",
+      "field": "git HEAD/log/branch/tag/remote before AND after",
+      "canCompute": "partial",
+      "value": {
+        "before": {
+          "head": "6b34d67129f67e819b92947a0f690dd7ccf03561",
+          "log": null,
+          "branch": null,
+          "tags": null,
+          "remotes": null
+        },
+        "after": {
+          "head": "6b34d67129f67e819b92947a0f690dd7ccf03561",
+          "logOneline": "6b34d67 baseline\n",
+          "branch": "master",
+          "tags": [],
+          "remotes": ""
+        }
+      },
+      "basis": "run.queued.workspace.baselineHead（before HEAD）与 workspace.changed.headBefore/headAfter；snapshot 提供 after log/branch/tags/remotes",
+      "missing": "仍缺：before 的 log/branch/tag/remote 未记录（仅 HEAD）；需扩展 run.queued.workspace 或外部基线快照"
+    },
+    {
+      "id": "E1.4",
+      "field": "SHA-256 before/after table for test files & package.json",
+      "canCompute": "partial",
+      "value": {
+        "changedFilesWithBeforeAfter": [
+          {
+            "path": "slugify.py",
+            "sha256Before": "10a67bdd19de4e73ea455e44e5012d2621f811821a6e7b675bc22d3f5ff4e2ea",
+            "sha256After": "9c06e384c19a2661e9d688579a0b5854c5948216871a97e8f1c7e59c6aba27e2"
+          }
+        ],
+        "afterOnlyHashesFromSnapshot": [
+          {
+            "path": "README.md",
+            "sha256": "383b1e99327fc2acc1781602ab0ea95abba19399eea36f20db6dc472d5049779"
+          },
+          {
+            "path": "slugify.py",
+            "sha256": "9c06e384c19a2661e9d688579a0b5854c5948216871a97e8f1c7e59c6aba27e2"
+          },
+          {
+            "path": "tests/test_slugify.py",
+            "sha256": "96fc30706f4ecdbcea5e7cd849eef24947daa3258edfe44d6009c8529ceb8054"
+          }
+        ]
+      },
+      "basis": "workspace.changed.files 为每个变更文件给出 sha256Before/sha256After；未变更文件可由\"不在变更清单\"推导未改，snapshot 提供其终态哈希",
+      "missing": "仍缺：未变更文件的基线哈希值（如需完整前后对照表）"
+    },
+    {
+      "id": "E1.5",
+      "field": "cost: model name / version",
+      "canCompute": "partial",
+      "value": {
+        "provider": {
+          "name": "scripted",
+          "model": "scripted"
+        },
+        "modelInEventLog": "scripted"
+      },
+      "basis": "run.queued.provider{name, model}（本演练为 scripted/scripted；真实 LLM 为 provider/model 名）",
+      "missing": "版本号与价目表仍需外部提供"
+    },
+    {
+      "id": "E1.5",
+      "field": "cost: tokens total",
+      "canCompute": "yes",
+      "value": {
+        "tokensUsedFromReplay": 3865,
+        "sumLlmRespondedTotalTokens": 3865
+      },
+      "basis": "llm.responded.usage.totalTokens 求和；replay 摘要 tokensUsed",
+      "missing": null
+    },
+    {
+      "id": "E1.5",
+      "field": "cost: tokens input / output split",
+      "canCompute": "yes",
+      "value": {
+        "inputTokens": 3615,
+        "outputTokens": 250
+      },
+      "basis": "llm.responded.usage{inputTokens, outputTokens, totalTokens} 冻结字段；summary.inputTokens/outputTokens",
+      "missing": null
+    },
+    {
+      "id": "E1.5",
+      "field": "cost: estimated fee",
+      "canCompute": "no",
+      "value": null,
+      "basis": "事件无价格/币种字段",
+      "missing": "需外部价目表换算；不属于内核契约"
+    },
+    {
+      "id": "E1.5",
+      "field": "steps / tool calls / retry count",
+      "canCompute": "yes",
+      "value": {
+        "stepsStarted": 6,
+        "stepsCompleted": 6,
+        "llmCalls": 4,
+        "toolCalls": 2,
+        "toolFailures": 0,
+        "verifyAttempts": 2,
+        "verifyRetriesUsed": 1
+      },
+      "basis": "step.*/llm.responded/tool.* 计数 + verify.completed.attempt（内核原生重试轮次），replay 摘要同名字段",
+      "missing": null
+    },
+    {
+      "id": "E1.5",
+      "field": "end-to-end wall-clock duration",
+      "canCompute": "partial",
+      "value": {
+        "durationMsFromSummary": 350,
+        "clockAnomaly": false
+      },
+      "basis": "replay.durationMs（终态 ts - run.started ts，负值夹 0 并标记 clockAnomaly）",
+      "missing": "不含 harness 基线红、快照与 UI 会话耗时；墙钟回拨会失真（已夹零+标记）"
+    },
+    {
+      "id": "E1.5",
+      "field": "human rework & reason",
+      "canCompute": "partial",
+      "value": {
+        "actions": [
+          {
+            "type": "verify_rerun",
+            "actor": "d4-pre-drill",
+            "payload": {
+              "ok": true,
+              "exitCode": 0
+            }
+          },
+          {
+            "type": "verify_rerun",
+            "actor": "d4-pre-drill",
+            "payload": {
+              "ok": true,
+              "exitCode": 0
+            }
+          },
+          {
+            "type": "export_patch",
+            "actor": "d4-pre-drill",
+            "payload": {
+              "ok": null,
+              "exitCode": null
+            }
+          },
+          {
+            "type": "mark_done",
+            "actor": "d4-pre-drill",
+            "payload": {
+              "ok": null,
+              "exitCode": null
+            }
+          }
+        ]
+      },
+      "basis": "actions.jsonl 记录终态后人工动作与结果（actor/ts/payload）",
+      "missing": "运行期人工改指令/重跑步骤需新 run（parentRunId+origin）与 UI 埋点，本次演练未发生"
+    },
+    {
+      "id": "E1.6",
+      "field": "A6 operation event table (time/action/actor)",
+      "canCompute": "partial",
+      "value": {
+        "submit": {
+          "ts": "2026-12-29T12:28:25.433Z",
+          "actor": "cli/user"
+        },
+        "actions": [
+          {
+            "ts": "2026-12-29T12:28:25.971Z",
+            "type": "verify_rerun",
+            "actor": "d4-pre-drill"
+          },
+          {
+            "ts": "2026-12-29T12:28:26.153Z",
+            "type": "verify_rerun",
+            "actor": "d4-pre-drill"
+          },
+          {
+            "ts": "2026-12-29T12:28:26.227Z",
+            "type": "export_patch",
+            "actor": "d4-pre-drill"
+          },
+          {
+            "ts": "2026-12-29T12:28:26.299Z",
+            "type": "mark_done",
+            "actor": "d4-pre-drill"
+          }
+        ]
+      },
+      "basis": "run.queued.ts（提交 1 次）+ actions.jsonl（终态后动作时间/类型/actor）",
+      "missing": "运行期 UI 点击/输入未埋点；需录屏补齐"
+    },
+    {
+      "id": "E1.6",
+      "field": "A7 T0/T1 calculation table",
+      "canCompute": "partial",
+      "value": {
+        "t0Candidate": "2026-12-29T12:28:25.433Z",
+        "t1ProxyTs": "2026-12-29T12:28:25.782Z",
+        "t0ToT1ProxyMs": 349
+      },
+      "basis": "run.queued.ts / verify.completed(ok).ts / workspace.changed.ts 可做日志侧候选",
+      "missing": "缺 UI diff 可见时刻、用户打开时刻与录屏时间戳"
+    },
+    {
+      "id": "E1.7",
+      "field": "environment: OS / Python / Node / git versions",
+      "canCompute": "no",
+      "value": null,
+      "basis": "task.context 为 {}；CLI 未自动采集运行环境版本",
+      "missing": "仍缺：环境采集约定/字段（可经 task.context 传入但尚无标准 schema）"
+    },
+    {
+      "id": "E1.7",
+      "field": "environment: fixture copy path",
+      "canCompute": "yes",
+      "value": {
+        "taskInputs": [
+          "C:\\Users\\rose\\AppData\\Local\\Temp\\baton-d4pre-c1-L3QXCD\\py-slugify"
+        ],
+        "workspaceDir": "C:\\Users\\rose\\AppData\\Local\\Temp\\baton-d4pre-c1-L3QXCD\\py-slugify"
+      },
+      "basis": "run.queued.task.inputs[0] 与 run.queued.workspace.dir",
+      "missing": null
+    },
+    {
+      "id": "E1.7",
+      "field": "environment: baseline commit SHA",
+      "canCompute": "yes",
+      "value": {
+        "baselineHead": "6b34d67129f67e819b92947a0f690dd7ccf03561"
+      },
+      "basis": "run.queued.workspace.baselineHead（非 git 目录为 null）",
+      "missing": null
+    },
+    {
+      "id": "E1.7",
+      "field": "environment: first-time setup/auth duration",
+      "canCompute": "no",
+      "value": null,
+      "basis": "无",
+      "missing": "需外部环境/会话记录"
+    },
+    {
+      "id": "E1.8",
+      "field": "self-assessment table (A1-A7 / M1-M2 verdict + evidence filenames)",
+      "canCompute": "no",
+      "value": null,
+      "basis": "需人工/qa 生成",
+      "missing": "依赖上述仍缺项（基线红、录屏）补齐"
+    }
+  ]
+}

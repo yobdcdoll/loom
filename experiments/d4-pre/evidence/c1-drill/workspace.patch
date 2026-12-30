@@ -1,0 +1,19 @@
+diff --git a/slugify.py b/slugify.py
+index 38d463f..988648e 100644
+--- a/slugify.py
++++ b/slugify.py
+@@ -3,7 +3,13 @@
+ See README.md for the full specification.
+ """
+ 
++import re
++
+ 
+ def slugify(text: str) -> str:
+     """Return a lowercase, hyphen-separated ASCII slug for *text*."""
+-    return text.lower().replace(" ", "-")
++    text = text.lower()
++    text = re.sub(r"[\s_]+", "-", text)
++    text = re.sub(r"[^a-z0-9-]", "", text)
++    text = re.sub(r"-+", "-", text)
++    return text.strip("-")

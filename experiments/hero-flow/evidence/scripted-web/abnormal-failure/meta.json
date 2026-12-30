@@ -1,0 +1,63 @@
+{
+  "generatedAt": "2026-12-29T11:58:59.266Z",
+  "kind": "scripted-web-ui-walkthrough",
+  "scenario": "abnormal-verification-failed",
+  "provider": {
+    "name": "scripted",
+    "model": "scripted"
+  },
+  "runId": "run_20261229115857_613f4c06",
+  "goal": "Fix the failing test (unfixable demo)",
+  "verifyCommand": "node verify.cjs",
+  "result": {
+    "status": "failed",
+    "stopReason": "error",
+    "verified": false,
+    "verifyAttempts": 3,
+    "error": {
+      "message": "verification failed after 3 attempt(s): \"node verify.cjs\" (exit code 1)",
+      "name": "VerificationFailedError",
+      "code": "VERIFICATION_FAILED",
+      "retryable": false
+    },
+    "finalText": null
+  },
+  "metrics": {
+    "stepsStarted": 6,
+    "stepsCompleted": 6,
+    "llmCalls": 3,
+    "toolCalls": 0,
+    "handoffs": 5,
+    "verifyAttempts": 3,
+    "inputTokens": 638,
+    "outputTokens": 14,
+    "tokensUsed": 652,
+    "durationMs": 1531,
+    "roles": {
+      "implementer": "implementer",
+      "verifier": "verifier"
+    },
+    "maxVerifyRetries": 2
+  },
+  "workspace": {
+    "baselineHead": null,
+    "headBefore": null,
+    "headAfter": null,
+    "files": [],
+    "patchSha256": "c2694a2a3f5da272de0b9e5abf2e06daab6a6d7a6fcedb6f65c7293d9b3c62ef"
+  },
+  "actions": {
+    "note": "Actions below were clicked in the Web UI by browser automation (actor=user in actions.jsonl); separate from harness actions in CLI evidence.",
+    "records": []
+  },
+  "ui": {
+    "screenshots": [
+      "09-failed.png"
+    ],
+    "note": "Unfixable / failing verification demo: 3 verify attempts, run.failed VERIFICATION_FAILED; UI shows 任务没有完成 + 验证没有通过 + 下一步, and does not display the model claim as a success."
+  },
+  "env": {
+    "node": "v24.22.3",
+    "platform": "win32"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "name": "baton",
+  "version": "0.0.0",
+  "private": true,
+  "description": "BATON C1 spike — generic run/task/event kernel + single-agent single-tool CLI",
+  "type": "module",
+  "bin": {
+    "baton": "./bin/baton.js"
+  },
+  "scripts": {
+    "test": "node --test \"test/*.test.js\""
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "@anthropic-ai/claude-agent-sdk": "^0.3.358"
+  }
+}

@@ -1,0 +1,41 @@
+1	import os
+2	import sys
+3	import unittest
+4	
+5	sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+6	
+7	from slugify import slugify
+8	
+9	
+10	class TestSlugify(unittest.TestCase):
+11	    def test_basic(self):
+12	        self.assertEqual(slugify("Hello World"), "hello-world")
+13	
+14	    def test_trims_and_collapses_whitespace(self):
+15	        self.assertEqual(slugify("  Hello   World  "), "hello-world")
+16	        self.assertEqual(slugify("Hello\tWorld\nAgain"), "hello-world-again")
+17	
+18	    def test_underscores_are_separators(self):
+19	        self.assertEqual(slugify("hello_world_again"), "hello-world-again")
+20	        self.assertEqual(slugify("hello__world"), "hello-world")
+21	
+22	    def test_drops_punctuation_and_symbols(self):
+23	        self.assertEqual(slugify("Hello, World!"), "hello-world")
+24	        self.assertEqual(slugify("BATON v2: Launch (beta) #1"), "baton-v2-launch-beta-1")
+25	
+26	    def test_collapses_existing_hyphens(self):
+27	        self.assertEqual(slugify("a--b -- c"), "a-b-c")
+28	        self.assertEqual(slugify("-leading and trailing-"), "leading-and-trailing")
+29	
+30	    def test_keeps_digits(self):
+31	        self.assertEqual(slugify("Release 2026-12-29"), "release-2026-12-29")
+32	
+33	    def test_empty_and_punctuation_only(self):
+34	        self.assertEqual(slugify(""), "")
+35	        self.assertEqual(slugify("   "), "")
+36	        self.assertEqual(slugify("!!!  ???"), "")
+37	
+38	
+39	if __name__ == "__main__":
+40	    unittest.main()
+41	

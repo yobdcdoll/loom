@@ -1,0 +1,3 @@
+slugify.py
+README.md
+tests\test_slugify.py

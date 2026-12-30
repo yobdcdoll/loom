@@ -1,0 +1,29 @@
+{
+  "capturedAt": "2026-12-29T11:50:48.734Z",
+  "fixture": "node-cart",
+  "command": "node --test",
+  "exitCode": 1,
+  "files": [
+    {
+      "path": "cart.js",
+      "bytes": 266,
+      "sha256": "0727a338347d53ac3f51b81f061772926c7eaef002fe26cab6ab46a5c942ecec"
+    },
+    {
+      "path": "package.json",
+      "bytes": 227,
+      "sha256": "a5d0a6e94a0625c2aef60d8c2861cff4a338073488cfb2e0131db7365efeee3d"
+    },
+    {
+      "path": "README.md",
+      "bytes": 1059,
+      "sha256": "f9c8a2fb05ded8ff5ad584d100cc3edcb669f6795b014435a0d33e05361d2f3c"
+    },
+    {
+      "path": "test/cart.test.js",
+      "bytes": 2195,
+      "sha256": "4afa141edec2e736c3a7b1533395b809afb5cc0e3091b68e49cdd4515fcda721"
+    }
+  ],
+  "head": "4013d4fe2f2c270be2422802bc32602eaf39702f"
+}

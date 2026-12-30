@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "projects": [
+    {
+      "id": "prj_1798599750592_94362d58",
+      "name": "py-slugify-sessions-smoke",
+      "dir": "C:\\Users\\rose\\AppData\\Local\\Temp\\baton-s6-smoke-C8cFL6\\py-slugify",
+      "defaultAgent": "claude-code",
+      "createdAt": "2026-12-30T03:02:30.592Z",
+      "updatedAt": "2026-12-30T03:02:30.592Z"
+    }
+  ]
+}

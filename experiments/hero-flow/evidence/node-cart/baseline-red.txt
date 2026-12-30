@@ -1,0 +1,146 @@
+fixture: node-cart
+cwd: C:\Users\rose\AppData\Local\Temp\baton-hero-real-hcaNiM\node-cart
+command: node --test
+exitCode: 1
+durationMs: 108
+--- stdout ---
+✔ empty order is zero (0.5001ms)
+✔ single line item (0.0759ms)
+✔ multiple line items and zero quantity (0.054ms)
+✖ percentage discount (0.8751ms)
+✖ tax on subtotal (0.1593ms)
+✖ discount is applied before tax (0.0992ms)
+✖ rounds half up to whole cents (0.0829ms)
+✖ rejects invalid items (0.1781ms)
+✖ rejects invalid options (0.1267ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 3
+ℹ fail 6
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 58.8908
+
+✖ failing tests:
+
+test at test\cart.test.js:27:1
+✖ percentage discount (0.8751ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  1000 !== 900
+  
+      at TestContext.<anonymous> (C:\Users\rose\AppData\Local\Temp\baton-hero-real-hcaNiM\node-cart\test\cart.test.js:28:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 1000,
+    expected: 900,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test\cart.test.js:32:1
+✖ tax on subtotal (0.1593ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  1000 !== 1100
+  
+      at TestContext.<anonymous> (C:\Users\rose\AppData\Local\Temp\baton-hero-real-hcaNiM\node-cart\test\cart.test.js:33:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 1000,
+    expected: 1100,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test\cart.test.js:36:1
+✖ discount is applied before tax (0.0992ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  1000 !== 990
+  
+      at TestContext.<anonymous> (C:\Users\rose\AppData\Local\Temp\baton-hero-real-hcaNiM\node-cart\test\cart.test.js:37:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 1000,
+    expected: 990,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test\cart.test.js:43:1
+✖ rounds half up to whole cents (0.0829ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  5 !== 4
+  
+      at TestContext.<anonymous> (C:\Users\rose\AppData\Local\Temp\baton-hero-real-hcaNiM\node-cart\test\cart.test.js:44:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 5,
+    expected: 4,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test\cart.test.js:49:1
+✖ rejects invalid items (0.1781ms)
+  AssertionError [ERR_ASSERTION]: Missing expected exception (RangeError).
+      at TestContext.<anonymous> (C:\Users\rose\AppData\Local\Temp\baton-hero-real-hcaNiM\node-cart\test\cart.test.js:50:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    operator: 'throws',
+    diff: 'simple'
+  }
+
+test at test\cart.test.js:58:1
+✖ rejects invalid options (0.1267ms)
+  AssertionError [ERR_ASSERTION]: Missing expected exception (RangeError).
+      at TestContext.<anonymous> (C:\Users\rose\AppData\Local\Temp\baton-hero-real-hcaNiM\node-cart\test\cart.test.js:59:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    operator: 'throws',
+    diff: 'simple'
+  }
+
+--- stderr ---
+
