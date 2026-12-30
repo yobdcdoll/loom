@@ -1,28 +1,24 @@
 /**
- * Run state machine.
+ * Run state machine (ADR v3 shell event vocabulary, schema v=1).
  *
  * States:
- *   queued ──► running ──► succeeded | failed | cancelled | budget_exceeded
+ *   queued ──► running ──► succeeded | failed | cancelled
  *     │           │
  *     └───────────┴──────► failed | cancelled
  *
- * Terminal states (succeeded / failed / cancelled / budget_exceeded) are unique
- * and irreversible: once a run enters one, no further state-changing or passive
- * event is accepted.
+ * Terminal states are unique and irreversible: once a run enters one, no
+ * further event (state-changing or passive) is accepted.
+ *
+ * Legacy v0 event names (`step.*`, `llm.responded`, `tool.called`,
+ * `verify.completed`, `handoff`, `budget.exceeded`, `baseline.completed`,
+ * `workspace.volatile`) are retired for new logs; replay.js reads old logs
+ * with its own legacy transition table and never writes new ones.
  */
 
-export const RUN_STATES = Object.freeze([
-  'queued',
-  'running',
-  'succeeded',
-  'failed',
-  'cancelled',
-  'budget_exceeded',
-]);
+export const RUN_STATES = Object.freeze(['queued', 'running', 'succeeded', 'failed', 'cancelled']);
 
-export const TERMINAL_STATES = Object.freeze(
-  new Set(['succeeded', 'failed', 'cancelled', 'budget_exceeded']),
-);
+/** `budget_exceeded` is legacy-only (old v0 logs) but still counts as terminal. */
+export const TERMINAL_STATES = Object.freeze(new Set(['succeeded', 'failed', 'cancelled', 'budget_exceeded']));
 
 export function isTerminalState(state) {
   return TERMINAL_STATES.has(state);
@@ -38,28 +34,18 @@ const STATE_CHANGING = {
   'run.finished': { from: ['running'], to: 'succeeded' },
   'run.failed': { from: ['queued', 'running'], to: 'failed' },
   'run.cancelled': { from: ['queued', 'running'], to: 'cancelled' },
-  'budget.exceeded': { from: ['running'], to: 'budget_exceeded' },
 };
 
-/** Events that may only occur while the run is `running`; they do not change state. */
+/** Passive events may only occur while the run is `running`; they do not change state. */
 export const PASSIVE_EVENT_TYPES = Object.freeze([
-  'baseline.completed',
-  'step.started',
-  'llm.responded',
-  'tool.called',
-  'tool.result',
-  'step.finished',
-  'verify.completed',
+  'agent.launched',
+  'agent.session',
+  'agent.activity',
   'workspace.changed',
   'workspace.outside_changed',
-  'workspace.volatile',
-  'handoff',
 ]);
 
-export const EVENT_TYPES = Object.freeze([
-  ...Object.keys(STATE_CHANGING),
-  ...PASSIVE_EVENT_TYPES,
-]);
+export const EVENT_TYPES = Object.freeze([...Object.keys(STATE_CHANGING), ...PASSIVE_EVENT_TYPES]);
 
 export class StateTransitionError extends Error {
   constructor(message, details = {}) {
@@ -103,9 +89,7 @@ export function nextState(currentState, type) {
   return rule.to;
 }
 
-/**
- * Static transition table for docs/tests: state -> list of states reachable via events.
- */
+/** Static transition table for docs/tests: state -> list of reachable states via events. */
 export function describeTransitions() {
   const map = {};
   for (const state of RUN_STATES) {

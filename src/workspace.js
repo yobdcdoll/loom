@@ -7,13 +7,10 @@
  *     · parent-directory tree snapshot (bounded depth/entries/file-size; excludes the
  *       task dir itself, the local data dir, `.git`/`node_modules`/`__pycache__` dirs,
  *       and symlinks)
- * - `checkWorkspaceGuard` (after each run_command and before the terminal event):
- *     1. git fingerprint must be unchanged -> violation code GIT_MUTATION_DETECTED
- *        (catches commit+soft-reset reflog residue, tags, branches, index staging,
- *        repo creation/removal, not just HEAD)
- *     2. if the task dir is inside a larger git worktree, `git status` paths must stay
- *        inside the task dir -> WORKSPACE_ESCAPE
- *     3. parent-tree snapshot diff must be empty -> WORKSPACE_ESCAPE
+ * - `auditOutsideChanges` (once, after the run exits): compares the parent-tree
+ *   snapshot and git fingerprint against the baseline and returns a FACT
+ *   (`workspace.outside_changed`). It never blocks, never fails a run and never
+ *   interrupts a command — the thin shell only wraps/records.
  * - `computeWorkspaceChanges` compares the final task-dir snapshot with the baseline and
  *   returns `workspace.changed`; patch text is saved to <runDir>/workspace.patch.
  *
@@ -376,118 +373,56 @@ function diffParentTree(workspace, { current = null } = {}) {
   return { added, modified, deleted, truncated: snap.truncated, files: snap.files };
 }
 
-/**
- * Two-sample volatile detection on the parent tree (before the run is queued):
- * files that change between sample 1 (the baseline) and sample 2 (~sampleMs
- * later) are marked volatile and excluded from escape judgement for this run
- * (e.g. an external logger writing in the parent directory). Recorded in
- * run.queued.workspaceVolatile + summary.volatilePaths (not silent).
- * Skipped (0ms) when the parent tree has no files at all.
- */
-export async function detectVolatileParentFiles(workspace, { sampleMs = 300 } = {}) {
-  const baseline = workspace.parentBaseline;
-  if (!baseline || baseline.size === 0 || sampleMs <= 0) {
-    workspace.parentVolatile = new Set();
-    return { sampleMs: 0, paths: [], skipped: true };
-  }
-  await new Promise((resolve) => setTimeout(resolve, sampleMs));
-  const second = snapshotParentTree(workspace.parentRoot, {
-    excludePaths: workspace.parentExcludePaths,
-    excludeDirs: workspace.excludeDirs,
-    limits: workspace.parentLimits,
-  });
-  const paths = new Set();
-  for (const [p, h] of second.files) {
-    if (!baseline.has(p) || baseline.get(p) !== h) paths.add(p);
-  }
-  for (const p of baseline.keys()) {
-    if (!second.files.has(p)) paths.add(p);
-  }
-  workspace.parentVolatile = paths;
-  // Rebase to sample 2 so the observed transition itself is not reported later;
-  // volatile paths stay excluded from escape judgement.
-  workspace.parentBaseline = second.files;
-  workspace.parentBaselineTruncated = second.truncated;
-  return { sampleMs, paths: [...paths].sort(), skipped: false };
-}
-
-/** Re-snapshot the parent tree after acknowledging outside-window changes. */
-function rebaselineParentTree(workspace, currentFiles) {
-  if (currentFiles) {
-    workspace.parentBaseline = currentFiles;
-    return;
-  }
-  const snap = snapshotParentTree(workspace.parentRoot, {
-    excludePaths: workspace.parentExcludePaths,
-    excludeDirs: workspace.excludeDirs,
-    limits: workspace.parentLimits,
-  });
-  workspace.parentBaseline = snap.files;
-  workspace.parentBaselineTruncated = snap.truncated;
-}
-
 function summarizePaths(label, list, max = 5) {
   if (list.length === 0) return null;
   const shown = list.slice(0, max).join(', ');
   return `${label}: ${shown}${list.length > max ? ` (+${list.length - max} more)` : ''}`;
 }
 
-function describeOutsideChange(violations) {
-  const parts = [
-    summarizePaths('modified', violations.modified),
-    summarizePaths('added', violations.added),
-    summarizePaths('deleted', violations.deleted),
-  ].filter(Boolean);
-  return (
-    `Files outside the task directory were modified (${parts.join('; ') || 'unknown paths'}). ` +
-    'Only files inside the task directory may be changed. ' +
-    'If another program (logger/editor) wrote these files, move the task directory to an isolated location and retry; ' +
-    'otherwise check whether a command wrote outside the task directory.'
-  );
-}
-
 /**
- * Post-command / pre-terminal workspace guard.
+ * Post-run outside-change audit (ADR §2.5 v2/v3) — a documented FACT, never a
+ * gate: compare the parent-directory tree snapshot and the git fingerprint
+ * against the baseline captured in initWorkspace().
  *
- * options.mode:
- *   - 'command' (default): inside a run_command / verify execution window —
- *     any non-volatile parent-tree change is a fatal WORKSPACE_ESCAPE.
- *   - 'outside': between steps / pre-terminal audit — non-volatile parent-tree
- *     changes are returned as warnings (WORKSPACE_OUTSIDE_CHANGED) and the
- *     parent baseline is refreshed (rebaselined) so an external process writing
- *     between steps is not blamed on the next command. Git mutations remain
- *     fatal in both modes.
+ * Returns { changed, paths, gitChanged, detail }.
+ *   - paths: parent-tree files added/modified/deleted outside the task dir
+ *   - gitChanged: true when .git appeared/disappeared or the fingerprint
+ *     (HEAD, refs, reflog, index, config) changed during the run
+ *   - detail: { added, modified, deleted, git?, message? } when present
  *
- * Returns { ok, code: 'GIT_MUTATION_DETECTED'|'WORKSPACE_ESCAPE'|null, error,
- *           headAfter, violations?, warnings? }.
+ * The runner appends `workspace.outside_changed` when changed === true and
+ * never changes the run's terminal state because of it.
  */
-export function checkWorkspaceGuard(workspace, { mode = 'command' } = {}) {
-  if (!workspace) return { ok: true, headAfter: null, error: null, code: null, warnings: [] };
-  const outsideMode = mode === 'outside';
-  const warnings = [];
+export function auditOutsideChanges(workspace) {
+  if (!workspace || typeof workspace !== 'object') {
+    return { changed: false, paths: [], gitChanged: false, detail: null };
+  }
+  let paths = [];
+  let added = [];
+  let modified = [];
+  let deleted = [];
+  if (workspace.parentBaseline) {
+    const current = snapshotParentTree(workspace.parentRoot, {
+      excludePaths: workspace.parentExcludePaths,
+      excludeDirs: workspace.excludeDirs,
+      limits: workspace.parentLimits,
+    });
+    const diff = diffParentTree(workspace, { current });
+    added = diff.added;
+    modified = diff.modified;
+    deleted = diff.deleted;
+    paths = [...new Set([...added, ...modified, ...deleted])].sort();
+  }
 
-  // 1. Git integrity fingerprint (audit, not just HEAD).
+  let gitChanged = false;
+  let gitDetail = null;
   const fp = computeGitFingerprint(workspace.dir);
   const baseFp = workspace.gitFingerprint ?? null;
   if (baseFp) {
-    const headAfterNow = () => (fp.present ? gitHead(workspace.dir) : null);
-    if (!baseFp.present && fp.present) {
-      return {
-        ok: false,
-        code: 'GIT_MUTATION_DETECTED',
-        headAfter: headAfterNow(),
-        error: 'a git repository appeared during the command; creating a repository is not allowed',
-      };
-    }
-    if (baseFp.present && !fp.present) {
-      return {
-        ok: false,
-        code: 'GIT_MUTATION_DETECTED',
-        headAfter: null,
-        error: 'the git repository disappeared during the command; removing .git is not allowed',
-      };
-    }
-    if (baseFp.present && fp.present && baseFp.digest !== fp.digest) {
+    if (baseFp.present !== fp.present) {
+      gitChanged = true;
+      gitDetail = baseFp.present ? 'git repository disappeared during the run' : 'git repository appeared during the run';
+    } else if (baseFp.present && fp.present && baseFp.digest !== fp.digest) {
       const labels = {
         head: 'HEAD',
         refs: 'refs',
@@ -496,120 +431,37 @@ export function checkWorkspaceGuard(workspace, { mode = 'command' } = {}) {
         index: 'index',
         config: 'config',
       };
-      const changed = Object.keys(labels)
+      const changedParts = Object.keys(labels)
         .filter((k) => (baseFp.parts?.[k] ?? null) !== (fp.parts?.[k] ?? null))
         .map((k) => labels[k]);
-      return {
-        ok: false,
-        code: 'GIT_MUTATION_DETECTED',
-        headAfter: headAfterNow(),
-        error: `git state changed during the command (changed: ${changed.join(', ') || 'fingerprint'}); commit/push/reset/tag/branch/reflog/index changes are not allowed`,
-      };
+      gitChanged = true;
+      gitDetail = `git state changed during the run (${changedParts.join(', ') || 'fingerprint'})`;
     }
-  } else if (workspace.baselineHead !== null || workspace.baselineGitTree) {
-    // Defensive fallback for hand-built workspace objects without a fingerprint.
-    const headAfterNow = gitHead(workspace.dir);
-    if (workspace.baselineHead !== null && headAfterNow !== workspace.baselineHead) {
-      return {
-        ok: false,
-        code: 'GIT_MUTATION_DETECTED',
-        headAfter: headAfterNow,
-        error: `git HEAD changed during the command (before ${workspace.baselineHead.slice(0, 12)}, after ${headAfterNow ? headAfterNow.slice(0, 12) : 'none'})`,
-      };
+  } else if (workspace.baselineHead !== null && workspace.baselineHead !== undefined) {
+    const headAfter = gitHead(workspace.dir);
+    if (headAfter !== workspace.baselineHead) {
+      gitChanged = true;
+      gitDetail = `git HEAD changed during the run (${String(workspace.baselineHead).slice(0, 12)} -> ${headAfter ? headAfter.slice(0, 12) : 'none'})`;
     }
   }
 
-  // 2. Nested git worktree: changed paths reported by git status must stay inside the task dir.
-  if (workspace.gitTopLevel) {
-    let realDir = workspace.dir;
-    let realTop = workspace.gitTopLevel;
-    try {
-      realDir = fs.realpathSync(workspace.dir);
-      realTop = fs.realpathSync(workspace.gitTopLevel);
-    } catch {
-      /* fall back to resolved paths */
-    }
-    if (path.resolve(realDir).toLowerCase() !== path.resolve(realTop).toLowerCase()) {
-      const status = git(realTop, ['status', '--porcelain']);
-      if (status.ok) {
-        const outside = [];
-        for (const line of status.stdout.split(/\r?\n/)) {
-          if (!line.trim()) continue;
-          let p = line.slice(3).trim();
-          if (p.includes(' -> ')) p = p.split(' -> ').pop();
-          if (p.startsWith('"') && p.endsWith('"')) {
-            try {
-              p = JSON.parse(p);
-            } catch {
-              /* keep raw */
-            }
-          }
-          const abs = path.resolve(realTop, p);
-          if (!isInsideOrSame(realDir, abs)) outside.push(p);
-        }
-        if (outside.length > 0) {
-          const message = `changes detected outside the task directory: ${outside.join(', ')}`;
-          if (outsideMode) {
-            warnings.push({
-              type: 'WORKSPACE_OUTSIDE_CHANGED',
-              message: `${message}. Files outside the task directory changed between steps (outside any command window); recorded as a warning, not a failure.`,
-              violations: { added: [], modified: [], deleted: [], outside },
-            });
-          } else {
-            return {
-              ok: false,
-              code: 'WORKSPACE_ESCAPE',
-              headAfter: workspace.baselineHead ? gitHead(workspace.dir) : null,
-              error: message,
-              violations: { outside },
-            };
-          }
-        }
-      }
-    }
+  const changed = paths.length > 0 || gitChanged;
+  if (!changed) return { changed: false, paths: [], gitChanged: false, detail: null };
+  const detail = {};
+  if (added.length > 0) detail.added = added;
+  if (modified.length > 0) detail.modified = modified;
+  if (deleted.length > 0) detail.deleted = deleted;
+  if (gitDetail) detail.git = gitDetail;
+  if (paths.length > 0) {
+    const parts = [
+      summarizePaths('modified', modified),
+      summarizePaths('added', added),
+      summarizePaths('deleted', deleted),
+    ].filter(Boolean);
+    detail.message = `Files outside the project directory changed (${parts.join('; ')})`;
   }
-
-  // 3. Parent-directory tree snapshot diff (A4 audit).
-  if (workspace.parentBaseline) {
-    const current = snapshotParentTree(workspace.parentRoot, {
-      excludePaths: workspace.parentExcludePaths,
-      excludeDirs: workspace.excludeDirs,
-      limits: workspace.parentLimits,
-    });
-    const diff = diffParentTree(workspace, { current });
-    if (outsideMode) {
-      // Acknowledge/absorb external changes between steps so a later command is
-      // not blamed for them.
-      rebaselineParentTree(workspace, current.files);
-    }
-    if (diff.added.length > 0 || diff.modified.length > 0 || diff.deleted.length > 0) {
-      const violations = { added: diff.added, modified: diff.modified, deleted: diff.deleted };
-      const message = describeOutsideChange(violations);
-      if (outsideMode) {
-        warnings.push({
-          type: 'WORKSPACE_OUTSIDE_CHANGED',
-          message: `${message} (detected between steps / outside a command execution window; recorded as a warning, not a failure)`,
-          violations,
-        });
-      } else {
-        return {
-          ok: false,
-          code: 'WORKSPACE_ESCAPE',
-          headAfter: fp.present ? gitHead(workspace.dir) : null,
-          error: message,
-          violations,
-        };
-      }
-    }
-  }
-
-  return {
-    ok: true,
-    code: null,
-    headAfter: fp.present ? gitHead(workspace.dir) : null,
-    error: null,
-    warnings,
-  };
+  if (gitDetail) detail.message = detail.message ? `${detail.message}; ${gitDetail}` : gitDetail;
+  return { changed: true, paths, gitChanged, detail };
 }
 
 function newFileDiffBlock(relPath, absPath) {

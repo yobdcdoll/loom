@@ -1,24 +1,33 @@
 /**
- * Minimal local Web server for the BATON C1 spike (zero dependencies).
+ * Local Web server for the BATON thin shell (ADR v3, zero dependencies).
  *
- * - Binds 127.0.0.1 by default; no auth (local desktop-style spike).
- * - UI is only a projection of the event stream: POST /api/runs starts a run,
- *   GET /api/runs/:id/events streams stored events + live events via SSE
- *   (reusing the transport framing in src/transport.js; supports Last-Event-ID
- *   / ?after=<seq> resume), terminal frames are followed by an `event: summary`.
- * - Actions after terminal (verify_rerun / export_patch / accept_diff /
- *   mark_done) go through POST /api/runs/:id/actions (src/actions.js).
+ * - Binds 127.0.0.1 by default; no auth (local desktop-style shell).
+ * - Each session = one external agent CLI subprocess (Claude Code) wrapped by
+ *   src/runner.js; the UI only projects events and reads run artifacts.
+ * - Per-project mutex: in-memory Map<normalizedDir, runId>; a second run in the
+ *   same directory while one is active -> 409 {code:"PROJECT_BUSY", activeRunId}.
+ *   Different directories run in parallel; terminal/cancel releases the lock;
+ *   runs left without a terminal event after a restart do not hold a lock.
  *
  * API:
- *   POST /api/runs                       { goal, dir, budget?, verify?, verifyCommand?, parentRunId? }
- *   GET  /api/runs                       -> { runs: [summary...] }
- *   GET  /api/runs/:id                   -> summary
- *   GET  /api/runs/:id/events            -> text/event-stream (SSE)
- *   POST /api/runs/:id/cancel
+ *   GET  /api/health                     -> { ok: true }
+ *   GET  /api/agents                     -> [{ id, displayName, available, version, permissionProfiles[], ... }]
+ *   GET  /api/projects                   -> { projects: [...] }
+ *   POST /api/projects                   { dir, name?, defaultAgent? } -> 201 project | 400/409
+ *   POST /api/runs                       { projectId?|dir, goal, agent?, permission?, parentRunId?, resumeOf? } -> 201 { runId }
+ *   GET  /api/runs?projectId=            -> { runs: [summary...] }  (projectId=unassigned for legacy/unassigned)
+ *   GET  /api/runs/:id                   -> summary (legacy:true for old v0 logs)
+ *   GET  /api/runs/:id/events            -> text/event-stream (replay + live; final `event: summary`)
+ *   POST /api/runs/:id/cancel            -> 202 { runId, status:'cancelling', cancelled:true } | 200 | 409
  *   GET  /api/runs/:id/actions           -> { runId, actions: [...] }
- *   POST /api/runs/:id/actions           { type, payload?, actor? } -> { action }
+ *   POST /api/runs/:id/actions           { type, payload?, actor? } -> 201 { action }
  *   GET  /api/runs/:id/patch             -> workspace.patch text/plain
- *   GET  /                                -> static UI (index.html / app.js / styles.css)
+ *   GET  /                               -> static UI (index.html / app.js / styles.css)
+ *
+ * Legacy runs (old v0 event logs without task.agent) are read-only: they are
+ * listed with legacy:true and assigned to a project by matching
+ * run.queued.workspace.dir against registered project dirs; unmatched ones go
+ * to the `unassigned` group. Their logs are never rewritten.
  */
 
 import http from 'node:http';
@@ -26,16 +35,24 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { readEvents } from '../events.js';
 import { replayEvents } from '../replay.js';
-import { runTask, newRunId, DEFAULT_DATA_DIR } from '../runner.js';
-import { createTask, normalizeBudget } from '../task.js';
+import { runTask, newRunId, normalizeDirKey, DEFAULT_DATA_DIR } from '../runner.js';
 import { isTerminalState } from '../run-state.js';
 import { formatSseEvent, formatSseSummary, SSE_HEADERS } from '../transport.js';
 import { performAction, readActions, runDirFor } from '../actions.js';
+import {
+  listProjects,
+  getProject,
+  addProject,
+  ProjectStoreError,
+} from '../projects.js';
+import * as agentRegistry from '../agents/index.js';
 
 const PUBLIC_DIR = path.join(import.meta.dirname, 'public');
 const MAX_BODY_BYTES = 1024 * 1024;
 const HEARTBEAT_MS = 15_000;
 const RUN_ID_RE = /^[A-Za-z0-9_-]+$/;
+const DEFAULT_AGENT_ID = 'claude-code';
+const UNASSIGNED_ALIASES = new Set(['unassigned', '__unassigned__', 'legacy']);
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -46,9 +63,10 @@ const MIME = {
 };
 
 class HttpError extends Error {
-  constructor(status, message) {
+  constructor(status, message, extra = undefined) {
     super(message);
     this.status = status;
+    this.extra = extra;
   }
 }
 
@@ -107,22 +125,39 @@ function readDiskSummary(dataDir, runId) {
   }
 }
 
-function listDiskSummaries(dataDir) {
-  const runsDir = path.join(dataDir, 'runs');
-  let entries;
+function serializeAgent(adapter) {
+  let detection = { available: false };
   try {
-    entries = fs.readdirSync(runsDir, { withFileTypes: true });
-  } catch {
-    return [];
+    if (typeof adapter.detect === 'function') detection = adapter.detect() ?? detection;
+  } catch (err) {
+    detection = { available: false, reason: err?.message ?? String(err) };
   }
-  const out = [];
-  for (const entry of entries) {
-    if (!entry.isDirectory() || !RUN_ID_RE.test(entry.name)) continue;
-    const summary = readDiskSummary(dataDir, entry.name);
-    if (summary) out.push(summary);
-  }
-  out.sort((a, b) => String(b.queuedAt ?? b.startedAt ?? '').localeCompare(String(a.queuedAt ?? a.startedAt ?? '')));
+  const profiles = Object.values(adapter.permissionProfiles ?? {}).map((p) => ({
+    id: p.id,
+    label: p.label,
+    description: p.description,
+    isSandbox: p.isSandbox === true,
+  }));
+  const out = {
+    id: adapter.id,
+    displayName: adapter.displayName,
+    available: detection.available === true,
+    version: typeof detection.version === 'string' ? detection.version : null,
+    permissionProfiles: profiles,
+    defaultPermission: 'default',
+  };
+  if (typeof detection.command === 'string') out.command = detection.command;
+  if (typeof detection.reason === 'string') out.reason = detection.reason;
   return out;
+}
+
+function normalizeResumeInput(value) {
+  if (value === undefined || value === null) return null;
+  if (typeof value === 'string' && value.trim() !== '') return { sessionId: value.trim() };
+  if (value && typeof value === 'object' && !Array.isArray(value) && typeof value.sessionId === 'string' && value.sessionId.trim() !== '') {
+    return { sessionId: value.sessionId.trim() };
+  }
+  throw new HttpError(400, 'resumeOf must be a session id string or { sessionId }');
 }
 
 function createHub(runId) {
@@ -167,52 +202,37 @@ function createHub(runId) {
   return hub;
 }
 
-function syntheticFailedSummary(runId, goal, err) {
+function syntheticFailedSummary(runId, goal, err, agentId = DEFAULT_AGENT_ID, permission = null) {
   const ts = new Date().toISOString();
+  const code = typeof err?.code === 'string' && err.code ? err.code : 'INTERNAL_ERROR';
   return {
     runId,
+    legacy: false,
     status: 'failed',
     lastState: 'failed',
-    goal,
-    inputs: [],
-    context: {},
-    budget: null,
-    provider: null,
-    verifyCommand: null,
-    maxVerifyRetries: 2,
-    roles: { implementer: 'implementer', verifier: 'verifier' },
-    handoffs: 0,
+    goal: typeof goal === 'string' ? goal : null,
+    agent: { id: agentId, permission, version: null, sessionId: null, model: null },
+    workspace: null,
+    projectId: null,
     parentRunId: null,
     origin: 'web',
-    workspace: null,
-    workspaceChanged: null,
-    stepsStarted: 0,
-    stepsCompleted: 0,
-    llmCalls: 0,
-    toolCalls: 0,
-    toolFailures: 0,
-    verifyAttempts: 0,
-    verified: null,
-    baseline: null,
-    verifyTestCounts: null,
-    volatilePaths: [],
-    volatileSampleMs: null,
-    outsideChanges: [],
-    inputTokens: 0,
-    outputTokens: 0,
-    tokensUsed: 0,
+    resumeOf: null,
     finalText: null,
-    error: {
-      message: `internal error: ${err?.message ?? String(err)}`,
-      name: 'InternalError',
-      code: 'INTERNAL_ERROR',
-      retryable: false,
-    },
+    exitCode: null,
+    error: { message: `internal error: ${err?.message ?? String(err)}`, code, exitCode: null, reason: null },
     stopReason: 'error',
+    cancelledReason: null,
+    filesChanged: [],
+    workspaceChanged: null,
+    commands: [],
+    outsideChanges: [],
+    activityCount: 0,
+    kindCounts: {},
+    usage: null,
     queuedAt: ts,
     startedAt: null,
     endedAt: ts,
-    durationMs: null,
+    durationMs: 0,
     clockAnomaly: false,
     unknownTypes: [],
   };
@@ -220,116 +240,255 @@ function syntheticFailedSummary(runId, goal, err) {
 
 export function createWebServer({
   dataDir = DEFAULT_DATA_DIR,
-  providerFactory,
-  defaultBudget = {},
-  toolTimeoutMs,
+  agents = agentRegistry,
   publicDir = PUBLIC_DIR,
 } = {}) {
-  if (typeof providerFactory !== 'function') {
-    throw new TypeError('createWebServer requires providerFactory (ctx) => LlmProvider');
-  }
   const resolvedDataDir = path.resolve(dataDir);
+  const registry = agents && typeof agents.getAgent === 'function' && typeof agents.listAgents === 'function' ? agents : agentRegistry;
 
   /** @type {Map<string, ReturnType<typeof createHub>>} */
   const runs = new Map();
+  /** @type {Map<string, string>} normalized project dir -> active runId */
+  const activeProjects = new Map();
   const sseResponses = new Set();
   let shutdownPromise = null;
+
+  function listDiskRunIds() {
+    const runsDir = path.join(resolvedDataDir, 'runs');
+    let entries;
+    try {
+      entries = fs.readdirSync(runsDir, { withFileTypes: true });
+    } catch {
+      return [];
+    }
+    return entries.filter((e) => e.isDirectory() && RUN_ID_RE.test(e.name)).map((e) => e.name);
+  }
+
+  function summarizeRun(runId) {
+    const hub = runs.get(runId);
+    if (hub && hub.finished && hub.summary) return hub.summary;
+    let summary = readDiskSummary(resolvedDataDir, runId);
+    if (!summary && hub && hub.events.length > 0) {
+      try {
+        summary = replayEvents(hub.events);
+      } catch {
+        summary = null;
+      }
+    }
+    if (summary && hub && !hub.finished && !isTerminalState(summary.status)) {
+      summary.status = 'running';
+      summary.lastState = 'running';
+    }
+    return summary;
+  }
+
+  function listAllSummaries() {
+    const out = [];
+    for (const runId of listDiskRunIds()) {
+      const summary = summarizeRun(runId);
+      if (summary) out.push(summary);
+    }
+    // Active runs whose events file does not exist yet (very early startup).
+    for (const [runId, hub] of runs) {
+      if (out.some((s) => s.runId === runId)) continue;
+      if (hub.finished && hub.summary) out.push(hub.summary);
+    }
+    out.sort((a, b) =>
+      String(b.queuedAt ?? b.startedAt ?? '').localeCompare(String(a.queuedAt ?? a.startedAt ?? '')),
+    );
+    return out;
+  }
+
+  /** ADR §4 legacy/unassigned rule: missing projectId is matched by workspace.dir. */
+  function annotateWithProjects(summaries) {
+    let projects = [];
+    try {
+      projects = listProjects(resolvedDataDir);
+    } catch {
+      projects = [];
+    }
+    const byDir = new Map();
+    for (const project of projects) {
+      try {
+        byDir.set(normalizeDirKey(project.dir), project.id);
+      } catch {
+        /* ignore malformed stored dir */
+      }
+    }
+    for (const summary of summaries) {
+      if (summary.projectId) continue;
+      const dir = summary.workspace && typeof summary.workspace.dir === 'string' ? summary.workspace.dir : null;
+      if (!dir) continue;
+      let key;
+      try {
+        key = normalizeDirKey(dir);
+      } catch {
+        key = null;
+      }
+      const matched = key ? byDir.get(key) : null;
+      if (matched) {
+        summary.projectId = matched;
+        summary.assignedByDir = true;
+      }
+    }
+    return summaries;
+  }
+
+  async function handleCreateProject(req, res) {
+    const body = await readJsonBody(req);
+    if (typeof body.dir !== 'string' || body.dir.trim() === '') {
+      throw new HttpError(400, 'dir is required');
+    }
+    if (body.name !== undefined && body.name !== null && typeof body.name !== 'string') {
+      throw new HttpError(400, 'name must be a string');
+    }
+    if (body.defaultAgent !== undefined && body.defaultAgent !== null && typeof body.defaultAgent !== 'string') {
+      throw new HttpError(400, 'defaultAgent must be a string');
+    }
+    try {
+      const project = addProject(resolvedDataDir, {
+        dir: body.dir,
+        name: body.name,
+        defaultAgent: body.defaultAgent,
+      });
+      sendJson(res, 201, project);
+    } catch (err) {
+      if (err instanceof ProjectStoreError) {
+        if (err.code === 'PROJECT_DIR_INVALID') throw new HttpError(400, err.message);
+        if (err.code === 'PROJECT_EXISTS') {
+          throw new HttpError(409, err.message, { code: 'PROJECT_EXISTS', existingId: err.existingId });
+        }
+        throw new HttpError(500, err.message);
+      }
+      if (err instanceof TypeError) throw new HttpError(400, err.message);
+      throw err;
+    }
+  }
 
   async function handleCreateRun(req, res) {
     const body = await readJsonBody(req);
 
     if (typeof body.goal !== 'string' || body.goal.trim() === '') {
-      throw new HttpError(400, '请输入要完成的目标');
-    }
-    if (typeof body.dir !== 'string' || body.dir.trim() === '') {
-      throw new HttpError(400, '请输入本地目录路径');
-    }
-    const dir = path.resolve(body.dir);
-    let stat;
-    try {
-      stat = fs.statSync(dir);
-    } catch {
-      throw new HttpError(400, `目录不存在：${dir}`);
-    }
-    if (!stat.isDirectory()) throw new HttpError(400, `不是目录：${dir}`);
-
-    let budget;
-    try {
-      budget = normalizeBudget({ ...defaultBudget, ...(body.budget && typeof body.budget === 'object' ? body.budget : {}) });
-    } catch (err) {
-      throw new HttpError(400, `预算设置无效：${err.message}`);
+      throw new HttpError(400, 'goal is required');
     }
 
-    let verify;
-    try {
-      if (body.verifyCommand !== undefined) {
-        if (typeof body.verifyCommand !== 'string' || body.verifyCommand.trim() === '') {
-          throw new Error('验证命令不能为空');
-        }
-        verify = { command: body.verifyCommand };
-      } else if (body.verify !== undefined) {
-        verify = body.verify;
+    let project = null;
+    if (body.projectId !== undefined && body.projectId !== null && body.projectId !== '') {
+      if (typeof body.projectId !== 'string') throw new HttpError(400, 'projectId must be a string');
+      try {
+        project = getProject(resolvedDataDir, body.projectId);
+      } catch (err) {
+        throw new HttpError(500, err?.message ?? 'failed to read projects store');
       }
-      // Validate task shape up front (missing verify is allowed here: the run
-      // will end in run.failed VERIFICATION_REQUIRED per contract).
-      createTask({ goal: body.goal, inputs: [dir], context: {}, verify, roles: body.roles });
-    } catch (err) {
-      throw new HttpError(400, `任务参数无效：${err.message}`);
+      if (!project) throw new HttpError(404, `project not found: ${body.projectId}`, { code: 'PROJECT_NOT_FOUND' });
+    }
+
+    let dir;
+    if (project) {
+      dir = project.dir;
+    } else if (typeof body.dir === 'string' && body.dir.trim() !== '') {
+      dir = path.resolve(body.dir);
+      let stat;
+      try {
+        stat = fs.statSync(dir);
+      } catch {
+        throw new HttpError(400, `directory does not exist: ${dir}`);
+      }
+      if (!stat.isDirectory()) throw new HttpError(400, `not a directory: ${dir}`);
+    } else {
+      throw new HttpError(400, 'projectId or dir is required');
+    }
+
+    let agentId;
+    if (body.agent !== undefined && body.agent !== null) {
+      if (typeof body.agent !== 'string' || body.agent.trim() === '') throw new HttpError(400, 'agent must be a non-empty string');
+      agentId = body.agent.trim();
+    } else {
+      agentId = (project && project.defaultAgent) || DEFAULT_AGENT_ID;
+    }
+    const adapter = registry.getAgent(agentId);
+    if (!adapter) throw new HttpError(400, `unknown agent: ${agentId}`, { code: 'INVALID_AGENT' });
+
+    let permission = 'default';
+    if (body.permission !== undefined && body.permission !== null) {
+      if (typeof body.permission !== 'string') throw new HttpError(400, 'permission must be a string');
+      permission = body.permission;
+    }
+    const profiles = adapter.permissionProfiles && typeof adapter.permissionProfiles === 'object' ? adapter.permissionProfiles : {};
+    if (!profiles[permission]) {
+      throw new HttpError(
+        400,
+        `unknown permission profile "${permission}" (allowed: ${Object.keys(profiles).join(', ') || 'none'})`,
+        { code: 'INVALID_PERMISSION' },
+      );
+    }
+
+    let parentRunId = null;
+    if (body.parentRunId !== undefined && body.parentRunId !== null && body.parentRunId !== '') {
+      if (typeof body.parentRunId !== 'string') throw new HttpError(400, 'parentRunId must be a string');
+      parentRunId = body.parentRunId;
+    }
+    const resumeOf = normalizeResumeInput(body.resumeOf);
+    if (resumeOf && typeof adapter.resumeArgs !== 'function') {
+      throw new HttpError(400, `agent "${agentId}" does not support resume`, { code: 'INVALID_RESUME' });
+    }
+
+    const lockKey = normalizeDirKey(dir);
+    const busyRunId = activeProjects.get(lockKey);
+    if (busyRunId) {
+      throw new HttpError(409, `project directory is busy (active run ${busyRunId})`, {
+        code: 'PROJECT_BUSY',
+        activeRunId: busyRunId,
+      });
     }
 
     let runId = newRunId();
-    for (let attempt = 0; attempt < 5; attempt += 1) {
-      if (!fs.existsSync(path.join(resolvedDataDir, 'runs', runId))) break;
+    for (let attempt = 0; attempt < 8; attempt += 1) {
+      if (!fs.existsSync(path.join(resolvedDataDir, 'runs', runId)) && !runs.has(runId)) break;
       runId = newRunId();
-    }
-
-    let provider;
-    try {
-      provider = providerFactory({ runId, goal: body.goal, dir });
-      if (!provider || typeof provider.complete !== 'function') {
-        throw new Error('provider factory did not return a provider');
-      }
-    } catch (err) {
-      throw new HttpError(503, `无法准备模型服务：${err?.message ?? String(err)}`);
     }
 
     const hub = createHub(runId);
     runs.set(runId, hub);
+    activeProjects.set(lockKey, runId);
+    const release = () => {
+      if (activeProjects.get(lockKey) === runId) activeProjects.delete(lockKey);
+    };
 
     const origin =
       typeof body.origin === 'string' && /^[A-Za-z0-9_-]{1,32}$/.test(body.origin) ? body.origin : 'web';
-    const taskPromise = runTask({
-      runId,
-      goal: body.goal,
-      inputs: [dir],
-      context: {},
-      verify,
-      roles: body.roles,
-      budget,
-      provider,
-      dataDir: resolvedDataDir,
-      toolContext: { dir },
-      toolTimeoutMs,
-      signal: hub.controller.signal,
-      origin,
-      parentRunId: typeof body.parentRunId === 'string' && body.parentRunId ? body.parentRunId : null,
-      transport: {
-        publish: (event) => hub.publish(event),
-        finish: (summary) => hub.finishRun(summary),
-      },
-    })
-      .then((result) => result)
-      .catch((err) => {
-        if (!hub.finished) {
-          hub.finishRun(syntheticFailedSummary(runId, body.goal, err));
-        }
-      });
-    hub.done = taskPromise;
 
-    sendJson(res, 201, {
-      runId,
-      status: hub.finished && hub.summary ? hub.summary.status : 'running',
-    });
+    hub.done = (async () => {
+      try {
+        return await runTask({
+          runId,
+          goal: body.goal,
+          dir,
+          projectId: project ? project.id : null,
+          agentId,
+          adapter,
+          permission,
+          dataDir: resolvedDataDir,
+          parentRunId,
+          resumeOf,
+          origin,
+          signal: hub.controller.signal,
+          transport: {
+            publish: (event) => hub.publish(event),
+            finish: (summary) => hub.finishRun(summary),
+          },
+        });
+      } catch (err) {
+        if (!hub.finished) {
+          hub.finishRun(syntheticFailedSummary(runId, body.goal, err, agentId, permission));
+        }
+        return null;
+      } finally {
+        release();
+      }
+    })();
+
+    sendJson(res, 201, { runId, status: 'running' });
   }
 
   function handleRunEvents(req, res, url, runId) {
@@ -337,7 +496,7 @@ export function createWebServer({
     const hub = runs.get(runId);
     const file = eventsFileFor(resolvedDataDir, runId);
     const hasFile = fs.existsSync(file);
-    if (!hub && !hasFile) throw new HttpError(404, '未找到这个任务');
+    if (!hub && !hasFile) throw new HttpError(404, 'run not found');
 
     let afterSeq = 0;
     const headerLast = req.headers['last-event-id'];
@@ -380,7 +539,7 @@ export function createWebServer({
     } else {
       try {
         events = readEvents(file);
-      } catch (err) {
+      } catch {
         cleanup();
         res.end();
         return;
@@ -393,7 +552,19 @@ export function createWebServer({
 
     if (hub) {
       if (hub.finished) {
-        sendSummaryAndEnd(hub.summary ?? replayEvents(events));
+        let summary = hub.summary;
+        if (!summary) {
+          try {
+            summary = replayEvents(events);
+          } catch {
+            summary = null;
+          }
+        }
+        if (summary) sendSummaryAndEnd(summary);
+        else {
+          cleanup();
+          res.end();
+        }
         return;
       }
       unsubscribe = hub.subscribe((item) => {
@@ -408,8 +579,6 @@ export function createWebServer({
       return;
     }
 
-    // Historical run from disk (server restart / another process): replay
-    // stored events, then send the replayed summary and end the stream.
     if (events.length === 0) {
       cleanup();
       res.end();
@@ -429,11 +598,11 @@ export function createWebServer({
   async function handleAction(req, res, runId) {
     assertRunId(runId);
     if (!fs.existsSync(eventsFileFor(resolvedDataDir, runId))) {
-      throw new HttpError(404, '未找到这个任务');
+      throw new HttpError(404, 'run not found');
     }
     const body = await readJsonBody(req);
     if (typeof body.type !== 'string' || body.type === '') {
-      throw new HttpError(400, '缺少 action type');
+      throw new HttpError(400, 'action type is required');
     }
     try {
       const record = await performAction({
@@ -447,8 +616,8 @@ export function createWebServer({
     } catch (err) {
       if (err && err.code === 'RUN_NOT_FOUND') throw new HttpError(404, err.message);
       if (err && err.code === 'INVALID_ACTION_TYPE') throw new HttpError(400, err.message);
-      if (err && ['RUN_NOT_TERMINAL', 'NO_PATCH', 'VERIFICATION_REQUIRED', 'WORKSPACE_REQUIRED'].includes(err.code)) {
-        throw new HttpError(409, err.message);
+      if (err && ['RUN_NOT_TERMINAL', 'NO_PATCH', 'WORKSPACE_REQUIRED'].includes(err.code)) {
+        throw new HttpError(409, err.message, { code: err.code });
       }
       throw err;
     }
@@ -485,12 +654,45 @@ export function createWebServer({
       return;
     }
 
+    if (pathname === '/api/agents' && method === 'GET') {
+      const list = registry
+        .listAgents()
+        .map(serializeAgent)
+        .sort((a, b) => (a.id === DEFAULT_AGENT_ID ? -1 : b.id === DEFAULT_AGENT_ID ? 1 : String(a.id).localeCompare(String(b.id))));
+      sendJson(res, 200, list);
+      return;
+    }
+
+    if (pathname === '/api/projects' && method === 'GET') {
+      let projects;
+      try {
+        projects = listProjects(resolvedDataDir);
+      } catch (err) {
+        throw new HttpError(500, err?.message ?? 'failed to read projects store');
+      }
+      sendJson(res, 200, { projects });
+      return;
+    }
+    if (pathname === '/api/projects' && method === 'POST') {
+      await handleCreateProject(req, res);
+      return;
+    }
+
     if (pathname === '/api/runs' && method === 'POST') {
       await handleCreateRun(req, res);
       return;
     }
     if (pathname === '/api/runs' && method === 'GET') {
-      sendJson(res, 200, { runs: listDiskSummaries(resolvedDataDir) });
+      let summaries = annotateWithProjects(listAllSummaries());
+      const projectFilter = url.searchParams.get('projectId');
+      if (projectFilter !== null && projectFilter !== '') {
+        if (UNASSIGNED_ALIASES.has(projectFilter)) {
+          summaries = summaries.filter((s) => !s.projectId);
+        } else {
+          summaries = summaries.filter((s) => s.projectId === projectFilter);
+        }
+      }
+      sendJson(res, 200, { runs: summaries });
       return;
     }
 
@@ -501,12 +703,9 @@ export function createWebServer({
       assertRunId(runId);
 
       if (sub === null && method === 'GET') {
-        let summary = readDiskSummary(resolvedDataDir, runId);
-        if (!summary) {
-          const hub = runs.get(runId);
-          if (hub && hub.summary) summary = hub.summary;
-        }
-        if (!summary) throw new HttpError(404, '未找到这个任务');
+        const summary = summarizeRun(runId);
+        if (!summary) throw new HttpError(404, 'run not found');
+        if (!summary.projectId) annotateWithProjects([summary]);
         sendJson(res, 200, summary);
         return;
       }
@@ -528,18 +727,18 @@ export function createWebServer({
           return;
         }
         const summary = readDiskSummary(resolvedDataDir, runId);
-        if (!summary) throw new HttpError(404, '未找到这个任务');
+        if (!summary) throw new HttpError(404, 'run not found');
         if (isTerminalState(summary.status)) {
           sendJson(res, 200, { runId, status: summary.status, cancelled: false });
         } else {
-          throw new HttpError(409, '这个任务已经不在运行中');
+          throw new HttpError(409, 'run is not active (incomplete on disk)', { code: 'RUN_NOT_ACTIVE' });
         }
         return;
       }
 
       if (sub === 'actions' && method === 'GET') {
         if (!fs.existsSync(eventsFileFor(resolvedDataDir, runId))) {
-          throw new HttpError(404, '未找到这个任务');
+          throw new HttpError(404, 'run not found');
         }
         sendJson(res, 200, { runId, actions: readActions({ dataDir: resolvedDataDir, runId }) });
         return;
@@ -552,10 +751,10 @@ export function createWebServer({
 
       if (sub === 'patch' && method === 'GET') {
         if (!fs.existsSync(eventsFileFor(resolvedDataDir, runId))) {
-          throw new HttpError(404, '未找到这个任务');
+          throw new HttpError(404, 'run not found');
         }
         const patchPath = path.join(runDirFor({ dataDir: resolvedDataDir, runId }), 'workspace.patch');
-        if (!fs.existsSync(patchPath)) throw new HttpError(404, '这个任务没有改动文件');
+        if (!fs.existsSync(patchPath)) throw new HttpError(404, 'this run has no workspace patch');
         const text = fs.readFileSync(patchPath, 'utf8');
         res.writeHead(200, {
           'content-type': 'text/plain; charset=utf-8',
@@ -593,7 +792,10 @@ export function createWebServer({
         return;
       }
       if (err instanceof HttpError) {
-        sendJson(res, err.status, { error: err.message });
+        sendJson(res, err.status, {
+          error: err.message,
+          ...(err.extra && typeof err.extra === 'object' ? err.extra : {}),
+        });
       } else {
         sendJson(res, 500, { error: `internal error: ${err?.message ?? String(err)}` });
       }
@@ -629,7 +831,7 @@ export function createWebServer({
     return shutdownPromise;
   }
 
-  return { server, shutdown, dataDir: resolvedDataDir };
+  return { server, shutdown, dataDir: resolvedDataDir, runs, activeProjects };
 }
 
 export async function startWebServer({ host = '127.0.0.1', port = 3717, ...options } = {}) {

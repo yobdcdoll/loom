@@ -1,46 +1,32 @@
 /**
- * Replay a run's event log into a deterministic summary (contract v0).
+ * Replay a run's event log into a deterministic summary.
  *
- * The summary is a pure function of the events: the runner computes the live
- * result by replaying the written log, so live summary === replayed summary by
- * construction. No wall-clock or hidden state is read here.
+ * Two vocabularies are understood:
+ *   - Current shell vocabulary (ADR v3 §3, schema v=1): run.queued,
+ *     run.started, agent.launched, agent.session, agent.activity,
+ *     workspace.changed, workspace.outside_changed, run.finished, run.failed,
+ *     run.cancelled. Summary shape carries agent{id,permission,sessionId,...},
+ *     commands (agent.activity kind=command), filesChanged, errors with
+ *     {message, code, exitCode, reason}, and legacy:false.
+ *   - Legacy v0 logs (old prototype runs on disk: run.queued without
+ *     task.agent, step.* / llm.responded / verify.completed / handoff /
+ *     budget.exceeded ...). They are read-only: replay extracts basic info and
+ *     marks `legacy: true`; they are never migrated or rewritten.
  *
- * Contract v0 replay rules:
+ * Common rules:
  *   - Events are ordered by `seq` (never by ts / file order); seq must be 1..N.
- *   - `v` missing is treated as 1 (pre-v0 logs); v !== 1 is rejected.
+ *   - `v` missing is treated as 1; v !== 1 is rejected.
  *   - Unknown event types occurring while the run is `running` are ignored as
- *     passive and listed in `summary.unknownTypes`; unknown types outside
- *     `running` (or after a terminal event) are rejected.
+ *     passive and listed in `summary.unknownTypes`; unknown types elsewhere
+ *     (or after a terminal event) are rejected.
  *   - A log without a terminal event yields `status: "incomplete"`.
  *   - Negative wall-clock durations are clamped to 0 and flagged with
  *     `clockAnomaly: true`.
  */
 
 import { nextState, isTerminalState, EVENT_TYPES, StateTransitionError } from './run-state.js';
-import { DEFAULT_ROLES, DEFAULT_MAX_VERIFY_RETRIES } from './task.js';
 
 const num = (v) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : 0);
-
-function normalizeErrorPayload(err) {
-  if (!err || typeof err !== 'object') return { message: String(err ?? 'unknown error'), name: 'Error', code: null, retryable: false };
-  return {
-    message: typeof err.message === 'string' && err.message ? err.message : 'unknown error',
-    name: typeof err.name === 'string' && err.name ? err.name : 'Error',
-    code: typeof err.code === 'string' && err.code ? err.code : null,
-    retryable: err.retryable === true,
-  };
-}
-
-function normalizeProvider(p) {
-  if (typeof p === 'string' && p) return { name: p, model: 'unknown' };
-  if (p && typeof p === 'object') {
-    return {
-      name: typeof p.name === 'string' && p.name ? p.name : 'unknown',
-      model: typeof p.model === 'string' && p.model ? p.model : 'unknown',
-    };
-  }
-  return null;
-}
 
 function normalizeWorkspace(w) {
   if (!w || typeof w !== 'object') return null;
@@ -67,88 +53,75 @@ function normalizeWorkspaceChanged(p) {
   };
 }
 
-function normalizeTestCounts(tc) {
-  if (!tc || typeof tc !== 'object' || Array.isArray(tc)) return null;
-  const out = {};
-  for (const key of ['total', 'passed', 'failed', 'errors', 'skipped']) {
-    const v = tc[key];
-    if (typeof v !== 'number' || !Number.isFinite(v) || v < 0) return null;
-    out[key] = Math.round(v);
+function normalizeSessionRef(value) {
+  if (typeof value === 'string' && value.trim() !== '') return { sessionId: value.trim() };
+  if (value && typeof value === 'object' && typeof value.sessionId === 'string' && value.sessionId.trim() !== '') {
+    return { sessionId: value.sessionId.trim() };
   }
-  return out;
+  return null;
 }
 
-function normalizeBaseline(p) {
+function normalizeRunError(err) {
+  if (!err || typeof err !== 'object') {
+    return { message: String(err ?? 'unknown error'), code: null, exitCode: null, reason: null };
+  }
   return {
-    command: typeof p.command === 'string' ? p.command : null,
-    exitCode: typeof p.exitCode === 'number' ? p.exitCode : null,
-    ok: p.ok === true,
-    durationMs: num(p.durationMs),
-    timedOut: p.timedOut === true,
-    aborted: p.aborted === true,
-    testCounts: normalizeTestCounts(p.testCounts),
+    message: typeof err.message === 'string' && err.message ? err.message : 'unknown error',
+    code: typeof err.code === 'string' && err.code ? err.code : null,
+    exitCode: typeof err.exitCode === 'number' ? err.exitCode : null,
+    reason: typeof err.reason === 'string' && err.reason ? err.reason : null,
   };
 }
 
-/**
- * @param {Array<{v?:number, seq:number, ts:string, runId:string, type:string, payload:object}>} inputEvents
- * @returns {object} run summary
- */
-export function replayEvents(inputEvents) {
+function normalizeLegacyError(err) {
+  if (!err || typeof err !== 'object') {
+    return { message: String(err ?? 'unknown error'), name: 'Error', code: null, retryable: false };
+  }
+  return {
+    message: typeof err.message === 'string' && err.message ? err.message : 'unknown error',
+    name: typeof err.name === 'string' && err.name ? err.name : 'Error',
+    code: typeof err.code === 'string' && err.code ? err.code : null,
+    retryable: err.retryable === true,
+  };
+}
+
+function normalizeProvider(p) {
+  if (typeof p === 'string' && p) return { name: p, model: 'unknown' };
+  if (p && typeof p === 'object') {
+    return {
+      name: typeof p.name === 'string' && p.name ? p.name : 'unknown',
+      model: typeof p.model === 'string' && p.model ? p.model : 'unknown',
+    };
+  }
+  return null;
+}
+
+function normalizeCommandActivity(event) {
+  const p = event.payload ?? {};
+  const d = p.detail && typeof p.detail === 'object' ? p.detail : {};
+  const command =
+    typeof d.command === 'string' ? d.command : typeof p.summary === 'string' ? p.summary : '';
+  const entry = {
+    seq: event.seq,
+    ts: event.ts,
+    summary: typeof p.summary === 'string' ? p.summary : command,
+    command,
+    exitCode: typeof d.exitCode === 'number' ? d.exitCode : null,
+    ok: typeof d.ok === 'boolean' ? d.ok : null,
+    output: typeof d.output === 'string' ? d.output : '',
+  };
+  if (d.truncated && typeof d.truncated === 'object') entry.truncated = d.truncated;
+  if (typeof d.description === 'string' && d.description) entry.description = d.description;
+  if (typeof d.toolUseId === 'string' && d.toolUseId) entry.toolUseId = d.toolUseId;
+  return entry;
+}
+
+function validateEvents(inputEvents) {
   if (!Array.isArray(inputEvents) || inputEvents.length === 0) {
     throw new Error('cannot replay an empty event log');
   }
-
-  // Consumers order by seq, never by file order or ts.
   const sorted = [...inputEvents].sort((a, b) => Number(a?.seq) - Number(b?.seq));
-
-  let state = null;
   let runId = null;
-  const unknownTypes = new Set();
-
-  const summary = {
-    runId: null,
-    status: null,
-    lastState: null,
-    goal: null,
-    inputs: [],
-    context: {},
-    budget: null,
-    provider: null,
-    verifyCommand: null,
-    maxVerifyRetries: DEFAULT_MAX_VERIFY_RETRIES,
-    roles: { ...DEFAULT_ROLES },
-    handoffs: 0,
-    parentRunId: null,
-    origin: null,
-    workspace: null,
-    workspaceChanged: null,
-    stepsStarted: 0,
-    stepsCompleted: 0,
-    llmCalls: 0,
-    toolCalls: 0,
-    toolFailures: 0,
-    verifyAttempts: 0,
-    verified: null,
-    baseline: null,
-    verifyTestCounts: null,
-    volatilePaths: [],
-    volatileSampleMs: null,
-    outsideChanges: [],
-    inputTokens: 0,
-    outputTokens: 0,
-    tokensUsed: 0,
-    finalText: null,
-    error: null,
-    stopReason: null,
-    queuedAt: null,
-    startedAt: null,
-    endedAt: null,
-    durationMs: null,
-    clockAnomaly: false,
-    unknownTypes: [],
-  };
-
   for (let i = 0; i < sorted.length; i += 1) {
     const event = sorted[i];
     if (!event || typeof event !== 'object' || Array.isArray(event)) {
@@ -174,15 +147,74 @@ export function replayEvents(inputEvents) {
     if (event.payload === null || typeof event.payload !== 'object' || Array.isArray(event.payload)) {
       throw new Error(`invalid payload at seq ${event.seq}: expected an object`);
     }
-
-    if (runId === null) {
-      runId = event.runId;
-      summary.runId = runId;
-    } else if (event.runId !== runId) {
+    if (runId === null) runId = event.runId;
+    else if (event.runId !== runId) {
       throw new Error(`runId mismatch at seq ${event.seq}: expected ${runId}, got ${event.runId}`);
     }
+  }
+  return sorted;
+}
 
-    // Unknown event types are ignored as passive ONLY while running.
+function isLegacyLog(sorted) {
+  const first = sorted[0];
+  if (!first || first.type !== 'run.queued') return false;
+  const task = first.payload?.task;
+  return !(task && typeof task === 'object' && task.agent && typeof task.agent.id === 'string' && task.agent.id !== '');
+}
+
+function finalizeDuration(summary) {
+  const start = summary.startedAt ?? summary.queuedAt;
+  if (start && summary.endedAt) {
+    const raw = Date.parse(summary.endedAt) - Date.parse(start);
+    if (raw < 0) {
+      summary.clockAnomaly = true;
+      summary.durationMs = 0;
+    } else {
+      summary.durationMs = raw;
+    }
+  }
+}
+
+function replayV1(sorted) {
+  let state = null;
+  let runId = null;
+  const unknownTypes = new Set();
+
+  const summary = {
+    runId: null,
+    legacy: false,
+    status: null,
+    lastState: null,
+    goal: null,
+    agent: { id: null, permission: null, version: null, sessionId: null, model: null },
+    workspace: null,
+    projectId: null,
+    parentRunId: null,
+    origin: null,
+    resumeOf: null,
+    finalText: null,
+    exitCode: null,
+    error: null,
+    stopReason: null,
+    cancelledReason: null,
+    filesChanged: [],
+    workspaceChanged: null,
+    commands: [],
+    outsideChanges: [],
+    activityCount: 0,
+    kindCounts: {},
+    usage: null,
+    queuedAt: null,
+    startedAt: null,
+    endedAt: null,
+    durationMs: null,
+    clockAnomaly: false,
+    unknownTypes: [],
+  };
+
+  for (const event of sorted) {
+    runId = runId ?? event.runId;
+    summary.runId = runId;
     if (!EVENT_TYPES.includes(event.type)) {
       if (state !== 'running') {
         throw new StateTransitionError(
@@ -194,41 +226,224 @@ export function replayEvents(inputEvents) {
       continue;
     }
 
-    // Validates legality, including "no events after a terminal state".
     state = nextState(state, event.type);
     summary.status = state;
     summary.lastState = state;
-
     const p = event.payload;
+
     switch (event.type) {
       case 'run.queued': {
         summary.queuedAt = event.ts;
-        summary.goal = p.task && typeof p.task.goal === 'string' ? p.task.goal : null;
-        summary.inputs = p.task && Array.isArray(p.task.inputs) ? p.task.inputs : [];
-        summary.context = p.task && p.task.context && typeof p.task.context === 'object' ? p.task.context : {};
-        summary.verifyCommand =
-          p.task && p.task.verify && typeof p.task.verify.command === 'string' ? p.task.verify.command : null;
-        if (p.task && p.task.roles && typeof p.task.roles === 'object') {
-          summary.roles = {
-            implementer:
-              typeof p.task.roles.implementer === 'string' && p.task.roles.implementer
-                ? p.task.roles.implementer
-                : DEFAULT_ROLES.implementer,
-            verifier:
-              typeof p.task.roles.verifier === 'string' && p.task.roles.verifier
-                ? p.task.roles.verifier
-                : DEFAULT_ROLES.verifier,
-          };
+        const task = p.task && typeof p.task === 'object' ? p.task : {};
+        summary.goal = typeof task.goal === 'string' ? task.goal : null;
+        summary.agent = {
+          id: task.agent && typeof task.agent.id === 'string' ? task.agent.id : null,
+          permission: typeof task.permission === 'string' ? task.permission : null,
+          version: null,
+          sessionId: null,
+          model: null,
+        };
+        summary.workspace = normalizeWorkspace(p.workspace);
+        summary.projectId = typeof p.projectId === 'string' && p.projectId ? p.projectId : null;
+        summary.parentRunId = typeof p.parentRunId === 'string' && p.parentRunId ? p.parentRunId : null;
+        summary.origin = typeof p.origin === 'string' && p.origin ? p.origin : null;
+        summary.resumeOf = normalizeSessionRef(p.resumeOf);
+        break;
+      }
+      case 'run.started':
+        summary.startedAt = event.ts;
+        break;
+      case 'agent.launched': {
+        const agent = p.agent && typeof p.agent === 'object' ? p.agent : {};
+        if (typeof agent.id === 'string' && agent.id) summary.agent.id = agent.id;
+        if (typeof agent.version === 'string' && agent.version) summary.agent.version = agent.version;
+        if (typeof p.permission === 'string' && p.permission) summary.agent.permission = p.permission;
+        break;
+      }
+      case 'agent.session': {
+        if (typeof p.sessionId === 'string' && p.sessionId) summary.agent.sessionId = p.sessionId;
+        if (typeof p.model === 'string' && p.model) summary.agent.model = p.model;
+        break;
+      }
+      case 'agent.activity': {
+        const kind = typeof p.kind === 'string' ? p.kind : 'raw';
+        summary.activityCount += 1;
+        summary.kindCounts[kind] = (summary.kindCounts[kind] ?? 0) + 1;
+        if (kind === 'command') summary.commands.push(normalizeCommandActivity(event));
+        if (kind === 'status') {
+          const d = p.detail && typeof p.detail === 'object' ? p.detail : {};
+          if (d.usage && typeof d.usage === 'object') summary.usage = d.usage;
+          if (typeof d.finalText === 'string' && summary.finalText === null) summary.finalText = d.finalText;
         }
-        summary.maxVerifyRetries =
-          Number.isInteger(p.maxVerifyRetries) && p.maxVerifyRetries >= 0
-            ? p.maxVerifyRetries
-            : DEFAULT_MAX_VERIFY_RETRIES;
-        summary.budget = p.budget && typeof p.budget === 'object' ? p.budget : null;
+        break;
+      }
+      case 'workspace.changed':
+        summary.workspaceChanged = normalizeWorkspaceChanged(p);
+        summary.filesChanged = summary.workspaceChanged.files;
+        break;
+      case 'workspace.outside_changed':
+        summary.outsideChanges.push({
+          seq: event.seq,
+          paths: Array.isArray(p.paths) ? p.paths.filter((x) => typeof x === 'string') : [],
+          gitChanged: p.gitChanged === true,
+          detail: p.detail ?? null,
+        });
+        break;
+      case 'run.finished':
+        summary.finalText = typeof p.finalText === 'string' ? p.finalText : null;
+        summary.exitCode = typeof p.exitCode === 'number' ? p.exitCode : null;
+        summary.stopReason = 'final';
+        break;
+      case 'run.failed': {
+        summary.error = normalizeRunError(p.error);
+        summary.exitCode = summary.error.exitCode;
+        summary.stopReason = 'error';
+        break;
+      }
+      case 'run.cancelled':
+        summary.cancelledReason = typeof p.reason === 'string' ? p.reason : null;
+        summary.stopReason = 'cancelled';
+        break;
+      default:
+        break;
+    }
+
+    if (isTerminalState(state)) summary.endedAt = event.ts;
+  }
+
+  summary.unknownTypes = [...unknownTypes].sort();
+  if (!isTerminalState(state)) summary.status = 'incomplete';
+  finalizeDuration(summary);
+  return summary;
+}
+
+// ---------------------------------------------------------------------------
+// Legacy v0 replay (read-only history for runs from the retired prototype).
+// ---------------------------------------------------------------------------
+
+const LEGACY_CHANGING = {
+  'run.queued': { from: [null], to: 'queued' },
+  'run.started': { from: ['queued'], to: 'running' },
+  'run.finished': { from: ['running'], to: 'succeeded' },
+  'run.failed': { from: ['queued', 'running'], to: 'failed' },
+  'run.cancelled': { from: ['queued', 'running'], to: 'cancelled' },
+  'budget.exceeded': { from: ['running'], to: 'budget_exceeded' },
+};
+
+const LEGACY_PASSIVE = new Set([
+  'baseline.completed',
+  'step.started',
+  'llm.responded',
+  'tool.called',
+  'tool.result',
+  'step.finished',
+  'verify.completed',
+  'workspace.changed',
+  'workspace.outside_changed',
+  'workspace.volatile',
+  'handoff',
+]);
+
+function legacyNextState(current, type) {
+  if (LEGACY_PASSIVE.has(type)) {
+    if (current !== 'running') {
+      throw new StateTransitionError(`event "${type}" is only allowed while running (current state: ${current})`, {
+        currentState: current,
+        type,
+      });
+    }
+    return current;
+  }
+  const rule = LEGACY_CHANGING[type];
+  if (!rule || !rule.from.includes(current)) {
+    if (isTerminalState(current)) {
+      throw new StateTransitionError(`run is already terminal (${current}); event "${type}" is not allowed`, {
+        currentState: current,
+        type,
+      });
+    }
+    throw new StateTransitionError(`illegal transition: "${type}" is not allowed from state ${current}`, {
+      currentState: current,
+      type,
+    });
+  }
+  return rule.to;
+}
+
+function replayLegacy(sorted) {
+  let state = null;
+  const unknownTypes = new Set();
+  const summary = {
+    runId: null,
+    legacy: true,
+    status: null,
+    lastState: null,
+    goal: null,
+    agent: null,
+    provider: null,
+    workspace: null,
+    projectId: null,
+    parentRunId: null,
+    origin: null,
+    resumeOf: null,
+    verifyCommand: null,
+    baseline: null,
+    finalText: null,
+    exitCode: null,
+    error: null,
+    stopReason: null,
+    cancelledReason: null,
+    filesChanged: [],
+    workspaceChanged: null,
+    commands: [],
+    outsideChanges: [],
+    activityCount: 0,
+    kindCounts: {},
+    stepsStarted: 0,
+    stepsCompleted: 0,
+    llmCalls: 0,
+    toolCalls: 0,
+    toolFailures: 0,
+    verifyAttempts: 0,
+    verified: null,
+    handoffs: 0,
+    usage: null,
+    queuedAt: null,
+    startedAt: null,
+    endedAt: null,
+    durationMs: null,
+    clockAnomaly: false,
+    unknownTypes: [],
+  };
+
+  for (const event of sorted) {
+    summary.runId = summary.runId ?? event.runId;
+    if (!LEGACY_CHANGING[event.type] && !LEGACY_PASSIVE.has(event.type)) {
+      if (state !== 'running') {
+        throw new StateTransitionError(
+          `unknown event type "${event.type}" is not allowed in state ${state}`,
+          { currentState: state, type: event.type },
+        );
+      }
+      unknownTypes.add(event.type);
+      continue;
+    }
+    state = legacyNextState(state, event.type);
+    summary.status = state;
+    summary.lastState = state;
+    const p = event.payload;
+
+    switch (event.type) {
+      case 'run.queued': {
+        const task = p.task && typeof p.task === 'object' ? p.task : {};
+        summary.queuedAt = event.ts;
+        summary.goal = typeof task.goal === 'string' ? task.goal : null;
+        summary.verifyCommand = task.verify && typeof task.verify.command === 'string' ? task.verify.command : null;
         summary.provider = normalizeProvider(p.provider);
         summary.workspace = normalizeWorkspace(p.workspace);
         summary.parentRunId = typeof p.parentRunId === 'string' && p.parentRunId ? p.parentRunId : null;
         summary.origin = typeof p.origin === 'string' && p.origin ? p.origin : null;
+        if (p.parentRunId) summary.parentRunId = p.parentRunId;
         break;
       }
       case 'run.started':
@@ -237,70 +452,58 @@ export function replayEvents(inputEvents) {
       case 'step.started':
         summary.stepsStarted += 1;
         break;
-      case 'baseline.completed':
-        summary.baseline = normalizeBaseline(p);
+      case 'step.finished':
+        summary.stepsCompleted += 1;
         break;
-      case 'workspace.volatile':
-        summary.volatilePaths = Array.isArray(p.paths) ? p.paths.filter((x) => typeof x === 'string') : [];
-        summary.volatileSampleMs = typeof p.sampleMs === 'number' && Number.isFinite(p.sampleMs) ? p.sampleMs : null;
-        break;
-      case 'workspace.outside_changed':
-        summary.outsideChanges.push({
-          phase: typeof p.phase === 'string' ? p.phase : null,
-          added: Array.isArray(p.added) ? p.added.filter((x) => typeof x === 'string') : [],
-          modified: Array.isArray(p.modified) ? p.modified.filter((x) => typeof x === 'string') : [],
-          deleted: Array.isArray(p.deleted) ? p.deleted.filter((x) => typeof x === 'string') : [],
-          outside: Array.isArray(p.outside) ? p.outside.filter((x) => typeof x === 'string') : [],
-          message: typeof p.message === 'string' ? p.message : null,
-        });
-        break;
-      case 'llm.responded': {
+      case 'llm.responded':
         summary.llmCalls += 1;
-        const u = p.usage && typeof p.usage === 'object' ? p.usage : {};
-        let inputTokens;
-        let outputTokens;
-        if (typeof u.inputTokens === 'number' || typeof u.outputTokens === 'number') {
-          inputTokens = num(u.inputTokens);
-          outputTokens = num(u.outputTokens);
-        } else {
-          // Legacy D1-D3 event shape: only totalTokens was recorded.
-          outputTokens = num(u.totalTokens);
-          inputTokens = 0;
-        }
-        summary.inputTokens += inputTokens;
-        summary.outputTokens += outputTokens;
-        summary.tokensUsed += inputTokens + outputTokens;
         break;
-      }
       case 'tool.called':
         summary.toolCalls += 1;
         break;
       case 'tool.result':
         if (p.ok !== true) summary.toolFailures += 1;
         break;
-      case 'step.finished':
-        summary.stepsCompleted += 1;
+      case 'baseline.completed':
+        summary.baseline = {
+          command: typeof p.command === 'string' ? p.command : null,
+          exitCode: typeof p.exitCode === 'number' ? p.exitCode : null,
+          ok: p.ok === true,
+          durationMs: num(p.durationMs),
+          testCounts: p.testCounts && typeof p.testCounts === 'object' ? p.testCounts : null,
+        };
         break;
       case 'verify.completed':
         summary.verifyAttempts += 1;
         summary.verified = p.ok === true;
-        summary.verifyTestCounts = normalizeTestCounts(p.testCounts);
         break;
       case 'handoff':
         summary.handoffs += 1;
         break;
       case 'workspace.changed':
         summary.workspaceChanged = normalizeWorkspaceChanged(p);
+        summary.filesChanged = summary.workspaceChanged.files;
+        break;
+      case 'workspace.outside_changed':
+        summary.outsideChanges.push({
+          seq: event.seq,
+          paths: Array.isArray(p.outside) && p.outside.length > 0 ? p.outside.filter((x) => typeof x === 'string') : [],
+          gitChanged: false,
+          detail: typeof p.message === 'string' ? p.message : null,
+          phase: typeof p.phase === 'string' ? p.phase : null,
+        });
         break;
       case 'run.finished':
         summary.finalText = typeof p.finalText === 'string' ? p.finalText : null;
         summary.stopReason = 'final';
         break;
       case 'run.failed':
-        summary.error = normalizeErrorPayload(p.error);
+        summary.error = normalizeLegacyError(p.error);
+        if (p?.error && typeof p.error.exitCode === 'number') summary.exitCode = p.error.exitCode;
         summary.stopReason = 'error';
         break;
       case 'run.cancelled':
+        summary.cancelledReason = typeof p.reason === 'string' ? p.reason : null;
         summary.stopReason = 'cancelled';
         break;
       case 'budget.exceeded':
@@ -309,28 +512,21 @@ export function replayEvents(inputEvents) {
       default:
         break;
     }
-
-    if (isTerminalState(state)) {
-      summary.endedAt = event.ts;
-    }
+    if (isTerminalState(state)) summary.endedAt = event.ts;
   }
 
   summary.unknownTypes = [...unknownTypes].sort();
-
-  // Non-terminal logs (in progress or crashed) are marked incomplete.
-  if (!isTerminalState(state)) {
-    summary.status = 'incomplete';
-  }
-
-  if (summary.startedAt && summary.endedAt) {
-    const raw = Date.parse(summary.endedAt) - Date.parse(summary.startedAt);
-    if (raw < 0) {
-      summary.clockAnomaly = true;
-      summary.durationMs = 0;
-    } else {
-      summary.durationMs = raw;
-    }
-  }
-
+  if (!isTerminalState(state)) summary.status = 'incomplete';
+  summary.activityCount = summary.stepsCompleted;
+  finalizeDuration(summary);
   return summary;
+}
+
+/**
+ * @param {Array<{v?:number, seq:number, ts:string, runId:string, type:string, payload:object}>} inputEvents
+ * @returns {object} run summary
+ */
+export function replayEvents(inputEvents) {
+  const sorted = validateEvents(inputEvents);
+  return isLegacyLog(sorted) ? replayLegacy(sorted) : replayV1(sorted);
 }

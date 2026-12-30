@@ -3,7 +3,7 @@
  *
  * Storage: `<dataDir>/projects.json`
  *   { "version": 1, "projects": [
- *       { id, name, dir, defaultVerifyCommand, createdAt, updatedAt }
+ *       { id, name, dir, defaultAgent, createdAt, updatedAt }
  *   ] }
  *
  * Contract:
@@ -35,7 +35,9 @@
  *     PROJECT_NOT_FOUND (with `.projectId`), PROJECT_STORE_CORRUPT,
  *     PROJECT_STORE_READ_FAILED, PROJECT_STORE_WRITE_FAILED.
  * - Wrong argument types (non-string dataDir, non-object patch, non-string
- *   name/defaultVerifyCommand) throw TypeError.
+ *   name/defaultAgent) throw TypeError. `defaultAgent` defaults to
+ *   "claude-code" when omitted (ADR v3 §4: the shell remembers the last chosen
+ *   agent; phase 1 only ships claude-code).
  *
  * Ordering: `listProjects` returns newest-activity first, stably:
  *   updatedAt DESC, then createdAt DESC, then id ASC.
@@ -129,12 +131,14 @@ function normalizeName(name, resolvedDir) {
   return trimmed === '' ? defaultNameForDir(resolvedDir) : trimmed;
 }
 
-function normalizeVerifyCommand(value) {
-  if (value === undefined || value === null) return null;
+function normalizeDefaultAgent(value, fallback = 'claude-code') {
+  if (value === undefined || value === null) return fallback;
   if (typeof value !== 'string') {
-    throw new TypeError('defaultVerifyCommand must be a string or null');
+    throw new TypeError('defaultAgent must be a non-empty string');
   }
-  return value;
+  const trimmed = value.trim();
+  if (trimmed === '') throw new TypeError('defaultAgent must be a non-empty string');
+  return trimmed;
 }
 
 function corrupt(message) {
@@ -158,15 +162,18 @@ function normalizeStoredProject(entry, file) {
   if (typeof createdAt !== 'string' || typeof updatedAt !== 'string') {
     throw corrupt(`Invalid project entry in ${file}: missing timestamps for ${id}`);
   }
-  const cmd = entry.defaultVerifyCommand;
-  if (cmd !== undefined && cmd !== null && typeof cmd !== 'string') {
-    throw corrupt(`Invalid project entry in ${file}: defaultVerifyCommand for ${id} must be string or null`);
+  let defaultAgent = 'claude-code';
+  if (entry.defaultAgent !== undefined && entry.defaultAgent !== null) {
+    if (typeof entry.defaultAgent !== 'string' || entry.defaultAgent.trim() === '') {
+      throw corrupt(`Invalid project entry in ${file}: defaultAgent for ${id} must be a non-empty string`);
+    }
+    defaultAgent = entry.defaultAgent.trim();
   }
   return {
     id,
     name,
     dir,
-    defaultVerifyCommand: cmd === undefined ? null : cmd,
+    defaultAgent,
     createdAt,
     updatedAt,
   };
@@ -283,16 +290,16 @@ export function getProject(dataDir, id) {
 /**
  * Add a project for an existing directory.
  * @param {string} dataDir
- * @param {{ name?: string|null, dir: string, defaultVerifyCommand?: string|null }} input
- *   `name` defaults to the directory basename; `defaultVerifyCommand` defaults
- *   to null and may be an empty string (preserved verbatim).
+ * @param {{ name?: string|null, dir: string, defaultAgent?: string }} input
+ *   `name` defaults to the directory basename; `defaultAgent` defaults to
+ *   "claude-code".
  */
 export function addProject(dataDir, input = {}) {
   assertDataDir(dataDir);
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
-    throw new TypeError('addProject expects an object like { dir, name?, defaultVerifyCommand? }');
+    throw new TypeError('addProject expects an object like { dir, name?, defaultAgent? }');
   }
-  const { name, dir, defaultVerifyCommand } = input;
+  const { name, dir, defaultAgent } = input;
   const resolvedDir = resolveAndValidateDir(dir);
   const store = readStore(dataDir);
 
@@ -311,7 +318,7 @@ export function addProject(dataDir, input = {}) {
     id: makeProjectId(store.projects),
     name: normalizeName(name, resolvedDir),
     dir: resolvedDir,
-    defaultVerifyCommand: normalizeVerifyCommand(defaultVerifyCommand),
+    defaultAgent: normalizeDefaultAgent(defaultAgent),
     createdAt: now,
     updatedAt: now,
   };
@@ -321,7 +328,7 @@ export function addProject(dataDir, input = {}) {
 }
 
 /**
- * Update mutable fields (name, dir, defaultVerifyCommand) of an existing project.
+ * Update mutable fields (name, dir, defaultAgent) of an existing project.
  * Any provided `dir` is re-validated and duplicate-checked against other
  * projects. `updatedAt` is always refreshed on success.
  * Throws PROJECT_NOT_FOUND when `id` does not exist.
@@ -355,8 +362,8 @@ export function updateProject(dataDir, id, patch = {}) {
     }
     next.dir = resolvedDir;
   }
-  if (Object.prototype.hasOwnProperty.call(patch, 'defaultVerifyCommand') && patch.defaultVerifyCommand !== undefined) {
-    next.defaultVerifyCommand = normalizeVerifyCommand(patch.defaultVerifyCommand);
+  if (Object.prototype.hasOwnProperty.call(patch, 'defaultAgent') && patch.defaultAgent !== undefined) {
+    next.defaultAgent = normalizeDefaultAgent(patch.defaultAgent, current.defaultAgent);
   }
 
   next.updatedAt = new Date().toISOString();

@@ -1,8 +1,10 @@
 /**
- * Append-only JSONL event log (contract v0).
+ * Append-only JSONL event log (envelope v=1; shell vocabulary in run-state.js).
  *
  * Each event is one JSON object per line with exactly these top-level fields:
  *   { v: 1, seq, ts, runId, type, payload }
+ * (ADR v3 §3: same envelope for both the retired v0 logs and the shell vocabulary;
+ * replay.js decides by the run.queued payload / event names.)
  *
  * Invariants enforced here:
  *   - v is the event schema version (currently 1).

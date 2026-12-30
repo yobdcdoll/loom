@@ -15,11 +15,10 @@ import path from 'node:path';
 import { readEvents } from './events.js';
 import { replayEvents } from './replay.js';
 import { isTerminalState } from './run-state.js';
-import { createRunCommandTool } from './tools/run-command.js';
 import { DEFAULT_DATA_DIR } from './runner.js';
 
 export const ACTION_SCHEMA_VERSION = 1;
-export const ACTION_TYPES = Object.freeze(['verify_rerun', 'export_patch', 'accept_diff', 'mark_done']);
+export const ACTION_TYPES = Object.freeze(['export_patch', 'accept_diff', 'mark_done']);
 
 const RUN_ID_RE = /^[A-Za-z0-9_-]+$/;
 
@@ -135,10 +134,10 @@ export function appendAction({
 
 /**
  * Perform a user action and record it in the actions log.
- *  - verify_rerun: re-runs the run's configured verification command in the
- *    workspace and records command/ok/exitCode/stdout/stderr/timedOut/durationMs.
  *  - export_patch: records the stored workspace.patch artifact (sha256 + files).
  *  - accept_diff / mark_done: records the caller payload as-is.
+ * (verify_rerun is retired with the old independent-verification loop: the
+ * thin shell only records the agent's own command output.)
  */
 export async function performAction({
   dataDir = DEFAULT_DATA_DIR,
@@ -146,7 +145,6 @@ export async function performAction({
   type,
   payload = {},
   actor = 'user',
-  timeoutMs = 30_000,
   now = () => Date.now(),
 } = {}) {
   if (!ACTION_TYPES.includes(type)) {
@@ -159,41 +157,6 @@ export async function performAction({
     const err = new Error(`run is not terminal (status: ${summary.status}); actions are only recorded after a terminal state`);
     err.code = 'RUN_NOT_TERMINAL';
     throw err;
-  }
-
-  if (type === 'verify_rerun') {
-    if (!summary.verifyCommand) {
-      const err = new Error('run has no verification command configured');
-      err.code = 'VERIFICATION_REQUIRED';
-      throw err;
-    }
-    const dir = summary.workspace?.dir;
-    if (!dir) {
-      const err = new Error('run has no workspace directory recorded');
-      err.code = 'WORKSPACE_REQUIRED';
-      throw err;
-    }
-    const tool = createRunCommandTool();
-    const result = await tool.execute({ command: summary.verifyCommand }, { dir, timeoutMs });
-    const ok = result.ok === true && result.exitCode === 0;
-    return appendAction({
-      dataDir,
-      runId,
-      type,
-      actor,
-      now,
-      payload: {
-        ...payload,
-        command: summary.verifyCommand,
-        ok,
-        exitCode: result.exitCode,
-        stdout: result.stdout,
-        stderr: result.stderr,
-        truncated: result.truncated,
-        timedOut: result.timedOut,
-        durationMs: result.durationMs,
-      },
-    });
   }
 
   if (type === 'export_patch') {
