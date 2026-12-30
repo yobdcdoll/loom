@@ -848,12 +848,112 @@ export function createEventNormalizer({ onEvent, artifactsDir = null, sessionId:
 // query() session runner
 // ---------------------------------------------------------------------------
 
-async function* promptIterable(goal) {
-  yield {
-    type: 'user',
-    message: { role: 'user', content: [{ type: 'text', text: goal }] },
-    parent_tool_use_id: null,
-    uuid: crypto.randomUUID(),
+/**
+ * Writable prompt queue for one query() session (S7).
+ *
+ * The first prompt is the turn's `goal`; `push(text)` appends a further
+ * SDKUserMessage while the same query() is still running. The SDK pulls
+ * messages lazily from the async iterable as it writes them to the CLI stdin,
+ * so `onQueued` fires when the message is accepted and `onDelivered` when the
+ * iterator actually hands it to the SDK. `cancelPending()` removes messages
+ * that were never taken and notifies `onCancelled`. `close()` ends the stream
+ * (after the current result and no pending messages) so query() terminates.
+ *
+ * No `priority` is set on appended messages: the CLI consumes them at the next
+ * model/tool gap without interrupting the current turn (never `priority:'now'`).
+ */
+export function createPromptQueue(goal, { onQueued, onDelivered, onCancelled } = {}) {
+  let closed = false;
+  let waiter = null;
+  let deliveredCount = 0;
+  let seq = 0;
+  const pending = [];
+
+  function userMessage(text) {
+    return {
+      type: 'user',
+      message: { role: 'user', content: [{ type: 'text', text }] },
+      parent_tool_use_id: null,
+      uuid: crypto.randomUUID(),
+    };
+  }
+
+  const goalMessage = userMessage(goal);
+
+  function wake() {
+    if (waiter) {
+      const resolve = waiter;
+      waiter = null;
+      resolve();
+    }
+  }
+
+  function notify(fn, item) {
+    if (typeof fn !== 'function') return;
+    try {
+      fn(item);
+    } catch {
+      /* observer errors never break the prompt stream */
+    }
+  }
+
+  async function* iterate() {
+    yield goalMessage;
+    for (;;) {
+      if (pending.length > 0) {
+        const item = pending.shift();
+        deliveredCount += 1;
+        notify(onDelivered, item);
+        yield item.message;
+        continue;
+      }
+      if (closed) return;
+      await new Promise((resolve) => {
+        waiter = resolve;
+      });
+    }
+  }
+
+  function push(text) {
+    if (closed) return null;
+    if (typeof text !== 'string' || text.trim() === '') return null;
+    seq += 1;
+    const messageId = `umsg_${String(seq).padStart(4, '0')}_${crypto.randomBytes(4).toString('hex')}`;
+    const item = { messageId, text, message: userMessage(text) };
+    pending.push(item);
+    notify(onQueued, item);
+    wake();
+    return messageId;
+  }
+
+  function close() {
+    if (closed) return;
+    closed = true;
+    wake();
+  }
+
+  function cancelPending() {
+    if (pending.length === 0) return [];
+    const items = pending.splice(0);
+    for (const item of items) notify(onCancelled, item);
+    wake();
+    return items.map((item) => item.messageId);
+  }
+
+  return {
+    iterable: iterate(),
+    push,
+    close,
+    cancelPending,
+    get pendingCount() {
+      return pending.length;
+    },
+    get deliveredCount() {
+      return deliveredCount;
+    },
+    get closed() {
+      return closed;
+    },
   };
 }
 
@@ -870,6 +970,7 @@ async function* promptIterable(goal) {
  * @param {AbortSignal} [opts.signal]
  * @param {(event: object) => void} [opts.onEvent]
  * @param {(info: {pid: number|null, command: string, args: string[], entry: object}) => void} [opts.onSpawn]
+ * @param {(control: {pushMessage:(text:string)=>string|null, cancelPending:()=>string[], closeInput:()=>void}) => void} [opts.onControl]
  * @param {string|null} [opts.artifactsDir]
  * @param {object} [opts.deps]  test seams: { query, spawnClaude, killTree, entry, env, exitWaitMs }
  */
@@ -883,6 +984,7 @@ export async function runSession({
   signal = null,
   onEvent,
   onSpawn,
+  onControl = null,
   artifactsDir = null,
   deps = {},
 } = {}) {
@@ -942,6 +1044,34 @@ export async function runSession({
     ? createPermissionHandler({ onActivity: (payload) => normalizer.emitActivity(payload) })
     : null;
 
+  const emitUserMessage = (item, status) => {
+    try {
+      onEvent({
+        type: 'user.message',
+        payload: { messageId: item.messageId, text: item.text, status },
+      });
+    } catch {
+      /* user message events are best effort; never break the session */
+    }
+  };
+  const promptQueue = createPromptQueue(goal, {
+    onQueued: (item) => emitUserMessage(item, 'queued'),
+    onDelivered: (item) => emitUserMessage(item, 'delivered'),
+    onCancelled: (item) => emitUserMessage(item, 'cancelled'),
+  });
+  const control = {
+    pushMessage: (text) => promptQueue.push(text),
+    cancelPending: () => promptQueue.cancelPending(),
+    closeInput: () => promptQueue.close(),
+  };
+  if (typeof onControl === 'function') {
+    try {
+      onControl(control);
+    } catch {
+      /* observer errors never break the session */
+    }
+  }
+
   const abortController = new AbortController();
   let cancelled = false;
   let queryObj = null;
@@ -953,6 +1083,17 @@ export async function runSession({
   const onAbort = () => {
     if (cancelled) return;
     cancelled = true;
+    // Undelivered queued messages are cancelled (delivered ones stay delivered).
+    try {
+      promptQueue.cancelPending();
+    } catch {
+      /* best effort */
+    }
+    try {
+      promptQueue.close();
+    } catch {
+      /* best effort */
+    }
     // 1) graceful interrupt if the SDK exposes it, 2) abort the query controller,
     // 3) hard-kill the process tree (Windows taskkill /T /F, POSIX process group).
     try {
@@ -1028,7 +1169,9 @@ export async function runSession({
   let queryError = null;
   let queryErrorKind = null;
   try {
-    const q = queryFn({ prompt: promptIterable(goal), options: queryOptions });
+    // Same query() stays open while the prompt iterable is open: appended
+    // messages are pulled by the SDK and consumed within this run.
+    const q = queryFn({ prompt: promptQueue.iterable, options: queryOptions });
     queryObj = q;
     if (cancelled) onAbort();
     for await (const msg of q) {
@@ -1037,6 +1180,17 @@ export async function runSession({
       } catch (err) {
         queryError = queryError ?? `normalizer error: ${err?.message ?? String(err)}`;
         queryErrorKind = queryErrorKind ?? 'ADAPTER_ERROR';
+      }
+      if (msg && msg.type === 'result') {
+        // Stop the input stream once a result arrived and nothing is pending:
+        // query() then ends. A message already delivered to the SDK may be
+        // folded into this same turn (one result, num_turns incremented) or
+        // produce the next turn; either way an empty pending queue lets the
+        // query finish. If messages are still pending, the same query keeps
+        // running and processes them.
+        if (promptQueue.pendingCount === 0) {
+          promptQueue.close();
+        }
       }
     }
   } catch (err) {
@@ -1047,6 +1201,16 @@ export async function runSession({
       queryErrorKind = sawChild ? 'ADAPTER_ERROR' : 'SPAWN_FAILED';
     }
   } finally {
+    try {
+      promptQueue.cancelPending();
+    } catch {
+      /* best effort */
+    }
+    try {
+      promptQueue.close();
+    } catch {
+      /* best effort */
+    }
     try {
       normalizer.flush();
     } catch {

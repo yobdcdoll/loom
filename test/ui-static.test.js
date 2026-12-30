@@ -121,6 +121,71 @@ test('shell UI static assets: required S6 shell surfaces exist and retired verif
   assert.ok(css.includes('overflow-y: auto'));
 });
 
+test('S7 shell UI: follow-up tray, folded turns, work runs, autoscroll + docs', () => {
+  const html = read('src/web/public/index.html');
+  const app = read('src/web/public/app.js');
+  const css = read('src/web/public/styles.css');
+  const doc = read('docs/architecture/boss-trial.md');
+
+  for (const id of ['queue-tray', 'queue-list', 'queue-status', 'queue-resume-btn', 'queue-clear-btn', 'jump-latest-btn']) {
+    assert.ok(html.includes(`id="${id}"`), `index.html should contain id="${id}"`);
+  }
+  for (const fn of [
+    'renderQueueTray',
+    'enqueueFollowUp',
+    'drainQueue',
+    'sendQueueCard',
+    'pauseQueue',
+    'resumeQueue',
+    'sendCardNow',
+    'editQueueCard',
+    'deleteQueueCard',
+    'retryQueueCard',
+    'handleUserMessageEvent',
+    'ensureDeliveredBubble',
+    'renderProcess',
+    'renderTurnSummaryRow',
+    'setTurnExpanded',
+    'workRunSentence',
+    'sameReplyText',
+    'startNewTurnForSession',
+    'scrollTurnsToBottom',
+  ]) {
+    assert.ok(app.includes(`function ${fn}`) || app.includes(`async function ${fn}`), `app.js should define ${fn}`);
+  }
+  assert.ok(app.includes('/messages'), 'app.js should POST /api/runs/:id/messages while running');
+  assert.ok(app.includes('查看过程'), 'app.js should label the folded process toggle');
+  assert.ok(app.includes('已暂停'), 'tray should show paused state after Stop');
+  assert.ok(app.includes('排队中') && app.includes('已送达'), 'tray/message states queued/delivered');
+  assert.ok(app.includes('立即发送') && app.includes('恢复发送') && app.includes('编辑') && app.includes('删除') && app.includes('重试'));
+  assert.ok(app.includes('最终回复（已在上方显示）'), 'process dedup marker');
+  assert.ok(app.includes('sessionStorage'), 'expanded turns remembered per session');
+  assert.ok(/e\.shiftKey/.test(app) && /isComposing/.test(app) && /compositionstart/.test(app), 'Enter/Shift+Enter/IME handling');
+  assert.ok(html.includes('跳到底部'), 'jump-to-latest button copy lives in index.html');
+  assert.ok(app.includes('1500'), 'copy feedback lasts 1.5s');
+
+  for (const cls of ['.queue-tray', '.queue-card', '.turn-summary-row', '.turn-process', '.work-run', '.jump-latest', '.tl-dup-final']) {
+    assert.ok(css.includes(cls), `styles.css should define ${cls}`);
+  }
+  assert.ok(css.includes('200ms'), 'spinner shown only after 200ms');
+
+  for (const phrase of [
+    '运行中追加',
+    '排队中',
+    '已送达',
+    '已取消',
+    '已暂停',
+    '查看过程',
+    '默认折叠',
+    '恢复发送',
+    '立即发送',
+    '跳到底部',
+    'user.message',
+  ]) {
+    assert.ok(doc.includes(phrase), `boss-trial.md should mention "${phrase}"`);
+  }
+});
+
 test('shell trial launcher + docs are for the multi-session shell build (serve, no provider flag, no verification step)', () => {
   const launcher = read('scripts/start-baton.mjs');
   const cmd = read('start-baton.cmd');

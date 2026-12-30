@@ -15,3 +15,8 @@ experiments/shell/e2e/data/
 experiments/shell/e2e-sessions/work/
 experiments/shell/e2e-sessions/data/
 experiments/shell/e2e-sessions/server.log
+
+# S7 e2e runtime state (fixture copy + server data); evidence is under experiments/shell/e2e-s7/evidence/
+experiments/shell/e2e-s7/work/
+experiments/shell/e2e-s7/data/
+experiments/shell/e2e-s7/server.log

@@ -88,6 +88,15 @@ export function capEventPayload(type, payload) {
   }
   let omitted = 0;
 
+  if (type === 'user.message') {
+    if (typeof out.text === 'string') {
+      const capped = capHeadText(out.text, EVENT_CAPS.summaryMaxBytes);
+      out.text = capped.text;
+      if (capped.omittedBytes > 0) out.truncated = { omittedBytes: capped.omittedBytes };
+    }
+    return out;
+  }
+
   if (type === 'agent.activity' || (typeof out.kind === 'string' && (typeof out.summary === 'string' || out.detail))) {
     if (typeof out.summary === 'string') {
       const capped = capHeadText(out.summary, EVENT_CAPS.summaryMaxBytes);

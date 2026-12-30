@@ -1,0 +1,12 @@
+{
+  "checkedAt": "2026-12-30",
+  "browser": "agent-browser 0.45.1 / Chrome",
+  "session": "ses_20261230035217_3479321d (5 turns, all folded by default, fresh sessionStorage)",
+  "viewports": [
+    { "size": "1280x800", "docScrollWidth": 1280, "docClientWidth": 1280, "turnsScrollWidth": 964, "turnsClientWidth": 964, "horizontalOverflow": false, "interactiveTargetsUnder32px": 0 },
+    { "size": "1440x900", "docScrollWidth": 1440, "docClientWidth": 1440, "turnsScrollWidth": 1100, "turnsClientWidth": 1100, "horizontalOverflow": false, "interactiveTargetsUnder32px": 0 },
+    { "size": "960x640", "docScrollWidth": 960, "docClientWidth": 960, "turnsScrollWidth": 644, "turnsClientWidth": 644, "horizontalOverflow": false, "interactiveTargetsUnder32px": 0 },
+    { "size": "640x427", "docScrollWidth": 640, "docClientWidth": 640, "turnsScrollWidth": 616, "turnsClientWidth": 616, "horizontalOverflow": false, "interactiveTargetsUnder32px": 0 }
+  ],
+  "notes": "Measured after raising .turn-extra-summary min-height from 30px to 34px so every interactive target is >= 32px. Screenshots: screens/17-layout-*.png."
+}

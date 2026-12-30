@@ -19,6 +19,7 @@
  *   GET  /api/runs/:id                   -> summary (legacy:true for old v0 logs)
  *   GET  /api/runs/:id/events            -> text/event-stream (replay + live; final `event: summary`)
  *   POST /api/runs/:id/cancel            -> 202 { runId, status:'cancelling', cancelled:true } | 200 | 409
+ *   POST /api/runs/:id/messages          { text } -> 200 { messageId } (append while run active; 409 RUN_NOT_ACTIVE otherwise; 400 empty text)
  *   GET  /api/runs/:id/actions           -> { runId, actions: [...] }
  *   POST /api/runs/:id/actions           { type, payload?, actor? } -> 201 { action }
  *   GET  /api/runs/:id/patch             -> workspace.patch text/plain
@@ -50,7 +51,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { readEvents } from '../events.js';
 import { replayEvents } from '../replay.js';
-import { runTask, newRunId, normalizeDirKey, DEFAULT_DATA_DIR } from '../runner.js';
+import { runTask, newRunId, normalizeDirKey, getActiveRun, DEFAULT_DATA_DIR } from '../runner.js';
 import { isTerminalState } from '../run-state.js';
 import { formatSseEvent, formatSseSummary, SSE_HEADERS } from '../transport.js';
 import { performAction, readActions, runDirFor } from '../actions.js';
@@ -275,6 +276,7 @@ function syntheticFailedSummary(runId, goal, err, agentId = DEFAULT_AGENT_ID, pe
     filesChanged: [],
     workspaceChanged: null,
     commands: [],
+    userMessages: [],
     outsideChanges: [],
     activityCount: 0,
     kindCounts: {},
@@ -977,6 +979,22 @@ export function createWebServer({
     sendSummaryAndEnd(summary);
   }
 
+  async function handleRunMessage(req, res, runId) {
+    const body = await readJsonBody(req);
+    if (typeof body.text !== 'string' || body.text.trim() === '') {
+      throw new HttpError(400, 'text is required', { code: 'INVALID_MESSAGE' });
+    }
+    const entry = getActiveRun(runId);
+    if (!entry) {
+      throw new HttpError(409, 'run is not active; cannot append a message', { code: 'RUN_NOT_ACTIVE' });
+    }
+    const messageId = entry.pushMessage(body.text);
+    if (!messageId) {
+      throw new HttpError(409, 'run is not accepting more messages', { code: 'RUN_NOT_ACTIVE' });
+    }
+    sendJson(res, 200, { messageId });
+  }
+
   async function handleAction(req, res, runId) {
     assertRunId(runId);
     if (!fs.existsSync(eventsFileFor(resolvedDataDir, runId))) {
@@ -1112,7 +1130,7 @@ export function createWebServer({
       return;
     }
 
-    const runMatch = /^\/api\/runs\/([^/]+)(?:\/(events|cancel|actions|patch))?$/.exec(pathname);
+    const runMatch = /^\/api\/runs\/([^/]+)(?:\/(events|cancel|actions|patch|messages))?$/.exec(pathname);
     if (runMatch) {
       const runId = decodeURIComponent(runMatch[1]);
       const sub = runMatch[2] ?? null;
@@ -1149,6 +1167,11 @@ export function createWebServer({
         } else {
           throw new HttpError(409, 'run is not active (incomplete on disk)', { code: 'RUN_NOT_ACTIVE' });
         }
+        return;
+      }
+
+      if (sub === 'messages' && method === 'POST') {
+        await handleRunMessage(req, res, runId);
         return;
       }
 

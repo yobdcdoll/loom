@@ -178,14 +178,25 @@
           </div>
 
           <section class="card composer session-composer" id="session-composer" aria-label="继续会话">
+            <button id="jump-latest-btn" type="button" class="jump-latest" hidden>↓ 跳到底部</button>
+            <div id="queue-tray" class="queue-tray" hidden>
+              <div class="queue-head">
+                <span id="queue-status" class="queue-status"></span>
+                <span class="queue-head-actions">
+                  <button id="queue-resume-btn" type="button" class="secondary small-btn" hidden>恢复发送</button>
+                  <button id="queue-clear-btn" type="button" class="secondary small-btn">清空</button>
+                </span>
+              </div>
+              <ul id="queue-list" class="queue-list"></ul>
+            </div>
             <form id="turn-form" novalidate>
               <label class="field">
                 <span>继续这个会话…</span>
-                <textarea id="turn-goal" rows="2" placeholder="继续这个会话…（例如：刚才你改了什么文件？用一句话回答）"></textarea>
+                <textarea id="turn-goal" rows="2" placeholder="运行中也可以继续追加：消息先进入上方排队区，agent 在本轮内接着处理"></textarea>
               </label>
               <p id="turn-error" class="error" role="alert" hidden></p>
               <div class="composer-actions">
-                <p id="turn-hint" class="muted small">发送后会以同一会话继续（沿用第一次的权限档）。</p>
+                <p id="turn-hint" class="muted small">发送后会以同一会话继续（沿用第一次的权限档）；运行中可以继续追加，追加的消息会排队由 agent 在本轮内处理。</p>
                 <div class="composer-buttons">
                   <button id="turn-send-btn" type="submit" class="primary">发送</button>
                 </div>

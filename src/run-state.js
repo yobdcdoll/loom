@@ -41,6 +41,7 @@ export const PASSIVE_EVENT_TYPES = Object.freeze([
   'agent.launched',
   'agent.session',
   'agent.activity',
+  'user.message',
   'workspace.changed',
   'workspace.outside_changed',
 ]);

@@ -41,6 +41,21 @@ import { selectAdapter, DEFAULT_AGENT_ID } from './agents/index.js';
 export const DEFAULT_DATA_DIR = '.baton';
 export const DEFAULT_PERMISSION = 'default';
 
+/**
+ * Active runs that accept mid-run appended user messages (S7).
+ * runId -> { runId, sessionId, pushMessage(text) -> messageId | null, cancel() }
+ * Registered while the session adapter is live; removed when the run finalizes.
+ */
+const activeRuns = new Map();
+
+export function getActiveRun(runId) {
+  return activeRuns.get(runId) ?? null;
+}
+
+export function listActiveRuns() {
+  return [...activeRuns.values()];
+}
+
 export function newRunId(now = () => Date.now()) {
   const stamp = new Date(now()).toISOString().replace(/[-:.TZ]/g, '').slice(0, 14);
   return `run_${stamp}_${crypto.randomBytes(4).toString('hex')}`;
@@ -297,7 +312,16 @@ export async function runTask(options = {}) {
   append('run.queued', queuedPayload);
   writeMeta();
 
+  let cleanupSessionAbort = null;
+
   async function finalize() {
+    try {
+      cleanupSessionAbort?.();
+      cleanupSessionAbort = null;
+    } catch {
+      /* ignore */
+    }
+    activeRuns.delete(runId);
     const events = readEvents(logPath);
     const summary = replayEvents(events);
     meta.status = summary.status;
@@ -329,6 +353,44 @@ export async function runTask(options = {}) {
 
   // ---- session adapter path (Claude Agent SDK query() + win-spawn) ----
   if (sessionAdapter) {
+    // One abort signal for the run: external signal (hub/caller) and the
+    // active-run registry `cancel()` both abort it; the adapter interrupts,
+    // cancels undelivered queued messages and kills the process tree.
+    const runAbort = new AbortController();
+    const requestCancel = () => {
+      if (runAbort.signal.aborted) return;
+      try {
+        runAbort.abort('user-cancelled');
+      } catch {
+        /* ignore */
+      }
+    };
+    const onExternalAbort = () => requestCancel();
+    if (signal) {
+      if (signal.aborted) requestCancel();
+      else signal.addEventListener('abort', onExternalAbort, { once: true });
+    }
+    cleanupSessionAbort = () => {
+      if (signal) signal.removeEventListener('abort', onExternalAbort);
+    };
+    const activeSignal = runAbort.signal;
+    let activeControl = null;
+    const activeEntry = {
+      runId,
+      get sessionId() {
+        return meta.agent.sessionId ?? meta.sessionId ?? null;
+      },
+      get sessionRecordId() {
+        return meta.sessionId ?? null;
+      },
+      pushMessage: (text) => {
+        if (!activeControl || typeof activeControl.pushMessage !== 'function') return null;
+        if (typeof text !== 'string' || text.trim() === '') return null;
+        return activeControl.pushMessage(text);
+      },
+      cancel: () => requestCancel(),
+    };
+
     let detection = null;
     try {
       if (typeof agentImpl.detect === 'function') detection = agentImpl.detect();
@@ -344,7 +406,7 @@ export async function runTask(options = {}) {
       }
       if (typeof detection.version === 'string' && detection.version) meta.agent.version = detection.version;
     }
-    if (signal?.aborted) {
+    if (activeSignal.aborted) {
       append('run.cancelled', { reason: 'cancelled_by_user' });
       return finalize();
     }
@@ -385,6 +447,12 @@ export async function runTask(options = {}) {
         if (typeof ev.payload.model === 'string' && ev.payload.model) meta.agent.model = ev.payload.model;
         if (started) writeMeta();
       }
+      if (ev && ev.type === 'user.message' && ev.payload && typeof ev.payload === 'object') {
+        const payload = { ...ev.payload };
+        if (Number.isInteger(turnIndex)) payload.turnIndex = turnIndex;
+        safeAppendAgentEvent({ type: 'user.message', payload });
+        return;
+      }
       safeAppendAgentEvent(ev);
     };
 
@@ -419,14 +487,18 @@ export async function runTask(options = {}) {
         model: typeof model === 'string' && model.trim() !== '' ? model.trim() : undefined,
         sessionId: newSessionId,
         resume: resumeRef?.sessionId ?? null,
-        signal,
+        signal: activeSignal,
         onEvent: handleAgentEvent,
         onSpawn,
+        onControl: (ctl) => {
+          activeControl = ctl;
+          if (!activeRuns.has(runId)) activeRuns.set(runId, activeEntry);
+        },
         artifactsDir,
       });
     } catch (err) {
       result = {
-        status: signal?.aborted ? 'cancelled' : 'failed',
+        status: activeSignal.aborted ? 'cancelled' : 'failed',
         errorKind: started ? 'ADAPTER_ERROR' : 'SPAWN_FAILED',
         error: err?.message ?? String(err),
         isError: true,
@@ -488,7 +560,7 @@ export async function runTask(options = {}) {
       }
     };
 
-    const cancelled = signal?.aborted === true || result.status === 'cancelled';
+    const cancelled = activeSignal.aborted === true || result.status === 'cancelled';
     if (log.state === 'running') {
       appendWorkspaceAndAudit();
       if (cancelled) {

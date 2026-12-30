@@ -209,6 +209,7 @@ function replayV1(sorted) {
     filesChanged: [],
     workspaceChanged: null,
     commands: [],
+    userMessages: [],
     outsideChanges: [],
     activityCount: 0,
     kindCounts: {},
@@ -284,7 +285,25 @@ function replayV1(sorted) {
         if (kind === 'status') {
           const d = p.detail && typeof p.detail === 'object' ? p.detail : {};
           if (d.usage && typeof d.usage === 'object') summary.usage = d.usage;
-          if (typeof d.finalText === 'string' && summary.finalText === null) summary.finalText = d.finalText;
+          if (typeof d.finalText === 'string') summary.finalText = d.finalText;
+        }
+        break;
+      }
+      case 'user.message': {
+        // Appended user messages (streamed mid-run). One entry per messageId,
+        // ordered by first appearance; later events update the status.
+        const messageId = typeof p.messageId === 'string' && p.messageId ? p.messageId : null;
+        if (!messageId) break;
+        const text = typeof p.text === 'string' ? p.text : '';
+        const status = ['queued', 'sending', 'delivered', 'failed', 'cancelled'].includes(p.status) ? p.status : 'queued';
+        let entry = summary.userMessages.find((u) => u.messageId === messageId);
+        if (!entry) {
+          entry = { messageId, text, status, seq: event.seq };
+          if (Number.isInteger(p.turnIndex)) entry.turnIndex = p.turnIndex;
+          summary.userMessages.push(entry);
+        } else {
+          entry.status = status;
+          if (text !== '') entry.text = text;
         }
         break;
       }
@@ -408,6 +427,7 @@ function replayLegacy(sorted) {
     filesChanged: [],
     workspaceChanged: null,
     commands: [],
+    userMessages: [],
     outsideChanges: [],
     activityCount: 0,
     kindCounts: {},

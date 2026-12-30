@@ -82,6 +82,12 @@ const els = {
   turnError: $('turn-error'),
   turnHint: $('turn-hint'),
   turnSendBtn: $('turn-send-btn'),
+  queueTray: $('queue-tray'),
+  queueStatus: $('queue-status'),
+  queueList: $('queue-list'),
+  queueResumeBtn: $('queue-resume-btn'),
+  queueClearBtn: $('queue-clear-btn'),
+  jumpLatestBtn: $('jump-latest-btn'),
 
   viewRun: $('view-run'),
   backFromRun: $('back-from-run'),
@@ -185,6 +191,12 @@ const state = {
   sendingTurn: false,
   editingTitle: false,
   sessionPatches: new Map(),
+  queues: new Map(),
+  expandedTurns: new Set(),
+  expandedTurnsSessionId: null,
+  followBottom: true,
+  composing: false,
+  localCardSeq: 0,
 
   // standalone run view
   currentRunId: null,
@@ -338,6 +350,23 @@ function saveProject(id) {
   }
 }
 
+function readSavedSession() {
+  try {
+    return localStorage.getItem('baton.selectedSession');
+  } catch {
+    return null;
+  }
+}
+
+function saveSession(id) {
+  try {
+    if (id) localStorage.setItem('baton.selectedSession', id);
+    else localStorage.removeItem('baton.selectedSession');
+  } catch {
+    /* ignore */
+  }
+}
+
 function loadExpandedProjects() {
   try {
     const raw = localStorage.getItem(EXPANDED_KEY);
@@ -370,6 +399,30 @@ function setMarkdown(el, text) {
   if (el.dataset.mdText === value) return;
   el.dataset.mdText = value;
   el.innerHTML = renderMarkdown(value);
+}
+
+function normalizeReplyText(text) {
+  return String(text ?? '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function sameReplyText(a, b) {
+  const na = normalizeReplyText(a);
+  const nb = normalizeReplyText(b);
+  return na !== '' && na === nb;
+}
+
+function formatTimeOfDay(ts) {
+  if (!ts) return '';
+  const d = new Date(ts);
+  if (Number.isNaN(d.getTime())) return '';
+  return d.toLocaleTimeString('zh-CN', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+}
+
+function truncNoteFromOmitted(omitted) {
+  if (typeof omitted !== 'number' || omitted <= 0) return '';
+  return `输出较长，已截断显示（省略约 ${formatBytes(omitted)}）。完整内容以 agent 原始输出为准。`;
 }
 
 /* ---------- markdown copy buttons (delegated) ---------- */
@@ -700,6 +753,7 @@ function selectProject(id, { show = true, toggle = false } = {}) {
   state.currentRunId = null;
   state.currentSession = null;
   state.selectedSessionId = null;
+  saveSession(null);
   state.lastSummary = null;
   state.selectedProjectId = id;
   state.unassignedActive = false;
@@ -809,6 +863,7 @@ function showUnassigned() {
   state.currentRunId = null;
   state.currentSession = null;
   state.selectedSessionId = null;
+  saveSession(null);
   state.lastSummary = null;
   state.unassignedActive = true;
   renderProjectTree();
@@ -839,6 +894,7 @@ function startNewSession(prefill = '') {
   state.currentRunId = null;
   state.currentSession = null;
   state.selectedSessionId = null;
+  saveSession(null);
   state.lastSummary = null;
   state.legacyMode = false;
   renderProjectTree();
@@ -1410,6 +1466,11 @@ function describeEvent(ev) {
       return { tone: 'info', line: `已连接 ${agentName(state.runMeta.agentId)}，开始接收输出` };
     case 'agent.activity':
       return describeActivity(p);
+    case 'user.message': {
+      const st = typeof p.status === 'string' ? p.status : 'queued';
+      const label = MESSAGE_STATUS_LABELS[st] ?? st;
+      return { tone: 'muted', line: `追加消息（${label}）：${clip(p.text ?? '', 120)}` };
+    }
     case 'run.finished':
       return { tone: 'success', line: `agent 正常结束（退出码 ${p.exitCode ?? 0}）` };
     case 'run.failed':
@@ -1725,6 +1786,7 @@ async function openRun(runId, fallback = null, { fromUnassigned = false, initial
   state.currentRunId = runId;
   state.currentSession = null;
   state.selectedSessionId = null;
+  saveSession(null);
   renderProjectTree();
   if (fallback) {
     state.runMeta.goal = fallback.goal ?? '';
@@ -2440,23 +2502,56 @@ function renderSessionHeader() {
   updateActiveTurnDuration();
 }
 
+function loadExpandedTurns(sessionId) {
+  if (!sessionId) return new Set();
+  if (state.expandedTurnsSessionId === sessionId) return state.expandedTurns;
+  const set = new Set();
+  try {
+    const raw = sessionStorage.getItem(`baton.expandedTurns:${sessionId}`);
+    if (raw) {
+      const arr = JSON.parse(raw);
+      if (Array.isArray(arr)) for (const x of arr) if (typeof x === 'string') set.add(x);
+    }
+  } catch {
+    /* ignore */
+  }
+  state.expandedTurns = set;
+  state.expandedTurnsSessionId = sessionId;
+  return set;
+}
+
+function saveExpandedTurns(sessionId) {
+  if (!sessionId) return;
+  try {
+    sessionStorage.setItem(`baton.expandedTurns:${sessionId}`, JSON.stringify([...state.expandedTurns]));
+  } catch {
+    /* ignore */
+  }
+}
+
 function updateSessionComposerState() {
   const session = state.currentSession;
   if (!session) return;
   const running = Boolean(session.running);
   const resumable = Boolean(session.resumable);
-  els.turnSendBtn.disabled = running || !resumable || state.sendingTurn;
-  els.turnGoal.disabled = running || state.sendingTurn;
+  const canAppend = running && Boolean(session.activeRunId);
+  const canSend = canAppend || (!running && resumable);
+  els.turnSendBtn.disabled = state.sendingTurn || !canSend;
+  els.turnGoal.disabled = state.sendingTurn || !canSend;
   els.sessionStopBtn.hidden = !session.activeRunId;
-  if (running) {
-    els.turnHint.textContent = 'agent 正在运行中…可以先点「停止」，或等这一轮结束后继续聊。';
+  if (canAppend) {
+    els.turnGoal.placeholder = '运行中也可以继续追加：消息先进入上方排队区，agent 在本轮内接着处理';
+    els.turnHint.textContent =
+      'agent 正在运行中：现在发送会进入上方排队区，由它在当前这一轮接着处理；也可以随时点「停止」（未送达的排队消息会暂停留在排队区）。';
+  } else if (running) {
+    els.turnGoal.placeholder = 'agent 正在停止中…';
+    els.turnHint.textContent = 'agent 正在停止中…等这一轮结束后可以继续聊。';
   } else if (!resumable) {
+    els.turnGoal.placeholder = '首轮还没有成功，暂时不能续聊';
     els.turnHint.textContent = '首轮还没有成功（没有可续聊的 Claude 会话 id），暂时不能续聊；可以新建一个会话。';
   } else {
-    els.turnHint.textContent = '发送后会以同一会话继续（沿用第一次的权限档）；历史从磁盘重放。';
-  }
-  if (els.turnError.hidden === false && !running) {
-    // keep any visible error until the user edits / sends again
+    els.turnGoal.placeholder = '继续这个会话…（Enter 发送，Shift+Enter 换行）';
+    els.turnHint.textContent = '发送后会以同一会话继续（沿用第一次的权限档）；运行中可以继续追加，追加的消息会排队由 agent 在本轮内处理。';
   }
 }
 
@@ -2472,6 +2567,7 @@ function updateActiveTurnDuration() {
     base = now;
   }
   view.durEl.textContent = `已运行 ${formatClock(Date.now() - base)}`;
+  if (!view.finalized) renderTurnSummaryRow(view);
 }
 
 function ensureSessionElapsedTimer() {
@@ -2490,6 +2586,514 @@ function setTurnStatus(view, status, durationMs) {
     view.durEl.textContent = `耗时 ${formatDuration(durationMs)}`;
   }
 }
+
+/* ---------- auto-scroll ---------- */
+
+function nearBottom(el) {
+  return el.scrollHeight - el.scrollTop - el.clientHeight <= 4;
+}
+
+function scrollTurnsToBottom(force = false) {
+  if (!force && !state.followBottom) return;
+  els.sessionTurns.scrollTop = els.sessionTurns.scrollHeight;
+}
+
+function updateJumpLatestButton() {
+  const detached = state.view === 'session' && !nearBottom(els.sessionTurns) && els.sessionTurns.scrollHeight > els.sessionTurns.clientHeight + 4;
+  els.jumpLatestBtn.hidden = !detached;
+}
+
+/* ---------- follow-up message tray (queued cards live in the composer, not the transcript) ---------- */
+
+function queueFor(sessionId) {
+  if (!sessionId) return null;
+  let q = state.queues.get(sessionId);
+  if (!q) {
+    q = { cards: [], paused: false, draining: false, drainAgain: false };
+    state.queues.set(sessionId, q);
+  }
+  return q;
+}
+
+function currentQueue() {
+  const session = state.currentSession;
+  return session ? queueFor(session.id) : null;
+}
+
+function activeRunIdForQueue() {
+  const session = state.currentSession;
+  if (!session || !session.running || !session.activeRunId) return null;
+  return session.activeRunId;
+}
+
+const MESSAGE_STATUS_LABELS = {
+  queued: '排队中',
+  sending: '发送中',
+  delivered: '已送达',
+  failed: '发送失败',
+  cancelled: '已取消（随停止取消）',
+};
+
+function queueCardDisplayState(card, q) {
+  if (card.state === 'sending') return { key: 'sending', label: '发送中' };
+  if (q.paused || card.state === 'cancelled') return { key: 'paused', label: '已暂停' };
+  if (card.state === 'delivered') return { key: 'delivered', label: '已送达' };
+  if (card.state === 'failed') return { key: 'failed', label: '发送失败' };
+  return { key: 'queued', label: '排队中' };
+}
+
+function renderQueueTray() {
+  const session = state.currentSession;
+  const q = session ? queueFor(session.id) : null;
+  if (!q || q.cards.length === 0) {
+    els.queueTray.hidden = true;
+    els.queueList.replaceChildren();
+    els.queueStatus.textContent = '';
+    els.queueResumeBtn.hidden = true;
+    return;
+  }
+  const paused = q.paused;
+  els.queueTray.hidden = false;
+  els.queueStatus.textContent = paused
+    ? `追加消息 ${q.cards.length} 条 · 已暂停（不会自动发送）`
+    : `追加消息 ${q.cards.length} 条 · 排队中`;
+  els.queueStatus.className = `queue-status${paused ? ' paused' : ''}`;
+  els.queueResumeBtn.hidden = !paused;
+  els.queueList.replaceChildren();
+  q.cards.forEach((card, index) => {
+    const display = queueCardDisplayState(card, q);
+    const li = make('li', `queue-card state-${display.key}`);
+    const body = make('div', 'queue-card-main');
+    const textEl = make('div', 'queue-card-text', card.text);
+    textEl.title = card.text;
+    body.appendChild(textEl);
+    const meta = make('div', 'queue-card-meta');
+    meta.appendChild(make('span', 'queue-card-seq', `#${index + 1}`));
+    meta.appendChild(make('span', 'queue-card-time', formatTimeOfDay(card.createdAt)));
+    const statusEl = make('span', `queue-card-status ${display.key}`);
+    if (display.key === 'sending') statusEl.appendChild(make('span', 'spinner'));
+    statusEl.appendChild(document.createTextNode(display.label));
+    meta.appendChild(statusEl);
+    if (card.state === 'failed' && card.error) meta.appendChild(make('span', 'queue-card-error', card.error));
+    if (card.state === 'cancelled') meta.appendChild(make('span', 'queue-card-note', '停止时未送达，已撤回'));
+    body.appendChild(meta);
+    li.appendChild(body);
+
+    const actions = make('div', 'queue-card-actions');
+    if (card.state !== 'sending' && card.state !== 'delivered') {
+      const nowBtn = make('button', 'secondary queue-btn', '立即发送');
+      nowBtn.type = 'button';
+      nowBtn.title = '只放行这一条';
+      nowBtn.addEventListener('click', () => sendCardNow(card));
+      actions.appendChild(nowBtn);
+    }
+    if (card.state === 'failed') {
+      const retryBtn = make('button', 'secondary queue-btn', '重试');
+      retryBtn.type = 'button';
+      retryBtn.addEventListener('click', () => retryQueueCard(card));
+      actions.appendChild(retryBtn);
+    }
+    if (card.state !== 'sending') {
+      const editBtn = make('button', 'secondary queue-btn', '编辑');
+      editBtn.type = 'button';
+      editBtn.addEventListener('click', () => editQueueCard(card));
+      actions.appendChild(editBtn);
+    }
+    const delBtn = make('button', 'secondary queue-btn', '删除');
+    delBtn.type = 'button';
+    delBtn.addEventListener('click', () => deleteQueueCard(card));
+    actions.appendChild(delBtn);
+    li.appendChild(actions);
+    els.queueList.appendChild(li);
+  });
+}
+
+function enqueueFollowUp(session, text) {
+  const q = queueFor(session.id);
+  state.localCardSeq += 1;
+  const card = {
+    localId: `local_${state.localCardSeq}`,
+    text,
+    state: 'queued',
+    paused: q.paused,
+    force: false,
+    messageId: null,
+    createdAt: new Date().toISOString(),
+    error: '',
+  };
+  q.cards.push(card);
+  els.turnGoal.value = '';
+  setTurnError('');
+  renderQueueTray();
+  drainQueue();
+  try {
+    els.turnGoal.focus();
+  } catch {
+    /* ignore */
+  }
+}
+
+function findQueueCardForMessage(p, allowSendingMatch = true) {
+  const q = currentQueue();
+  if (!q) return null;
+  const messageId = typeof p?.messageId === 'string' ? p.messageId : '';
+  if (messageId) {
+    const byId = q.cards.find((c) => c.messageId === messageId);
+    if (byId) return byId;
+  }
+  if (allowSendingMatch) {
+    const text = typeof p?.text === 'string' ? p.text : '';
+    const bySending = q.cards.find((c) => !c.messageId && c.state === 'sending' && c.text === text);
+    if (bySending) {
+      if (messageId) bySending.messageId = messageId;
+      return bySending;
+    }
+  }
+  return null;
+}
+
+async function sendQueueCard(card, runId) {
+  const session = state.currentSession;
+  if (!session) return;
+  const q = queueFor(session.id);
+  card.state = 'sending';
+  card.force = false;
+  card.paused = false;
+  card.error = '';
+  renderQueueTray();
+  let result;
+  try {
+    result = await apiJson(`/api/runs/${encodeURIComponent(runId)}/messages`, {
+      method: 'POST',
+      body: { text: card.text },
+    });
+  } catch {
+    result = { ok: false, status: 0, data: null };
+  }
+  if (state.currentSession !== session) return;
+  if (!q.cards.includes(card)) return; // delivered/removed while POST was in flight
+  if (result.ok && result.data && typeof result.data.messageId === 'string' && result.data.messageId) {
+    card.messageId = result.data.messageId;
+    if (card.state === 'sending') card.state = 'queued';
+    renderQueueTray();
+    return;
+  }
+  card.state = 'failed';
+  card.error =
+    result.status === 409
+      ? '这一轮已经结束，未发送'
+      : result.status === 0
+        ? '连不上本地服务，未发送'
+        : result.data?.error || '发送失败';
+  renderQueueTray();
+}
+
+async function drainQueue() {
+  const session = state.currentSession;
+  if (!session) return;
+  const q = queueFor(session.id);
+  if (q.draining) {
+    q.drainAgain = true;
+    return;
+  }
+  q.draining = true;
+  try {
+    for (;;) {
+      q.drainAgain = false;
+      const runId = activeRunIdForQueue();
+      if (!runId) break;
+      const forced = q.cards.find((c) => c.force && c.state === 'queued');
+      const next = forced || (q.paused ? null : q.cards.find((c) => c.state === 'queued' && !c.paused));
+      if (!next) break;
+      await sendQueueCard(next, runId);
+      // Serial one card at a time: after acceptance wait for its "delivered"
+      // event before sending the next; stop on failure.
+      if (q.cards.includes(next) && (next.state === 'queued' || next.state === 'failed')) break;
+    }
+  } finally {
+    q.draining = false;
+  }
+  if (q.drainAgain && state.currentSession === session) {
+    q.drainAgain = false;
+    drainQueue();
+  }
+}
+
+function pauseQueue() {
+  const session = state.currentSession;
+  if (!session) return;
+  const q = queueFor(session.id);
+  q.paused = true;
+  for (const c of q.cards) {
+    if (c.state === 'delivered') continue;
+    c.paused = true;
+    c.force = false;
+  }
+  renderQueueTray();
+}
+
+async function resumeQueue() {
+  const session = state.currentSession;
+  if (!session) return;
+  const q = queueFor(session.id);
+  if (!q.cards.length) {
+    q.paused = false;
+    renderQueueTray();
+    return;
+  }
+  q.paused = false;
+  for (const c of q.cards) {
+    if (c.state === 'delivered') continue;
+    if (c.state === 'failed' || c.state === 'cancelled') {
+      c.state = 'queued';
+      c.messageId = null;
+      c.error = '';
+    }
+    c.paused = false;
+    c.force = false;
+  }
+  renderQueueTray();
+  if (activeRunIdForQueue()) {
+    drainQueue();
+    return;
+  }
+  if (session.running) {
+    setTurnError('正在停止当前这一轮，等它结束后再点「恢复发送」，或直接发送新消息。');
+    return;
+  }
+  if (!session.resumable) {
+    q.paused = true;
+    for (const c of q.cards) c.paused = true;
+    renderQueueTray();
+    setTurnError('首轮还没有成功（没有 Claude 会话 id），不能续聊发送排队消息；可以新建会话。');
+    return;
+  }
+  const first = q.cards[0];
+  const res = await startNewTurnForSession(session, first.text, { resumePaused: false });
+  if (res.ok) {
+    q.cards = q.cards.filter((c) => c !== first);
+    if (q.cards.length === 0) q.paused = false;
+    renderQueueTray();
+    drainQueue();
+  } else {
+    q.paused = true;
+    for (const c of q.cards) c.paused = true;
+    renderQueueTray();
+  }
+}
+
+function clearQueue() {
+  const session = state.currentSession;
+  if (!session) return;
+  const q = queueFor(session.id);
+  q.cards = [];
+  q.paused = false;
+  renderQueueTray();
+}
+
+function editQueueCard(card) {
+  const session = state.currentSession;
+  if (!session) return;
+  const q = queueFor(session.id);
+  if (!q.cards.includes(card)) return;
+  q.cards = q.cards.filter((c) => c !== card);
+  if (q.cards.length === 0) q.paused = false;
+  renderQueueTray();
+  els.turnGoal.value = card.text;
+  els.turnGoal.focus();
+  if (!q.paused) drainQueue();
+}
+
+function deleteQueueCard(card) {
+  const session = state.currentSession;
+  if (!session) return;
+  const q = queueFor(session.id);
+  if (!q.cards.includes(card)) return;
+  q.cards = q.cards.filter((c) => c !== card);
+  if (q.cards.length === 0) q.paused = false;
+  renderQueueTray();
+  if (!q.paused) drainQueue();
+}
+
+function retryQueueCard(card) {
+  if (!card) return;
+  card.state = 'queued';
+  card.messageId = null;
+  card.error = '';
+  card.paused = false;
+  card.force = true;
+  renderQueueTray();
+  if (activeRunIdForQueue()) drainQueue();
+  else sendCardNow(card);
+}
+
+async function sendCardNow(card) {
+  const session = state.currentSession;
+  if (!session) return;
+  const q = queueFor(session.id);
+  if (!q.cards.includes(card) || card.state === 'sending') return;
+  const runId = activeRunIdForQueue();
+  if (runId) {
+    card.state = 'queued';
+    card.messageId = null;
+    card.error = '';
+    card.paused = false;
+    card.force = true;
+    renderQueueTray();
+    drainQueue();
+    return;
+  }
+  if (session.running) {
+    setTurnError('agent 正在停止中，稍后再试。');
+    return;
+  }
+  if (!session.resumable) {
+    setTurnError('首轮还没有成功（没有 Claude 会话 id），不能续聊发送这条消息。');
+    return;
+  }
+  const res = await startNewTurnForSession(session, card.text, { resumePaused: false });
+  if (res.ok) {
+    q.cards = q.cards.filter((c) => c !== card);
+    if (q.cards.length === 0) q.paused = false;
+    renderQueueTray();
+    if (!q.paused) drainQueue();
+  } else {
+    card.state = 'failed';
+    card.error = res.error || '发送失败';
+    renderQueueTray();
+  }
+}
+
+/* ---------- user messages ---------- */
+
+function createUserMessageEl(text, { label = '你', appendedSeq = null, time = null, messageId = null, status = null } = {}) {
+  const box = make('div', appendedSeq !== null ? 'turn-user-msg appended' : 'turn-user-msg goal');
+  const meta = make('div', 'turn-user-meta');
+  meta.appendChild(make('span', 'turn-user-label', label));
+  if (appendedSeq !== null) {
+    meta.appendChild(make('span', 'turn-user-seq', `追加 #${appendedSeq}`));
+    if (time) meta.appendChild(make('span', 'turn-user-time', formatTimeOfDay(time)));
+  }
+  if (status) {
+    meta.appendChild(make('span', `msg-status ${status}`, MESSAGE_STATUS_LABELS[status] ?? status));
+  }
+  box.appendChild(meta);
+  const textEl = make('div', 'user-text');
+  textEl.textContent = typeof text === 'string' ? text : '';
+  box.appendChild(textEl);
+  if (messageId) box.dataset.messageId = messageId;
+  return box;
+}
+
+function ensureDeliveredBubble(view, p, ts) {
+  if (!view || !view.messagesBox) return;
+  const messageId = typeof p?.messageId === 'string' && p.messageId ? p.messageId : '';
+  const text = typeof p?.text === 'string' ? p.text : '';
+  const key = messageId ? `id:${messageId}` : `anon:${view.appendedCount}:${normalizeReplyText(text)}`;
+  if (view.deliveredByMessageId.has(key)) return;
+  // Never render a same-id message twice (e.g. delivered event + summary reconciliation).
+  if (messageId) {
+    for (const k of view.deliveredByMessageId.keys()) {
+      if (k === `id:${messageId}`) return;
+    }
+  }
+  view.appendedCount += 1;
+  const bubble = createUserMessageEl(text, {
+    label: '你',
+    appendedSeq: view.appendedCount,
+    time: ts || new Date().toISOString(),
+    messageId: messageId || null,
+    status: 'delivered',
+  });
+  view.deliveredByMessageId.set(key, bubble);
+  view.messagesBox.appendChild(bubble);
+}
+
+function handleUserMessageEvent(view, ev, { live = false } = {}) {
+  const p = ev.payload && typeof ev.payload === 'object' ? ev.payload : {};
+  const status = typeof p.status === 'string' ? p.status : 'queued';
+  const text = typeof p.text === 'string' ? p.text : '';
+  const messageId = typeof p.messageId === 'string' ? p.messageId : '';
+  if (status === 'delivered') {
+    ensureDeliveredBubble(view, { messageId, text }, ev.ts);
+    if (live) {
+      const q = currentQueue();
+      if (q) {
+        const card = findQueueCardForMessage(p, true);
+        if (card) {
+          q.cards = q.cards.filter((c) => c !== card);
+          if (q.cards.length === 0) q.paused = false;
+          renderQueueTray();
+        }
+        drainQueue();
+      }
+      if (state.followBottom) scrollTurnsToBottom();
+    }
+    return;
+  }
+  if (!live) return;
+  const q = currentQueue();
+  if (!q) return;
+  if (status === 'queued') {
+    let card = findQueueCardForMessage(p, true);
+    if (!card) {
+      state.localCardSeq += 1;
+      card = {
+        localId: `evt_${messageId || state.localCardSeq}`,
+        text,
+        state: 'queued',
+        paused: q.paused,
+        force: false,
+        messageId: messageId || null,
+        createdAt: ev.ts || new Date().toISOString(),
+        error: '',
+      };
+      q.cards.push(card);
+    } else {
+      if (messageId) card.messageId = messageId;
+      if (card.state === 'sending') card.state = 'queued';
+    }
+    renderQueueTray();
+    return;
+  }
+  if (status === 'cancelled') {
+    let card = findQueueCardForMessage(p, true);
+    if (!card) {
+      state.localCardSeq += 1;
+      card = {
+        localId: `evt_${messageId || state.localCardSeq}`,
+        text,
+        state: 'cancelled',
+        paused: true,
+        force: false,
+        messageId: messageId || null,
+        createdAt: ev.ts || new Date().toISOString(),
+        error: '',
+      };
+      q.cards.push(card);
+    } else {
+      if (messageId) card.messageId = messageId;
+      card.state = 'cancelled';
+      card.paused = true;
+      card.force = false;
+    }
+    q.paused = true;
+    for (const c of q.cards) {
+      if (c.state !== 'delivered') c.paused = true;
+    }
+    renderQueueTray();
+    return;
+  }
+  if (status === 'failed' || status === 'sending') {
+    const card = findQueueCardForMessage(p, true);
+    if (card) {
+      card.state = status;
+      renderQueueTray();
+    }
+  }
+}
+
+/* ---------- turn view: messages -> final reply -> status row -> folded process ---------- */
 
 function createTurnView(turn, index) {
   const turnIndex = Number.isInteger(turn.turnIndex) ? turn.turnIndex : index + 1;
@@ -2510,24 +3114,55 @@ function createTurnView(turn, index) {
   head.appendChild(rid);
   article.appendChild(head);
 
-  const userBox = make('div', 'turn-user-msg');
-  userBox.appendChild(make('div', 'turn-user-label', '你'));
-  const userText = make('div', 'user-text');
-  userText.textContent = typeof turn.goal === 'string' ? turn.goal : '';
-  userBox.appendChild(userText);
-  article.appendChild(userBox);
+  // 1) user messages: goal first, delivered follow-ups appended after it.
+  const messagesBox = make('div', 'turn-messages');
+  const goalMsg = createUserMessageEl(typeof turn.goal === 'string' ? turn.goal : '', { label: '你' });
+  const goalTextEl = goalMsg.querySelector('.user-text');
+  messagesBox.appendChild(goalMsg);
+  article.appendChild(messagesBox);
 
-  const tlWrap = make('div', 'turn-timeline-wrap');
+  // 2) final reply (finalText, Markdown, exactly one copy)
+  const finalBox = make('div', 'turn-final');
+  finalBox.hidden = true;
+  finalBox.appendChild(make('h4', 'turn-section-label', '最终回复'));
+  const finalTextEl = make('div', 'turn-result-text md-body');
+  finalBox.appendChild(finalTextEl);
+  article.appendChild(finalBox);
+
+  // 3) compact status/duration row — also the process disclosure button
+  const summaryRow = make('button', 'turn-summary-row');
+  summaryRow.type = 'button';
+  summaryRow.setAttribute('aria-expanded', 'false');
+  const summaryStatus = make('span', 'turn-summary-status', '');
+  const summaryMeta = make('span', 'turn-summary-meta', '');
+  const summaryToggleText = make('span', 'turn-summary-toggle', '');
+  summaryRow.appendChild(summaryStatus);
+  summaryRow.appendChild(summaryMeta);
+  summaryRow.appendChild(summaryToggleText);
+  article.appendChild(summaryRow);
+
+  // error explanation is never folded
+  const reasonEl = make('p', 'turn-result-reason', '');
+  reasonEl.hidden = true;
+  article.appendChild(reasonEl);
+
+  const techDetails = make('details', 'tech-detail');
+  techDetails.hidden = true;
+  techDetails.appendChild(make('summary', 'tl-summary', '技术详情'));
+  const techDetailText = make('pre', 'tl-pre', '');
+  techDetails.appendChild(techDetailText);
+  article.appendChild(techDetails);
+
+  // folded process: thinking / tool calls (paired) / commands / intermediate text
+  const processPanel = make('div', 'turn-process');
+  processPanel.hidden = true;
   const timeline = make('ol', 'turn-timeline timeline');
   const empty = make('p', 'turn-timeline-empty muted small', '等待 agent 输出…');
-  tlWrap.appendChild(timeline);
-  tlWrap.appendChild(empty);
-  article.appendChild(tlWrap);
+  processPanel.appendChild(timeline);
+  processPanel.appendChild(empty);
+  article.appendChild(processPanel);
 
-  const result = make('div', 'turn-result');
-  result.hidden = true;
-  article.appendChild(result);
-
+  // extras: outside fact, diff rollup (collapsed), actions
   const extras = make('div', 'turn-extras');
   const outside = make('p', 'outside-note', '');
   outside.hidden = true;
@@ -2544,15 +3179,6 @@ function createTurnView(turn, index) {
   diffDetails.appendChild(diffList);
   extras.appendChild(diffDetails);
 
-  const cmdDetails = make('details', 'turn-commands-box');
-  cmdDetails.hidden = true;
-  const cmdSummary = make('summary', 'turn-extra-summary', 'agent 命令输出');
-  cmdDetails.appendChild(cmdSummary);
-  cmdDetails.appendChild(make('p', 'sub-note', '以下是 agent 自报的命令与输出，不是 BATON 的独立判定。'));
-  const cmdList = make('ul', 'commands-list');
-  cmdDetails.appendChild(cmdList);
-  extras.appendChild(cmdDetails);
-
   const actions = make('div', 'turn-actions');
   extras.appendChild(actions);
   const actionNote = make('p', 'action-note', '');
@@ -2566,19 +3192,25 @@ function createTurnView(turn, index) {
     article,
     statusEl,
     durEl,
-    userText,
+    messagesBox,
+    goalTextEl,
+    finalBox,
+    finalTextEl,
+    summaryRow,
+    summaryStatus,
+    summaryMeta,
+    summaryToggleText,
+    reasonEl,
+    techDetails,
+    techDetailText,
+    processPanel,
     timeline,
-    timelineWrap: tlWrap,
     timelineEmpty: empty,
-    result,
     outside,
     diffDetails,
     diffSummary,
     diffNote,
     diffList,
-    cmdDetails,
-    cmdSummary,
-    cmdList,
     actions,
     actionNote,
     summary: null,
@@ -2587,16 +3219,462 @@ function createTurnView(turn, index) {
     source: null,
     startedAtMs: turn.startedAt ? Date.parse(turn.startedAt) : turn.createdAt ? Date.parse(turn.createdAt) : null,
     patchStatus: 'loading',
+    steps: [],
+    nextStepId: 1,
+    toolStepByUseId: new Map(),
+    stats: { steps: 0, commands: 0, files: 0 },
+    filePaths: new Set(),
+    openKeys: new Set(),
+    expandedOutputs: new Set(),
+    expanded: false,
+    deliveredByMessageId: new Map(),
+    appendedCount: 0,
+    workspaceChanged: null,
+    diffInit: false,
   };
+  summaryRow.addEventListener('click', () => {
+    setTurnExpanded(view, !view.expanded, { persist: true });
+  });
   setTurnStatus(view, view.active ? 'running' : turn.status, view.active ? undefined : turn.durationMs ?? undefined);
   if (view.active) view.durEl.textContent = '正在运行…';
+  const savedExpanded = view.active ? true : state.expandedTurns.has(view.runId);
+  setTurnExpanded(view, savedExpanded, { persist: false });
+  renderProcess(view);
+  renderTurnSummaryRow(view);
   return view;
 }
 
-function applyTurnEvent(view, ev) {
+function setTurnExpanded(view, expanded, { persist = false } = {}) {
+  view.expanded = Boolean(expanded);
+  view.processPanel.hidden = !view.expanded;
+  if (view.expanded) renderProcess(view);
+  renderTurnSummaryRow(view);
+  if (persist && state.currentSession) {
+    if (view.expanded) state.expandedTurns.add(view.runId);
+    else state.expandedTurns.delete(view.runId);
+    saveExpandedTurns(state.currentSession.id);
+  }
+  if (state.followBottom && state.view === 'session') scrollTurnsToBottom();
+}
+
+function renderTurnSummaryRow(view) {
+  const s = view.stats;
+  let statusText;
+  let tone;
+  let durText;
+  if (view.finalized && view.summary) {
+    const st = view.summary.status;
+    statusText = st === 'cancelled' ? '已中断' : STATUS_LABELS[st] ?? '未完成';
+    tone = statusTone(st);
+    durText = `用时 ${formatDuration(view.summary.durationMs)}`;
+  } else {
+    statusText = '运行中';
+    tone = 'running';
+    const base = view.startedAtMs ?? Date.now();
+    durText = `已用时 ${formatClock(Date.now() - base)}`;
+  }
+  view.summaryStatus.textContent = statusText;
+  view.summaryStatus.className = `turn-summary-status ${tone}`;
+  view.summaryMeta.textContent = [durText, `${s.commands} 条命令`, `${s.files} 个文件改动`].join(' · ');
+  view.summaryToggleText.textContent = `${view.expanded ? '收起过程' : '查看过程'}（${s.steps} 步 · ${s.commands} 条命令 · ${s.files} 个文件变更）`;
+  view.summaryRow.setAttribute('aria-expanded', String(view.expanded));
+  if (view.summary) {
+    const a = view.summary.agent ?? {};
+    const exit = view.summary.exitCode !== null && view.summary.exitCode !== undefined ? view.summary.exitCode : '—';
+    view.summaryRow.title = `agent：${agentName(a.id)}${a.version ? ` ${a.version}` : ''} · 权限档：${permissionLabel(a.id, a.permission)} · exit code：${exit}`;
+  } else {
+    view.summaryRow.title = '';
+  }
+}
+
+function bindDetailsOpen(view, details, key) {
+  if (!key) return;
+  if (view.openKeys.has(key)) details.open = true;
+  details.addEventListener('toggle', () => {
+    if (details.open) view.openKeys.add(key);
+    else view.openKeys.delete(key);
+  });
+}
+
+function addActivityStep(view, p) {
+  const kind = typeof p.kind === 'string' && p.kind ? p.kind : 'unknown';
+  const d = p.detail && typeof p.detail === 'object' && !Array.isArray(p.detail) ? p.detail : {};
+  const detailText = typeof d.text === 'string' ? d.text : '';
+  const truncNote = truncNoteFromOmitted(d.truncated?.omittedBytes);
+  const base = { id: `s${view.nextStepId++}`, kind };
+
+  if (kind === 'tool_use') {
+    const step = {
+      ...base,
+      type: 'tool',
+      toolClass: d.toolClass === 'command' ? 'command' : 'tool',
+      toolUseId: typeof d.toolUseId === 'string' ? d.toolUseId : null,
+      name: typeof d.name === 'string' && d.name ? d.name : '工具',
+      summary: typeof p.summary === 'string' ? p.summary : '',
+      inputSummary: typeof d.inputSummary === 'string' ? d.inputSummary : '',
+      description: typeof d.description === 'string' ? d.description : '',
+      status: 'pending',
+      result: null,
+    };
+    if (step.toolUseId) view.toolStepByUseId.set(step.toolUseId, step);
+    view.steps.push(step);
+    return step;
+  }
+  if (kind === 'file_edit') {
+    const step = {
+      ...base,
+      type: 'tool',
+      toolClass: 'file_edit',
+      toolUseId: typeof d.toolUseId === 'string' ? d.toolUseId : null,
+      name: typeof d.tool === 'string' && d.tool ? d.tool : 'Edit',
+      path: typeof d.path === 'string' ? d.path : '',
+      summary: typeof p.summary === 'string' ? p.summary : '',
+      inputSummary: typeof d.inputSummary === 'string' ? d.inputSummary : '',
+      status: 'pending',
+      result: null,
+    };
+    if (step.path) view.filePaths.add(step.path);
+    if (step.toolUseId) view.toolStepByUseId.set(step.toolUseId, step);
+    view.steps.push(step);
+    return step;
+  }
+  if (kind === 'tool_result') {
+    const toolUseId = typeof d.toolUseId === 'string' ? d.toolUseId : null;
+    const target = toolUseId ? view.toolStepByUseId.get(toolUseId) : null;
+    const result = {
+      ok: d.ok !== false,
+      output: typeof d.outputSummary === 'string' ? d.outputSummary : '',
+      truncated: d.truncated && typeof d.truncated === 'object' ? d.truncated : null,
+      name: typeof d.name === 'string' && d.name ? d.name : null,
+    };
+    if (target) {
+      target.result = result;
+      target.status = result.ok ? 'ok' : 'error';
+      return target;
+    }
+    const step = {
+      ...base,
+      type: 'tool_result',
+      toolUseId,
+      name: result.name || '工具',
+      ok: result.ok,
+      output: result.output,
+      truncated: result.truncated,
+      summary: typeof p.summary === 'string' ? p.summary : '',
+      status: result.ok ? 'ok' : 'error',
+    };
+    view.steps.push(step);
+    return step;
+  }
+  if (kind === 'command') {
+    const toolUseId = typeof d.toolUseId === 'string' ? d.toolUseId : null;
+    const target = toolUseId ? view.toolStepByUseId.get(toolUseId) : null;
+    const exitCode = typeof d.exitCode === 'number' ? d.exitCode : null;
+    const fields = {
+      toolClass: 'command',
+      command: typeof d.command === 'string' ? d.command : typeof p.summary === 'string' ? p.summary : '',
+      exitCode,
+      ok: d.ok !== false && (exitCode === null || exitCode === 0),
+      status: d.ok === false || (exitCode !== null && exitCode !== 0) ? 'error' : 'ok',
+      output: typeof d.output === 'string' ? d.output : '',
+      truncated: d.truncated && typeof d.truncated === 'object' ? d.truncated : null,
+      description: typeof d.description === 'string' ? d.description : '',
+      result: null,
+    };
+    if (target) {
+      Object.assign(target, fields);
+      return target;
+    }
+    const step = { ...base, type: 'command', toolUseId, name: 'Bash', summary: typeof p.summary === 'string' ? p.summary : '', inputSummary: '', ...fields };
+    view.steps.push(step);
+    return step;
+  }
+  if (kind === 'message' || kind === 'thinking' || kind === 'reasoning') {
+    const step = {
+      ...base,
+      type: kind === 'message' ? 'message' : 'thinking',
+      text: detailText || (typeof p.summary === 'string' ? p.summary : ''),
+      summary: typeof p.summary === 'string' ? p.summary : '',
+      truncNote,
+    };
+    view.steps.push(step);
+    return step;
+  }
+  if (kind === 'approval' || kind === 'question') {
+    const step = { ...base, type: kind, summary: typeof p.summary === 'string' ? p.summary : '', detail: d };
+    view.steps.push(step);
+    return step;
+  }
+  if (kind === 'raw') {
+    const step = { ...base, type: 'raw', text: detailText, summary: typeof p.summary === 'string' ? p.summary : '', truncNote };
+    view.steps.push(step);
+    return step;
+  }
+  const step = { ...base, type: 'unknown', summary: typeof p.summary === 'string' ? p.summary : '', detail: d };
+  view.steps.push(step);
+  return step;
+}
+
+function groupSteps(steps) {
+  const out = [];
+  let run = [];
+  const flush = () => {
+    if (!run.length) return;
+    const hasCall = run.some(
+      (s) => s.type === 'tool' || s.type === 'command' || s.toolClass === 'command' || s.toolClass === 'file_edit',
+    );
+    if (run.length >= 2 && hasCall) {
+      out.push({ type: 'work', key: `work:${run[0].id}`, steps: [...run] });
+    } else {
+      for (const s of run) out.push({ type: 'step', step: s });
+    }
+    run = [];
+  };
+  for (const step of steps) {
+    const isWork = step.type === 'thinking' || step.type === 'tool' || step.type === 'command' || step.type === 'tool_result';
+    if (isWork) run.push(step);
+    else {
+      flush();
+      out.push({ type: 'step', step });
+    }
+  }
+  flush();
+  return out;
+}
+
+function workRunSentence(view, steps) {
+  const counts = { read: 0, edit: 0, search: 0, command: 0, tool: 0, think: 0, failed: 0, interrupted: 0 };
+  for (const s of steps) {
+    if (s.type === 'thinking') counts.think += 1;
+    else if (s.type === 'command' || s.toolClass === 'command') counts.command += 1;
+    else if (s.toolClass === 'file_edit' || /^(Edit|Write|MultiEdit|NotebookEdit)$/.test(s.name || '')) counts.edit += 1;
+    else if (/^Read$/.test(s.name || '')) counts.read += 1;
+    else if (/^(Grep|Glob)$/.test(s.name || '')) counts.search += 1;
+    else if (s.type === 'tool' || s.type === 'tool_result') counts.tool += 1;
+
+    let failed = false;
+    if (s.type === 'command' || s.toolClass === 'command') {
+      failed = s.status === 'error' || s.ok === false || (typeof s.exitCode === 'number' && s.exitCode !== 0);
+    } else if (s.result) {
+      failed = s.result.ok === false || s.status === 'error';
+    } else {
+      failed = s.ok === false || s.status === 'error';
+    }
+    if (failed) counts.failed += 1;
+    if (view.finalized && view.summary?.status === 'cancelled' && s.type === 'tool' && s.status === 'pending') {
+      counts.interrupted += 1;
+    }
+  }
+  const parts = [];
+  if (counts.read) parts.push(`读取 ${counts.read} 个文件`);
+  if (counts.edit) parts.push(`修改 ${counts.edit} 个文件`);
+  if (counts.search) parts.push(`搜索 ${counts.search} 次`);
+  if (counts.command) parts.push(`运行 ${counts.command} 条命令`);
+  if (counts.tool) parts.push(`调用 ${counts.tool} 个工具`);
+  if (counts.think) parts.push(`思考 ${counts.think} 次`);
+  if (counts.failed) parts.push(`失败 ${counts.failed} 次`);
+  if (counts.interrupted) parts.push(`中断 ${counts.interrupted} 步`);
+  if (!parts.length) parts.push(`${steps.length} 步`);
+  return parts.join('、');
+}
+
+function buildStepContent(view, step, tag = 'div') {
+  if (step.type === 'message') {
+    const finalText = view.finalized && view.summary ? String(view.summary.finalText ?? '') : '';
+    if (view.finalized && sameReplyText(step.text, finalText)) {
+      const node = make(tag, 'tl-item message dup');
+      const content = make('div', 'tl-content');
+      content.appendChild(make('div', 'tl-dup-final', '最终回复（已在上方显示）'));
+      node.appendChild(content);
+      return node;
+    }
+    const node = make(tag, 'tl-item message');
+    const content = make('div', 'tl-content');
+    const body = make('div', 'tl-md md-body');
+    setMarkdown(body, step.text && step.text.trim() !== '' ? step.text : '（agent 没有文字输出）');
+    content.appendChild(body);
+    if (step.truncNote) content.appendChild(make('p', 'trunc-note', step.truncNote));
+    node.appendChild(content);
+    return node;
+  }
+  if (step.type === 'thinking') {
+    const node = make(tag, 'tl-item thinking');
+    const content = make('div', 'tl-content');
+    const details = make('details', 'tl-details thinking-details');
+    bindDetailsOpen(view, details, `think:${step.id}`);
+    const summaryText = firstLine(step.summary || step.text) || '…';
+    details.appendChild(make('summary', 'tl-summary', `思考：${clip(summaryText, 100)}`));
+    details.appendChild(make('pre', 'tl-pre', step.text || '（没有内容）'));
+    if (step.truncNote) details.appendChild(make('p', 'trunc-note', step.truncNote));
+    content.appendChild(details);
+    node.appendChild(content);
+    return node;
+  }
+  if (step.type === 'command' || step.toolClass === 'command') {
+    const node = make(tag, `tl-item command${step.status === 'error' ? ' error' : ''}`);
+    const content = make('div', 'tl-content');
+    const head = make('div', 'tl-command-head');
+    if (step.description) head.appendChild(make('span', 'tl-command-desc', step.description));
+    const cmdEl = make('code', 'command-text', step.command || step.inputSummary || step.summary || '(命令)');
+    cmdEl.title = step.command || step.inputSummary || '';
+    head.appendChild(cmdEl);
+    if (typeof step.exitCode === 'number') {
+      head.appendChild(make('span', `chip ${step.exitCode === 0 ? 'ok' : 'err'}`, `退出码 ${step.exitCode}`));
+    } else if (step.status === 'pending') {
+      head.appendChild(make('span', 'chip', '进行中'));
+    } else if (step.ok === false || step.status === 'error') {
+      head.appendChild(make('span', 'chip err', '未成功'));
+    }
+    content.appendChild(head);
+    const output = typeof step.output === 'string' ? step.output : '';
+    if (output) {
+      const outKey = `out:${step.id}`;
+      const expanded = view.expandedOutputs.has(outKey);
+      const limit = 1200;
+      const isLong = output.length > limit;
+      const shown = expanded || !isLong ? output : output.slice(0, limit);
+      content.appendChild(make('pre', 'command-output', shown + (isLong && !expanded ? '\n…' : '')));
+      if (isLong) {
+        const btn = make('button', 'inline-action output-toggle', expanded ? '收起输出' : '展开全部输出');
+        btn.type = 'button';
+        btn.addEventListener('click', () => {
+          if (view.expandedOutputs.has(outKey)) view.expandedOutputs.delete(outKey);
+          else view.expandedOutputs.add(outKey);
+          renderProcess(view);
+        });
+        content.appendChild(btn);
+      }
+    }
+    if (step.truncated && step.truncated.omittedBytes > 0) {
+      content.appendChild(make('p', 'trunc-note', truncNoteFromOmitted(step.truncated.omittedBytes)));
+    }
+    node.appendChild(content);
+    return node;
+  }
+  if (step.type === 'tool' || step.type === 'tool_result') {
+    const isEdit = step.toolClass === 'file_edit' || /^(Edit|Write|MultiEdit|NotebookEdit)$/.test(step.name || '');
+    const failed = step.status === 'error' || (step.result && step.result.ok === false) || step.ok === false;
+    const node = make(tag, `tl-item ${failed ? 'warn' : 'info'}`);
+    const content = make('div', 'tl-content');
+    const line = make('div', 'tl-line');
+    let label;
+    if (step.type === 'tool_result') {
+      label = `工具结果 · ${step.name || '工具'}（${step.ok === false ? '出错' : '返回'}）`;
+    } else if (isEdit) {
+      label = `修改文件：${step.path || step.summary || '(未知路径)'}`;
+    } else {
+      label = `使用工具 ${step.name || '工具'}${step.inputSummary ? ` · ${clip(step.inputSummary, 120)}` : ''}`;
+    }
+    line.appendChild(make('span', 'tl-text', label));
+    if (step.type === 'tool' && step.status === 'pending' && step.toolClass !== 'command') {
+      line.appendChild(make('span', 'chip', '进行中'));
+    }
+    if (step.type === 'tool' && step.result) {
+      line.appendChild(make('span', `chip ${step.result.ok ? 'ok' : 'err'}`, step.result.ok ? '完成' : '出错'));
+    }
+    content.appendChild(line);
+    const output = step.type === 'tool_result' ? step.output : step.result?.output;
+    const detailParts = [];
+    if (step.inputSummary) detailParts.push(`输入：${step.inputSummary}`);
+    if (output) detailParts.push(output);
+    if (detailParts.length) {
+      const details = make('details', 'tl-details');
+      bindDetailsOpen(view, details, `tool:${step.id}`);
+      details.appendChild(make('summary', 'tl-summary', step.type === 'tool_result' ? '查看工具输出' : '查看工具详情'));
+      details.appendChild(make('pre', 'tl-pre', detailParts.join('\n\n')));
+      const tr = step.truncated || step.result?.truncated;
+      if (tr && tr.omittedBytes > 0) details.appendChild(make('p', 'trunc-note', truncNoteFromOmitted(tr.omittedBytes)));
+      content.appendChild(details);
+    }
+    node.appendChild(content);
+    return node;
+  }
+  if (step.type === 'approval' || step.type === 'question') {
+    const node = make(tag, 'tl-item warn');
+    const content = make('div', 'tl-content');
+    const line = make('div', 'tl-line');
+    line.appendChild(
+      make(
+        'span',
+        'tl-text',
+        step.type === 'question' ? `agent 提问：${step.summary || '（无内容）'}` : `请求审批：${step.summary || '（无说明）'}`,
+      ),
+    );
+    content.appendChild(line);
+    const details = make('details', 'tl-details');
+    bindDetailsOpen(view, details, `approval:${step.id}`);
+    details.appendChild(make('summary', 'tl-summary', '查看详情'));
+    let text = '';
+    try {
+      text = JSON.stringify(step.detail ?? {}, null, 2);
+    } catch {
+      text = String(step.detail ?? '');
+    }
+    details.appendChild(make('pre', 'tl-pre', text));
+    content.appendChild(details);
+    node.appendChild(content);
+    return node;
+  }
+  if (step.type === 'raw') {
+    const node = make(tag, 'tl-item muted');
+    const content = make('div', 'tl-content');
+    const line = make('div', 'tl-line');
+    line.appendChild(make('span', 'tl-text', `stderr：${clip(step.text || step.summary || '', 200)}`));
+    content.appendChild(line);
+    if (step.text && step.text.trim() !== '' && normalizeReplyText(step.text) !== normalizeReplyText(step.summary)) {
+      const details = make('details', 'tl-details');
+      bindDetailsOpen(view, details, `raw:${step.id}`);
+      details.appendChild(make('summary', 'tl-summary', '展开原始行'));
+      details.appendChild(make('pre', 'tl-pre', step.text));
+      if (step.truncNote) details.appendChild(make('p', 'trunc-note', step.truncNote));
+      content.appendChild(details);
+    } else if (step.truncNote) {
+      content.appendChild(make('p', 'trunc-note', step.truncNote));
+    }
+    node.appendChild(content);
+    return node;
+  }
+  const node = make(tag, 'tl-item muted');
+  const content = make('div', 'tl-content');
+  const line = make('div', 'tl-line');
+  line.appendChild(make('span', 'tl-text', `${step.kind || 'unknown'}${step.summary ? `：${step.summary}` : ''}`));
+  content.appendChild(line);
+  node.appendChild(content);
+  return node;
+}
+
+function renderProcess(view) {
+  const prevScroll = view.processPanel.scrollTop;
+  view.timeline.replaceChildren();
+  const groups = groupSteps(view.steps);
+  for (const group of groups) {
+    if (group.type === 'work') {
+      const li = make('li', 'work-run-item');
+      const details = make('details', 'work-run');
+      bindDetailsOpen(view, details, group.key);
+      details.appendChild(make('summary', 'work-run-summary', workRunSentence(view, group.steps)));
+      const body = make('div', 'work-run-body');
+      for (const step of group.steps) body.appendChild(buildStepContent(view, step, 'div'));
+      details.appendChild(body);
+      li.appendChild(details);
+      view.timeline.appendChild(li);
+    } else {
+      view.timeline.appendChild(buildStepContent(view, group.step, 'li'));
+    }
+  }
+  const hasSteps = view.steps.length > 0;
+  view.timeline.hidden = !hasSteps;
+  view.timelineEmpty.hidden = hasSteps;
+  if (!hasSteps) {
+    view.timelineEmpty.textContent = view.finalized ? '这一轮没有过程记录。' : '等待 agent 输出…';
+  }
+  view.processPanel.scrollTop = prevScroll;
+}
+
+function applyTurnEvent(view, ev, { live = false } = {}) {
   if (!ev || typeof ev.type !== 'string') return;
-  if (ev.type === 'run.queued' && ev.payload?.task?.goal && !view.userText.textContent) {
-    view.userText.textContent = ev.payload.task.goal;
+  if (ev.type === 'run.queued' && ev.payload?.task?.goal && view.goalTextEl && !view.goalTextEl.textContent) {
+    view.goalTextEl.textContent = ev.payload.task.goal;
   }
   if ((ev.type === 'run.started' || ev.type === 'run.queued') && !view.startedAtMs) {
     const ts = Date.parse(ev.ts);
@@ -2604,6 +3682,10 @@ function applyTurnEvent(view, ev) {
   }
   if (ev.type === 'workspace.changed') {
     view.workspaceChanged = ev.payload ?? null;
+    const files = Array.isArray(ev.payload?.files) ? ev.payload.files : [];
+    view.stats.files = files.length;
+    renderTurnSummaryRow(view);
+    if (live && state.followBottom) scrollTurnsToBottom();
     return;
   }
   if (ev.type === 'workspace.outside_changed') {
@@ -2616,74 +3698,73 @@ function applyTurnEvent(view, ev) {
     }
     return;
   }
-  const entry = describeEvent(ev);
-  if (entry) {
-    view.timelineEmpty.hidden = true;
-    appendTimelineItemTo(view.timeline, entry, { scrollWrap: state.sessionTurns });
+  if (ev.type === 'user.message') {
+    handleUserMessageEvent(view, ev, { live });
+    return;
+  }
+  if (ev.type === 'agent.activity') {
+    const p = ev.payload && typeof ev.payload === 'object' ? ev.payload : {};
+    const kind = typeof p.kind === 'string' ? p.kind : 'unknown';
+    if (kind === 'status') return;
+    view.stats.steps += 1;
+    if (kind === 'command') view.stats.commands += 1;
+    addActivityStep(view, p);
+    view.stats.files = view.workspaceChanged
+      ? Array.isArray(view.workspaceChanged.files)
+        ? view.workspaceChanged.files.length
+        : 0
+      : view.filePaths.size;
+    renderProcess(view);
+    renderTurnSummaryRow(view);
+    if (live && state.followBottom) scrollTurnsToBottom();
   }
 }
 
 function renderTurnResult(view, summary) {
-  const result = view.result;
-  result.replaceChildren();
-  result.hidden = false;
-  const tone = summary.status === 'succeeded' ? 'ok' : summary.status === 'failed' ? 'err' : summary.status === 'cancelled' ? 'muted' : 'warn';
-  result.className = `turn-result ${tone}`;
-  const statusText = RESULT_TITLES[summary.status] ?? statusLabel(summary.status);
-  result.appendChild(make('h4', 'turn-result-title', `本轮结果：${statusText}`));
-
+  // Only a successful run's finalText is the "final reply". Failed/cancelled
+  // runs carry SDK error diagnostics in finalText — show those via the reason
+  // line / process area instead of labelling them as a reply.
+  const finalText = typeof summary.finalText === 'string' ? summary.finalText : '';
+  if (summary.status === 'succeeded' && finalText.trim() !== '') {
+    view.finalBox.hidden = false;
+    setMarkdown(view.finalTextEl, finalText);
+  } else {
+    view.finalBox.hidden = true;
+    view.finalTextEl.dataset.mdText = '';
+    view.finalTextEl.innerHTML = '';
+  }
   const info = resultReason(summary);
-  if (info.text) result.appendChild(make('p', 'turn-result-reason', info.text));
-
-  const metaParts = [];
-  metaParts.push(`agent：${agentName(summary.agent?.id)}${summary.agent?.version ? ` ${summary.agent.version}` : ''}`);
-  metaParts.push(`权限档：${permissionLabel(summary.agent?.id, summary.agent?.permission)}`);
-  metaParts.push(`耗时：${formatDuration(summary.durationMs)}`);
-  metaParts.push(`exit code：${summary.exitCode !== null && summary.exitCode !== undefined ? summary.exitCode : '—'}`);
-  if (summary.clockAnomaly) metaParts.push('（本机时间有回拨，耗时按 0 计）');
-  result.appendChild(make('p', 'turn-result-meta muted small', metaParts.join(' · ')));
-
-  if (info.tech) {
-    const details = make('details', 'tech-detail');
-    details.appendChild(make('summary', 'tl-summary', '技术详情'));
-    details.appendChild(make('pre', 'tl-pre', info.tech));
-    result.appendChild(details);
-  }
-
-  if (typeof summary.finalText === 'string' && summary.finalText.trim() !== '') {
-    result.appendChild(make('h5', 'turn-result-subtitle', 'agent 的回复'));
-    const body = make('div', 'turn-result-text md-body');
-    setMarkdown(body, summary.finalText);
-    result.appendChild(body);
-  }
+  view.reasonEl.hidden = !info.text;
+  view.reasonEl.textContent = info.text || '';
+  view.techDetails.hidden = !info.tech;
+  view.techDetails.open = false;
+  view.techDetailText.textContent = info.tech || '';
+  renderTurnSummaryRow(view);
 }
 
 function renderTurnExtras(view, summary) {
-  // outside_changed fact line
+  // outside_changed fact line (never folded)
   const outsideInfo = outsidePathsText(summary);
   if (outsideInfo) {
     view.outside.textContent = outsideInfo.text;
     view.outside.title = outsideInfo.title;
     view.outside.dataset.git = outsideInfo.gitChanged ? '1' : '0';
     view.outside.hidden = false;
-  }
-
-  // commands
-  const commands = Array.isArray(summary.commands) ? summary.commands : [];
-  if (commands.length > 0) {
-    view.cmdDetails.hidden = false;
-    view.cmdSummary.textContent = `agent 命令 / 测试输出（${commands.length}）`;
-    renderCommandsInto(view.cmdList, commands);
   } else {
-    view.cmdDetails.hidden = true;
+    view.outside.hidden = true;
+    view.outside.textContent = '';
+    view.outside.title = '';
   }
 
-  // diff
+  // diff rollup: collapsed by default; per-file unified diff / non-git manifest on expand
   const wc = summary.workspaceChanged;
   if (wc) {
     view.diffDetails.hidden = false;
     view.diffSummary.textContent = `文件改动（${Array.isArray(wc.files) ? wc.files.length : 0} 个）`;
-    view.diffDetails.open = false;
+    if (!view.diffInit) {
+      view.diffDetails.open = false;
+      view.diffInit = true;
+    }
     const patch = state.sessionPatches.get(view.runId);
     const patchText = patch && patch.status === 'ok' ? patch.text : null;
     renderDiffFilesInto({
@@ -2707,6 +3788,8 @@ function renderTurnExtras(view, summary) {
     view.diffDetails.hidden = true;
   }
 
+  if (state.view === 'session' && state.followBottom) scrollTurnsToBottom();
+
   // actions
   const terminal = ACTIONABLE_STATUSES.has(summary.status);
   view.actions.replaceChildren();
@@ -2726,6 +3809,98 @@ function renderTurnExtras(view, summary) {
     }
   }
 }
+
+function reconcileQueueFromSummary(summary, view) {
+  const session = state.currentSession;
+  if (!session) return;
+  const q = queueFor(session.id);
+  if (!q.cards.length) {
+    renderQueueTray();
+    return;
+  }
+  const list = Array.isArray(summary?.userMessages) ? summary.userMessages : [];
+  for (const m of list) {
+    if (!m || typeof m.messageId !== 'string' || !m.messageId) continue;
+    const card = q.cards.find((c) => c.messageId === m.messageId);
+    if (!card) continue;
+    if (m.status === 'delivered') {
+      if (view) ensureDeliveredBubble(view, m, null);
+      q.cards = q.cards.filter((c) => c !== card);
+    } else if (m.status === 'cancelled') {
+      card.state = 'cancelled';
+      card.paused = true;
+    } else if (m.status === 'queued' || m.status === 'failed' || m.status === 'sending') {
+      card.paused = true;
+    }
+  }
+  if (q.cards.length > 0) {
+    q.paused = true;
+    for (const c of q.cards) c.paused = true;
+  } else {
+    q.paused = false;
+  }
+  renderQueueTray();
+}
+
+function finalizeTurnView(view, summary, { live = false } = {}) {
+  view.summary = summary;
+  view.finalized = true;
+  view.active = false;
+  setTurnStatus(view, summary.status, summary.durationMs);
+  if (typeof summary.goal === 'string' && summary.goal !== '' && view.goalTextEl) view.goalTextEl.textContent = summary.goal;
+
+  const files = Array.isArray(summary.filesChanged)
+    ? summary.filesChanged.length
+    : summary.workspaceChanged && Array.isArray(summary.workspaceChanged.files)
+      ? summary.workspaceChanged.files.length
+      : view.stats.files;
+  const commands = Array.isArray(summary.commands) ? summary.commands.length : view.stats.commands;
+  let steps = view.stats.steps;
+  if (typeof summary.activityCount === 'number') {
+    steps = Math.max(0, summary.activityCount - (summary.kindCounts?.status ?? 0));
+  }
+  view.stats = { steps, commands, files };
+
+  if (Array.isArray(summary.userMessages)) {
+    for (const m of summary.userMessages) {
+      if (m && m.status === 'delivered') ensureDeliveredBubble(view, m, null);
+    }
+  }
+
+  renderTurnResult(view, summary);
+  renderTurnExtras(view, summary);
+
+  // Finished turns collapse by default; expanded state is remembered per session.
+  const pinned = state.expandedTurnsSessionId === state.currentSession?.id && state.expandedTurns.has(view.runId);
+  setTurnExpanded(view, pinned, { persist: false });
+  renderProcess(view);
+
+  if (summary.workspaceChanged) loadTurnPatch(view, summary);
+  if (state.view === 'session' && state.followBottom) scrollTurnsToBottom();
+
+  if (live && state.currentSession) {
+    const session = state.currentSession;
+    session.running = false;
+    session.activeRunId = null;
+    session.lastStatus = summary.status;
+    if (summary.status === 'succeeded' && !session.claudeSessionId) {
+      session.claudeSessionId = summary.claudeSessionId || summary.agent?.sessionId || null;
+      session.resumable = Boolean(session.claudeSessionId);
+    }
+    if (typeof summary.turnIndex === 'number') {
+      session.turnCount = Math.max(session.turnCount ?? 0, summary.turnIndex);
+    }
+    reconcileQueueFromSummary(summary, view);
+    els.sessionStopBtn.disabled = false;
+    els.sessionStopBtn.textContent = '停止';
+    renderSessionHeader();
+    scheduleSidebarRefresh(true);
+  } else {
+    renderTurnSummaryRow(view);
+    updateJumpLatestButton();
+  }
+}
+
 
 async function exportTurnPatch(view, summary) {
   let patch = state.sessionPatches.get(view.runId);
@@ -2775,48 +3950,6 @@ async function loadTurnPatch(view, summary) {
   state.sessionPatches.set(view.runId, patch);
   if (!state.currentSession || state.turnViews.get(view.runId) !== view) return;
   renderTurnExtras(view, view.summary ?? summary);
-}
-
-function finalizeTurnView(view, summary, { live = false } = {}) {
-  view.summary = summary;
-  view.finalized = true;
-  view.active = false;
-  setTurnStatus(view, summary.status, summary.durationMs);
-  if (typeof summary.goal === 'string' && summary.goal !== '') view.userText.textContent = summary.goal;
-  if (!view.timeline.children.length) {
-    view.timelineEmpty.hidden = false;
-    view.timelineEmpty.textContent = '这一轮没有过程记录。';
-  } else {
-    view.timelineEmpty.hidden = true;
-  }
-  renderTurnResult(view, summary);
-  renderTurnExtras(view, summary);
-  if (summary.workspaceChanged) loadTurnPatch(view, summary);
-
-  if (live && state.currentSession) {
-    const session = state.currentSession;
-    session.running = false;
-    session.activeRunId = null;
-    session.lastStatus = summary.status;
-    if (summary.status === 'succeeded' && !session.claudeSessionId) {
-      session.claudeSessionId = summary.claudeSessionId || summary.agent?.sessionId || null;
-      session.resumable = Boolean(session.claudeSessionId);
-    }
-    if (typeof summary.turnIndex === 'number') {
-      session.turnCount = Math.max(session.turnCount ?? 0, summary.turnIndex);
-    }
-    renderSessionHeader();
-    scheduleSidebarRefresh(true);
-    if (typeof requestAnimationFrame === 'function') {
-      requestAnimationFrame(() => {
-        try {
-          view.result.scrollIntoView({ block: 'nearest' });
-        } catch {
-          /* ignore */
-        }
-      });
-    }
-  }
 }
 
 function mergeTurnDetail(turn, summary) {
@@ -2872,9 +4005,9 @@ async function loadTurnReplay(view, token) {
   const text = await res.text();
   if (token !== state.sessionToken) return;
   const { events, summary } = parseSseText(text);
-  for (const ev of events) applyTurnEvent(view, ev);
+  for (const ev of events) applyTurnEvent(view, ev, { live: false });
   if (summary) {
-    finalizeTurnView(view, summary);
+    finalizeTurnView(view, summary, { live: false });
   } else if (events.length === 0) {
     view.timelineEmpty.hidden = false;
     view.timelineEmpty.textContent = '这一轮没有过程记录。';
@@ -2895,7 +4028,7 @@ function connectTurnSse(view, token) {
     } catch {
       return;
     }
-    applyTurnEvent(view, ev);
+    applyTurnEvent(view, ev, { live: true });
   };
   es.addEventListener('summary', (e) => {
     let summary;
@@ -2938,6 +4071,7 @@ async function openSession(sessionId, { liveRunId = null } = {}) {
   state.sessionPatches = new Map();
   state.selectedSessionId = sessionId;
   state.unassignedActive = false;
+  saveSession(sessionId);
   renderProjectTree();
   setBackTarget('project');
   els.sessionTitleInput.value = '载入中…';
@@ -2956,6 +4090,9 @@ async function openSession(sessionId, { liveRunId = null } = {}) {
   els.turnGoal.value = '';
   els.sessionTurns.replaceChildren();
   els.sessionTurns.appendChild(make('p', 'muted small', '正在读取会话…'));
+  els.jumpLatestBtn.hidden = true;
+  state.followBottom = true;
+  loadExpandedTurns(sessionId);
   setView('session');
   try {
     history.replaceState(null, '', `#session/${sessionId}`);
@@ -3011,7 +4148,10 @@ async function openSession(sessionId, { liveRunId = null } = {}) {
     }
   }
   if (data.running) ensureSessionElapsedTimer();
-  els.sessionTurns.scrollTop = els.sessionTurns.scrollHeight;
+  renderQueueTray();
+  state.followBottom = true;
+  scrollTurnsToBottom(true);
+  els.jumpLatestBtn.hidden = true;
   updateSessionComposerState();
   refreshAfterSessionOpen(sessionId);
 }
@@ -3034,6 +4174,10 @@ function backFromSession() {
   state.selectedSessionId = null;
   state.sessionRunning = false;
   state.editingTitle = false;
+  state.followBottom = true;
+  saveSession(null);
+  els.jumpLatestBtn.hidden = true;
+  els.queueTray.hidden = true;
   try {
     history.replaceState(null, '', location.pathname);
   } catch {
@@ -3124,6 +4268,8 @@ async function stopSessionRun() {
   const session = state.currentSession;
   if (!session || !session.activeRunId) return;
   const runId = session.activeRunId;
+  // Stop pauses auto-sending: undelivered tray cards stay in the tray as 已暂停.
+  pauseQueue();
   els.sessionStopBtn.disabled = true;
   els.sessionStopBtn.textContent = '正在停止…';
   const result = await apiJson(`/api/runs/${encodeURIComponent(runId)}/cancel`, { method: 'POST', body: {} });
@@ -3203,40 +4349,26 @@ function mapTurnError(result) {
   return { message: '没能发送这一轮。下一步：检查本地服务后重试。' };
 }
 
-async function submitTurn(event) {
-  event.preventDefault();
-  if (state.sendingTurn) return;
-  const session = state.currentSession;
-  if (!session) return;
-  if (session.running) {
-    setTurnError('agent 正在运行中，等这一轮结束或先停止再发送。');
-    return;
-  }
-  if (!session.resumable) {
-    setTurnError('这个会话还不能续聊：第一轮还没有成功（没有 Claude 会话 id）。');
-    return;
-  }
-  const goal = els.turnGoal.value.trim();
-  if (!goal) {
-    setTurnError('先写下要接着说什么。下一步：输入一句话再点「发送」。');
-    els.turnGoal.focus();
-    return;
-  }
+async function startNewTurnForSession(session, goal, { resumePaused = true } = {}) {
   setTurnError('');
   state.sendingTurn = true;
-  els.turnSendBtn.disabled = true;
-  els.turnGoal.disabled = true;
+  updateSessionComposerState();
   const token = state.sessionToken;
-  const result = await apiJson(`/api/sessions/${encodeURIComponent(session.id)}/turns`, {
-    method: 'POST',
-    body: { goal },
-  });
-  state.sendingTurn = false;
-  if (token !== state.sessionToken || state.currentSession !== session) return;
+  let result;
+  try {
+    result = await apiJson(`/api/sessions/${encodeURIComponent(session.id)}/turns`, {
+      method: 'POST',
+      body: { goal },
+    });
+  } finally {
+    state.sendingTurn = false;
+  }
+  if (token !== state.sessionToken || state.currentSession !== session) return { ok: false, stale: true };
   if (result.status === 0) {
-    setTurnError('没能连上本地服务。下一步：确认 BATON 还开着，然后重试。');
+    const message = '没能连上本地服务。下一步：确认 BATON 还开着，然后重试。';
+    setTurnError(message);
     updateSessionComposerState();
-    return;
+    return { ok: false, error: message };
   }
   if (!result.ok) {
     const info = mapTurnError(result);
@@ -3249,17 +4381,17 @@ async function submitTurn(event) {
           : null,
     );
     updateSessionComposerState();
-    return;
+    return { ok: false, error: info.message };
   }
 
   const runId = result.data?.runId;
   const turnIndex = Number.isInteger(result.data?.turnIndex) ? result.data.turnIndex : session.turns.length + 1;
   if (typeof runId !== 'string' || !runId) {
-    setTurnError('本地服务没有返回这一轮的编号。下一步：刷新页面后重试。');
+    const message = '本地服务没有返回这一轮的编号。下一步：刷新页面后重试。';
+    setTurnError(message);
     updateSessionComposerState();
-    return;
+    return { ok: false, error: message };
   }
-  els.turnGoal.value = '';
   els.turnError.hidden = true;
 
   const turn = {
@@ -3282,12 +4414,68 @@ async function submitTurn(event) {
   view.startedAtMs = Date.now();
   view.durEl.textContent = '正在运行…';
   state.turnViews.set(runId, view);
+  els.sessionStopBtn.disabled = false;
+  els.sessionStopBtn.textContent = '停止';
   els.sessionTurns.appendChild(view.article);
-  els.sessionTurns.scrollTop = els.sessionTurns.scrollHeight;
+  state.followBottom = true;
+  scrollTurnsToBottom(true);
   ensureSessionElapsedTimer();
   connectTurnSse(view, token);
   renderSessionHeader();
   scheduleSidebarRefresh(true);
+
+  // A new turn also resumes a paused follow-up queue (spec: paused until Resume or new turn).
+  if (resumePaused) {
+    const q = queueFor(session.id);
+    if (q.paused || q.cards.length) {
+      q.paused = false;
+      for (const c of q.cards) {
+        if (c.state === 'delivered') continue;
+        if (c.state === 'failed' || c.state === 'cancelled') {
+          c.state = 'queued';
+          c.messageId = null;
+          c.error = '';
+        }
+        c.paused = false;
+        c.force = false;
+      }
+      renderQueueTray();
+      drainQueue();
+    }
+  }
+  return { ok: true, runId };
+}
+
+async function submitTurn(event) {
+  event.preventDefault();
+  if (state.sendingTurn) return;
+  const session = state.currentSession;
+  if (!session) return;
+  const goal = els.turnGoal.value.trim();
+  if (!goal) {
+    setTurnError('先写下要接着说/追加什么。下一步：输入一句话再点「发送」。');
+    els.turnGoal.focus();
+    return;
+  }
+  setTurnError('');
+  if (session.running) {
+    if (!session.activeRunId) {
+      setTurnError('agent 正在停止中…等这一轮结束后再发送。');
+      return;
+    }
+    // Running turn: the message enters the composer tray, not the transcript.
+    enqueueFollowUp(session, goal);
+    return;
+  }
+  if (!session.resumable) {
+    setTurnError('这个会话还不能续聊：第一轮还没有成功（没有 Claude 会话 id）。');
+    return;
+  }
+  const res = await startNewTurnForSession(session, goal);
+  if (res.ok) {
+    els.turnGoal.value = '';
+    els.turnError.hidden = true;
+  }
 }
 
 /* ---------- wiring ---------- */
@@ -3331,6 +4519,34 @@ function wire() {
   els.turnGoal.addEventListener('input', () => {
     if (!els.turnError.hidden) setTurnError('');
   });
+  els.turnGoal.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || e.shiftKey) return;
+    if (e.isComposing || state.composing || e.keyCode === 229) return;
+    e.preventDefault();
+    if (state.sendingTurn) return;
+    if (typeof els.turnForm.requestSubmit === 'function') els.turnForm.requestSubmit();
+    else submitTurn(new Event('submit', { cancelable: true }));
+  });
+  els.turnGoal.addEventListener('compositionstart', () => {
+    state.composing = true;
+  });
+  els.turnGoal.addEventListener('compositionend', () => {
+    state.composing = false;
+  });
+
+  els.queueResumeBtn.addEventListener('click', () => resumeQueue());
+  els.queueClearBtn.addEventListener('click', () => clearQueue());
+
+  els.sessionTurns.addEventListener('scroll', () => {
+    if (state.view !== 'session') return;
+    state.followBottom = nearBottom(els.sessionTurns);
+    updateJumpLatestButton();
+  });
+  els.jumpLatestBtn.addEventListener('click', () => {
+    state.followBottom = true;
+    scrollTurnsToBottom(true);
+    updateJumpLatestButton();
+  });
 
   els.newProjectDir.addEventListener('input', () => {
     els.newProjectDir.title = els.newProjectDir.value.trim();
@@ -3360,10 +4576,10 @@ function wire() {
     const text = codeEl.textContent ?? '';
     const ok = await copyToClipboard(text);
     const previous = btn.textContent;
-    btn.textContent = ok ? '已复制' : '复制失败';
+    btn.textContent = ok ? '✓ 已复制' : '复制失败';
     setTimeout(() => {
       btn.textContent = previous || '复制';
-    }, 1400);
+    }, 1500);
   });
 }
 
@@ -3446,6 +4662,15 @@ async function init() {
   if (hash && /^[A-Za-z0-9_-]+$/.test(hash)) {
     await openRun(hash, null, { initial: true });
     return;
+  }
+  const savedSession = readSavedSession();
+  if (savedSession && /^ses_[A-Za-z0-9_-]+$/.test(savedSession)) {
+    const data = await getJson(`/api/sessions/${encodeURIComponent(savedSession)}`);
+    if (data && data.id === savedSession) {
+      await openSession(savedSession);
+      return;
+    }
+    saveSession(null);
   }
   await pickInitialProject();
 }
