@@ -1,6 +1,8 @@
 # BATON 信息架构修订提案：从「任务表单」到「项目 → 任务」工作台壳
 
-日期：2026-12-30 · 作者：product · 性质：一页提案，交老板确认；确认后由 product 同步 `docs/prd.md`、`docs/experience.md`、`docs/metrics.md`（本文件不改活文档结论）
+> **【2026-12-30 最终定调：本提案中轻工作台壳（项目 → 任务会话）保留；其余关于 BATON 实现者 LLM、独立验证门、验证命令、预算 / 停滞与自动重试的口径已作废】** 一期「一个会话 = 一个外部 agent（Claude Code / Codex / DSH 之一），壳只包装、展示、留档」；以 `docs/prd.md`、`docs/experience.md`、`docs/metrics.md` 为准。本文件保留作过程记录。
+
+日期：2026-12-30 · 作者：product · 性质：一页提案（已被最终定调取代部分内容，见上）
 
 ---
 

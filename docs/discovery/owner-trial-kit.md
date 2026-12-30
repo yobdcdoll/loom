@@ -1,5 +1,7 @@
 # BATON 老板试用包（owner trial kit）
 
+> **【已被 2026-12-30 最终定调取代，仅作试用过程记录】** 老板最终定调：一期「一个会话 = 一个外部 agent（Claude Code / Codex / DSH 之一），壳只包装、展示、留档」；全部验证交 agent 自测、壳只展示。本文件中「BATON 独立验证门 / 验证命令自动探测与明示 / 复跑验证 / 预算与停滞 / 逐文件 diff 作为必须有」等口径已作废，一律以 `docs/prd.md`、`docs/experience.md`、`docs/metrics.md` 为准。
+
 日期：2026-12-30 · 作者：product · 性质：discovery 试用材料（不替代活文档）  
 口径来源：`docs/problem.md`（问题）· `docs/experience.md`（体验）· `docs/metrics.md`（指标）  
 用途：老板亲自用 2-3 个真实小任务试用 C1（单目录小代码任务 → diff + 自动验证），补真实用户证据缺口（不做外部访谈）；反馈用于回填 `docs/metrics.md` 的实测数据与去留判断。
