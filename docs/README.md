@@ -30,6 +30,7 @@ PRD 现状（2026-12-29）：`docs/prd.md` 为现行唯一权威 PRD（C1 单一
 | `docs/discovery/scout-competitive-scan.md` | scout | 竞品与市场侦察 |
 | `docs/discovery/scout-c1-demand.md` | scout | C1 需求验证（20 条真实工作流） |
 | `docs/discovery/owner-trial-kit.md` | product | 老板试用包：试用说明、观察表、最小体验交互清单（试用材料，不替代活文档） |
+| `docs/discovery/workspace-shell-proposal.md` | product | 信息架构修订提案：任务表单 → 项目/工作区工作台壳（待老板确认；确认后落进活文档） |
 
 ## 冲突处理
 
