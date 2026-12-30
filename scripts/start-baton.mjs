@@ -1,24 +1,30 @@
 #!/usr/bin/env node
 /**
- * BATON one-click trial launcher (Windows double-click via start-baton.cmd).
+ * BATON thin-shell trial launcher (Windows double-click via start-baton.cmd,
+ * or PowerShell start-baton.ps1).
  *
  * What it does:
- *   1. loads local credentials/config from .env if present:
+ *   1. loads optional local config from .env if present:
  *        - <repo>/.env   (highest priority)
  *        - %USERPROFILE%/.baton/.env
  *      (keys such as ANTHROPIC_BASE_URL / ANTHROPIC_AUTH_TOKEN / ANTHROPIC_API_KEY /
- *       ANTHROPIC_MODEL / ANTHROPIC_DEFAULT_SONNET_MODEL / BATON_PRICE_*);
- *      without a .env file the current process environment is used.
- *      Values are NEVER printed (only key names + file path).
+ *       ANTHROPIC_MODEL / ANTHROPIC_DEFAULT_SONNET_MODEL for the Claude Code CLI
+ *       subprocess; without a .env file the current process environment is used,
+ *       and Claude Code's own login configuration also works on its own).
+ *      Values are NEVER printed (only key names + file path). .env is gitignored.
  *   2. prepares isolated trial copies of the bundled fixtures under the trial
  *      directory (default: %USERPROFILE%/baton-trial) without overwriting
  *      existing copies (so edits are never clobbered), with a git baseline when
  *      git is available;
  *   3. picks a free port (default 3717; if occupied by another BATON, opens the
  *      existing page; otherwise picks the next free port);
- *   4. spawns `node bin/baton.js serve --provider anthropic --port <port>
- *      --data-dir <trial>/data`, waits for /api/health, then opens the browser;
+ *   4. spawns `node bin/baton.js serve --port <port> --data-dir <trial>/data`,
+ *      waits for /api/health, checks /api/agents (Claude Code availability),
+ *      then opens the browser;
  *   5. prints how to stop (Ctrl+C / close the window).
+ *
+ * The shell itself has no LLM provider and no verification step: each task is
+ * one external agent (Claude Code) subprocess wrapped by the shell.
  *
  * Usage:
  *   node scripts/start-baton.mjs [--port 3717] [--trial-dir <dir>] [--data-dir <dir>]
@@ -35,54 +41,48 @@ import { fileURLToPath } from 'node:url';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const BATON_BIN = path.join(REPO_ROOT, 'bin', 'baton.js');
-const ENV_KEYS_TO_REPORT = [
-  'ANTHROPIC_BASE_URL',
-  'ANTHROPIC_AUTH_TOKEN',
-  'ANTHROPIC_API_KEY',
-  'ANTHROPIC_MODEL',
-  'ANTHROPIC_DEFAULT_SONNET_MODEL',
-  'BATON_PRICE_CURRENCY',
-  'BATON_PRICE_INPUT_PER_MILLION',
-  'BATON_PRICE_OUTPUT_PER_MILLION',
-  'BATON_PRICE_TABLE',
-];
 
 const TRIAL_TASKS = [
   {
     name: 'py-slugify',
     runtime: 'Python 3（标准库）',
     goal: '实现 slugify.py 里的 slugify(text)，让 tests/ 里的测试全部通过。只改 slugify.py，不要修改测试，不要提交。',
-    verify: 'python -m unittest discover -s tests -v',
+    manualTest: 'python -m unittest discover -s tests -v',
   },
   {
     name: 'node-cart',
     runtime: 'Node.js（无依赖）',
     goal: '实现 cart.js 里的 orderTotal(items, options)，让 node --test 全部通过。只改 cart.js，不要修改 test/ 或 package.json，不要提交。',
-    verify: 'node --test',
+    manualTest: 'node --test',
   },
   {
     name: 'py-duration',
     runtime: 'Python 3（标准库）',
     goal: '实现 duration.py 里的 parse_duration(text)，让 tests/ 里的测试全部通过。只改 duration.py，不要修改测试，不要提交。',
-    verify: 'python -m unittest discover -s tests -v',
+    manualTest: 'python -m unittest discover -s tests -v',
   },
 ];
 
 function printHelp() {
   process.stdout.write(
     [
-      'BATON 一键试用启动器',
+      'BATON（壳版）一键试用启动器',
       '',
       '用法：',
-      '  start-baton.cmd               双击或命令行启动（默认端口 3717）',
-      '  start-baton.cmd --port 3800   指定起始端口',
-      '  start-baton.cmd --no-open     启动但不自动打开浏览器',
-      '  start-baton.cmd --prepare-only 只准备试用目录并打印任务，不启动服务',
-      '  start-baton.cmd --trial-dir <目录>  指定试用目录（默认 %USERPROFILE%\\baton-trial）',
+      '  start-baton.cmd                    双击或命令行启动（默认端口 3717）',
+      '  start-baton.cmd --port 3800        指定起始端口',
+      '  start-baton.cmd --no-open          启动但不自动打开浏览器',
+      '  start-baton.cmd --prepare-only     只准备试用目录并打印样例，不启动服务',
+      '  start-baton.cmd --trial-dir <目录> 指定试用目录（默认 %USERPROFILE%\\baton-trial）',
       '',
-      '配置：优先读取 仓库根目录\\.env 和 %USERPROFILE%\\.baton\\.env，找不到则使用当前环境变量。',
-      '.env 可包含 ANTHROPIC_BASE_URL / ANTHROPIC_AUTH_TOKEN / ANTHROPIC_API_KEY / ANTHROPIC_MODEL',
-      '（或 ANTHROPIC_DEFAULT_SONNET_MODEL），示例见仓库根目录 .env.example。',
+      '配置：可选。优先读取 仓库根目录\\.env 和 %USERPROFILE%\\.baton\\.env，找不到则使用当前环境变量；',
+      '.env 已加入 .gitignore，启动器只显示读了哪些键，不打印值。',
+      'Claude Code 使用本机 claude.exe 自己的登录配置；如需自定义网关，可在 .env 写',
+      'ANTHROPIC_BASE_URL / ANTHROPIC_AUTH_TOKEN 或 ANTHROPIC_API_KEY / ANTHROPIC_MODEL，示例见仓库根目录 .env.example。',
+      '',
+      '说明：BATON 是套在 Claude Code 外面的本地壳：左侧添加项目目录，新建一句话目标的任务，',
+      '实时看 Claude Code 的过程，结束后看每文件 diff 与它自己跑的命令/测试输出，导出 patch。',
+      'BATON 不设步数/时间预算、不做独立验证；测试由 Claude Code 自己跑，壳展示它的输出。',
       '',
       '停止：在启动窗口按 Ctrl+C，或直接关闭该窗口。',
       '',
@@ -211,24 +211,31 @@ function prepareTrial(trialDir) {
     results.push({ ...task, dir: dstDir, copied, existed, git });
   }
   const lines = [
-    'BATON 试用任务清单（由 start-baton 自动生成）',
+    'BATON（壳版）试用任务清单（由 start-baton 自动生成）',
     '',
-    '每个任务都在自己的副本目录里进行；原始 fixtures/ 不会被改动。',
-    '在页面里填写：目标一句话 + 本地目录 + 验证命令，然后点「开始」。',
+    '每个样例都在自己的副本目录里进行；原始 fixtures/ 不会被改动。',
+    '这些样例初始测试是失败的（故意的）：Claude Code 要改代码让它通过。',
+    '',
+    '怎么用：',
+    '  1. 启动后在页面左侧点「＋ 添加项目」，填入下面任意一个目录路径（也可以用你自己任意本地小仓库）。',
+    '  2. 点「新建任务」，写一句目标（可复制下面现成的一句），agent 选 Claude Code，权限档用默认。',
+    '  3. 点「开始」：实时看 Claude Code 的过程；结束后看每文件 diff 和它自己跑的命令/测试输出。',
+    '  4. 需要的话点「停止」「导出 patch」「标记完成」；历史任务随时可以点开重看。',
+    '',
+    '说明：BATON 不设步数/时间预算、不做独立验证，测试由 Claude Code 自己跑，壳只展示它的输出。',
+    '页面里没有「验证命令」输入框，也没有预算/计划卡。',
     '',
   ];
   for (const r of results) {
     lines.push(`== ${r.name}（${r.runtime}）==`);
-    lines.push(`目录：${r.dir}`);
+    lines.push(`项目目录：${r.dir}`);
     lines.push(`目标：${r.goal}`);
-    lines.push(`验证命令：${r.verify}`);
-    lines.push(`状态：${r.copied ? '本次已复制（原始为失败状态，属于预期）' : '已存在，保留你的改动未覆盖'}`);
+    lines.push(`状态：${r.copied ? '本次已复制（初始测试失败，属于预期）' : '已存在，保留你的改动未覆盖'}`);
+    lines.push(`想自己手动跑测试（可选）：cd "${r.dir}" && ${r.manualTest}`);
     lines.push('');
   }
-  lines.push('手动单独验证（在对应目录中运行）：');
-  for (const r of results) lines.push(`  cd "${r.dir}" && ${r.verify}`);
-  lines.push('');
   lines.push('重置：关闭 BATON 后删除整个试用目录（默认 %USERPROFILE%\\baton-trial），再双击 start-baton.cmd 即可重新生成干净副本。');
+  lines.push('只清历史：关闭 BATON 后删除试用目录下的 data 文件夹。');
   lines.push('');
   try {
     fs.writeFileSync(path.join(trialDir, 'TRIAL-TASKS.txt'), lines.join('\n'), 'utf8');
@@ -260,6 +267,17 @@ function probeHealth(port, timeoutMs = 800) {
       req.on('end', () => finish(/"ok"\s*:\s*true/.test(data)));
     });
   });
+}
+
+async function probeAgents(url) {
+  try {
+    const res = await fetch(`${url}/api/agents`, { signal: AbortSignal.timeout(3000) });
+    if (!res.ok) return null;
+    const list = await res.json();
+    return Array.isArray(list) ? list : null;
+  } catch {
+    return null;
+  }
 }
 
 function isPortFree(port) {
@@ -296,6 +314,28 @@ function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+function printTrialTasks(prepared) {
+  process.stdout.write('\n可以试这 3 个样例（在页面左侧点「＋ 添加项目」，填入目录；新建任务时复制目标）：\n');
+  for (const r of prepared) {
+    process.stdout.write(`\n【${r.name} · ${r.runtime}】\n  项目目录：${r.dir}\n  目标：${r.goal}\n`);
+  }
+}
+
+async function printAgentStatus(url) {
+  const agents = await probeAgents(url);
+  if (!agents || agents.length === 0) return;
+  for (const a of agents) {
+    const name = a.displayName || a.id;
+    if (a.available) {
+      const version = a.version ? ` ${a.version}` : '';
+      process.stdout.write(`agent：${name}${version}（可用）\n`);
+    } else {
+      process.stdout.write(`agent：${name}（不可用${a.reason ? `：${a.reason}` : ''}）\n`);
+      process.stdout.write('  下一步：确认本机已安装并登录 Claude Code（命令行能运行 claude），然后刷新页面。\n');
+    }
+  }
+}
+
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   if (args.help) {
@@ -304,22 +344,22 @@ async function main() {
   }
 
   process.stdout.write('==============================================\n');
-  process.stdout.write(' BATON 本地试用启动器\n');
+  process.stdout.write(' BATON（壳版）本地试用启动器\n');
   process.stdout.write('==============================================\n');
   process.stdout.write(`Node：${process.version}（${process.execPath}）\n`);
 
   const trialDir = args.trialDir ?? path.join(os.homedir(), 'baton-trial');
   const dataDir = args.dataDir ?? path.join(trialDir, 'data');
 
-  // ---- 1) credentials / config: local .env preferred over process env ----
+  // ---- 1) optional local config: .env preferred over process env ----
   const envInfo = loadLocalEnv();
   if (envInfo.loadedFiles.length > 0) {
     process.stdout.write(`配置文件：${envInfo.loadedFiles.join(' , ')}\n`);
     process.stdout.write(`已读取键（值不显示）：${maskKeyList([...envInfo.applied.keys()]) || '(无)'}\n`);
   } else {
-    process.stdout.write('配置文件：未找到 .env（仓库根目录或 %USERPROFILE%\\.baton\\.env），将使用当前环境变量。\n');
+    process.stdout.write('配置文件：未找到 .env（仓库根目录或 %USERPROFILE%\\.baton\\.env），将使用当前环境变量与 Claude Code 自身登录配置。\n');
   }
-  process.stdout.write('模型服务：anthropic（配置缺失时会给出明确提示；不会打印任何密钥）\n');
+  process.stdout.write('agent：Claude Code（本机 claude.exe；壳只负责包装、展示和留档，不直接调用模型服务）\n');
 
   // ---- 2) trial copies of the bundled fixtures ----
   const prepared = prepareTrial(trialDir);
@@ -333,9 +373,7 @@ async function main() {
 
   if (args.prepareOnly) {
     process.stdout.write('\n--prepare-only：只准备了试用目录，未启动服务。\n');
-    for (const r of prepared) {
-      process.stdout.write(`\n[${r.name}] 目录：${r.dir}\n  目标：${r.goal}\n  验证命令：${r.verify}\n`);
-    }
+    printTrialTasks(prepared);
     return 0;
   }
 
@@ -375,11 +413,11 @@ async function main() {
   }
   const url = `http://127.0.0.1:${port}`;
 
-  // ---- 4) start the server and wait until it is ready ----
-  process.stdout.write(`\n正在启动 BATON 服务（provider=anthropic，端口 ${port}）…\n`);
+  // ---- 4) start the shell server and wait until it is ready ----
+  process.stdout.write(`\n正在启动 BATON 壳服务（端口 ${port}）…\n`);
   const child = spawn(
     process.execPath,
-    [BATON_BIN, 'serve', '--provider', 'anthropic', '--port', String(port), '--data-dir', dataDir],
+    [BATON_BIN, 'serve', '--port', String(port), '--data-dir', dataDir],
     { cwd: REPO_ROOT, env: process.env, stdio: 'inherit' },
   );
 
@@ -411,21 +449,26 @@ async function main() {
       return 1;
     }
     process.stderr.write(`\n[BATON] 服务启动失败（退出码 ${exitInfo.code ?? exitInfo.signal ?? '未知'}）。\n`);
-    process.stderr.write('常见原因：没有配置模型服务凭据（ANTHROPIC_AUTH_TOKEN / ANTHROPIC_API_KEY）或模型名。\n');
-    process.stderr.write('处理：把仓库根目录的 .env.example 复制为 .env 并填入真实值，或使用命令行环境变量后重试。\n');
+    process.stderr.write('处理：确认 Node.js 24+ 可用，并查看上面的报错信息；也可以先运行 start-baton.cmd --prepare-only 检查试用目录。\n');
     return 1;
   }
 
   process.stdout.write('\n==============================================\n');
-  process.stdout.write(` BATON 已启动：${url}\n`);
+  process.stdout.write(` BATON（壳版）已启动：${url}\n`);
   process.stdout.write('==============================================\n');
-  process.stdout.write(`数据目录：${dataDir}（历史任务保存在这里；重复启动不会丢数据）\n`);
-  process.stdout.write('\n可以试这 3 个任务（页面里填：目标 + 本地目录 + 验证命令）：\n');
-  for (const r of prepared) {
-    process.stdout.write(`\n【${r.name} · ${r.runtime}】\n  本地目录：${r.dir}\n  目标：${r.goal}\n  验证命令：${r.verify}\n`);
-  }
+  process.stdout.write(`数据目录：${dataDir}（项目列表与历史任务保存在这里；重复启动不会丢数据）\n`);
+  await printAgentStatus(url);
+
+  process.stdout.write('\n怎么用：\n');
+  process.stdout.write('  1. 左侧点「＋ 添加项目」，填入一个本地目录路径（例如上面的样例目录）。\n');
+  process.stdout.write('  2. 点「新建任务」，写一句话目标，agent 选 Claude Code，权限档用默认，点「开始」。\n');
+  process.stdout.write('  3. 实时看时间线；结束后看每文件 diff 和 Claude Code 自己跑的命令/测试输出，可导出 patch。\n');
+  process.stdout.write('  说明：BATON 不设步数/时间预算、不做独立验证；测试由 Claude Code 自己跑，壳只展示它的输出。\n');
+
+  printTrialTasks(prepared);
+
   process.stdout.write('\n停止方式：在这个窗口按 Ctrl+C（或直接关闭这个窗口）。\n');
-  process.stdout.write('（关闭后历史任务仍保存在数据目录里，下次启动还能在「历史任务」里看到。）\n\n');
+  process.stdout.write('（关闭后历史任务仍保存在数据目录里，下次启动还能在左侧项目和历史列表里点开重看。）\n\n');
 
   if (!args.noOpen) {
     const opened = openBrowser(url);

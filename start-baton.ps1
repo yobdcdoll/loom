@@ -1,5 +1,8 @@
-# BATON one-click trial launcher (PowerShell mirror of start-baton.cmd).
-# Usage: powershell -ExecutionPolicy Bypass -File .\start-baton.ps1 [--no-open]
+# BATON thin-shell trial launcher (PowerShell mirror of start-baton.cmd).
+# Starts the local shell server on port 3717, waits for /api/health, then opens the browser.
+# The shell wraps the local Claude Code CLI; optional .env (repo root or %USERPROFILE%\.baton\.env)
+# is read by scripts/start-baton.mjs and never printed.
+# Usage: powershell -ExecutionPolicy Bypass -File .\start-baton.ps1 [--no-open] [--port 3717]
 $ErrorActionPreference = "Stop"
 Set-Location -LiteralPath $PSScriptRoot
 

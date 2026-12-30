@@ -17,6 +17,7 @@ exit /b 1
 :failed
 echo.
 echo [BATON] Launcher exited with code %BATON_EXIT%. See the message above.
+echo [BATON] BATON starts the local shell server on port 3717 by default; it wraps the Claude Code CLI you already have installed.
 echo.
 pause
 exit /b %BATON_EXIT%

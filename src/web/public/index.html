@@ -7,102 +7,211 @@
     <link rel="stylesheet" href="/styles.css" />
   </head>
   <body>
-    <main class="app">
-      <header class="top">
-        <h1>BATON</h1>
-        <p class="sub">说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送。</p>
-      </header>
+    <div class="shell">
+      <aside class="sidebar" aria-label="项目与工作区">
+        <div class="brand">
+          <h1>BATON</h1>
+          <p class="tagline">选一个外部 agent，给它一句话目标。壳只负责展示和留档。</p>
+        </div>
 
-      <section class="card composer" aria-label="新任务">
-        <form id="run-form" novalidate>
-          <label class="field">
-            <span>要完成什么？</span>
-            <textarea id="goal" rows="2" placeholder="比如：实现 slugify.py 里的 slugify，让测试通过" required></textarea>
+        <div class="side-head">
+          <h2>项目</h2>
+          <button id="add-project-toggle" type="button" class="side-action" aria-expanded="false" aria-controls="add-project-form">
+            ＋ 添加项目
+          </button>
+        </div>
+
+        <form id="add-project-form" class="add-project" hidden novalidate>
+          <label class="field small">
+            <span>本地目录路径</span>
+            <input
+              id="new-project-dir"
+              type="text"
+              placeholder="例如 C:\Users\你\baton-trial\py-slugify"
+              autocomplete="off"
+              spellcheck="false"
+            />
           </label>
-          <div class="grid-2">
-            <label class="field">
-              <span>本地目录</span>
-              <input id="dir" type="text" placeholder="例如 D:\work\my-task" autocomplete="off" spellcheck="false" required />
-            </label>
-            <label class="field">
-              <span>验证命令（跑什么来确认做好了）</span>
-              <input
-                id="verify"
-                type="text"
-                placeholder="例如 python -m unittest discover -s tests -v"
-                autocomplete="off"
-                spellcheck="false"
-                required
-              />
-            </label>
-          </div>
-          <details class="budget">
-            <summary>预算（默认即可）</summary>
-            <div class="grid-2">
-              <label class="field small">
-                <span>最多步数</span>
-                <input id="max-steps" type="number" min="0" step="1" value="20" />
-              </label>
-              <label class="field small">
-                <span>最多时间（秒）</span>
-                <input id="max-ms" type="number" min="1" step="1" value="600" />
-              </label>
-            </div>
-          </details>
-          <p id="form-error" class="error" role="alert" hidden></p>
-          <div class="actions">
-            <button id="primary-btn" type="submit" class="primary">开始</button>
+          <label class="field small">
+            <span>名称（可选）</span>
+            <input id="new-project-name" type="text" placeholder="例如 py-slugify" autocomplete="off" />
+          </label>
+          <p id="add-project-error" class="error inline-error" role="alert" hidden></p>
+          <div class="form-row">
+            <button id="add-project-submit" type="submit" class="secondary primary-action">添加</button>
+            <button id="add-project-cancel" type="button" class="secondary">取消</button>
           </div>
         </form>
-      </section>
 
-      <section id="run-panel" class="card panel" hidden aria-live="polite">
-        <div class="panel-head">
-          <div class="panel-title">
-            <h2 id="run-goal"></h2>
-            <p id="run-meta" class="muted small"></p>
+        <nav class="project-nav" aria-label="项目列表">
+          <ul id="project-list" class="project-list"></ul>
+        </nav>
+
+        <button id="unassigned-btn" type="button" class="side-item unassigned-item">
+          <span class="p-name">未归属 / 旧原型</span>
+          <span id="unassigned-count" class="count"></span>
+        </button>
+      </aside>
+
+      <main class="main" id="main">
+        <!-- 无项目空状态 -->
+        <section id="view-no-project" class="view empty-view">
+          <h2>选一个本地代码目录，我会记住它。</h2>
+          <p class="muted">
+            一次任务 = 一个外部 agent（这一期只有 Claude Code）。目标交给它后，它会自己安排并自己跑测试；
+            壳只负责展示它的输出和留下的改动。
+          </p>
+          <p class="empty-tip">
+            没有现成目录？启动脚本会在 <code>%USERPROFILE%\baton-trial</code> 下准备样例副本，把副本路径填进「添加项目」就能开始。
+          </p>
+          <button id="empty-add-project" type="button" class="primary">添加项目</button>
+        </section>
+
+        <!-- 项目视图：会话列表 -->
+        <section id="view-project" class="view" hidden>
+          <header class="project-head">
+            <div class="project-title">
+              <h2 id="project-name"></h2>
+              <p id="project-dir" class="muted small path" title=""></p>
+            </div>
+            <button id="new-task-btn" type="button" class="primary">新建任务</button>
+          </header>
+
+          <section id="sessions-empty" class="card empty-card" hidden>
+            <p class="empty-title">这个项目还没有任务会话。要让它做点什么？</p>
+            <p class="muted small">点一句示例目标，或者直接点「新建任务」。</p>
+            <div id="empty-samples" class="sample-row"></div>
+          </section>
+
+          <section id="sessions-box" class="card" hidden>
+            <h3>任务会话</h3>
+            <ul id="session-list" class="session-list"></ul>
+          </section>
+        </section>
+
+        <!-- 新建任务 -->
+        <section id="view-new-task" class="view" hidden>
+          <button id="back-from-new" class="back-link" type="button">← 返回项目</button>
+          <header class="project-head">
+            <div class="project-title">
+              <h2 id="new-task-title">新建任务</h2>
+              <p id="new-task-dir" class="muted small path" title=""></p>
+            </div>
+          </header>
+
+          <section class="card composer" aria-label="新建任务">
+            <form id="run-form" novalidate>
+              <label class="field">
+                <span>要完成什么？说结果，不用说步骤。</span>
+                <textarea
+                  id="goal"
+                  rows="2"
+                  placeholder="比如：修好这个失败的测试，让 tests 里全部通过；不要提交。"
+                  required
+                ></textarea>
+              </label>
+              <div id="goal-samples" class="sample-row" aria-label="示例目标"></div>
+
+              <div class="field">
+                <span class="field-label">选一个 agent</span>
+                <div id="agent-list" class="option-list" role="radiogroup" aria-label="agent"></div>
+              </div>
+
+              <div class="field">
+                <span class="field-label">权限档</span>
+                <div id="permission-list" class="option-list" role="radiogroup" aria-label="权限档"></div>
+                <div id="advanced-permissions"></div>
+                <p id="permission-risk-note" class="risk-note" role="status" hidden></p>
+              </div>
+
+              <p id="form-error" class="error" role="alert" hidden></p>
+              <div class="composer-actions">
+                <p id="form-hint" class="muted small">
+                  目标交给 agent 后，它会自己安排并自己跑测试；壳只负责展示它的输出和留下的改动。
+                </p>
+                <div class="composer-buttons">
+                  <p id="form-status" class="form-status" role="status" hidden></p>
+                  <button id="primary-btn" type="submit" class="primary">开始</button>
+                </div>
+              </div>
+            </form>
+          </section>
+        </section>
+
+        <!-- 会话视图（实时/结果） -->
+        <section id="view-run" class="view" hidden>
+          <div class="run-top">
+            <button id="back-from-run" class="back-link" type="button">← 返回项目</button>
+            <div class="run-head">
+              <div class="run-title">
+                <h2 id="run-goal">任务</h2>
+                <p id="run-meta" class="muted small path" title=""></p>
+              </div>
+              <div class="run-controls">
+                <span id="legacy-badge" class="badge legacy" hidden>旧原型</span>
+                <span id="run-status" class="status">进行中</span>
+                <button id="stop-btn" type="button" class="primary danger" hidden>停止</button>
+              </div>
+            </div>
           </div>
-          <span id="run-status" class="status">进行中</span>
-        </div>
 
-        <ol id="timeline" class="timeline"></ol>
+          <section id="result" class="card result" hidden aria-live="polite">
+            <div class="result-head">
+              <h3 id="result-title"></h3>
+            </div>
+            <p id="result-meta" class="result-meta" title=""></p>
+            <p id="result-reason" class="result-reason" hidden></p>
+            <details id="error-detail" class="tech-detail" hidden>
+              <summary>技术详情</summary>
+              <pre id="error-detail-text"></pre>
+            </details>
+            <p id="outside-note" class="outside-note" role="note" hidden></p>
+            <div id="result-actions" class="result-actions"></div>
+            <p id="action-note" class="action-note" role="status" hidden></p>
+            <div id="actions-box" class="actions-box" hidden>
+              <h4>操作记录</h4>
+              <ul id="actions-list" class="actions-list"></ul>
+            </div>
+            <div id="result-text-box" class="result-text-box" hidden>
+              <h4>agent 的回复</h4>
+              <p id="result-text" class="result-text"></p>
+            </div>
+            <div id="diff-box" class="sub-box diff-box" hidden>
+              <h4 id="diff-title">改动的文件</h4>
+              <p id="diff-note" class="sub-note" hidden></p>
+              <ul id="diff-files" class="file-list"></ul>
+            </div>
+            <div id="commands-box" class="sub-box commands-box" hidden>
+              <h4>agent 自己跑的命令 / 测试输出</h4>
+              <p class="sub-note">
+                以下是 agent 自报的命令与输出，不是 BATON 的独立判定；只展示 agent 自己的退出码与输出。
+              </p>
+              <ul id="commands-list" class="commands-list"></ul>
+            </div>
+          </section>
 
-        <div id="result" class="result" hidden>
-          <h3 id="result-title"></h3>
-          <p id="result-reason" class="result-reason" hidden></p>
-          <p id="result-next" class="result-next" hidden></p>
+          <section id="live-box" class="card live-box">
+            <h3 id="timeline-title">过程时间线</h3>
+            <ol id="timeline" class="timeline" aria-live="polite"></ol>
+            <p id="timeline-empty" class="muted small timeline-empty">正在连接 agent 输出…</p>
+          </section>
+        </section>
 
-          <div id="verify-box" class="verify-box" hidden>
-            <h4>验证</h4>
-            <p id="verify-verdict" class="verdict"></p>
-            <p id="verify-command" class="muted small"></p>
-            <pre id="verify-output" class="output"></pre>
-          </div>
-
-          <div id="result-actions" class="result-actions"></div>
-
-          <p id="result-summary" class="muted small"></p>
-
-          <div id="diff-box" class="diff-box" hidden>
-            <h4 id="diff-title">改动的文件</h4>
-            <ul id="diff-files" class="file-list"></ul>
-          </div>
-
-          <p id="result-text" class="result-text" hidden></p>
-        </div>
-
-        <div id="actions-box" class="actions-box" hidden>
-          <h4>之后的操作</h4>
-          <ul id="actions-list" class="actions-list"></ul>
-        </div>
-      </section>
-
-      <section class="card history-panel" aria-label="历史任务">
-        <h2>历史任务</h2>
-        <ul id="history" class="history"></ul>
-        <p id="history-empty" class="muted">还没有跑过的任务。</p>
-      </section>
-    </main>
+        <!-- 未归属 / 旧原型 -->
+        <section id="view-unassigned" class="view" hidden>
+          <header class="project-head">
+            <div class="project-title">
+              <h2>未归属 / 旧原型</h2>
+              <p class="muted small">没有匹配到已添加项目的历史任务；旧原型的记录只读展示基本信息。</p>
+            </div>
+          </header>
+          <section class="card">
+            <ul id="unassigned-list" class="session-list"></ul>
+            <p id="unassigned-empty" class="muted small" hidden>还没有未归属或旧原型的任务。</p>
+          </section>
+        </section>
+      </main>
+    </div>
     <script type="module" src="/app.js"></script>
   </body>
 </html>
