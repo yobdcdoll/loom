@@ -1,0 +1,132 @@
+{
+  "session": [
+    {
+      "clientWidth": 1280,
+      "composerHeight": 108,
+      "contentBottomPadding": "160px",
+      "documentScrollWidth": 1280,
+      "horizontalOverflow": false,
+      "overflowingElements": [],
+      "scrollPaddingBottom": "160px",
+      "titleLines": 2,
+      "titleWidth": 782,
+      "tooSmallTargets": [],
+      "viewCenteredDelta": 0,
+      "viewWidth": 820,
+      "viewport": "1280x800",
+      "visiblePrimaryButtons": [
+        "发送"
+      ]
+    },
+    {
+      "clientWidth": 1440,
+      "composerHeight": 108,
+      "contentBottomPadding": "160px",
+      "documentScrollWidth": 1440,
+      "horizontalOverflow": false,
+      "overflowingElements": [],
+      "scrollPaddingBottom": "160px",
+      "titleLines": 2,
+      "titleWidth": 782,
+      "tooSmallTargets": [],
+      "viewCenteredDelta": 0,
+      "viewWidth": 820,
+      "viewport": "1440x900",
+      "visiblePrimaryButtons": [
+        "发送"
+      ]
+    },
+    {
+      "clientWidth": 960,
+      "composerHeight": 108,
+      "contentBottomPadding": "160px",
+      "documentScrollWidth": 960,
+      "horizontalOverflow": false,
+      "overflowingElements": [],
+      "scrollPaddingBottom": "160px",
+      "titleLines": 2,
+      "titleWidth": 618,
+      "tooSmallTargets": [],
+      "viewCenteredDelta": 0,
+      "viewWidth": 656,
+      "viewport": "960x640",
+      "visiblePrimaryButtons": [
+        "发送"
+      ]
+    },
+    {
+      "clientWidth": 640,
+      "composerHeight": 96,
+      "contentBottomPadding": "160px",
+      "documentScrollWidth": 640,
+      "horizontalOverflow": false,
+      "overflowingElements": [],
+      "scrollPaddingBottom": "160px",
+      "titleLines": 2,
+      "titleWidth": 578,
+      "tooSmallTargets": [],
+      "viewCenteredDelta": 0,
+      "viewWidth": 616,
+      "viewport": "640x427",
+      "visiblePrimaryButtons": [
+        "发送"
+      ]
+    }
+  ],
+  "other": {
+    "proj": {
+      "clientWidth": 1280,
+      "composerHeight": 0,
+      "contentBottomPadding": "160px",
+      "documentScrollWidth": 1280,
+      "horizontalOverflow": false,
+      "overflowingElements": [],
+      "scrollPaddingBottom": "160px",
+      "titleLines": 0,
+      "titleWidth": 0,
+      "tooSmallTargets": [],
+      "viewCenteredDelta": 0,
+      "viewWidth": 860,
+      "viewport": "1280x800",
+      "visiblePrimaryButtons": [
+        "新建会话"
+      ]
+    },
+    "empty": {
+      "clientWidth": 1280,
+      "composerHeight": 0,
+      "contentBottomPadding": "160px",
+      "documentScrollWidth": 1280,
+      "horizontalOverflow": false,
+      "overflowingElements": [],
+      "scrollPaddingBottom": "160px",
+      "titleLines": 0,
+      "titleWidth": 0,
+      "tooSmallTargets": [],
+      "viewCenteredDelta": 0,
+      "viewWidth": 720,
+      "viewport": "1280x800",
+      "visiblePrimaryButtons": [
+        "添加项目"
+      ]
+    },
+    "pempty": {
+      "clientWidth": 1280,
+      "composerHeight": 0,
+      "contentBottomPadding": "160px",
+      "documentScrollWidth": 1280,
+      "horizontalOverflow": false,
+      "overflowingElements": [],
+      "scrollPaddingBottom": "160px",
+      "titleLines": 0,
+      "titleWidth": 0,
+      "tooSmallTargets": [],
+      "viewCenteredDelta": 0,
+      "viewWidth": 860,
+      "viewport": "1280x800",
+      "visiblePrimaryButtons": [
+        "新建会话"
+      ]
+    }
+  }
+}

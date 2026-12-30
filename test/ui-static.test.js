@@ -119,6 +119,88 @@ test('shell UI static assets: required S6 shell surfaces exist and retired verif
   assert.ok(css.includes('max-height'));
   assert.ok(css.includes('@media (max-width: 760px)'));
   assert.ok(css.includes('overflow-y: auto'));
+
+  // Inline SVG symbol sprite (16px, currentColor): required icon names from docs/ui-polish.md §3.7.
+  for (const name of [
+    'plus',
+    'chevron-down',
+    'chevron-right',
+    'chevron-left',
+    'folder',
+    'message-square',
+    'send',
+    'stop',
+    'copy',
+    'check',
+    'x',
+    'alert-triangle',
+    'info',
+    'download',
+    'pencil',
+    'trash',
+    'more-horizontal',
+    'rotate-ccw',
+    'clock',
+    'file-text',
+    'git-compare',
+    'wrap-text',
+    'arrow-down',
+  ]) {
+    assert.ok(html.includes(`<symbol id="i-${name}"`), `index.html sprite should define #i-${name}`);
+  }
+  assert.ok(!/https?:\/\/[^"']*\.(css|woff2?|svg)/.test(html), 'no external CSS/font/icon resources');
+
+  // Token layer in CSS.
+  for (const token of [
+    '--bg-app',
+    '--bg-surface',
+    '--bg-surface-2',
+    '--bg-hover',
+    '--bg-selected',
+    '--border-strong',
+    '--text-muted',
+    '--primary',
+    '--primary-soft',
+    '--success',
+    '--warning',
+    '--danger',
+    '--radius-sm',
+    '--radius-md',
+    '--radius-lg',
+    '--shadow-sm',
+    '--shadow-composer',
+    '--focus-ring',
+    '--dur-fast',
+    '@media (prefers-reduced-motion: reduce)',
+  ]) {
+    assert.ok(css.includes(token), `styles.css should define/use ${token}`);
+  }
+  assert.ok(css.includes('padding-bottom: 160px'), 'content column bottom padding >= 160px');
+  assert.ok(css.includes('scroll-padding-bottom: 160px'), 'scroll-padding-bottom matches bottom padding');
+
+  // Default chrome must not carry debug leftovers / raw character icons.
+  for (const forbidden of ['旧原型', '概览', '权限档', '非 OS 沙箱', '不弹审批', 'diff 来自 git', '＋']) {
+    assert.ok(!html.includes(forbidden), `index.html default chrome must not contain "${forbidden}"`);
+  }
+  for (const forbidden of ['旧原型', '权限档', '概览', '非 OS 沙箱', '不弹审批', 'diff 来自 git', '退出码', '查看详情', '最终回复（已在上方显示）']) {
+    assert.ok(!app.includes(forbidden), `app.js UI copy must not contain "${forbidden}"`);
+  }
+
+  // Human-readable permission labels + danger-secondary stop buttons.
+  assert.ok(app.includes('可改文件并运行命令'));
+  assert.ok(app.includes('完全访问（谨慎）'));
+  assert.ok(app.includes('只读查看'));
+  assert.ok(/id="session-stop-btn"[^>]*class="secondary sm danger"/.test(html), 'session stop is a danger secondary button');
+  assert.ok(/id="stop-btn"[^>]*class="secondary sm danger"/.test(html), 'run stop is a danger secondary button');
+  assert.ok(html.includes('id="session-title-text"'), 'session title is plain text, not an input box');
+  assert.ok(html.includes('id="session-more"'), 'session metadata folded into ... details');
+  assert.ok(html.includes('id="session-running-bar"'), 'prominent running status bar');
+  assert.ok(html.includes('id="queue-toggle-btn"'), 'tray collapse/expand toggle');
+
+  // Markdown code block header: copy + wrap toggles.
+  assert.ok(markdown.includes('data-md-wrap'));
+  assert.ok(markdown.includes('自动换行'));
+  assert.ok(app.includes('data-md-wrap'));
 });
 
 test('S7 shell UI: follow-up tray, folded turns, work runs, autoscroll + docs', () => {
@@ -158,7 +240,7 @@ test('S7 shell UI: follow-up tray, folded turns, work runs, autoscroll + docs', 
   assert.ok(app.includes('已暂停'), 'tray should show paused state after Stop');
   assert.ok(app.includes('排队中') && app.includes('已送达'), 'tray/message states queued/delivered');
   assert.ok(app.includes('立即发送') && app.includes('恢复发送') && app.includes('编辑') && app.includes('删除') && app.includes('重试'));
-  assert.ok(app.includes('最终回复（已在上方显示）'), 'process dedup marker');
+  assert.ok(app.includes('与上方最终回复相同，已合并显示'), 'process dedup marker (merged into final reply)');
   assert.ok(app.includes('sessionStorage'), 'expanded turns remembered per session');
   assert.ok(/e\.shiftKey/.test(app) && /isComposing/.test(app) && /compositionstart/.test(app), 'Enter/Shift+Enter/IME handling');
   assert.ok(html.includes('跳到底部'), 'jump-to-latest button copy lives in index.html');
