@@ -1,0 +1,70 @@
+{
+  "runId": "run_20261230024106_5a1f0198",
+  "logPath": "D:\\workspace\\orca-workspace\\baton\\baton-spike-d1d3\\experiments\\shell\\e2e\\data\\runs\\run_20261230024106_5a1f0198\\events.jsonl",
+  "metaPath": "D:\\workspace\\orca-workspace\\baton\\baton-spike-d1d3\\experiments\\shell\\e2e\\data\\runs\\run_20261230024106_5a1f0198\\meta.json",
+  "summary": {
+    "runId": "run_20261230024106_5a1f0198",
+    "legacy": false,
+    "status": "succeeded",
+    "lastState": "succeeded",
+    "goal": "本地 fake 检查非 git 哈希清单展示（不调用真实 Claude）",
+    "agent": {
+      "id": "claude-code",
+      "permission": "default",
+      "version": "9.9.9",
+      "sessionId": "fake-manifest-sess-1",
+      "model": "fake-manifest-model"
+    },
+    "workspace": {
+      "dir": "C:\\Users\\rose\\AppData\\Local\\Temp\\baton-e2e-nogit",
+      "baselineHead": null
+    },
+    "projectId": null,
+    "parentRunId": null,
+    "origin": "cli",
+    "resumeOf": null,
+    "finalText": "fake done: created hello.txt",
+    "exitCode": 0,
+    "error": null,
+    "stopReason": "final",
+    "cancelledReason": null,
+    "filesChanged": [
+      {
+        "path": "hello.txt",
+        "change": "added",
+        "sha256Before": null,
+        "sha256After": "5891b5b522d5df086d0ff0b110fbd9d21bb4fc7163af34d08286a2e846f6be03"
+      }
+    ],
+    "workspaceChanged": {
+      "files": [
+        {
+          "path": "hello.txt",
+          "change": "added",
+          "sha256Before": null,
+          "sha256After": "5891b5b522d5df086d0ff0b110fbd9d21bb4fc7163af34d08286a2e846f6be03"
+        }
+      ],
+      "patchSha256": "7497e38f1171a3111e23492decc8e37a521f4d813ad9d68de2de82c6608cb92f",
+      "headBefore": null,
+      "headAfter": null
+    },
+    "commands": [],
+    "outsideChanges": [],
+    "activityCount": 2,
+    "kindCounts": {
+      "message": 1,
+      "status": 1
+    },
+    "usage": {
+      "input_tokens": 1,
+      "output_tokens": 1
+    },
+    "queuedAt": "2026-12-30T02:41:07.058Z",
+    "startedAt": "2026-12-30T02:41:07.107Z",
+    "endedAt": "2026-12-30T02:41:07.816Z",
+    "durationMs": 709,
+    "clockAnomaly": false,
+    "unknownTypes": []
+  }
+}
