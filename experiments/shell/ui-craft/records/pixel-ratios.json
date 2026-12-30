@@ -1,0 +1,177 @@
+[
+  {
+    "file": "01-empty.png",
+    "accentPct": 0.046,
+    "semanticPct": 0.002,
+    "semanticNoDiffPct": 0.002,
+    "chromaticPct": 0.348
+  },
+  {
+    "file": "02-project-tree.png",
+    "accentPct": 0.052,
+    "semanticPct": 0.01,
+    "semanticNoDiffPct": 0.003,
+    "chromaticPct": 1.105
+  },
+  {
+    "file": "03-new-session.png",
+    "accentPct": 0.049,
+    "semanticPct": 0.035,
+    "semanticNoDiffPct": 0.003,
+    "chromaticPct": 1.259
+  },
+  {
+    "file": "04-session-folded.png",
+    "accentPct": 0.23,
+    "semanticPct": 0.103,
+    "semanticNoDiffPct": 0.019,
+    "chromaticPct": 3.643
+  },
+  {
+    "file": "05-process-expanded.png",
+    "accentPct": 0.154,
+    "semanticPct": 0.189,
+    "semanticNoDiffPct": 0.043,
+    "chromaticPct": 2.646
+  },
+  {
+    "file": "06-diff.png",
+    "accentPct": 0.117,
+    "semanticPct": 11.327,
+    "semanticNoDiffPct": 0.04,
+    "chromaticPct": 2.541
+  },
+  {
+    "file": "07-cancelled.png",
+    "accentPct": 0.131,
+    "semanticPct": 0.102,
+    "semanticNoDiffPct": 0.018,
+    "chromaticPct": 2.462
+  },
+  {
+    "file": "08-running-tray.png",
+    "accentPct": 0.158,
+    "semanticPct": 0.243,
+    "semanticNoDiffPct": 0.058,
+    "chromaticPct": 1.873
+  },
+  {
+    "file": "09-narrow-640.png",
+    "accentPct": 0.448,
+    "semanticPct": 0.069,
+    "semanticNoDiffPct": 0.028,
+    "chromaticPct": 6.315
+  },
+  {
+    "file": "10-project-empty.png",
+    "accentPct": 0.05,
+    "semanticPct": 0.008,
+    "semanticNoDiffPct": 0.001,
+    "chromaticPct": 0.963
+  },
+  {
+    "file": "11-paused-tray.png",
+    "accentPct": 0.149,
+    "semanticPct": 0.036,
+    "semanticNoDiffPct": 0.013,
+    "chromaticPct": 1.856
+  },
+  {
+    "file": "12-failed.png",
+    "accentPct": 0.151,
+    "semanticPct": 0.174,
+    "semanticNoDiffPct": 0.091,
+    "chromaticPct": 2.275
+  },
+  {
+    "file": "13-details-menu.png",
+    "accentPct": 0.225,
+    "semanticPct": 0.108,
+    "semanticNoDiffPct": 0.019,
+    "chromaticPct": 3.551
+  },
+  {
+    "file": "vp-1440-diff.png",
+    "accentPct": 0.098,
+    "semanticPct": 8.953,
+    "semanticNoDiffPct": 0.034,
+    "chromaticPct": 2.229
+  },
+  {
+    "file": "vp-1440-empty.png",
+    "accentPct": 0.037,
+    "semanticPct": 0.002,
+    "semanticNoDiffPct": 0.002,
+    "chromaticPct": 0.275
+  },
+  {
+    "file": "vp-1440-project.png",
+    "accentPct": 0.041,
+    "semanticPct": 0.008,
+    "semanticNoDiffPct": 0.002,
+    "chromaticPct": 0.873
+  },
+  {
+    "file": "vp-1440-session.png",
+    "accentPct": 0.195,
+    "semanticPct": 0.082,
+    "semanticNoDiffPct": 0.016,
+    "chromaticPct": 3.042
+  },
+  {
+    "file": "vp-640-diff.png",
+    "accentPct": 0.255,
+    "semanticPct": 0.09,
+    "semanticNoDiffPct": 0.054,
+    "chromaticPct": 2.974
+  },
+  {
+    "file": "vp-640-empty.png",
+    "accentPct": 0.174,
+    "semanticPct": 0.008,
+    "semanticNoDiffPct": 0.008,
+    "chromaticPct": 1.274
+  },
+  {
+    "file": "vp-640-project.png",
+    "accentPct": 0.239,
+    "semanticPct": 0.034,
+    "semanticNoDiffPct": 0.011,
+    "chromaticPct": 4.689
+  },
+  {
+    "file": "vp-640-session.png",
+    "accentPct": 0.448,
+    "semanticPct": 0.069,
+    "semanticNoDiffPct": 0.028,
+    "chromaticPct": 6.315
+  },
+  {
+    "file": "vp-960-diff.png",
+    "accentPct": 0.154,
+    "semanticPct": 8.446,
+    "semanticNoDiffPct": 0.041,
+    "chromaticPct": 3.0
+  },
+  {
+    "file": "vp-960-empty.png",
+    "accentPct": 0.077,
+    "semanticPct": 0.004,
+    "semanticNoDiffPct": 0.003,
+    "chromaticPct": 0.58
+  },
+  {
+    "file": "vp-960-project.png",
+    "accentPct": 0.087,
+    "semanticPct": 0.016,
+    "semanticNoDiffPct": 0.005,
+    "chromaticPct": 1.829
+  },
+  {
+    "file": "vp-960-session.png",
+    "accentPct": 0.252,
+    "semanticPct": 0.165,
+    "semanticNoDiffPct": 0.031,
+    "chromaticPct": 4.082
+  }
+]

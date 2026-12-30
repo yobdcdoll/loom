@@ -162,6 +162,7 @@ function formatShortTime(ts) {
 }
 
 const els = {
+  main: $('main'),
   addToggle: $('add-project-toggle'),
   addForm: $('add-project-form'),
   newProjectDir: $('new-project-dir'),
@@ -182,6 +183,7 @@ const els = {
   projectAgentChip: $('project-agent-chip'),
   projectPermissionChip: $('project-permission-chip'),
   projectEmptyState: $('project-empty-state'),
+  projectEmptyOverline: $('project-empty-overline'),
   projectStartedState: $('project-started-state'),
   overviewNewSessionBtn: $('overview-new-session-btn'),
   overviewDir: $('overview-dir'),
@@ -210,8 +212,12 @@ const els = {
   primaryBtn: $('primary-btn'),
 
   viewSession: $('view-session'),
+  sessionTopbar: $('session-topbar'),
+  sessionScroll: $('session-scroll'),
   backFromSession: $('back-from-session'),
   sessionProjectName: $('session-project-name'),
+  sessionCrumbTitle: $('session-crumb-title'),
+  sessionCopyDirBtn: $('session-copy-dir-btn'),
   sessionTitleText: $('session-title-text'),
   sessionTitleInput: $('session-title-input'),
   sessionTitleEdit: $('session-title-edit'),
@@ -244,6 +250,7 @@ const els = {
   composerAgentName: $('composer-agent-name'),
   composerMode: $('composer-mode'),
   queueTray: $('queue-tray'),
+  queueMenu: $('queue-menu'),
   queueStatus: $('queue-status'),
   queueList: $('queue-list'),
   queueResumeBtn: $('queue-resume-btn'),
@@ -632,6 +639,7 @@ function setView(name) {
     node.hidden = key !== name;
   }
   try {
+    if (els.main) els.main.scrollTop = 0;
     window.scrollTo(0, 0);
   } catch {
     /* ignore */
@@ -685,6 +693,20 @@ async function loadProjects() {
 
 function renderProjectTree() {
   els.projectList.replaceChildren();
+  if (!state.projects.length) {
+    const empty = document.createElement('li');
+    empty.className = 'tree-empty-projects';
+    const addBtn = make('button', 'tree-add-empty');
+    addBtn.type = 'button';
+    addBtn.title = '添加项目';
+    addBtn.appendChild(icon('plus'));
+    addBtn.appendChild(make('span', '', '添加项目'));
+    addBtn.addEventListener('click', () => openAddProjectForm(true));
+    empty.appendChild(addBtn);
+    els.projectList.appendChild(empty);
+    updateProjectEmptyState();
+    return;
+  }
   for (const project of state.projects) {
     const li = document.createElement('li');
     li.className = 'tree-project';
@@ -696,7 +718,7 @@ function renderProjectTree() {
     const row = make('div', 'tree-project-row');
     const toggle = make('button', 'tree-toggle');
     toggle.type = 'button';
-    toggle.appendChild(icon('chevron-right', 'icon-sm tree-toggle-icon'));
+    toggle.appendChild(icon('chevron-right', 'tree-toggle-icon'));
     toggle.setAttribute('aria-expanded', String(expanded));
     toggle.setAttribute('aria-label', `${expanded ? '折叠' : '展开'} ${project.name || project.dir} 的会话列表`);
     toggle.title = expanded ? '折叠会话列表' : '展开会话列表';
@@ -710,7 +732,7 @@ function renderProjectTree() {
     const isActiveProject = state.selectedProjectId === project.id && !state.unassignedActive && !state.selectedSessionId;
     if (isActiveProject) main.classList.add('active');
     main.title = `${project.name || project.dir}\n${project.dir}`;
-    main.appendChild(icon('folder', 'icon-sm p-icon'));
+    main.appendChild(icon(expanded ? 'folder-open' : 'folder', 'p-icon'));
     main.appendChild(make('span', 'p-name', project.name || project.dir));
     if (runningCount > 0) {
       const dot = make('span', 'tree-running-dot');
@@ -720,11 +742,12 @@ function renderProjectTree() {
     }
     main.addEventListener('click', () => selectProject(project.id, { toggle: true }));
 
-    const addBtn = make('button', 'tree-new-session');
+    const addBtn = make('button', 'tree-new-session ghost sm');
     addBtn.type = 'button';
     addBtn.title = '新会话';
     addBtn.setAttribute('aria-label', `在 ${project.name || project.dir} 新建会话`);
-    addBtn.appendChild(icon('message-square-plus', 'icon-sm'));
+    addBtn.appendChild(icon('message-square-plus'));
+    addBtn.appendChild(make('span', 'btn-label', '新会话'));
     addBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       selectProject(project.id, { toggle: false, show: false });
@@ -741,7 +764,7 @@ function renderProjectTree() {
     if (expanded) {
       if (sessions.length === 0) {
         const empty = make('li', 'tree-empty');
-        empty.appendChild(icon('message-square', 'icon-sm'));
+        empty.appendChild(icon('message-square'));
         empty.appendChild(make('span', 'muted small', '还没有会话'));
         sub.appendChild(empty);
       }
@@ -762,7 +785,7 @@ function renderProjectTree() {
         title.title = session.title || '';
         const timeTxt = formatShortTime(session.updatedAt);
         const turns = session.turnCount ?? 0;
-        const metaText = [timeTxt, `${turns} 轮`].filter(Boolean).join(' · ');
+        const metaText = [`${turns} 轮`, timeTxt].filter(Boolean).join(' · ');
         const meta = make('span', 'tree-session-meta', metaText);
         textWrap.appendChild(title);
         textWrap.appendChild(meta);
@@ -968,6 +991,7 @@ function renderProjectOverview() {
   const project = currentProject();
   if (!project) return;
   els.projectName.textContent = project.name || project.dir;
+  if (els.projectEmptyOverline) els.projectEmptyOverline.textContent = project.name || project.dir;
   els.projectDir.textContent = middleTruncate(project.dir, 72);
   els.projectDir.title = project.dir;
   if (els.overviewDir) {
@@ -1292,17 +1316,18 @@ function canStartRun() {
 function updateComposerState() {
   const agent = currentAgent();
   if (!state.submitting) els.primaryBtn.disabled = !canStartRun();
+  let hint = '';
   if (!state.agents.length) {
-    els.formHint.textContent = '没有读取到可用的 agent。下一步：确认 BATON 服务正常后刷新页面。';
+    hint = '没有读取到可用的 agent。下一步：确认 BATON 服务正常后刷新页面。';
   } else if (!agent) {
-    els.formHint.textContent = '先选择一个可用的 agent。';
+    hint = '先选择一个可用的 agent。';
   } else if (!agent.available) {
-    els.formHint.textContent = '当前没有可用的 agent：请确认 Claude Code 已安装并登录后刷新页面。';
+    hint = '当前没有可用的 agent：请确认 Claude Code 已安装并登录后刷新页面。';
   } else if (!canStartRun()) {
-    els.formHint.textContent = '先选择一个可用的 agent 和权限。';
-  } else {
-    els.formHint.textContent = '第一轮交给 agent 后，它会自己安排并自己跑测试；同一会话可以继续发下一轮。';
+    hint = '先选择一个可用的 agent 和权限。';
   }
+  els.formHint.textContent = hint;
+  els.formHint.hidden = !hint;
   updateAdvancedSummary();
 }
 
@@ -1868,10 +1893,17 @@ function renderDiffPre(sectionText) {
   const pre = make('pre', 'diff-pre');
   let oldNo = 0;
   let newNo = 0;
-  const appendLine = (cls, num, text) => {
-    const row = make('span', cls);
+  let seenHunk = false;
+  const appendRow = (cls, num, sign, text) => {
+    const row = make('span', `dl ${cls}`);
     row.appendChild(make('span', 'dl-num', num === null || num === undefined ? '' : String(num)));
+    row.appendChild(make('span', 'dl-sign', sign ?? ''));
     row.appendChild(make('span', 'dl-text', text === '' ? ' ' : text));
+    pre.appendChild(row);
+  };
+  const appendMeta = (cls, text) => {
+    const row = make('span', `dl ${cls}`);
+    row.appendChild(make('span', 'dl-meta-text', text));
     pre.appendChild(row);
   };
   for (const line of shown) {
@@ -1879,23 +1911,33 @@ function renderDiffPre(sectionText) {
     if (hunk) {
       oldNo = Number(hunk[1]);
       newNo = Number(hunk[2]);
-      appendLine('dl hunk', null, line);
-    } else if (line.startsWith('diff --git ') || line.startsWith('index ') || line.startsWith('+++') || line.startsWith('---') || line.startsWith('\\')) {
-      appendLine('dl meta', null, line);
+      seenHunk = true;
+      appendMeta('hunk', line);
+      continue;
+    }
+    if (!seenHunk) {
+      // Hide raw `diff --git` / `index` / `---` / `+++` headers: show only from the first `@@`.
+      if (/^(diff --git |index |--- |\+\+\+ )/.test(line)) continue;
+      if (line.trim() === '') continue;
+      appendMeta('meta', line);
+      continue;
+    }
+    if (line.startsWith('\\')) {
+      appendMeta('meta', line);
     } else if (line.startsWith('+')) {
-      appendLine('dl add', newNo, line);
+      appendRow('add', newNo, '+', line.slice(1));
       newNo += 1;
     } else if (line.startsWith('-')) {
-      appendLine('dl del', oldNo, line);
+      appendRow('del', oldNo, '−', line.slice(1));
       oldNo += 1;
     } else {
-      appendLine('dl ctx', newNo || null, line);
+      appendRow('ctx', newNo || null, ' ', line.slice(1));
       oldNo += 1;
       newNo += 1;
     }
   }
   if (lines.length > limit) {
-    appendLine('dl meta', null, `…（diff 较长，只显示前 ${limit} 行；完整内容请导出 patch）`);
+    appendMeta('meta', `…（diff 较长，只显示前 ${limit} 行；完整内容请导出 patch）`);
   }
   return pre;
 }
@@ -1912,11 +1954,11 @@ function makeDiffStatsEl(added, removed, binary = false) {
 }
 
 function makeIconCopyButton(getText, title = '复制路径') {
-  const btn = make('button', 'icon-btn diff-copy-btn');
+  const btn = make('button', 'icon-btn sm diff-copy-btn');
   btn.type = 'button';
   btn.title = title;
   btn.setAttribute('aria-label', title);
-  const svg = icon('copy', 'icon-sm');
+  const svg = icon('copy');
   btn.appendChild(svg);
   btn.addEventListener('click', async (event) => {
     event.preventDefault();
@@ -1972,35 +2014,46 @@ function renderDiffFilesInto({ listEl, titleEl, noteEl, summary, patchText }) {
 
   for (const file of files) {
     const li = make('li', 'diff-file');
-    const head = make('div', 'diff-file-head');
-    head.appendChild(make('span', `badge ${file.change ?? 'modified'}`, CHANGE_LABELS[file.change] ?? '改动'));
-    head.appendChild(make('span', 'diff-file-icon', ''));
-    head.lastChild.appendChild(icon('file-text', 'icon-sm'));
-    const pathEl = make('span', 'diff-path', file.path || '');
-    pathEl.title = file.path || '';
-    head.appendChild(pathEl);
+
+    const buildHead = (tag) => {
+      const head = make(tag, 'diff-file-head');
+      const badge = make('span', `badge ${file.change ?? 'modified'}`, CHANGE_LABELS[file.change] ?? '改动');
+      head.appendChild(badge);
+      const iconWrap = make('span', 'diff-file-icon', '');
+      iconWrap.appendChild(icon('file'));
+      head.appendChild(iconWrap);
+      const pathEl = make('span', 'diff-path mono', file.path || '');
+      pathEl.title = file.path || '';
+      head.appendChild(pathEl);
+      const copyBtn = makeIconCopyButton(() => file.path || '');
+      if (isManifest) {
+        head.appendChild(make('span', 'diff-stats', '哈希清单'));
+      }
+      head.appendChild(copyBtn);
+      return { head, badge, copyBtn };
+    };
 
     if (isManifest) {
       const entry = manifest.get(normalizeDiffPath(file.path)) ?? null;
       const change = entry?.change ?? file.change;
+      const { head, badge } = buildHead('summary');
       if (change && change !== file.change) {
-        head.firstChild.textContent = CHANGE_LABELS[change] ?? '改动';
-        head.firstChild.className = `badge ${change}`;
+        badge.textContent = CHANGE_LABELS[change] ?? '改动';
+        badge.className = `badge ${change}`;
       }
-      head.appendChild(make('span', 'diff-stats', '非 git · 哈希清单'));
-      head.appendChild(makeIconCopyButton(() => file.path || ''));
-      li.appendChild(head);
+      const details = make('details', 'diff-details');
+      details.appendChild(head);
       const before = entry?.before ?? file.sha256Before ?? null;
       const after = entry?.after ?? file.sha256After ?? null;
-      const details = make('details', 'diff-details');
-      details.appendChild(make('summary', 'diff-summary', '查看哈希记录'));
       const lines = [
         `路径：${file.path}`,
         `变更：${CHANGE_LABELS[change] ?? change ?? '未知'}`,
         `改动前 sha256：${before ?? '（不存在）'}`,
         `改动后 sha256：${after ?? '（不存在）'}`,
       ];
-      details.appendChild(make('pre', 'diff-pre', lines.join('\n')));
+      const body = make('div', 'diff-body');
+      body.appendChild(make('pre', 'diff-manifest-pre', lines.join('\n')));
+      details.appendChild(body);
       li.appendChild(details);
     } else {
       const section = sections.get(normalizeDiffPath(file.path)) ?? null;
@@ -2009,17 +2062,32 @@ function renderDiffFilesInto({ listEl, titleEl, noteEl, summary, patchText }) {
         totalAdded += stats.added;
         totalRemoved += stats.removed;
         if (stats.binary) totalBinary = true;
-        head.appendChild(makeDiffStatsEl(stats.added, stats.removed, stats.binary));
-      } else if (text === null) {
-        head.appendChild(make('span', 'diff-stats', '读取中…'));
       }
-      head.appendChild(makeIconCopyButton(() => file.path || ''));
-      li.appendChild(head);
       if (section) {
+        const { head } = buildHead('summary');
+        if (stats) {
+          head.insertBefore(makeDiffStatsEl(stats.added, stats.removed, stats.binary), head.lastChild);
+        }
         const details = make('details', 'diff-details');
-        details.appendChild(make('summary', 'diff-summary', stats?.binary ? '查看 diff（二进制文件）' : '查看 diff'));
-        details.appendChild(renderDiffPre(section.text));
+        details.appendChild(head);
+        const body = make('div', 'diff-body');
+        if (stats?.binary) {
+          body.appendChild(make('p', 'diff-binary-note', '二进制文件，没有文本 diff。'));
+        } else {
+          body.appendChild(renderDiffPre(section.text));
+        }
+        details.appendChild(body);
         li.appendChild(details);
+      } else {
+        const { head } = buildHead('div');
+        if (text === null) {
+          head.insertBefore(make('span', 'diff-stats', '读取中…'), head.lastChild);
+        } else {
+          head.insertBefore(make('span', 'diff-stats', '无文本差异'), head.lastChild);
+        }
+        const row = make('div', 'diff-file-row');
+        row.appendChild(head);
+        li.appendChild(row);
       }
     }
     listEl.appendChild(li);
@@ -2773,6 +2841,7 @@ function renderSessionHeader() {
 
   const project = state.projects.find((p) => p.id === session.projectId) ?? null;
   if (els.sessionProjectName) els.sessionProjectName.textContent = project?.name || project?.dir || '';
+  if (els.sessionCrumbTitle) els.sessionCrumbTitle.textContent = session.title || '未命名会话';
   if (els.newSessionCrumb) els.newSessionCrumb.textContent = project?.name || project?.dir || '项目';
 
   const dir = sessionProjectDir(session);
@@ -2790,7 +2859,7 @@ function renderSessionHeader() {
 
   const status = session.running ? 'running' : session.lastStatus ?? 'queued';
   els.sessionStatus.textContent = statusLabel(status);
-  els.sessionStatus.className = `status ${statusTone(status)}`;
+  els.sessionStatus.className = `status sr-only ${statusTone(status)}`;
   const turns = session.turnCount ?? session.turns?.length ?? 0;
   els.sessionTurnCount.textContent = `${turns} 轮`;
   if (els.sessionAgentLabel) els.sessionAgentLabel.textContent = agentTxt;
@@ -2857,7 +2926,6 @@ function updateActiveTurnDuration() {
   if (els.sessionRunningText) {
     els.sessionRunningText.textContent = `运行中 · 第 ${view.turnIndex} 轮 · 工作了 ${elapsed}`;
   }
-  view.durEl.textContent = `已运行 ${elapsed}`;
   if (!view.finalized) renderTurnSummaryRow(view);
 }
 
@@ -2869,24 +2937,36 @@ function ensureSessionElapsedTimer() {
 }
 
 function setTurnStatus(view, status, durationMs) {
-  const label = status === 'running' || status === 'queued' ? '运行中' : statusLabel(status);
-  view.statusEl.textContent = label;
-  view.statusEl.className = `status ${statusTone(status)}`;
   view.article.dataset.status = status;
-  if (typeof durationMs === 'number') {
-    view.durEl.textContent = `工作了 ${formatWorkDuration(durationMs)}`;
+  if (typeof durationMs === 'number' && view.summary) {
+    renderTurnSummaryRow(view);
   }
 }
 
 /* ---------- auto-scroll ---------- */
 
+function sessionScroller() {
+  return state.view === 'session' && els.sessionScroll ? els.sessionScroll : null;
+}
+
 function nearBottom() {
+  const sc = sessionScroller();
+  if (sc) return sc.scrollHeight - sc.scrollTop - sc.clientHeight <= 8;
   const doc = document.documentElement;
   return doc.scrollHeight - window.scrollY - window.innerHeight <= 4;
 }
 
 function scrollTurnsToBottom(force = false) {
   if (!force && !state.followBottom) return;
+  const sc = sessionScroller();
+  if (sc) {
+    try {
+      sc.scrollTop = sc.scrollHeight;
+    } catch {
+      /* ignore */
+    }
+    return;
+  }
   try {
     window.scrollTo(0, document.documentElement.scrollHeight);
   } catch {
@@ -2895,6 +2975,12 @@ function scrollTurnsToBottom(force = false) {
 }
 
 function updateJumpLatestButton() {
+  const sc = sessionScroller();
+  if (sc) {
+    const detached = state.view === 'session' && !nearBottom() && sc.scrollHeight > sc.clientHeight + 80;
+    els.jumpLatestBtn.hidden = !detached;
+    return;
+  }
   const doc = document.documentElement;
   const detached = state.view === 'session' && !nearBottom() && doc.scrollHeight > window.innerHeight + 80;
   els.jumpLatestBtn.hidden = !detached;
@@ -2975,12 +3061,29 @@ function queueStateIcon(key) {
 }
 
 function queueActionButton(iconName, label, onClick, { danger = false } = {}) {
-  const btn = make('button', `ghost sm queue-btn${danger ? ' danger' : ''}`);
+  // Primary card action: a single icon button (h 28x26); labels stay as tooltip/aria-label.
+  const btn = make('button', `icon-btn sm queue-icon-btn${danger ? ' danger' : ''}`);
   btn.type = 'button';
-  btn.appendChild(icon(iconName, 'icon-sm'));
+  btn.title = label;
+  btn.setAttribute('aria-label', label);
+  btn.appendChild(icon(iconName));
+  btn.addEventListener('click', onClick);
+  return btn;
+}
+
+function queueMenuItem(iconName, label, onClick, { danger = false } = {}) {
+  const btn = make('button', `menu-item${danger ? ' danger' : ''}`);
+  btn.type = 'button';
+  btn.appendChild(icon(iconName));
   btn.appendChild(make('span', 'btn-label', label));
   btn.addEventListener('click', onClick);
   return btn;
+}
+
+function closeMenus(except = null) {
+  document.querySelectorAll('details.menu[open]').forEach((menu) => {
+    if (menu !== except) menu.open = false;
+  });
 }
 
 function renderQueueTray() {
@@ -3009,7 +3112,8 @@ function renderQueueTray() {
   const visible = q.expanded ? q.cards : q.cards.slice(0, 2);
   if (els.queueToggleBtn) {
     els.queueToggleBtn.hidden = q.cards.length <= 2;
-    els.queueToggleBtn.textContent = q.expanded ? '收起' : `展开全部 ${q.cards.length} 条`;
+    const labelText = q.expanded ? '收起' : `展开全部 ${q.cards.length} 条`;
+    els.queueToggleBtn.replaceChildren(icon(q.expanded ? 'chevron-up' : 'chevron-down'), make('span', 'btn-label', labelText));
   }
   els.queueList.replaceChildren();
   visible.forEach((card) => {
@@ -3027,7 +3131,7 @@ function renderQueueTray() {
     if (display.key === 'sending') statusEl.appendChild(make('span', 'spinner'));
     else {
       const iconName = queueStateIcon(display.key);
-      if (iconName) statusEl.appendChild(icon(iconName, 'icon-sm'));
+      if (iconName) statusEl.appendChild(icon(iconName));
     }
     statusEl.appendChild(make('span', '', display.label));
     meta.appendChild(statusEl);
@@ -3038,16 +3142,39 @@ function renderQueueTray() {
 
     const actions = make('div', 'queue-card-actions');
     if (card.state !== 'sending' && card.state !== 'delivered') {
-      actions.appendChild(queueActionButton('send', '立即发送', () => sendCardNow(card)));
+      if (card.state === 'failed') {
+        actions.appendChild(queueActionButton('rotate-ccw', '重试', () => retryQueueCard(card)));
+      } else {
+        actions.appendChild(queueActionButton('send', '立即发送', () => sendCardNow(card)));
+      }
+      const menu = make('details', 'menu card-menu');
+      const sum = make('summary', 'icon-btn sm');
+      sum.title = '更多操作';
+      sum.setAttribute('aria-label', '更多操作');
+      sum.appendChild(icon('more-horizontal'));
+      menu.appendChild(sum);
+      const panel = make('div', 'menu-panel menu-panel-compact');
+      panel.appendChild(
+        queueMenuItem('pencil', '编辑', () => {
+          menu.open = false;
+          editQueueCard(card);
+        }),
+      );
+      panel.appendChild(
+        queueMenuItem(
+          'trash',
+          '删除',
+          () => {
+            menu.open = false;
+            deleteQueueCard(card);
+          },
+          { danger: true },
+        ),
+      );
+      menu.appendChild(panel);
+      actions.appendChild(menu);
     }
-    if (card.state === 'failed') {
-      actions.appendChild(queueActionButton('rotate-ccw', '重试', () => retryQueueCard(card)));
-    }
-    if (card.state !== 'sending') {
-      actions.appendChild(queueActionButton('pencil', '编辑', () => editQueueCard(card)));
-    }
-    actions.appendChild(queueActionButton('trash', '删除', () => deleteQueueCard(card), { danger: true }));
-    li.appendChild(actions);
+    if (actions.childElementCount > 0) li.appendChild(actions);
     els.queueList.appendChild(li);
   });
   updateJumpLatestButton();
@@ -3069,6 +3196,7 @@ function enqueueFollowUp(session, text) {
   };
   q.cards.push(card);
   els.turnGoal.value = '';
+  els.turnGoal.style.height = '';
   setTurnError('');
   renderQueueTray();
   drainQueue();
@@ -3314,19 +3442,21 @@ async function sendCardNow(card) {
 
 function createUserMessageEl(text, { label = '你', appendedSeq = null, time = null, messageId = null, status = null } = {}) {
   const box = make('div', appendedSeq !== null ? 'turn-user-msg appended' : 'turn-user-msg goal');
+  const bubble = make('div', 'user-bubble');
+  const textEl = make('div', 'user-text');
+  textEl.textContent = typeof text === 'string' ? text : '';
+  bubble.appendChild(textEl);
+  box.appendChild(bubble);
   const meta = make('div', 'turn-user-meta');
-  meta.appendChild(make('span', 'turn-user-label', label));
   if (appendedSeq !== null) {
     meta.appendChild(make('span', 'turn-user-seq', `追加 #${appendedSeq}`));
+    meta.appendChild(make('span', 'turn-user-label', label));
   }
   if (time) meta.appendChild(make('span', 'turn-user-time', formatShortTime(time)));
   if (status) {
     meta.appendChild(make('span', `msg-status ${status}`, MESSAGE_STATUS_LABELS[status] ?? status));
   }
   box.appendChild(meta);
-  const textEl = make('div', 'user-text');
-  textEl.textContent = typeof text === 'string' ? text : '';
-  box.appendChild(textEl);
   if (messageId) box.dataset.messageId = messageId;
   return box;
 }
@@ -3443,20 +3573,10 @@ function handleUserMessageEvent(view, ev, { live = false } = {}) {
 
 function createTurnView(turn, index) {
   const turnIndex = Number.isInteger(turn.turnIndex) ? turn.turnIndex : index + 1;
-  const article = make('article', 'card turn-card');
+  const article = make('article', 'turn-card');
   article.dataset.runId = turn.runId;
   article.dataset.turnIndex = String(turnIndex);
-
-  const head = make('header', 'turn-head');
-  const title = make('h3', 'turn-title');
-  const titleText = make('span', 'turn-title-text', `第 ${turnIndex} 轮`);
-  const statusEl = make('span', 'status', statusLabel(turn.status));
-  const durEl = make('span', 'turn-duration muted small');
-  title.appendChild(titleText);
-  title.appendChild(statusEl);
-  title.appendChild(durEl);
-  head.appendChild(title);
-  article.appendChild(head);
+  article.dataset.status = turn.status;
 
   // 1) user messages: goal first, delivered follow-ups appended after it.
   const messagesBox = make('div', 'turn-messages');
@@ -3468,7 +3588,35 @@ function createTurnView(turn, index) {
   messagesBox.appendChild(goalMsg);
   article.appendChild(messagesBox);
 
-  // 2) final reply (finalText, Markdown, exactly one copy) as flat document flow
+  // 2) T3-style folded status/result row above the answer (the single place status words live for a finished turn)
+  const summaryRow = make('button', 'turn-summary-row');
+  summaryRow.type = 'button';
+  summaryRow.setAttribute('aria-expanded', 'false');
+  const summaryStatus = make('span', 'turn-summary-status', '');
+  summaryStatus.setAttribute('aria-hidden', 'true');
+  const summaryMeta = make('span', 'turn-summary-meta', '');
+  const summaryToggleWrap = make('span', 'turn-summary-toggle');
+  const summaryToggleText = make('span', 'turn-summary-toggle-label', '');
+  summaryToggleWrap.appendChild(summaryToggleText);
+  summaryToggleWrap.appendChild(icon('chevron-right', 'summary-chevron'));
+  summaryRow.appendChild(summaryStatus);
+  summaryRow.appendChild(summaryMeta);
+  summaryRow.appendChild(summaryToggleWrap);
+  article.appendChild(summaryRow);
+
+  // 3) folded process: thinking / tool calls (paired) / commands / intermediate text
+  const processPanel = make('div', 'turn-process');
+  processPanel.hidden = true;
+  const processMeta = make('div', 'turn-process-meta');
+  processMeta.textContent = `运行记录 ${turn.runId}`;
+  const timeline = make('ol', 'turn-timeline timeline');
+  const empty = make('p', 'turn-timeline-empty muted small', '等待 agent 输出…');
+  processPanel.appendChild(processMeta);
+  processPanel.appendChild(timeline);
+  processPanel.appendChild(empty);
+  article.appendChild(processPanel);
+
+  // 4) final reply (finalText, Markdown, exactly one copy) as flat document flow
   const finalBox = make('div', 'turn-final');
   finalBox.hidden = true;
   const finalHead = make('div', 'final-head');
@@ -3484,22 +3632,7 @@ function createTurnView(turn, index) {
   finalBox.appendChild(finalTextEl);
   article.appendChild(finalBox);
 
-  // 3) compact status/duration row — also the process disclosure button
-  const summaryRow = make('button', 'turn-summary-row');
-  summaryRow.type = 'button';
-  summaryRow.setAttribute('aria-expanded', 'false');
-  const summaryStatus = make('span', 'turn-summary-status', '');
-  const summaryMeta = make('span', 'turn-summary-meta', '');
-  const summaryToggleWrap = make('span', 'turn-summary-toggle');
-  const summaryToggleText = make('span', 'turn-summary-toggle-label', '');
-  summaryToggleWrap.appendChild(summaryToggleText);
-  summaryToggleWrap.appendChild(icon('chevron-right', 'icon-sm summary-chevron'));
-  summaryRow.appendChild(summaryStatus);
-  summaryRow.appendChild(summaryMeta);
-  summaryRow.appendChild(summaryToggleWrap);
-  article.appendChild(summaryRow);
-
-  // error explanation is never folded
+  // error explanation is never folded (failed turns also inline a short reason in the result row)
   const reasonEl = make('p', 'turn-result-reason', '');
   reasonEl.hidden = true;
   article.appendChild(reasonEl);
@@ -3511,19 +3644,7 @@ function createTurnView(turn, index) {
   techDetails.appendChild(techDetailText);
   article.appendChild(techDetails);
 
-  // folded process: thinking / tool calls (paired) / commands / intermediate text
-  const processPanel = make('div', 'turn-process');
-  processPanel.hidden = true;
-  const processMeta = make('div', 'turn-process-meta');
-  processMeta.textContent = `运行记录 ${turn.runId}`;
-  const timeline = make('ol', 'turn-timeline timeline');
-  const empty = make('p', 'turn-timeline-empty muted small', '等待 agent 输出…');
-  processPanel.appendChild(processMeta);
-  processPanel.appendChild(timeline);
-  processPanel.appendChild(empty);
-  article.appendChild(processPanel);
-
-  // extras: outside fact, diff rollup (collapsed), actions
+  // extras: outside fact, diff rollup (collapsed), card foot (copy patch)
   const extras = make('div', 'turn-extras');
   const outside = make('p', 'outside-note', '');
   outside.hidden = true;
@@ -3551,8 +3672,6 @@ function createTurnView(turn, index) {
     runId: turn.runId,
     turnIndex,
     article,
-    statusEl,
-    durEl,
     messagesBox,
     goalTextEl,
     finalBox,
@@ -3565,6 +3684,7 @@ function createTurnView(turn, index) {
     summaryMeta,
     summaryToggleText,
     reasonEl,
+    reasonText: '',
     techDetails,
     techDetailText,
     processPanel,
@@ -3601,7 +3721,6 @@ function createTurnView(turn, index) {
     setTurnExpanded(view, !view.expanded, { persist: true });
   });
   setTurnStatus(view, view.active ? 'running' : turn.status, view.active ? undefined : turn.durationMs ?? undefined);
-  if (view.active) view.durEl.textContent = '正在运行…';
   const savedExpanded = view.active ? true : state.expandedTurns.has(view.runId);
   setTurnExpanded(view, savedExpanded, { persist: false });
   renderProcess(view);
@@ -3624,30 +3743,53 @@ function setTurnExpanded(view, expanded, { persist = false } = {}) {
 
 function renderTurnSummaryRow(view) {
   const s = view.stats;
-  let statusText;
-  let tone;
-  let durText;
-  if (view.finalized && view.summary) {
-    const st = view.summary.status;
-    statusText = STATUS_LABELS[st] ?? '未完成';
-    tone = statusTone(st);
-    durText = `工作了 ${formatWorkDuration(view.summary.durationMs)}`;
-  } else {
-    statusText = '运行中';
-    tone = 'running';
-    const base = view.startedAtMs ?? Date.now();
-    durText = `工作了 ${formatClock(Date.now() - base)}`;
+  const running = view.active && !view.finalized;
+  view.summaryRow.hidden = running;
+  if (running) {
+    const elapsed = formatClock(Date.now() - (view.startedAtMs ?? Date.now()));
+    view.summaryStatus.className = 'turn-summary-status running';
+    view.summaryMeta.textContent = `第 ${view.turnIndex} 轮 · 运行中 · 工作了 ${elapsed}`;
+    const toggleParts = [];
+    if (s.steps > 0) toggleParts.push(`${s.steps} 步`);
+    if (s.commands > 0) toggleParts.push(`${s.commands} 条命令`);
+    view.summaryToggleText.textContent = toggleParts.length ? `查看过程 (${toggleParts.join(' · ')})` : '查看过程';
+    view.summaryRow.setAttribute('aria-expanded', String(view.expanded));
+    return;
   }
-  view.summaryStatus.textContent = statusText;
+  const summary = view.summary;
+  const st = summary?.status ?? 'incomplete';
+  const tone = statusTone(st);
+  const statusText = STATUS_LABELS[st] ?? '未完成';
+  const parts = [make('span', 'turn-summary-round', `第 ${view.turnIndex} 轮`), make('span', `turn-summary-state ${tone}`, statusText)];
+  if (summary) parts.push(make('span', '', `工作了 ${formatWorkDuration(summary.durationMs)}`));
+  if (st !== 'failed') {
+    parts.push(make('span', '', s.files > 0 ? `改动 ${s.files} 个文件` : '无改动'));
+    if (s.commands > 0) parts.push(make('span', '', `命令 ${s.commands} 条`));
+  } else if (view.reasonText) {
+    parts.push(make('span', 'turn-summary-reason', view.reasonText));
+  }
+  const kids = [];
+  parts.forEach((part, i) => {
+    if (i) kids.push(make('span', 'turn-summary-sep', ' · '));
+    kids.push(part);
+  });
+  view.summaryMeta.replaceChildren(...kids);
+  view.summaryMeta.classList.toggle('is-failed', st === 'failed');
   view.summaryStatus.className = `turn-summary-status ${tone}`;
-  view.summaryMeta.textContent = [durText, `改动 ${s.files} 个文件`, `命令 ${s.commands} 条`].join(' · ');
-  view.summaryToggleText.textContent = `${view.expanded ? '收起过程' : '查看过程'} (${s.steps} 步 · ${s.commands} 条命令)`;
+  const toggleParts = [];
+  if (s.steps > 0) toggleParts.push(`${s.steps} 步`);
+  if (s.commands > 0) toggleParts.push(`${s.commands} 条命令`);
+  view.summaryToggleText.textContent = toggleParts.length ? `查看过程 (${toggleParts.join(' · ')})` : '查看过程';
   view.summaryRow.setAttribute('aria-expanded', String(view.expanded));
-  if (view.summary) {
-    const a = view.summary.agent ?? {};
+  if (summary) {
+    const a = summary.agent ?? {};
     view.summaryRow.title = `agent：${agentName(a.id)}${a.version ? ` ${a.version}` : ''} · 权限：${humanPermissionLabel(a.id, a.permission)}`;
-    const exit = view.summary.exitCode !== null && view.summary.exitCode !== undefined ? ` · exit ${view.summary.exitCode}` : '';
-    if (view.processMeta) view.processMeta.textContent = `运行记录 ${view.runId}${exit}`;
+    let exitHuman = '';
+    if (summary.exitCode !== null && summary.exitCode !== undefined) exitHuman = summary.exitCode === 0 ? '成功' : '失败';
+    if (view.processMeta) {
+      view.processMeta.textContent = `运行记录 ${view.runId}${exitHuman ? ` · ${exitHuman}` : ''}`;
+      view.processMeta.title = summary.exitCode !== null && summary.exitCode !== undefined ? `exit ${summary.exitCode}` : '';
+    }
   } else {
     view.summaryRow.title = '';
   }
@@ -3877,50 +4019,62 @@ function buildStepContent(view, step, tag = 'div') {
     return node;
   }
   if (step.type === 'command' || step.toolClass === 'command') {
-    const node = make(tag, `tl-item command${step.status === 'error' ? ' error' : ''}`);
+    const failed = step.status === 'error' || step.ok === false || (typeof step.exitCode === 'number' && step.exitCode !== 0);
+    const node = make(tag, `tl-item command${failed ? ' error' : ''}`);
     const content = make('div', 'tl-content');
-    const head = make('div', 'tl-command-head');
-    if (step.description) head.appendChild(make('span', 'tl-command-desc', step.description));
-    const cmdEl = make('code', 'command-text', step.command || step.inputSummary || step.summary || '(命令)');
-    cmdEl.title = step.command || step.inputSummary || '';
-    head.appendChild(cmdEl);
-    if (typeof step.exitCode === 'number') {
-      const exitChip = make('span', `chip ${step.exitCode === 0 ? 'ok' : 'err'}`, step.exitCode === 0 ? '成功' : '失败');
-      exitChip.title = `exit ${step.exitCode}`;
-      head.appendChild(exitChip);
-    } else if (step.status === 'pending') {
-      head.appendChild(make('span', 'chip', '进行中'));
-    } else if (step.ok === false || step.status === 'error') {
-      head.appendChild(make('span', 'chip err', '未成功'));
-    }
-    content.appendChild(head);
     const output = typeof step.output === 'string' ? step.output : '';
-    if (output) {
-      const outKey = `out:${step.id}`;
-      const expanded = view.expandedOutputs.has(outKey);
-      const limit = 1200;
-      const isLong = output.length > limit;
-      const shown = expanded || !isLong ? output : output.slice(0, limit);
-      const outWrap = make('div', 'command-output-wrap');
-      const outBar = make('div', 'command-output-bar');
-      outBar.appendChild(make('span', 'command-output-label', '输出'));
-      outBar.appendChild(makeCopyButton(() => output, { label: '复制输出' }));
-      outWrap.appendChild(outBar);
-      outWrap.appendChild(make('pre', 'command-output', shown + (isLong && !expanded ? '\n…' : '')));
-      if (isLong) {
-        const btn = make('button', 'ghost sm output-toggle', expanded ? '收起输出' : '展开全部输出');
-        btn.type = 'button';
-        btn.addEventListener('click', () => {
-          if (view.expandedOutputs.has(outKey)) view.expandedOutputs.delete(outKey);
-          else view.expandedOutputs.add(outKey);
-          renderProcess(view);
-        });
-        outWrap.appendChild(btn);
+    const hasDetail = Boolean(output) || Boolean(step.truncated && step.truncated.omittedBytes > 0);
+    const renderHead = (headEl) => {
+      if (step.description) headEl.appendChild(make('span', 'tl-command-desc', step.description));
+      const cmdEl = make('code', 'command-text', step.command || step.inputSummary || step.summary || '(命令)');
+      cmdEl.title = step.command || step.inputSummary || '';
+      headEl.appendChild(cmdEl);
+      if (typeof step.exitCode === 'number') {
+        const exitChip = make('span', `chip ${step.exitCode === 0 ? 'ok' : 'err'}`, step.exitCode === 0 ? '成功' : '失败');
+        exitChip.title = `exit ${step.exitCode}`;
+        headEl.appendChild(exitChip);
+      } else if (step.status === 'pending') {
+        headEl.appendChild(make('span', 'chip', '进行中'));
+      } else if (failed) {
+        headEl.appendChild(make('span', 'chip err', '失败'));
       }
-      content.appendChild(outWrap);
-    }
-    if (step.truncated && step.truncated.omittedBytes > 0) {
-      content.appendChild(make('p', 'trunc-note', truncNoteFromOmitted(step.truncated.omittedBytes)));
+      return headEl;
+    };
+    const details = hasDetail ? make('details', 'tl-details command-details') : null;
+    const head = renderHead(make(details ? 'summary' : 'div', details ? 'tl-summary tl-command-head' : 'tl-command-head'));
+    if (details) {
+      bindDetailsOpen(view, details, `cmd:${step.id}`);
+      details.appendChild(head);
+      if (output) {
+        const outKey = `out:${step.id}`;
+        const expanded = view.expandedOutputs.has(outKey);
+        const limit = 1200;
+        const isLong = output.length > limit;
+        const shown = expanded || !isLong ? output : output.slice(0, limit);
+        const outWrap = make('div', 'command-output-wrap');
+        const outBar = make('div', 'command-output-bar');
+        outBar.appendChild(make('span', 'command-output-label', '输出'));
+        outBar.appendChild(makeCopyButton(() => output, { label: '复制输出' }));
+        outWrap.appendChild(outBar);
+        outWrap.appendChild(make('pre', 'command-output', shown + (isLong && !expanded ? '\n…' : '')));
+        if (isLong) {
+          const btn = make('button', 'ghost sm output-toggle', expanded ? '收起输出' : '展开全部输出');
+          btn.type = 'button';
+          btn.addEventListener('click', () => {
+            if (view.expandedOutputs.has(outKey)) view.expandedOutputs.delete(outKey);
+            else view.expandedOutputs.add(outKey);
+            renderProcess(view);
+          });
+          outWrap.appendChild(btn);
+        }
+        details.appendChild(outWrap);
+      }
+      if (step.truncated && step.truncated.omittedBytes > 0) {
+        details.appendChild(make('p', 'trunc-note', truncNoteFromOmitted(step.truncated.omittedBytes)));
+      }
+      content.appendChild(details);
+    } else {
+      content.appendChild(head);
     }
     node.appendChild(content);
     return node;
@@ -4113,8 +4267,12 @@ function renderTurnResult(view, summary) {
     view.finalTextEl.innerHTML = '';
   }
   const info = resultReason(summary);
-  view.reasonEl.hidden = !info.text;
-  view.reasonEl.textContent = info.text || '';
+  view.reasonText = info.text || '';
+  // Failed turns put the short human reason directly in the result row; other
+  // terminal states keep it as a quiet line below the answer.
+  const inlineReason = summary.status === 'failed';
+  view.reasonEl.hidden = !info.text || inlineReason;
+  view.reasonEl.textContent = inlineReason ? '' : info.text || '';
   view.techDetails.hidden = !info.tech;
   view.techDetails.open = false;
   view.techDetailText.textContent = info.tech || '';
@@ -4178,17 +4336,12 @@ function renderTurnExtras(view, summary) {
   view.actionNote.hidden = true;
   if (terminal) {
     if (wc && changedFiles.length > 0) {
-      const exportBtn = make('button', 'secondary sm');
-      exportBtn.type = 'button';
-      exportBtn.appendChild(icon('download', 'icon-sm'));
-      exportBtn.appendChild(make('span', 'btn-label', '导出 patch'));
-      exportBtn.addEventListener('click', () => exportTurnPatch(view, summary));
-      const copyBtn = make('button', 'secondary sm');
+      // Card foot: copy patch only — session-level export lives once in the topbar.
+      const copyBtn = make('button', 'ghost sm');
       copyBtn.type = 'button';
-      copyBtn.appendChild(icon('copy', 'icon-sm'));
+      copyBtn.appendChild(icon('copy'));
       copyBtn.appendChild(make('span', 'copy-label', '复制 patch'));
       copyBtn.addEventListener('click', () => copyTurnPatch(view, copyBtn));
-      view.actions.appendChild(exportBtn);
       view.actions.appendChild(copyBtn);
       view.actions.hidden = false;
     }
@@ -4448,8 +4601,8 @@ function connectTurnSse(view, token) {
   es.onerror = () => {
     if (view.source !== es) return;
     if (token !== state.sessionToken) return;
-    if (!view.finalized) {
-      view.statusEl.textContent = '重新连接中…';
+    if (!view.finalized && els.sessionRunningText && state.currentSession?.running) {
+      els.sessionRunningText.textContent = '重新连接中…';
     }
   };
 }
@@ -4484,7 +4637,8 @@ async function openSession(sessionId, { liveRunId = null } = {}) {
   els.sessionTitleError.hidden = true;
   els.sessionMeta.textContent = '';
   els.sessionStatus.textContent = '载入中';
-  els.sessionStatus.className = 'status';
+  els.sessionStatus.className = 'status sr-only';
+  if (els.sessionCrumbTitle) els.sessionCrumbTitle.textContent = '载入中…';
   els.sessionTurnCount.textContent = '';
   if (els.sessionAgentLabel) els.sessionAgentLabel.textContent = '';
   if (els.sessionUpdated) els.sessionUpdated.textContent = '';
@@ -4496,6 +4650,8 @@ async function openSession(sessionId, { liveRunId = null } = {}) {
   els.turnGoal.value = '';
   els.sessionTurns.replaceChildren(makeSkeletonBlock(3));
   els.jumpLatestBtn.hidden = true;
+  if (els.sessionScroll) els.sessionScroll.scrollTop = 0;
+  if (els.sessionTopbar) els.sessionTopbar.classList.remove('is-scrolled');
   state.followBottom = true;
   loadExpandedTurns(sessionId);
   setView('session');
@@ -4553,7 +4709,6 @@ async function openSession(sessionId, { liveRunId = null } = {}) {
     if (isActiveTurn || (liveRunId && turn.runId === liveRunId && !turn.status.match(/succeeded|failed|cancelled|incomplete/))) {
       view.active = true;
       activeStarted = true;
-      if (view.durEl.textContent === '' || view.durEl.textContent.startsWith('工作了')) view.durEl.textContent = '正在运行…';
       connectTurnSse(view, token);
     } else {
       loadTurnReplay(view, token);
@@ -4839,7 +4994,6 @@ async function startNewTurnForSession(session, goal, { resumePaused = true } = {
   const view = createTurnView(turn, session.turns.length - 1);
   view.active = true;
   view.startedAtMs = Date.now();
-  view.durEl.textContent = '正在运行…';
   state.turnViews.set(runId, view);
   els.sessionStopBtn.disabled = false;
   setBtnLabel(els.sessionStopBtn, '停止');
@@ -4901,6 +5055,7 @@ async function submitTurn(event) {
   const res = await startNewTurnForSession(session, goal);
   if (res.ok) {
     els.turnGoal.value = '';
+    els.turnGoal.style.height = '';
     els.turnError.hidden = true;
   }
 }
@@ -4931,7 +5086,7 @@ async function exportSessionPatch() {
   flashCopied(btn, true, '导出 patch');
 }
 
-function autoGrowTextarea(el, min = 44, max = 200) {
+function autoGrowTextarea(el, min = 48, max = 200) {
   if (!el) return;
   el.style.height = 'auto';
   const next = Math.min(max, Math.max(min, el.scrollHeight));
@@ -4990,7 +5145,7 @@ function wire() {
   els.turnForm.addEventListener('submit', submitTurn);
   els.turnGoal.addEventListener('input', () => {
     if (!els.turnError.hidden) setTurnError('');
-    autoGrowTextarea(els.turnGoal, 44, 160);
+    autoGrowTextarea(els.turnGoal, 48, 200);
   });
   els.turnGoal.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter' || e.shiftKey) return;
@@ -5008,13 +5163,24 @@ function wire() {
   });
 
   els.queueResumeBtn.addEventListener('click', () => resumeQueue());
-  els.queueClearBtn.addEventListener('click', () => clearQueue());
+  els.queueClearBtn.addEventListener('click', () => {
+    if (els.queueMenu) els.queueMenu.open = false;
+    clearQueue();
+  });
   if (els.queueToggleBtn) {
     els.queueToggleBtn.addEventListener('click', () => {
       const q = currentQueue();
       if (!q) return;
       q.expanded = !q.expanded;
+      if (els.queueMenu) els.queueMenu.open = false;
       renderQueueTray();
+    });
+  }
+  if (els.sessionCopyDirBtn) {
+    els.sessionCopyDirBtn.addEventListener('click', async () => {
+      const dir = state.currentSession ? sessionProjectDir(state.currentSession) : '';
+      const ok = await copyToClipboard(dir || '');
+      flashCopied(els.sessionCopyDirBtn, ok, '复制路径');
     });
   }
   if (els.sessionExportBtn) els.sessionExportBtn.addEventListener('click', exportSessionPatch);
@@ -5026,14 +5192,30 @@ function wire() {
       flashIconButton(els.projectPathCopy, ok);
     });
   }
-  if (els.sessionMore) {
-    document.addEventListener('click', (event) => {
-      if (!els.sessionMore.open) return;
-      if (event.target instanceof Node && els.sessionMore.contains(event.target)) return;
-      els.sessionMore.open = false;
-    });
-  }
+  document.addEventListener('click', (event) => {
+    const target = event.target instanceof Element ? event.target : null;
+    if (!target) return;
+    if (target.closest('[data-close-menu]')) {
+      const menu = target.closest('details.menu');
+      if (menu) menu.open = false;
+      return;
+    }
+    if (target.closest('summary') && target.closest('details.menu')) {
+      const own = target.closest('details.menu');
+      closeMenus(own);
+      return;
+    }
+    const open = document.querySelector('details.menu[open]');
+    if (open && !open.contains(target)) open.open = false;
+  });
 
+  const onSessionScroll = () => {
+    if (state.view !== 'session') return;
+    state.followBottom = nearBottom();
+    updateJumpLatestButton();
+    if (els.sessionTopbar) els.sessionTopbar.classList.toggle('is-scrolled', Boolean(els.sessionScroll && els.sessionScroll.scrollTop > 2));
+  };
+  if (els.sessionScroll) els.sessionScroll.addEventListener('scroll', onSessionScroll, { passive: true });
   window.addEventListener(
     'scroll',
     () => {

@@ -87,6 +87,7 @@ const MIME = {
   '.css': 'text/css; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
   '.svg': 'image/svg+xml',
+  '.woff2': 'font/woff2',
 };
 
 class HttpError extends Error {
@@ -1213,7 +1214,10 @@ export function createWebServer({
         pathname === '/index.html' ||
         pathname === '/app.js' ||
         pathname === '/styles.css' ||
-        pathname === '/markdown.js')
+        pathname === '/markdown.js' ||
+        pathname === '/geist-latin-wght-normal.woff2' ||
+        pathname === '/geist-mono-latin-wght-normal.woff2' ||
+        pathname === '/OFL.txt')
     ) {
       serveStatic(res, pathname);
       return;

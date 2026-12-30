@@ -1,0 +1,149 @@
+{
+  "note": "WCAG 2.x relative-luminance contrast ratios computed from styles.css :root tokens (docs/ui-craft.md §2.1; --text-muted nudged #7C8088→#858992 so meta ≥4.5 on raised/queue surfaces)",
+  "textVsSurfaces": {},
+  "tokens": {
+    "text": {
+      "color": "#ECEDEF",
+      "ratios": {
+        "bgApp": 16.7,
+        "bgSidebar": 16.13,
+        "bgSurface": 15.43,
+        "bgSurface2": 14.41,
+        "bgRaised": 13.93,
+        "bgHover": 14.72
+      }
+    },
+    "text2": {
+      "color": "#A9ACB3",
+      "ratios": {
+        "bgApp": 8.61,
+        "bgSidebar": 8.31,
+        "bgSurface": 7.95,
+        "bgSurface2": 7.42,
+        "bgRaised": 7.18,
+        "bgHover": 7.59
+      }
+    },
+    "textMuted": {
+      "color": "#858992",
+      "ratios": {
+        "bgApp": 5.58,
+        "bgSidebar": 5.39,
+        "bgSurface": 5.16,
+        "bgSurface2": 4.81,
+        "bgRaised": 4.65,
+        "bgHover": 4.92
+      }
+    },
+    "placeholder": {
+      "color": "#6A6E76",
+      "ratios": {
+        "bgApp": 3.82,
+        "bgSidebar": 3.69,
+        "bgSurface": 3.53,
+        "bgSurface2": 3.3,
+        "bgRaised": 3.19,
+        "bgHover": 3.37
+      }
+    },
+    "accent": {
+      "color": "#D08A4B",
+      "ratios": {
+        "bgApp": 6.91,
+        "bgSidebar": 6.67,
+        "bgSurface": 6.39,
+        "bgSurface2": 5.96,
+        "bgRaised": 5.76,
+        "bgHover": 6.09
+      }
+    },
+    "accentText": {
+      "color": "#E3A567",
+      "ratios": {
+        "bgApp": 9.17,
+        "bgSidebar": 8.86,
+        "bgSurface": 8.47,
+        "bgSurface2": 7.91,
+        "bgRaised": 7.65,
+        "bgHover": 8.08
+      }
+    },
+    "successText": {
+      "color": "#7ECDA3",
+      "ratios": {
+        "bgApp": 10.39,
+        "bgSidebar": 10.03,
+        "bgSurface": 9.6,
+        "bgSurface2": 8.96,
+        "bgRaised": 8.66,
+        "bgHover": 9.15
+      }
+    },
+    "warnText": {
+      "color": "#E0B36A",
+      "ratios": {
+        "bgApp": 10.09,
+        "bgSidebar": 9.74,
+        "bgSurface": 9.32,
+        "bgSurface2": 8.7,
+        "bgRaised": 8.41,
+        "bgHover": 8.89
+      }
+    },
+    "dangerText": {
+      "color": "#EC8B7D",
+      "ratios": {
+        "bgApp": 7.97,
+        "bgSidebar": 7.7,
+        "bgSurface": 7.37,
+        "bgSurface2": 6.88,
+        "bgRaised": 6.65,
+        "bgHover": 7.03
+      }
+    },
+    "stoppedText": {
+      "color": "#9FA3AB",
+      "ratios": {
+        "bgApp": 7.74,
+        "bgSidebar": 7.47,
+        "bgSurface": 7.15,
+        "bgSurface2": 6.67,
+        "bgRaised": 6.45,
+        "bgHover": 6.82
+      }
+    },
+    "diffAddText": {
+      "color": "#86D3A6",
+      "ratios": {
+        "bgApp": 11.07,
+        "bgSidebar": 10.69,
+        "bgSurface": 10.23,
+        "bgSurface2": 9.55,
+        "bgRaised": 9.23,
+        "bgHover": 9.76
+      }
+    },
+    "diffDelText": {
+      "color": "#F0958A",
+      "ratios": {
+        "bgApp": 8.73,
+        "bgSidebar": 8.43,
+        "bgSurface": 8.07,
+        "bgSurface2": 7.53,
+        "bgRaised": 7.28,
+        "bgHover": 7.69
+      }
+    }
+  },
+  "primaryButton": {
+    "bg": "#E9E9EC",
+    "text": "#141518",
+    "ratio": 15.07
+  },
+  "checks": {
+    "textMin": 13.93,
+    "text2Min": 7.18,
+    "metaMin": 4.65,
+    "placeholderMin": 3.19
+  }
+}

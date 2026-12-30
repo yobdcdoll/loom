@@ -175,8 +175,8 @@ test('shell UI static assets: required S6 shell surfaces exist and retired verif
   ]) {
     assert.ok(css.includes(token), `styles.css should define/use ${token}`);
   }
-  assert.ok(css.includes('padding-bottom: 160px'), 'content column bottom padding >= 160px');
-  assert.ok(css.includes('scroll-padding-bottom: 160px'), 'scroll-padding-bottom matches bottom padding');
+  assert.ok(css.includes('padding-bottom: 24px'), 'session thread keeps bottom breathing room above the dock');
+  assert.ok(css.includes('scroll-padding-bottom: 32px'), 'session scroller scroll-padding-bottom matches bottom padding');
 
   // Default chrome must not carry debug leftovers / raw character icons.
   for (const forbidden of ['旧原型', '概览', '权限档', '非 OS 沙箱', '不弹审批', 'diff 来自 git', '＋']) {
@@ -243,7 +243,7 @@ test('S7 shell UI: follow-up tray, folded turns, work runs, autoscroll + docs', 
   assert.ok(app.includes('与上方最终回复相同，已合并显示'), 'process dedup marker (merged into final reply)');
   assert.ok(app.includes('sessionStorage'), 'expanded turns remembered per session');
   assert.ok(/e\.shiftKey/.test(app) && /isComposing/.test(app) && /compositionstart/.test(app), 'Enter/Shift+Enter/IME handling');
-  assert.ok(html.includes('跳到底部'), 'jump-to-latest button copy lives in index.html');
+  assert.ok(html.includes('回到最新'), 'jump-to-latest button copy lives in index.html');
   assert.ok(app.includes('1500'), 'copy feedback lasts 1.5s');
 
   for (const cls of ['.queue-tray', '.queue-card', '.turn-summary-row', '.turn-process', '.work-run', '.jump-latest', '.tl-dup-final']) {
