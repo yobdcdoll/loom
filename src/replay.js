@@ -195,6 +195,9 @@ function replayV1(sorted) {
     agent: { id: null, permission: null, version: null, sessionId: null, model: null },
     workspace: null,
     projectId: null,
+    sessionId: null,
+    turnIndex: null,
+    claudeSessionId: null,
     parentRunId: null,
     origin: null,
     resumeOf: null,
@@ -251,6 +254,8 @@ function replayV1(sorted) {
         };
         summary.workspace = normalizeWorkspace(p.workspace);
         summary.projectId = typeof p.projectId === 'string' && p.projectId ? p.projectId : null;
+        summary.sessionId = typeof p.sessionId === 'string' && p.sessionId ? p.sessionId : null;
+        summary.turnIndex = Number.isInteger(p.turnIndex) ? p.turnIndex : null;
         summary.parentRunId = typeof p.parentRunId === 'string' && p.parentRunId ? p.parentRunId : null;
         summary.origin = typeof p.origin === 'string' && p.origin ? p.origin : null;
         summary.resumeOf = normalizeSessionRef(p.resumeOf);
@@ -319,6 +324,7 @@ function replayV1(sorted) {
 
   summary.unknownTypes = [...unknownTypes].sort();
   if (!isTerminalState(state)) summary.status = 'incomplete';
+  summary.claudeSessionId = typeof summary.agent.sessionId === 'string' && summary.agent.sessionId ? summary.agent.sessionId : null;
   finalizeDuration(summary);
   return summary;
 }

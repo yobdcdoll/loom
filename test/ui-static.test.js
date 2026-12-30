@@ -7,26 +7,38 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 
-test('shell UI static assets: required shell surfaces exist and retired verify/budget UI is gone', () => {
+test('shell UI static assets: required S6 shell surfaces exist and retired verify/budget UI is gone', () => {
   const html = read('src/web/public/index.html');
   const app = read('src/web/public/app.js');
   const css = read('src/web/public/styles.css');
+  const markdown = read('src/web/public/markdown.js');
 
-  // Two-column shell surfaces.
+  // Two-column shell surfaces (sidebar tree, project overview, session page, standalone run, unassigned).
   for (const id of [
     'add-project-form',
     'project-list',
     'unassigned-btn',
     'view-no-project',
     'view-project',
-    'view-new-task',
-    'view-run',
-    'view-unassigned',
+    'overview-new-session-btn',
+    'legacy-runs-box',
+    'view-new-session',
     'run-form',
     'goal',
     'agent-list',
     'permission-list',
     'advanced-permissions',
+    'view-session',
+    'session-title-input',
+    'session-title-edit',
+    'session-stop-btn',
+    'session-turns',
+    'session-composer',
+    'turn-form',
+    'turn-goal',
+    'turn-send-btn',
+    'view-unassigned',
+    'view-run',
     'stop-btn',
     'result',
     'result-title',
@@ -51,16 +63,56 @@ test('shell UI static assets: required shell surfaces exist and retired verify/b
     assert.ok(!app.includes(word), `app.js UI copy must not contain "${word}"`);
   }
 
-  // The app talks to the thin-shell API only.
-  for (const endpoint of ['/api/projects', '/api/agents', '/api/runs', '/events', '/cancel', '/patch', '/actions']) {
+  // The app talks to the thin-shell + session API only.
+  for (const endpoint of [
+    '/api/projects',
+    '/api/agents',
+    '/api/runs',
+    '/api/sessions',
+    '/sessions',
+    '/turns',
+    '/events',
+    '/cancel',
+    '/patch',
+    '/actions',
+  ]) {
     assert.ok(app.includes(endpoint), `app.js should call ${endpoint}`);
   }
-  for (const fnName of ['exportPatch', 'copyPatch', 'markDone', 'stopRun', 'renderCommands', 'renderDiff', 'renderLegacyRun']) {
-    assert.ok(app.includes(`function ${fnName}`), `app.js should define ${fnName}`);
+  for (const fnName of [
+    'exportPatch',
+    'copyPatch',
+    'markDone',
+    'stopRun',
+    'renderCommands',
+    'renderDiff',
+    'renderLegacyRun',
+    'startNewTask',
+    'startNewSession',
+    'openSession',
+    'submitTurn',
+    'renderProjectTree',
+    'setMarkdown',
+  ]) {
+    assert.ok(app.includes(`function ${fnName}`) || new RegExp(`(const|let|var)\\s+${fnName}\\b`).test(app), `app.js should define ${fnName}`);
   }
-  assert.ok(app.includes('function startNewTask'));
   assert.ok(app.includes('EventSource'));
   assert.ok(app.includes('full-access'));
+  assert.ok(app.includes("from './markdown.js'"), 'app.js should import the shared markdown module');
+  assert.ok(app.includes('data-md-copy'), 'app.js should wire markdown code copy buttons');
+
+  // Markdown module: ES module shared with node:test, no dependencies.
+  assert.ok(markdown.includes('export function renderMarkdown'));
+  assert.ok(markdown.includes('target="_blank"'));
+  assert.ok(markdown.includes('rel="noopener"'));
+  assert.ok(markdown.includes('escapeHtml'));
+  assert.ok(!/from ['"](?!\.)/.test(markdown), 'markdown.js must not import external packages');
+
+  // Sidebar tree + localStorage + scroll.
+  assert.ok(app.includes('baton.expandedProjects'));
+  assert.ok(app.includes('localStorage'));
+  assert.ok(css.includes('.tree-session'));
+  assert.ok(css.includes('.turn-card'));
+  assert.ok(css.includes('.md-body'));
 
   // Accessibility / layout basics.
   assert.ok(css.includes(':focus-visible'));
@@ -69,7 +121,7 @@ test('shell UI static assets: required shell surfaces exist and retired verify/b
   assert.ok(css.includes('overflow-y: auto'));
 });
 
-test('shell trial launcher + docs are for the shell build (serve, no provider flag, no verification step)', () => {
+test('shell trial launcher + docs are for the multi-session shell build (serve, no provider flag, no verification step)', () => {
   const launcher = read('scripts/start-baton.mjs');
   const cmd = read('start-baton.cmd');
   const ps1 = read('start-baton.ps1');
@@ -92,7 +144,22 @@ test('shell trial launcher + docs are for the shell build (serve, no provider fl
   assert.ok(envExample.includes('ANTHROPIC_BASE_URL'));
   assert.ok(envExample.includes('.gitignore'));
 
-  for (const phrase of ['添加项目', '新建任务', '默认权限档', '导出 patch', '未归属 / 旧原型', '旧原型', '已知限制', '不设步数/时间预算', '不做独立验证']) {
+  for (const phrase of [
+    '添加项目',
+    '新建会话',
+    '默认权限档',
+    '导出 patch',
+    '未归属 / 旧原型',
+    '旧原型',
+    '已知限制',
+    '不设步数/时间预算',
+    '不做独立验证',
+    '多轮会话',
+    '继续这个会话',
+    '续聊',
+    'Markdown',
+    '左侧',
+  ]) {
     assert.ok(doc.includes(phrase), `boss-trial.md should mention "${phrase}"`);
   }
 });

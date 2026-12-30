@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "projects": [
+    {
+      "id": "prj_1798599864269_8c544571",
+      "name": "py-slugify-git",
+      "dir": "D:\\workspace\\orca-workspace\\baton\\baton-spike-d1d3\\experiments\\shell\\e2e-sessions\\work\\py-slugify-git",
+      "defaultAgent": "claude-code",
+      "createdAt": "2026-12-30T03:04:24.269Z",
+      "updatedAt": "2026-12-30T03:04:24.269Z"
+    }
+  ]
+}

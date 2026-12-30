@@ -11,3 +11,7 @@ trial/
 experiments/shell/e2e/work/
 experiments/shell/e2e/launcher-trial/
 experiments/shell/e2e/data/
+# S6 e2e sessions runtime state (fixture copy + server data); evidence is under experiments/shell/e2e-sessions/evidence/
+experiments/shell/e2e-sessions/work/
+experiments/shell/e2e-sessions/data/
+experiments/shell/e2e-sessions/server.log

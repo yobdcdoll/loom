@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "sessions": [
+    {
+      "id": "ses_20261230030230_4e1d3225",
+      "projectId": "prj_1798599750592_94362d58",
+      "title": "实现 slugify.py 里的 slugify(text)，让 tests/ 里的测试全部通过。只改 slugify.py，不要修改测试，不要提交。完成后用…",
+      "agent": "claude-code",
+      "permission": "default",
+      "claudeSessionId": "0d609ccb-9192-42c3-b415-c16bd98c2237",
+      "createdAt": "2026-12-30T03:02:30.599Z",
+      "updatedAt": "2026-12-30T03:02:47.625Z",
+      "turnCount": 2,
+      "lastStatus": "succeeded",
+      "runs": [
+        "run_20261230030230_a616fde3",
+        "run_20261230030241_cee4b8fc"
+      ]
+    }
+  ]
+}

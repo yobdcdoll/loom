@@ -142,6 +142,9 @@ function killProcessTree(child) {
  * @param {string} [options.runId]
  * @param {string|null} [options.parentRunId]
  * @param {string|{sessionId:string}|null} [options.resumeOf]
+ * @param {string|null} [options.sessionId]       BATON session id (ses_...) for multi-turn sessions
+ * @param {number|null} [options.turnIndex]       1-based turn number inside the session
+ * @param {string|null} [options.claudeSessionId] preselected Claude session UUID for a fresh session turn 1
  * @param {string} [options.origin]         e.g. 'cli' | 'web' | 'run'
  * @param {AbortSignal} [options.signal]
  * @param {object} [options.transport]      { publish(event), finish(summary), close?() }
@@ -161,6 +164,9 @@ export async function runTask(options = {}) {
     runId = newRunId(),
     parentRunId = null,
     resumeOf = null,
+    sessionId = null,
+    turnIndex = null,
+    claudeSessionId = null,
     origin = 'run',
     signal = null,
     transport = null,
@@ -206,6 +212,17 @@ export async function runTask(options = {}) {
     throw makeError('INVALID_RESUME', `agent "${effectiveAgentId}" does not support resume`);
   }
   const effectiveParentRunId = parentRunId || (resumeRef && resumeRef.parentRunId) || null;
+  if (sessionId !== null && (typeof sessionId !== 'string' || sessionId.trim() === '')) {
+    throw makeError('INVALID_SESSION', 'sessionId must be a non-empty string or null');
+  }
+  if (turnIndex !== null && (!Number.isInteger(turnIndex) || turnIndex < 1)) {
+    throw makeError('INVALID_TURN_INDEX', 'turnIndex must be a positive integer or null');
+  }
+  if (claudeSessionId !== null && (typeof claudeSessionId !== 'string' || claudeSessionId.trim() === '')) {
+    throw makeError('INVALID_SESSION', 'claudeSessionId must be a non-empty string or null');
+  }
+  const effectiveSessionId = sessionId === null ? null : sessionId.trim();
+  const effectiveClaudeSessionId = claudeSessionId === null ? null : claudeSessionId.trim();
   if (transport !== null && (typeof transport !== 'object' || typeof transport.publish !== 'function')) {
     throw new TypeError('transport must be an object with publish(event)');
   }
@@ -236,6 +253,10 @@ export async function runTask(options = {}) {
     runId,
     goal,
     projectId: projectId ?? null,
+    sessionId: effectiveSessionId,
+    turnIndex: Number.isInteger(turnIndex) ? turnIndex : null,
+    parentRunId: effectiveParentRunId,
+    claudeSessionId: null,
     agent: { id: effectiveAgentId, version: null, permission, sessionId: null, model: null },
     workspace: { dir: resolvedDir, baselineHead: null },
     startedAt: null,
@@ -270,6 +291,8 @@ export async function runTask(options = {}) {
   };
   if (projectId) queuedPayload.projectId = projectId;
   if (effectiveParentRunId) queuedPayload.parentRunId = effectiveParentRunId;
+  if (effectiveSessionId) queuedPayload.sessionId = effectiveSessionId;
+  if (Number.isInteger(turnIndex)) queuedPayload.turnIndex = turnIndex;
   if (resumeRef) queuedPayload.resumeOf = resumeRef;
   append('run.queued', queuedPayload);
   writeMeta();
@@ -287,6 +310,7 @@ export async function runTask(options = {}) {
       if (summary.agent.model) meta.agent.model = summary.agent.model;
       if (summary.agent.version) meta.agent.version = summary.agent.version;
     }
+    meta.claudeSessionId = summary.agent?.sessionId ?? meta.claudeSessionId ?? null;
     if (summary.error) meta.error = summary.error;
     if (summary.usage) meta.usage = summary.usage;
     writeMeta();
@@ -327,8 +351,9 @@ export async function runTask(options = {}) {
 
     // BATON owns a stable session UUID: first launch passes sessionId,
     // resume passes resume=<sessionId> (never --continue).
-    const newSessionId = resumeRef?.sessionId ?? crypto.randomUUID();
+    const newSessionId = resumeRef?.sessionId ?? effectiveClaudeSessionId ?? crypto.randomUUID();
     meta.agent.sessionId = newSessionId;
+    meta.claudeSessionId = newSessionId;
     writeMeta();
 
     const artifactsDir = path.join(runDir, 'artifacts');
@@ -352,6 +377,7 @@ export async function runTask(options = {}) {
       if (ev && ev.type === 'agent.session' && ev.payload && typeof ev.payload === 'object') {
         if (typeof ev.payload.sessionId === 'string' && ev.payload.sessionId) {
           meta.agent.sessionId = ev.payload.sessionId;
+          meta.claudeSessionId = ev.payload.sessionId;
           if (meta.agent.providerHandle && typeof meta.agent.providerHandle === 'object') {
             meta.agent.providerHandle.nativeSessionId = ev.payload.sessionId;
           }
@@ -428,7 +454,10 @@ export async function runTask(options = {}) {
     if (result.providerHandle && typeof result.providerHandle === 'object' && meta.agent.providerHandle) {
       meta.agent.providerHandle = { ...meta.agent.providerHandle, ...result.providerHandle };
     }
-    if (typeof result.sessionId === 'string' && result.sessionId) meta.agent.sessionId = result.sessionId;
+    if (typeof result.sessionId === 'string' && result.sessionId) {
+      meta.agent.sessionId = result.sessionId;
+      meta.claudeSessionId = result.sessionId;
+    }
     if (typeof result.model === 'string' && result.model) meta.agent.model = result.model;
     writeMeta();
 
@@ -624,6 +653,7 @@ export async function runTask(options = {}) {
     if (event.type === 'agent.session' && event.payload && typeof event.payload === 'object') {
       if (typeof event.payload.sessionId === 'string' && event.payload.sessionId) {
         meta.agent.sessionId = event.payload.sessionId;
+        meta.claudeSessionId = event.payload.sessionId;
       }
       if (typeof event.payload.model === 'string' && event.payload.model) meta.agent.model = event.payload.model;
       if (started) writeMeta();

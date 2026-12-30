@@ -11,7 +11,7 @@
       <aside class="sidebar" aria-label="项目与工作区">
         <div class="brand">
           <h1>BATON</h1>
-          <p class="tagline">选一个外部 agent，给它一句话目标。壳只负责展示和留档。</p>
+          <p class="tagline">一个项目多个会话，一个会话可以一直聊下去。壳只负责展示和留档。</p>
         </div>
 
         <div class="side-head">
@@ -43,8 +43,8 @@
           </div>
         </form>
 
-        <nav class="project-nav" aria-label="项目列表">
-          <ul id="project-list" class="project-list"></ul>
+        <nav class="project-nav" aria-label="项目与会话树">
+          <ul id="project-list" class="project-list project-tree"></ul>
         </nav>
 
         <button id="unassigned-btn" type="button" class="side-item unassigned-item">
@@ -58,8 +58,8 @@
         <section id="view-no-project" class="view empty-view">
           <h2>选一个本地代码目录，我会记住它。</h2>
           <p class="muted">
-            一次任务 = 一个外部 agent（这一期只有 Claude Code）。目标交给它后，它会自己安排并自己跑测试；
-            壳只负责展示它的输出和留下的改动。
+            一个项目下可以建多个会话；每个会话可以持续多轮交流（续聊）。这一期只接 Claude Code：
+            它会自己安排并自己跑测试，壳只负责展示它的输出和留下的改动。
           </p>
           <p class="empty-tip">
             没有现成目录？启动脚本会在 <code>%USERPROFILE%\baton-trial</code> 下准备样例副本，把副本路径填进「添加项目」就能开始。
@@ -67,39 +67,54 @@
           <button id="empty-add-project" type="button" class="primary">添加项目</button>
         </section>
 
-        <!-- 项目视图：会话列表 -->
+        <!-- 项目概览（未选会话） -->
         <section id="view-project" class="view" hidden>
           <header class="project-head">
             <div class="project-title">
               <h2 id="project-name"></h2>
               <p id="project-dir" class="muted small path" title=""></p>
             </div>
-            <button id="new-task-btn" type="button" class="primary">新建任务</button>
+            <button id="overview-new-session-btn" type="button" class="primary">新建会话</button>
           </header>
 
-          <section id="sessions-empty" class="card empty-card" hidden>
-            <p class="empty-title">这个项目还没有任务会话。要让它做点什么？</p>
-            <p class="muted small">点一句示例目标，或者直接点「新建任务」。</p>
-            <div id="empty-samples" class="sample-row"></div>
+          <section id="project-overview" class="card overview-card">
+            <h3>项目概览</h3>
+            <dl class="overview-list">
+              <div>
+                <dt>项目目录</dt>
+                <dd id="overview-dir" class="path mono-soft"></dd>
+              </div>
+              <div>
+                <dt>默认权限档</dt>
+                <dd id="overview-permission"></dd>
+              </div>
+              <div>
+                <dt>agent</dt>
+                <dd id="overview-agent"></dd>
+              </div>
+            </dl>
+            <p class="muted small">左侧点项目名可展开/折叠会话列表；点会话打开连续时间线，或在这里新建一个会话。</p>
+            <div id="overview-samples" class="sample-row" aria-label="示例目标"></div>
           </section>
 
-          <section id="sessions-box" class="card" hidden>
-            <h3>任务会话</h3>
-            <ul id="session-list" class="session-list"></ul>
+          <section id="legacy-runs-box" class="card" hidden>
+            <h3>单独运行（未归入会话）</h3>
+            <p class="sub-note">旧版「任务」或直接调用接口创建的单个 run，不属于任何会话；点开仍可看历史回放。</p>
+            <ul id="legacy-runs-list" class="session-list"></ul>
           </section>
         </section>
 
-        <!-- 新建任务 -->
-        <section id="view-new-task" class="view" hidden>
+        <!-- 新建会话 -->
+        <section id="view-new-session" class="view" hidden>
           <button id="back-from-new" class="back-link" type="button">← 返回项目</button>
           <header class="project-head">
             <div class="project-title">
-              <h2 id="new-task-title">新建任务</h2>
-              <p id="new-task-dir" class="muted small path" title=""></p>
+              <h2 id="new-session-title">新建会话</h2>
+              <p id="new-session-dir" class="muted small path" title=""></p>
             </div>
           </header>
 
-          <section class="card composer" aria-label="新建任务">
+          <section class="card composer" aria-label="新建会话">
             <form id="run-form" novalidate>
               <label class="field">
                 <span>要完成什么？说结果，不用说步骤。</span>
@@ -127,7 +142,7 @@
               <p id="form-error" class="error" role="alert" hidden></p>
               <div class="composer-actions">
                 <p id="form-hint" class="muted small">
-                  目标交给 agent 后，它会自己安排并自己跑测试；壳只负责展示它的输出和留下的改动。
+                  第一轮交给 agent 后，它会自己安排并自己跑测试；同一会话可以继续发下一轮。
                 </p>
                 <div class="composer-buttons">
                   <p id="form-status" class="form-status" role="status" hidden></p>
@@ -138,7 +153,48 @@
           </section>
         </section>
 
-        <!-- 会话视图（实时/结果） -->
+        <!-- 会话视图（多轮连续时间线） -->
+        <section id="view-session" class="view view-session" hidden>
+          <button id="back-from-session" class="back-link" type="button">← 返回项目</button>
+          <header class="card session-head">
+            <div class="session-title-row">
+              <label class="session-title-label" for="session-title-input">会话</label>
+              <input id="session-title-input" class="session-title-input" type="text" maxlength="200" readonly aria-label="会话标题" />
+              <button id="session-title-edit" type="button" class="secondary small-btn">改标题</button>
+              <button id="session-title-save" type="button" class="primary small-btn" hidden>保存</button>
+              <button id="session-title-cancel" type="button" class="secondary small-btn" hidden>取消</button>
+            </div>
+            <p id="session-meta" class="muted small session-meta-line" title=""></p>
+            <div class="session-head-row">
+              <span id="session-status" class="status">—</span>
+              <span id="session-turn-count" class="muted small"></span>
+              <button id="session-stop-btn" type="button" class="primary danger" hidden>停止</button>
+            </div>
+            <p id="session-title-error" class="error" role="alert" hidden></p>
+          </header>
+
+          <div id="session-turns" class="session-turns" aria-live="polite">
+            <p id="session-turns-empty" class="muted small">正在读取会话…</p>
+          </div>
+
+          <section class="card composer session-composer" id="session-composer" aria-label="继续会话">
+            <form id="turn-form" novalidate>
+              <label class="field">
+                <span>继续这个会话…</span>
+                <textarea id="turn-goal" rows="2" placeholder="继续这个会话…（例如：刚才你改了什么文件？用一句话回答）"></textarea>
+              </label>
+              <p id="turn-error" class="error" role="alert" hidden></p>
+              <div class="composer-actions">
+                <p id="turn-hint" class="muted small">发送后会以同一会话继续（沿用第一次的权限档）。</p>
+                <div class="composer-buttons">
+                  <button id="turn-send-btn" type="submit" class="primary">发送</button>
+                </div>
+              </div>
+            </form>
+          </section>
+        </section>
+
+        <!-- 单次运行视图（互斥提示跳转 / 未归属与旧原型） -->
         <section id="view-run" class="view" hidden>
           <div class="run-top">
             <button id="back-from-run" class="back-link" type="button">← 返回项目</button>
@@ -174,7 +230,7 @@
             </div>
             <div id="result-text-box" class="result-text-box" hidden>
               <h4>agent 的回复</h4>
-              <p id="result-text" class="result-text"></p>
+              <div id="result-text" class="result-text md-body"></div>
             </div>
             <div id="diff-box" class="sub-box diff-box" hidden>
               <h4 id="diff-title">改动的文件</h4>
