@@ -244,6 +244,47 @@ test('sdk adapter + runner success: events, approval, artifacts, patch, meta.pro
   assert.deepEqual(replayEvents(readEvents(logPath)), summary);
 });
 
+test('sdk adapter + runner (model + read-only): queryOptions.model passthrough, meta.agent.model/requestedModel, read-only canUseTool denies writes', async (t) => {
+  const dir = makeTempDir(t, 'baton-sdk-model-');
+  const dataDir = makeTempDir(t, 'baton-sdk-data-');
+  const harness = makeSdkHarness({
+    messages: [INIT, assistantFrame('msg_m', [{ type: 'text', text: 'model done' }]), resultMsg({ result: 'model done' })],
+  });
+  const result = await runTask({
+    goal: 'use a specific model',
+    dir,
+    dataDir,
+    adapter: harness.adapter,
+    model: 'opus',
+    permission: 'read-only',
+    origin: 'test',
+  });
+  assert.equal(result.summary.status, 'succeeded');
+  const opts = harness.state.queryCalls[0].options;
+  assert.equal(opts.model, 'opus');
+  assert.equal(opts.permissionMode, 'default');
+  assert.equal(opts.allowDangerouslySkipPermissions, undefined);
+  assert.equal(typeof opts.canUseTool, 'function');
+  // Read-only handler: reads allowed, writes/Bash denied.
+  assert.equal((await opts.canUseTool('Read', { file_path: 'a.txt' }, {})).behavior, 'allow');
+  const deniedWrite = await opts.canUseTool('Write', { file_path: 'a.txt', content: 'x' }, {});
+  assert.equal(deniedWrite.behavior, 'deny');
+  const deniedBash = await opts.canUseTool('Bash', { command: 'echo hi > a.txt' }, {});
+  assert.equal(deniedBash.behavior, 'deny');
+
+  const meta = JSON.parse(fs.readFileSync(result.metaPath, 'utf8'));
+  assert.equal(meta.sessionModel, 'opus');
+  assert.equal(meta.agent.requestedModel, 'opus');
+  // INIT reports the actual model (model-sdk), which replaces the requested one.
+  assert.equal(meta.agent.model, 'model-sdk');
+  const queued = result.events[0];
+  assert.equal(queued.type, 'run.queued');
+  assert.deepEqual(queued.payload.task.agent, { id: 'claude-code', model: 'opus' });
+  assert.equal(queued.payload.model, 'opus');
+  // Live === replay still holds with the extra fields.
+  assert.deepEqual(replayEvents(readEvents(result.logPath)), result.summary);
+});
+
 test('sdk adapter + runner: result is_error -> run.failed AGENT_ERROR(agent_error); nonzero exit w/o result -> nonzero_exit', async (t) => {
   const dir = makeTempDir(t, 'baton-sdk-fail-');
   const dataDir = makeTempDir(t, 'baton-sdk-data-');

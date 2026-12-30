@@ -36,6 +36,7 @@ const MAX_TITLE_LENGTH = 200;
 const SESSION_ID_RE = /^ses_[A-Za-z0-9_-]+$/;
 const DEFAULT_AGENT = 'claude-code';
 const DEFAULT_PERMISSION = 'default';
+const MAX_MODEL_LENGTH = 100;
 const KNOWN_STATUSES = new Set(['queued', 'running', 'succeeded', 'failed', 'cancelled', 'incomplete', 'missing']);
 
 export class SessionStoreError extends Error {
@@ -143,6 +144,17 @@ function withStoreLock(dataDir, fn, { timeoutMs = DEFAULT_LOCK_TIMEOUT_MS } = {}
   }
 }
 
+function normalizeModel(model) {
+  if (model === undefined || model === null) return null;
+  if (typeof model !== 'string') throw new TypeError('session model must be a string or null');
+  const trimmed = model.trim();
+  if (trimmed === '') throw new TypeError('session model must be a non-empty string or null');
+  if (trimmed.length > MAX_MODEL_LENGTH) {
+    throw new TypeError(`session model must be at most ${MAX_MODEL_LENGTH} characters`);
+  }
+  return trimmed;
+}
+
 function validateSession(entry, file) {
   if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
     throw corrupt(`Invalid session entry in ${file}: expected an object`);
@@ -178,12 +190,20 @@ function validateSession(entry, file) {
   if (lastStatus !== null && typeof lastStatus !== 'string') {
     throw corrupt(`Invalid session entry in ${file}: invalid lastStatus for ${id}`);
   }
+  let model = null;
+  if (entry.model !== undefined && entry.model !== null) {
+    if (typeof entry.model !== 'string' || entry.model.trim() === '' || entry.model.trim().length > MAX_MODEL_LENGTH) {
+      throw corrupt(`Invalid session entry in ${file}: invalid model for ${id}`);
+    }
+    model = entry.model.trim();
+  }
   return {
     id,
     projectId,
     title,
     agent,
     permission,
+    model,
     claudeSessionId: claudeSessionId === '' ? null : claudeSessionId,
     createdAt,
     updatedAt,
@@ -305,13 +325,23 @@ export function createSession(dataDir, input = {}) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
     throw new TypeError('createSession requires an options object');
   }
-  const { projectId, title, agent = DEFAULT_AGENT, permission = DEFAULT_PERMISSION, claudeSessionId = null, id, now } = input;
+  const {
+    projectId,
+    title,
+    agent = DEFAULT_AGENT,
+    permission = DEFAULT_PERMISSION,
+    model = null,
+    claudeSessionId = null,
+    id,
+    now,
+  } = input;
   if (typeof projectId !== 'string' || projectId.trim() === '') {
     throw new TypeError('projectId must be a non-empty string');
   }
   const cleanTitle = normalizeTitle(title);
   if (typeof agent !== 'string' || agent.trim() === '') throw new TypeError('agent must be a non-empty string');
   if (typeof permission !== 'string' || permission.trim() === '') throw new TypeError('permission must be a non-empty string');
+  const cleanModel = normalizeModel(model);
   if (claudeSessionId !== null && (typeof claudeSessionId !== 'string' || claudeSessionId.trim() === '')) {
     throw new TypeError('claudeSessionId must be null or a non-empty string');
   }
@@ -331,6 +361,7 @@ export function createSession(dataDir, input = {}) {
       title: cleanTitle,
       agent: agent.trim(),
       permission: permission.trim(),
+      model: cleanModel,
       claudeSessionId: claudeSessionId === null ? null : claudeSessionId.trim(),
       createdAt: stamp,
       updatedAt: stamp,
@@ -362,19 +393,35 @@ export function listSessions(dataDir, { projectId } = {}) {
   return sortSessions(filtered).map(cloneSession);
 }
 
-export function renameSession(dataDir, id, title) {
+/**
+ * Update a session's editable fields (`title` and/or `model`). At least one
+ * must be provided; `model: null` clears back to the agent default.
+ */
+export function updateSession(dataDir, id, input = {}) {
   assertDataDir(dataDir);
   if (typeof id !== 'string' || id === '') throw new TypeError('session id must be a non-empty string');
-  const cleanTitle = normalizeTitle(title);
+  if (!input || typeof input !== 'object' || Array.isArray(input)) {
+    throw new TypeError('updateSession requires an options object');
+  }
+  const hasTitle = input.title !== undefined;
+  const hasModel = input.model !== undefined;
+  if (!hasTitle && !hasModel) throw new TypeError('updateSession requires title or model');
+  const cleanTitle = hasTitle ? normalizeTitle(input.title) : null;
+  const cleanModel = hasModel ? normalizeModel(input.model) : null;
   return withStoreLock(dataDir, () => {
     const store = readStore(dataDir, { forWrite: true });
     const session = store.sessions.find((s) => s.id === id);
     if (!session) throw makeError('SESSION_NOT_FOUND', `session not found: ${id}`, { sessionId: id });
-    session.title = cleanTitle;
+    if (hasTitle) session.title = cleanTitle;
+    if (hasModel) session.model = cleanModel;
     session.updatedAt = new Date().toISOString();
     writeStore(dataDir, store);
     return cloneSession(session);
   });
+}
+
+export function renameSession(dataDir, id, title) {
+  return updateSession(dataDir, id, { title });
 }
 
 /**

@@ -1,6 +1,6 @@
 # BATON（壳版）试用步骤 — 多轮会话 + 运行中追加版
 
-状态：内部试用版（薄壳，ADR v4 一期 + S6 多轮会话 + S7 运行中追加/默认折叠 + 第二轮 UI 工艺化：深色近单色工作台）。BATON 现在是一个套在本机 coding agent 外面的**本地壳**：左侧树形列出项目与项目下的会话 → 新建会话（一句话目标 + agent + 权限档）→ 实时看这一轮过程（默认折叠，点开看完整过程）→ **运行中也能在底部输入框继续追加消息**（先进入输入框上方排队区，送达后进入时间线，由 Claude 在同一轮里接着处理）→ 不运行时在同一会话底部发下一轮（Claude Code 续聊，上下文延续）→ 每一轮都有分隔、最终回复、状态耗时行、每文件 diff、导出 patch → 停止（未送达的排队消息暂停留在排队区，可恢复发送/立即发送/编辑/删除/重试）→ 历史回看（从磁盘重放所有轮次，默认折叠）。**一个项目下可以有多个会话；一个会话可以持续多轮交流；运行中的一轮也可以继续追加对话。** 界面按 `docs/ui-craft.md`（第二轮，唯一主规范）重做：深色近单色表面、低饱和琥珀小标记、中性亮面主按钮、自托管 Geist Sans/Mono、272px 左栏、760px 居中内容列（见第 13 节），流程、数据与事件不变。
+状态：内部试用版（薄壳，ADR v4 一期 + S6 多轮会话 + S7 运行中追加/默认折叠 + 第二轮 UI 工艺化：深色近单色工作台 + 第三轮：新建会话页精简 / 模型选择器随 agent 变化 / 只读权限档 / 大气 composer）。BATON 现在是一个套在本机 coding agent 外面的**本地壳**：左侧树形列出项目与项目下的会话 → 新建会话（大气 composer 写一句话目标 → 底部工具行选 agent、模型与权限，摘要行可点开改）→ 实时看这一轮过程（默认折叠，点开看完整过程）→ **运行中也能在底部输入框继续追加消息**（先进入输入框上方排队区，送达后进入时间线，由 Claude 在同一轮里接着处理）→ 不运行时在同一会话底部发下一轮（Claude Code 续聊，上下文延续）→ 每一轮都有分隔、最终回复、状态耗时行、每文件 diff、导出 patch → 停止（未送达的排队消息暂停留在排队区，可恢复发送/立即发送/编辑/删除/重试）→ 历史回看（从磁盘重放所有轮次，默认折叠）。**一个项目下可以有多个会话；一个会话可以持续多轮交流；运行中的一轮也可以继续追加对话。** 界面按 `docs/ui-craft.md`（第二轮 + 2026-12-30 追加 §4①b / §6 第 12–14 条）重做：深色近单色表面、低饱和琥珀小标记、中性亮面主按钮、自托管 Geist Sans/Mono、272px 左栏、760px 居中内容列（见第 13 节）；权限档新增「只读查看」，模型由所选 agent 的列表决定（见第 4、6、12 节）。
 
 **一句话口径**：BATON 不设步数/时间预算、不做独立验证，测试由 Claude Code 自己跑，壳只展示它的输出；没有验证命令输入框、没有验证面板、没有「验证通过/未通过」结论、没有自动重试、没有 2 步计划卡。同一项目目录同一时刻只允许一个活跃 run（项目互斥保留）。
 
@@ -55,13 +55,15 @@
 ## 4. 项目页与新建会话
 
 - 项目页不再是键值设置表：顶部是项目名（20/600）+ 一行路径（中间截断，悬停看全路径，旁边有复制图标按钮）+ 一行人话 chip（agent 名称/版本/可用性；权限用「可改文件并运行命令」/「完全访问（谨慎）」）+ 主按钮「新建会话」。项目没有会话时，卡片显示空状态图标 +「这个项目还没有会话」+ 一句引导 + 示例目标；已有会话时显示「开始新的一轮」+ 示例目标。会话完整列表只在左侧树里，不在右侧重复。
-- 点左侧项目行的「新会话」图标或页面里的「新建会话」进入新建会话表单：
-  - **一句话目标**（textarea，说结果不用说步骤；下方有示例目标可一键填入）；第一轮的目标也会自动成为会话标题（可在会话页改标题）。
-  - 首屏保持安静：只有目标输入、示例目标、折叠的「高级（agent 与权限）」摘要（右侧实时显示当前选择，如 `Claude Code 2.1.357 · 可改文件并运行命令`）和唯一主按钮「开始」。
-  - **选一个 agent**：这一期只有 Claude Code，显示名称、版本、可用性；不可用时禁用并说明；
-  - **权限**：来自 agent 自己提供的 `permissionProfiles`，默认选 `default`，会话后续每一轮都沿用；界面上把内部 `label`/`description` 换成人话档位（「可改文件并运行命令」/「只读查看」/「完全访问（谨慎）」），并如实说明默认档「不是系统级沙箱，命令可能触达项目目录之外」；
-    - 高级档 `full-access` 收在嵌套折叠的「高级（有风险）：完全访问（谨慎）」里，展开后醒目提示风险；选中后表单里还会再提示一次「会跳过全部权限检查」；
-  - 默认权限档在文档与底层仍叫 `default`（`permissionProfiles` 原文保留在 agent/接口层），界面只展示人话档位。
+- 点左侧项目行的「新会话」图标或页面里的「新建会话」进入新建会话页（第三轮精简后）：
+  - **首屏顺序**：标题（18/26）+ 目录行（mono 截断）→ **大输入框 composer**（宽 760、radius 16、padding 14 16 10、textarea min-height 72、auto-grow 到 200，占位短句「要完成什么？」）→ 示例目标 chips（一键填入）→ **一行紧凑摘要**（12/18 `--text-muted`：`Claude Code · 可改文件并运行命令 · 模型名 ›`）→ 主按钮「开始」在 composer 右下角（全屏唯一 primary）。
+  - composer 底部工具行（左）有 **agent chip**（点开同一配置浮层）和 **模型选择器**（`模型名 ▾`，16px chevron；点开深色菜单列出该 agent 的模型，选中右侧 ✓、`默认` 标在默认项，Esc / 点外关闭）；模型列表来自 `GET /api/agents` 的每个 agent `models`。
+  - **不再有整块「高级（agent 与权限）」卡片**；点摘要行或 agent chip 展开紧凑浮层（宽 340、`--bg-raised`、`--shadow-md`、行高 36）：Agent 单选（图标 + 名称 + 可用状态 + ✓，选中 `--bg-selected` 而不是琥珀大块）、权限单选（`可改文件并运行命令` 默认 / `只读查看`，每项一行短说明）；**`完全访问（谨慎）` 收在「高级 · 完全访问（谨慎）」二级折叠里**，展开先显示一行 warn 风险提示，再是选项行。切换 agent 会把模型列表与已选模型重置为新 agent 的默认；切权限不动模型。
+  - **一句话目标**（第一轮目标自动成为会话标题，可在会话页改标题）；提交时把 `model`（默认项传 `null`，即不传 model 参数）一起 POST 到 `/api/projects/:id/sessions`。
+  - **选一个 agent**：这一期只有 Claude Code，显示名称、可用性；不可用时禁用并说明「未检测到，请先安装并登录」；
+  - **权限**：来自 agent 自己提供的 `permissionProfiles`，默认选 `default`，会话后续每一轮都沿用；界面上把内部 `label` 换成人话档位（「可改文件并运行命令」/「只读查看」/「完全访问（谨慎）」），并如实说明默认档「不是系统级沙箱，命令可能触达项目目录之外」；
+    - 高级档 `full-access` 收在二级折叠的「高级 · 完全访问（谨慎）」里，展开后显示风险提示；选中后浮层里还会再提示一次「会跳过全部权限检查」；
+    - 默认权限档在文档与底层仍叫 `default`（`permissionProfiles` 原文保留在 agent/接口层），界面只展示人话档位；旧数据 `permission=default/full-access` 兼容不变。
 - **没有**预算输入、没有步数/时间、没有验证命令输入、没有计划卡。点主按钮「开始」。
 - 提交时按钮显示「正在启动…」，旁边有加载句；如果同一项目目录已经有会话在跑，会内联提示并给「打开正在运行的会话」按钮（同一个项目目录同一时刻只能有一个活跃 run，不同目录可以并行）。
 - 第一轮启动时 BATON 为会话生成一个 Claude 会话 id；这里**第一轮失败/没产生会话 id 的会话不能续聊**（底部输入框会禁用并说明），下一轮只能等第一轮成功后再发，或新建会话。
@@ -94,7 +96,7 @@
   - **编辑 / 删除 / 重试**（卡片「⋯」菜单）：编辑把卡片文本放回底部输入框并移除该卡；删除移除该卡；重试把发送失败的卡片重新发送。
   - 开始新的一轮（不运行状态下从输入框发送）也会自动恢复暂停的排队队列。
 - **送达进时间线**：卡片送达后，时间线里该轮用户气泡显示「追加 #N · 你 · 时间 · 已送达」；最终回复（finalText）反映追加内容。底层是同一个 `query()` 的 prompt 流保持打开，在运行中继续推入 `SDKUserMessage`（不设 `priority:'now'`，不打断当前轮）；收到 result 且没有待发队列时关闭输入流结束 query。取消/停止时未送达的排队消息落 `cancelled`。
-- **Composer**（T3 式大圆角）：760px 同宽、`--bg-surface`、1px `--border-strong`、radius 12、轻阴影 `--shadow-sm`；textarea 无边框 15/24、自动增高 48→200、占位短句（空闲「继续说点什么…」，运行中「这一轮还在跑，可以接着说（消息先排队）」；旧的长说明句已移除，可访问提示保留在隐藏文本与 tooltip 里）。底部工具行 32px：左侧 agent chip（`--bg-surface-2` + 发丝边）+ 运行中「追加消息先排队」chip；右侧 `↵` 提示 + **32×32 圆形发送按钮**（中性亮面底 + 深色箭头图标）；运行中主按钮仍是发送，停止在状态条上。**底栏与内容滚动区真正分离**：会话页用 flex 列（顶栏固定 + `#session-scroll` 独立滚动 + 底部 dock），滚到底时最后一条结果行/消息底距 composer 顶 ≥ 24px，不存在被底栏遮挡；脱离跟随时在 composer 右上角外侧出现 28px 圆形「回到最新」按钮（旧版压在内容上的「跳到底部」大胶囊已删除），滚回底部 4px 内恢复跟随且按钮隐藏。
+- **Composer**（T3 式大气输入框，新建页与会话页共用控件）：760px 同宽、`--bg-surface`、1px `--border-strong`、**radius 16**、padding 14 16 10、轻阴影；textarea 无边框 15/24、min-height 64（新建页 72；640×427 矮屏 48）、auto-grow 到 200、占位短句（新建「要完成什么？」/ 会话空闲「继续说点什么…」/ 运行中「这一轮还在跑，可以接着说（消息先排队）」；框外说明段落已删）。**底部工具行 36px 左右分布**：左 = agent chip（h32，新建页点击开配置浮层，会话页只读展示）+ **模型选择器**（`模型名 ▾`，h32，与 agent chip 并排，点击开深色菜单，随 agent 变化）+ 会话页权限只读 chip（人话 label，hover 看说明）+ 运行中「追加消息先排队」chip；右 = `↵` 提示 + **32×32 圆形发送按钮**（中性亮面底 + 深色箭头图标，新建页同一位置是「开始」md 按钮）；运行中主按钮仍是发送，停止在状态条上。**模型记忆**：新建时选择的 `model` 写入 `sessions.json` 的 `session.model`；会话页工具行显示同一模型，切换后立即 `PATCH /api/sessions/:id { model }`（下一轮生效），刷新/重开回显；**会话运行中模型选择器禁用**（title 提示「这一轮运行中，结束或停止后可切换模型（下一轮生效）」，运行中追加消息不改当前 query 模型）。**底栏与内容滚动区真正分离**：会话页用 flex 列（顶栏固定 + `#session-scroll` 独立滚动 + 底部 dock），滚到底时最后一条结果行/消息底距 composer 顶 ≥ 24px，不存在被底栏遮挡；脱离跟随时在 composer 右上角外侧出现 28px 圆形「回到最新」按钮（旧版压在内容上的「跳到底部」大胶囊已删除），滚回底部 4px 内恢复跟随且按钮隐藏。
 - **不运行状态发下一轮（resume）**：底部输入框发送 → `POST /api/sessions/:id/turns { goal }` → 在同一会话里创建下一轮（`turnIndex = 上一轮 + 1`，`parentRunId = 上一轮 runId`），用第一次成功时记录的 Claude 会话 id 走 SDK `resume`（不是 `--continue`），cwd 仍是项目目录，权限档沿用会话的权限档；Claude Code 自己延续上下文。
 - **首轮失败**的会话没有可续聊的 Claude 会话 id，底部会说明不能续聊（409 `SESSION_NOT_RESUMABLE`）。
 - **同一项目目录同一时刻只允许一个活跃 run**：会话运行中或同项目其他会话运行中再发新轮/新建会话会收到 `PROJECT_BUSY`（内联提示并给「打开正在运行的会话」按钮）；但运行中的那个会话可以继续在输入框追加消息。
@@ -155,7 +157,8 @@
 
 ## 12. 已知限制与口径（如实）
 
-- **不是 OS 沙箱**：两个权限档都**不是**系统级沙箱。默认档也会自动放行编辑和命令、不弹审批（CLI 无界面运行），描述里写明「不限制命令触达范围（非 OS 沙箱，Bash 可触达项目目录之外）」；高级档 `full-access` 更会跳过全部权限检查。BATON 只做事后事实留档（diff 文件清单 + `workspace.outside_changed`），**不拦截、不判失败**；BATON 自身不 commit/push/合并/部署。
+- **不是 OS 沙箱**：三个权限档都**不是**系统级沙箱。默认档 `default`（「可改文件并运行命令」）也会自动放行编辑和命令、不弹审批（CLI 无界面运行），描述里写明「不是 OS 沙箱，命令可触达项目目录之外」；`read-only`（「只读查看」）映射 SDK `permissionMode: 'default'` + `canUseTool` 只 allow 只读工具（Read/Grep/Glob/LS/NotebookRead 等），对 Edit/Write/MultiEdit/NotebookEdit/Bash/PowerShell/Task 等返回 `{behavior:'deny', message}`（不执行对应工具；实测于本机真实 SDK：Write/Bash 均被拒、目录无新文件、`permission_denials` 记录两条）；`full-access`（「完全访问（谨慎）」）映射 `bypassPermissions` 并跳过全部权限检查。BATON 只做事后事实留档（diff 文件清单 + `workspace.outside_changed`），**不拦截、不判失败**；BATON 自身不 commit/push/合并/部署。
+- **模型来源与记忆**：Claude adapter 在进程内缓存一次 `Query.supportedModels()` 探测结果（`/api/agents` 返回 `models:[{value, displayName, isDefault?}]`、`defaultModel`、`modelsSource: 'sdk'|'fallback'`；SDK 的 `default` 行归一为 `value:null, isDefault:true`，默认不传 `model`）；探测失败/超时回退内置清单（默认 + Sonnet/Opus/Haiku 别名）。`POST /api/projects/:id/sessions`、`POST /api/sessions/:id/turns` 接受 `model?`（宽松校验：非空字符串、≤100 字符；取消/缺省=继承会话或 agent 默认），`PATCH /api/sessions/:id` 支持 `{title?, model?}`（`model:null` 清回默认）；`sessions.json` 记 `session.model`，每轮 run 的 `meta.json` 记 `sessionModel`、`meta.agent.requestedModel`（请求值）与 `meta.agent.model`（init 后为实际模型）。本次实测本机 `supportedModels()` 返回 41 项（`modelsSource: 'sdk'`）。
 - **同项目同时只能一个活跃 run**：按规范化项目目录加锁（同项目/同会话同时只允许一个活跃 run），第二个会收到 409 `PROJECT_BUSY`（带 `activeRunId` 与 `activeSessionId`）并在页面提示；不同目录可以并行。服务重启后没跑到终态的 run 不占锁，历史里显示未完成/进行中。
 - **续聊靠 Claude Code 自己的会话上下文**：第 1 轮由 BATON 生成 Claude 会话 id 传给 SDK；成功后才写入会话记录；第 N 轮用 `resumeOf:{sessionId, parentRunId}` 走 SDK `resume` 并沿用会话权限档。首轮失败或没有 Claude 会话 id 的会话不能续聊（409 `SESSION_NOT_RESUMABLE`）。只有 Claude Code 一个 agent。
 - **运行中追加 = 同一个 query()**：追加消息推入同一会话打开着的 prompt 流（不设 `priority:'now'`，不打断当前轮），CLI 在下一个模型/工具间隙消费并纳入同一轮（单个 RESULT、`num_turns` 递增）；收到 result 且待发队列为空时关闭输入流结束 query。同一会话仍不能并行两个 query，项目互斥不变。未送达的排队消息在停止时记 `cancelled`；已送达的保留。`queued`/`sending`/`failed` 等中间态主要在输入区 tray 体现，落盘的 `user.message` 事件以 `queued`/`delivered`/`cancelled` 为主，历史回放只把 `delivered` 渲染进时间线。
@@ -177,12 +180,12 @@
 - **图标**：`index.html` 顶部内联 SVG symbol sprite，统一 `stroke-width: 1.5`、`stroke: currentColor`、round cap/join、`fill: none`；只有 16 与 20 两档（chevron 一律 16；空态图标圈内 20）；新增 `i-folder-open` / `i-file` / `i-diff` / `i-chevron-up`；品牌点是 20px 琥珀圆角 5 + 两条白竖条（CSS 绘制，不再用紫色四点）。
 - **左栏 272px**：品牌行（品牌点 + `BATON` + ghost「添加项目」）→ 分组标题「项目」→ 项目行 32px（chevron 16 + folder + 名称截断 + 悬停/选中显「新会话」）→ 会话卡 52px 两行（6px 状态点 + 标题截断；次行 `N 轮 · 时间`）；当前会话 = `--bg-selected` 圆角填充 + 左 2px 琥珀细条；无项目时 64px 虚线框「添加项目」。
 - **空态**：无项目/项目无会话均为图标圈 44px（`--bg-surface-2` + 发丝边 + 20px 琥珀图标）+ 20/28 标题 + 一句人话引导；无项目空态块宽 380、在主区水平居中且垂直光学中心约 43–44%；开发说明（`%USERPROFILE%\.baton-trial…`）已删除。
-- **项目页 / 新建会话**：760px 居中内容列；项目名 20/28、路径 mono 截断 + 复制、配置 chips、唯一主按钮「新建会话」/「开始」；新建会话首屏只有目标、示例 chips、折叠的「高级（agent 与权限）」；运行说明段落默认不显示（只有异常时才出提示）。
+- **项目页 / 新建会话**：760px 居中内容列；项目名 20/28、路径 mono 截断 + 复制、配置 chips、唯一主按钮「新建会话」；新建会话首屏只有标题 + 目录行 + 大气 composer（目标 + 底部工具行：agent chip / 模型选择器 / 右「开始」）+ 示例 chips + 一行紧凑摘要（`Claude Code · 可改文件并运行命令 · 模型名 ›`）；点摘要才展开紧凑配置浮层（宽 340、行高 36、选中 `--bg-selected` + ✓、`完全访问（谨慎）` 收在二级折叠并带一行风险提示）；不再有平铺的「高级」大卡。
 - **会话页**：顶栏 56（返回 + 面包屑 `项目 / 会话标题` + 导出 patch + ⋯ 详情，滚动后出现 1px 底边）；标题块 18/26 两行 clamp + 就地编辑；摘要行 `Claude Code · N 轮 · 时间`（不放状态 badge）；内容列 760px 居中（1440 左右留白相等）；轮块连续文档流无白卡，发丝线分隔；用户消息右对齐气泡（max 560、radius 12、`--bg-surface-2`）下方右对齐时间 caption；**折叠状态行在回答上方**（`第 N 轮 · 已完成 · 工作了 X · 无改动/改动 N 个文件 · 命令 N 条` + 右 `查看过程 (N 步 · M 条命令)`，0 值省略；失败轮整行 `--danger-text` 写人话原因）；agent 回复无气泡 15/24，Markdown 标题/列表/表格/引用/行内代码/代码块成套；点开过程面板显示 `运行记录 run_… · 成功/失败`、work run 折叠组、**命令默认折叠**（单行等宽命令 + 成功/失败 chip，展开看输出块）；本轮改动卡从首个 `@@` 起显示 diff（隐藏 `diff --git/index/---/+++`），行号 36px + 符号槽 + 整行增删底色 + 卡脚只留「复制 patch」。
-- **Composer + tray + 运行中状态条**：运行中状态条 36px sticky（左 2px 琥珀条 + 14px 旋转环 + `运行中 · 第 N 轮 · 工作了 0:42` + 排队数 + 中性次按钮「停止」）；tray 在 composer 上方同宽 760，限高 220、默认最多 2 卡，失败卡/暂停卡仅 2px 左语义边不整卡铺色，每卡 1 个图标主操作（立即发送/重试）+ hover/聚焦才显的「⋯」菜单（编辑/删除），「展开全部」「清空队列」收进头行 ⋯ 菜单；composer 大圆角 12、`--bg-surface`、`--border-strong` 发丝边、无框 textarea 15/24（空闲占位「继续说点什么…」，运行中「这一轮还在跑，可以接着说（消息先排队）」）、左下 agent chip + 运行中模式 chip、右下 `↵` 提示 + 32px 圆形发送按钮（中性亮面）。**底栏不遮挡**：会话视图 = 固定顶栏 + 独立滚动区 `#session-scroll` + 底部 dock（非覆盖），滚到底时最后内容底距 composer 顶 ≥ 24px（实测 48–64px）；脱离跟随时仅在 composer 右上角外侧出现 28px 圆形「回到最新」按钮（旧版压在内容上的「跳到底部」大胶囊已移除）。
+- **Composer + tray + 运行中状态条**：运行中状态条 36px sticky（左 2px 琥珀条 + 14px 旋转环 + `运行中 · 第 N 轮 · 工作了 0:42` + 排队数 + 中性次按钮「停止」）；tray 在 composer 上方同宽 760，限高 220、默认最多 2 卡，失败卡/暂停卡仅 2px 左语义边不整卡铺色，每卡 1 个图标主操作（立即发送/重试）+ hover/聚焦才显的「⋯」菜单（编辑/删除），「展开全部」「清空队列」收进头行 ⋯ 菜单；composer 大圆角 16（第三轮）、`--bg-surface`、`--border-strong` 发丝边、无框 textarea 15/24（min-height 64，新建页 72；空闲占位「继续说点什么…」/ 新建「要完成什么？」，运行中「这一轮还在跑，可以接着说（消息先排队）」）、底部工具行 36px 左右分布：左 agent chip（h32）+ 模型选择器（`模型名 ▾`）+ 会话页权限只读 chip / 运行中模式 chip，右 `↵` 提示 + 32px 圆形发送按钮（中性亮面）。**底栏不遮挡**：会话视图 = 固定顶栏 + 独立滚动区 `#session-scroll` + 底部 dock（非覆盖），滚到底时最后内容底距 composer 顶 ≥ 24px（实测 48–64px）；脱离跟随时仅在 composer 右上角外侧出现 28px 圆形「回到最新」按钮（旧版压在内容上的「跳到底部」大胶囊已移除）。
 - **状态唯一**：运行中只在状态条出现状态词；已结束只在每轮结果行出现状态词；页头摘要行不放状态 badge，tray 头只写「等待发送 / 已暂停 · N 条未发送」；run_id / 退出码 / 原始命令只出现在展开的「查看过程」与「⋯ → 会话详情」里，退出码默认以「成功/失败」人话显示。
 - **自检**（脚本与原始记录见 `experiments/shell/ui-craft/records/`）：
-  - `node --test "test/*.test.js"`：116 项，115 通过 + 1 旧 skip（仅同步 `test/ui-static.test.js` 两处断言：底部留白结构、跳底按钮文案）。
+  - `node --test "test/*.test.js"`：122 项，121 通过 + 1 旧 POSIX skip（第三轮新增模型/权限/只读 UI 静态与 API 测试；见 13.1）。
   - 四视口 1280×800 / 1440×900 / 960×640 / 640×427：空态、项目页、会话折叠、会话运行中+tray 均无横向溢出；字体 `document.fonts.check('15px Geist')` / `'13px Geist Mono'` 为 true，body 15/24，可见文字 (size,line-height) 组合每屏 ≤ 6 组（12/18、13/20、13/21、15/22、15/24、18/26 或空态 20/28），无 <12px 文字；左栏 272（窄屏折叠为顶部条）、内容列/ composer 760 居中（1440 左右各 204、1280 各 124、960 各 32）；顶栏 56（≤760 窄屏 48）；空态块宽 380、垂直中心 43.3–44.4%；按钮高度仅 28/32（另：会话卡行 52、空态虚线入口 64、窄屏失败结果行折行 40 为行高）；图标 16/20；小目标（<28px）0 个。
   - 对比度（`records/contrast.json`）：正文 `--text` 对四档表面 13.9–16.7:1；`--text-2` 7.2–8.6:1；`--text-muted #858992` 对 app/sidebar/surface/surface-2/raised = 5.58 / 5.39 / 5.16 / 4.81 / 4.65；占位 `#6A6E76` 3.19–3.82:1（≥3）；主按钮 15.07:1；语义文字 6.5–10.4:1。
   - 像素占比（`records/pixel-ratios.json`，PIL 统计）：全部截图琥珀 ≤ 0.45%（<2%）；语义 chrome（状态点/pill/错误/图标，不含 diff 行）≤ 0.25%；展开 diff 截图中 diff 增删底色按 §2.1 token 铺整行约占 8–11%（设计使然，单列说明）。
@@ -196,3 +199,22 @@
   - 详情弹层底部「导出 patch」快捷：会话级导出已固定在顶栏一处，详情弹层只保留「复制路径」避免重复主操作。
   - 会话级「导出 patch」仍导出最近一轮有改动的 patch（后端只有 per-run patch 接口，未新增累计 patch 计算）。
   - 会话顶栏高度在 ≤760 窄屏收紧为 48px（桌面四视口基准 960/1280/1440 仍为 56px）。
+
+### 13.1 第三轮小改（新建会话页精简 / 模型选择器 / 只读权限档 / 大气 composer）
+
+状态：已完成老板 2026-12-30 新建会话页反馈（`docs/ui-craft.md` 的 2026-12-30 追加 §4①b 与 §6 第 12–14 条），流程（每项目单活跃 run、多轮 resume、运行中排队追加、默认折叠过程/diff）不变，只动表现层 + 模型参数透传 + 新增一个只读权限档。
+- **后端 / API**：
+  - `GET /api/agents` 每个 agent 增加 `models: [{ value, displayName, isDefault? }]`、`defaultModel`、`modelsSource: 'sdk'|'fallback'`；兼容原有 `id/displayName/available/version/permissionProfiles/defaultPermission`。Claude adapter 用 `Query.supportedModels()` 探测并**按进程缓存**；失败/超时回退内置清单（`默认模型` + sonnet/opus/haiku 别名）；SDK 的 `default` 项归一为 `value:null, isDefault:true`，即默认不传 `model` 参数。本机实测 `modelsSource: 'sdk'`、41 个模型（含 provider 的 routing group 与别名）。
+  - `POST /api/projects/:id/sessions { goal, agent?, permission?, model? }`、`POST /api/sessions/:id/turns { goal, model? }`、`PATCH /api/sessions/:id { title?, model? }`（单改 model 或 title+model 均可，`model:null` 清回默认）；`model` 宽松校验为非空字符串且 ≤100 字符；`sessions.json` 记 `session.model`（缺省 `null`）；turns 不传沿用 `session.model`，传了则更新会话并用于本轮及之后；运行中追加消息（`/api/runs/:id/messages`）不接 model、不改当前 query 模型。旧 `permission=default/full-access` 数据不变。
+  - runner 把 `model` 透传到 `queryOptions.model`，并在 `meta.json` 记 `sessionModel`、`agent.requestedModel`（请求值）与 `agent.model`（init/agent.session 后为实际模型）；`run.queued` 在有 model 时带 `task.agent.model` 与 `model`。
+  - 权限三档（`claude-sdk.js`）：`default`「可改文件并运行命令」（`acceptEdits` + canUseTool 自动放行）；`read-only`「只读查看」（`permissionMode:'default'` + canUseTool 只 allow `Read/Grep/Glob/LS/NotebookRead/TodoRead/ListMcpResources/ReadMcpResource`，其余含 `Edit/Write/MultiEdit/NotebookEdit/Bash/PowerShell/Task` 一律 `{behavior:'deny', message}`；实测真实 SDK 下 Write/Bash 均被拒，目录无新文件，`permission_denials` 记 2 条）；`full-access`「完全访问（谨慎）」（`bypassPermissions` + `allowDangerouslySkipPermissions`，原映射不变）。
+- **UI**：
+  - 新建会话页去整块「高级（agent 与权限）」卡片：首屏 = 标题 + 目录行 + 大气 composer（目标 textarea + 底部工具行 + 右下「开始」）+ 示例 chips + 一行紧凑摘要；摘要/agent chip 点开紧凑浮层（宽 340、`--bg-raised`、行高 36、选中 `--bg-selected` + ✓），权限 3 档单选，`完全访问（谨慎）` 在二级折叠「高级 · 完全访问（谨慎）」内并先显一行 warn 风险提示。
+  - 模型选择器位于 composer 底部工具行左侧（新建页与会话页共用同一菜单 `#model-menu`：宽 260、`--bg-raised`、行 36、选中 ✓ `--accent`、默认项标「默认」、别名项标 Opus/Sonnet/Haiku/Fable、点外/Esc 关闭）；切换 agent 立即重置为该 agent 默认模型并换列表（mock 双 agent 走查验证：Claude Code 选 Opus → 切 Codex → 回默认且菜单只剩 Codex 模型）；会话页切换走 `PATCH` 并回显，运行中禁用并提示下一轮生效。
+  - composer 大气化：radius 16、padding 14 16 10、textarea min-height 72（新建）/ 64（会话，640×427 矮屏 48）auto-grow 到 200、短占位「要完成什么？」/「继续说点什么…」、工具行 36px 左右分布、发送/开始 32px 中性亮面按钮。
+- **自检与证据**：
+  - `node --test "test/*.test.js"` 结果与四视口（1280×800 / 1440×900 / 960×640 / 640×427）量尺、对比度记录在 `experiments/shell/ui-craft/round3/`（`README.md`、`layout-metrics.json`、`contrast.json`、`01`–`06` 截图）。
+  - 四视口均无横向溢出；新建页 composer/摘要首屏可见（640 矮屏摘要底 403 < 427）；composer 760 居中（1440/1280/960），会话页发送 32×32、底部留白 48–64px；浮层 340 宽行高 36、模型菜单 260 宽行高 36 且四视口都在视口内（640 自动向上开）。
+  - 对比度（复用第二轮 token）：`--text-muted` 对 raised 4.65、surface 5.16；`--text-2` 对 raised 7.18；`--accent` 对 raised 5.76；warn 提示文字 6.65；占位 3.53（≥3）。
+  - 截图：`01-new-session-default-{1280,1440,960,640}.png`、`02-config-panel-{1280,1440,960,640}.png`、`02b-config-panel-readonly-risk-1280.png`、`03-model-menu-{1280,1440,960,640}.png`、`04-session-composer-{1280,1440,960,640}.png`、`05-session-model-menu-1280.png`、`06-agent-switch-mock-1280.png`。
+- **未做 / 说明**：不新增参数调节（温度/思考档位）；不新增第二个真实 agent（双 agent 切换用本地 mock 验证）；不引入浏览器测试依赖（ui-static 仅静态断言 + 静态资产契约）；真实截图里模型名来自本机 provider 实际 `supportedModels()`（默认项显示 `Default (recommended)`，别名长名来自本机网关配置）。

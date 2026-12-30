@@ -268,6 +268,75 @@ test('S7 shell UI: follow-up tray, folded turns, work runs, autoscroll + docs', 
   }
 });
 
+test('B3 new-session page + model selector + composer static contract', () => {
+  const html = read('src/web/public/index.html');
+  const app = read('src/web/public/app.js');
+  const css = read('src/web/public/styles.css');
+
+  // Compact summary row + config panel (no flat advanced card).
+  for (const id of [
+    'new-agent-chip',
+    'model-trigger-new',
+    'model-trigger-session',
+    'config-summary',
+    'config-summary-text',
+    'config-panel',
+    'composer-permission-chip',
+    'model-menu',
+  ]) {
+    assert.ok(html.includes(`id="${id}"`), `index.html should contain id="${id}"`);
+  }
+  assert.ok(html.includes('Claude Code · 可改文件并运行命令 · 默认模型'), 'default summary row copy');
+  assert.ok(html.includes('placeholder="要完成什么？"'), 'new-session composer placeholder is short');
+  assert.ok(html.includes('placeholder="继续说点什么…"'), 'session composer placeholder is short');
+  assert.ok(html.includes('高级 · 完全访问（谨慎）') || app.includes('高级 · 完全访问（谨慎）'), 'full-access lives in nested advanced');
+  assert.ok(!html.includes('高级（agent 与权限）'), 'flat advanced (agent + permission) card is gone');
+  assert.ok(!html.includes('composer-advanced'), 'old <details> advanced block is gone');
+  assert.ok(app.includes('config-summary'), 'app wires the compact summary row');
+  assert.ok(app.includes('config-panel'), 'app renders the compact config panel');
+
+  // Model selector + per-agent model list + session model persistence.
+  for (const fn of [
+    'openModelMenu',
+    'closeModelMenu',
+    'positionModelMenu',
+    'setConfigPanelOpen',
+    'updateSessionModel',
+    'updateSessionModelControls',
+    'agentModels',
+    'agentDefaultModel',
+    'modelDisplayName',
+  ]) {
+    assert.ok(
+      app.includes(`function ${fn}`) || new RegExp(`(const|let|var)\\s+${fn}\\b`).test(app),
+      `app.js should define ${fn}`,
+    );
+  }
+  assert.ok(app.includes('agent.models'), 'model list comes from /api/agents data');
+  assert.ok(/model:\s*normalizeModelValue\(state\.selectedModel\)/.test(app), 'new session submits model');
+  assert.ok(/method:\s*'PATCH'[\s\S]{0,120}body:\s*\{\s*model:\s*next\s*\}/.test(app), 'session model change PATCHes the session');
+  assert.ok(/body:\s*\{\s*goal,\s*model:\s*normalizeModelValue\(session\.model\)\s*\}/.test(app), 'turns carry the session model');
+  assert.ok(html.includes('aria-haspopup="menu"'), 'model triggers expose a menu popup');
+
+  // CSS: big composer + shared toolbar + menus.
+  for (const token of [
+    '.composer-toolbar',
+    '.model-trigger',
+    '.model-menu',
+    '.model-menu-item',
+    '.config-summary',
+    '.config-panel',
+    '.config-option',
+    '.permission-chip',
+    'border-radius: 16px',
+    'min-height: 64px',
+    'min-height: 72px',
+  ]) {
+    assert.ok(css.includes(token), `styles.css should contain ${token}`);
+  }
+  assert.ok(/@media \(max-width: 760px\)/.test(css), 'responsive breakpoint retained');
+});
+
 test('shell trial launcher + docs are for the multi-session shell build (serve, no provider flag, no verification step)', () => {
   const launcher = read('scripts/start-baton.mjs');
   const cmd = read('start-baton.cmd');

@@ -179,58 +179,94 @@
               </button>
               <span class="crumb" id="new-session-crumb">项目</span>
             </div>
-            <header class="project-head compact">
+            <header class="project-head compact new-session-head">
               <div class="project-title">
                 <h2 id="new-session-title">新建会话</h2>
-                <p id="new-session-dir" class="muted small path mono" title=""></p>
+                <div class="project-path-row">
+                  <span id="new-session-dir" class="muted small path mono" title=""></span>
+                </div>
               </div>
             </header>
 
-            <section class="card composer new-session-composer" aria-label="新建会话">
-              <form id="run-form" novalidate>
-                <label class="field">
-                  <span>要完成什么？说结果，不用说步骤。</span>
+            <div class="new-session-shell">
+              <section class="composer new-session-composer" aria-label="新建会话">
+                <form id="run-form" novalidate>
+                  <label class="sr-only" for="goal">要完成什么</label>
                   <textarea
                     id="goal"
-                    rows="4"
-                    placeholder="比如：修好这个失败的测试，让 tests 里全部通过；不要提交。"
+                    rows="2"
+                    placeholder="要完成什么？"
                     required
                   ></textarea>
-                </label>
-                <div id="goal-samples" class="sample-row" aria-label="示例目标"></div>
-
-                <details id="composer-advanced" class="advanced">
-                  <summary class="advanced-summary">
-                    <span class="advanced-summary-text">高级（agent 与权限）</span>
-                    <span id="advanced-current" class="advanced-current"></span>
-                  </summary>
-                  <div class="advanced-body">
-                    <div class="field">
-                      <span class="field-label">agent</span>
-                      <div id="agent-list" class="option-list" role="radiogroup" aria-label="agent"></div>
-                    </div>
-                    <div class="field">
-                      <span class="field-label">权限</span>
-                      <div id="permission-list" class="option-list" role="radiogroup" aria-label="权限"></div>
-                      <div id="advanced-permissions"></div>
-                      <p id="permission-risk-note" class="risk-note" role="status" hidden></p>
-                    </div>
-                  </div>
-                </details>
-
-                <p id="form-error" class="error" role="alert" hidden></p>
-                <div class="composer-actions">
+                  <p id="form-error" class="error" role="alert" hidden></p>
                   <p id="form-hint" class="form-hint" hidden></p>
-                  <div class="composer-buttons">
-                    <p id="form-status" class="form-status" role="status" hidden></p>
-                    <button id="primary-btn" type="submit" class="primary">
-                      <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-send"></use></svg>
-                      <span class="btn-label">开始</span>
-                    </button>
+                  <div class="composer-toolbar">
+                    <div class="composer-left">
+                      <button
+                        id="new-agent-chip"
+                        type="button"
+                        class="agent-chip chip-btn"
+                        aria-haspopup="dialog"
+                        aria-expanded="false"
+                        title="选择 agent 与权限"
+                      >
+                        <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-baton"></use></svg>
+                        <span id="new-agent-chip-name">Claude Code</span>
+                        <svg class="icon chevron" aria-hidden="true" focusable="false"><use href="#i-chevron-down"></use></svg>
+                      </button>
+                      <button
+                        id="model-trigger-new"
+                        type="button"
+                        class="model-trigger"
+                        aria-haspopup="menu"
+                        aria-expanded="false"
+                        title="选择模型"
+                      >
+                        <span id="model-trigger-new-name">默认模型</span>
+                        <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron-down"></use></svg>
+                      </button>
+                    </div>
+                    <div class="composer-buttons">
+                      <p id="form-status" class="form-status" role="status" hidden></p>
+                      <button id="primary-btn" type="submit" class="primary composer-start">
+                        <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-send"></use></svg>
+                        <span class="btn-label">开始</span>
+                      </button>
+                    </div>
                   </div>
+                </form>
+              </section>
+
+              <div id="goal-samples" class="sample-row" aria-label="示例目标"></div>
+
+              <div class="new-session-config">
+                <button
+                  id="config-summary"
+                  type="button"
+                  class="config-summary"
+                  aria-haspopup="dialog"
+                  aria-expanded="false"
+                  aria-controls="config-panel"
+                  title="agent、权限与模型"
+                >
+                  <span id="config-summary-text" class="config-summary-text">Claude Code · 可改文件并运行命令 · 默认模型</span>
+                  <svg class="icon config-summary-chevron" aria-hidden="true" focusable="false"><use href="#i-chevron-right"></use></svg>
+                </button>
+                <div id="config-panel" class="config-panel" role="dialog" aria-label="agent 与权限" hidden>
+                  <div class="config-section">
+                    <p class="config-label">Agent</p>
+                    <div id="agent-list" class="config-option-list" role="radiogroup" aria-label="agent"></div>
+                  </div>
+                  <div class="config-section">
+                    <p class="config-label">权限</p>
+                    <div id="permission-list" class="config-option-list" role="radiogroup" aria-label="权限"></div>
+                    <div id="advanced-permissions"></div>
+                    <p id="permission-risk-note" class="risk-note" role="status" hidden></p>
+                  </div>
+                  <p class="config-foot">模型在输入框底部选择；切换 agent 会重置模型列表。</p>
                 </div>
-              </form>
-            </section>
+              </div>
+            </div>
           </div>
         </section>
 
@@ -368,12 +404,24 @@
                     <label class="sr-only" for="turn-goal">继续这个会话</label>
                     <textarea id="turn-goal" rows="1" placeholder="继续说点什么…"></textarea>
                     <p id="turn-error" class="error" role="alert" hidden></p>
-                    <div class="composer-actions">
+                    <div class="composer-toolbar">
                       <div class="composer-left">
                         <span class="agent-chip" id="composer-agent-chip">
                           <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-baton"></use></svg>
                           <span id="composer-agent-name">Claude Code</span>
                         </span>
+                        <button
+                          id="model-trigger-session"
+                          type="button"
+                          class="model-trigger"
+                          aria-haspopup="menu"
+                          aria-expanded="false"
+                          title="选择这一轮用的模型（下一轮生效）"
+                        >
+                          <span id="model-trigger-session-name">默认模型</span>
+                          <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron-down"></use></svg>
+                        </button>
+                        <span class="permission-chip" id="composer-permission-chip" title=""></span>
                         <span class="composer-mode" id="composer-mode" hidden></span>
                       </div>
                       <p id="turn-hint" class="sr-only"></p>
@@ -477,6 +525,7 @@
         </section>
       </main>
     </div>
+    <div id="model-menu" class="model-menu" role="menu" aria-label="选择模型" hidden></div>
     <script type="module" src="/app.js"></script>
   </body>
 </html>

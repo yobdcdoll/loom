@@ -8,8 +8,13 @@ import path from 'node:path';
 import sdkAdapter, {
   createEventNormalizer,
   createPermissionHandler,
+  createReadOnlyPermissionHandler,
   createStderrHandler,
   sdkPermissionConfig,
+  listModels,
+  resetModelsCache,
+  normalizeModels,
+  FALLBACK_MODELS,
   boundOutputText,
   sha256Hex,
   runSession,
@@ -338,8 +343,103 @@ test('sdkPermissionConfig + createPermissionHandler: default auto-allows & recor
 
   // Descriptions remain honest: non-sandbox.
   assert.equal(sdkAdapter.permissionProfiles.default.isSandbox, false);
-  assert.match(sdkAdapter.permissionProfiles.default.description, /非 OS 沙箱|不限制命令触达范围/);
+  assert.match(sdkAdapter.permissionProfiles.default.description, /不是 OS 沙箱|项目目录之外/);
+  assert.equal(sdkAdapter.permissionProfiles.default.label, '可改文件并运行命令');
+  assert.equal(sdkAdapter.permissionProfiles['read-only'].label, '只读查看');
+  assert.equal(sdkAdapter.permissionProfiles['read-only'].isSandbox, false);
+  assert.equal(sdkAdapter.permissionProfiles['full-access'].label, '完全访问（谨慎）');
   assert.equal(sdkAdapter.permissionProfiles['full-access'].isSandbox, false);
+});
+
+test('read-only permission: sdkPermissionConfig + canUseTool allows reads, denies edits/Bash/commands', async () => {
+  assert.deepEqual(sdkPermissionConfig('read-only'), {
+    permissionMode: 'default',
+    allowDangerouslySkipPermissions: false,
+    useCanUseTool: true,
+  });
+  const activities = [];
+  const canUseTool = createReadOnlyPermissionHandler({ onActivity: (p) => activities.push(p) });
+  for (const tool of ['Read', 'Grep', 'Glob', 'LS', 'NotebookRead']) {
+    const res = await canUseTool(tool, { file_path: 'a.txt', pattern: 'x' }, {});
+    assert.equal(res.behavior, 'allow', `${tool} should be allowed in read-only`);
+    assert.deepEqual(res.updatedInput, { file_path: 'a.txt', pattern: 'x' });
+  }
+  for (const tool of ['Edit', 'Write', 'MultiEdit', 'NotebookEdit', 'Bash', 'PowerShell', 'Task']) {
+    const res = await canUseTool(tool, { file_path: 'a.txt', command: 'rm -rf /' }, {});
+    assert.equal(res.behavior, 'deny', `${tool} should be denied in read-only`);
+    assert.match(res.message, /只读查看/);
+  }
+  assert.equal(activities.length, 12);
+  assert.ok(activities.filter((a) => a.detail.decision === 'deny').every((a) => a.detail.readOnly === true));
+  assert.equal(activities.find((a) => a.detail.tool === 'Write').detail.decision, 'deny');
+  assert.equal(activities.find((a) => a.detail.tool === 'Read').detail.decision, 'allow');
+});
+
+test('model list: normalizeModels shapes SDK default/aliases; listModels sdk path, fallback path, cache + reset', async () => {
+  const normalized = normalizeModels([
+    { value: 'default', displayName: 'Default (recommended)', description: 'x' },
+    { value: 'sonnet', displayName: 'Sonnet' },
+    { value: 'opus', displayName: 'Opus' },
+  ]);
+  assert.deepEqual(normalized, [
+    { value: null, displayName: 'Default (recommended)', isDefault: true },
+    { value: 'sonnet', displayName: 'Sonnet' },
+    { value: 'opus', displayName: 'Opus' },
+  ]);
+  // No default row -> default option prepended.
+  const noDefault = normalizeModels([{ value: 'sonnet', displayName: 'Sonnet' }]);
+  assert.deepEqual(noDefault[0], { value: null, displayName: '默认模型', isDefault: true });
+  assert.equal(normalizeModels([]), null);
+  assert.equal(normalizeModels(null), null);
+
+  resetModelsCache();
+  let queryCalls = 0;
+  let closed = 0;
+  const sdkDeps = {
+    query: () => {
+      queryCalls += 1;
+      return {
+        supportedModels: async () => [
+          { value: 'default', displayName: 'Default (recommended)' },
+          { value: 'sonnet', displayName: 'Sonnet' },
+          { value: 'haiku', displayName: 'Haiku' },
+        ],
+        close: () => {
+          closed += 1;
+        },
+      };
+    },
+  };
+  const first = await listModels({ deps: sdkDeps });
+  assert.equal(first.source, 'sdk');
+  assert.deepEqual(first.models, [
+    { value: null, displayName: 'Default (recommended)', isDefault: true },
+    { value: 'sonnet', displayName: 'Sonnet' },
+    { value: 'haiku', displayName: 'Haiku' },
+  ]);
+  // Cached per process: second call does not spawn another query.
+  const second = await listModels({ deps: sdkDeps });
+  assert.equal(second, first);
+  assert.equal(queryCalls, 1);
+  assert.equal(closed, 1);
+
+  // Failure -> fallback list with source:'fallback' (cached).
+  resetModelsCache();
+  const fallback = await listModels({
+    deps: {
+      query: () => ({
+        supportedModels: async () => {
+          throw new Error('nope');
+        },
+      }),
+    },
+  });
+  assert.equal(fallback.source, 'fallback');
+  assert.deepEqual(fallback.models, FALLBACK_MODELS.map((m) => ({ ...m })));
+  assert.equal(fallback.models[0].value, null);
+  assert.equal(fallback.models[0].isDefault, true);
+  assert.equal(fallback.error, 'nope');
+  resetModelsCache();
 });
 
 test('stderr handler: lines split across chunks -> raw stderr activities, 2 KiB per-line cap', () => {
@@ -757,7 +857,7 @@ test('detect: unresolved entry reports unavailable with reason; permissionProfil
   assert.equal(missing.available, false);
   assert.match(missing.reason, /not found/);
   assert.equal(typeof missing.sdkVersion, 'string');
-  assert.deepEqual(Object.keys(sdkAdapter.permissionProfiles), ['default', 'full-access']);
+  assert.deepEqual(Object.keys(sdkAdapter.permissionProfiles), ['default', 'read-only', 'full-access']);
   assert.equal(sdkAdapter.id, 'claude-code');
   assert.equal(sdkAdapter.displayName, 'Claude Code');
 });

@@ -1,0 +1,5338 @@
+{
+  "NEW_1280": {
+    "viewport": "1280x800",
+    "view": "new-session",
+    "horizontalOverflow": false,
+    "scrollW": 1280,
+    "innerW": 1280,
+    "fonts": {
+      "sans": true,
+      "mono": true
+    },
+    "primaryVisible": [
+      "开始"
+    ],
+    "buttons": [
+      {
+        "label": "添加项目",
+        "cls": "ghost sm side-action",
+        "l": 165,
+        "t": 16,
+        "r": 261,
+        "b": 44,
+        "w": 96,
+        "h": 28
+      },
+      {
+        "label": "折叠 py-slugify-git 的会话列表",
+        "cls": "tree-toggle",
+        "l": 10,
+        "t": 90,
+        "r": 38,
+        "b": 118,
+        "w": 28,
+        "h": 28
+      },
+      {
+        "label": "py-slugify-git",
+        "cls": "tree-project-main active",
+        "l": 40,
+        "t": 88,
+        "r": 181,
+        "b": 120,
+        "w": 141,
+        "h": 32
+      },
+      {
+        "label": "新会话",
+        "cls": "tree-new-session ghost sm",
+        "l": 183,
+        "t": 90,
+        "r": 261,
+        "b": 118,
+        "w": 78,
+        "h": 28
+      },
+      {
+        "label": "实现 slugify.py 里的 slugify(text)",
+        "cls": "tree-session",
+        "l": 8,
+        "t": 122,
+        "r": 263,
+        "b": 174,
+        "w": 255,
+        "h": 52
+      },
+      {
+        "label": "",
+        "cls": "icon-btn sm",
+        "l": 396,
+        "t": 24,
+        "r": 424,
+        "b": 52,
+        "w": 28,
+        "h": 28
+      },
+      {
+        "label": "Claude Code",
+        "cls": "agent-chip chip-btn",
+        "l": 413,
+        "t": 219,
+        "r": 545,
+        "b": 251,
+        "w": 132,
+        "h": 32
+      },
+      {
+        "label": "Default (recommended)",
+        "cls": "model-trigger",
+        "l": 551,
+        "t": 219,
+        "r": 724,
+        "b": 251,
+        "w": 173,
+        "h": 32
+      },
+      {
+        "label": "开始",
+        "cls": "primary composer-start",
+        "l": 1061,
+        "t": 219,
+        "r": 1139,
+        "b": 251,
+        "w": 78,
+        "h": 32
+      },
+      {
+        "label": "修好这个失败的测试",
+        "cls": "sample-chip",
+        "l": 396,
+        "t": 276,
+        "r": 535,
+        "b": 304,
+        "w": 139,
+        "h": 28
+      },
+      {
+        "label": "把这几个 CSV 按日期合并",
+        "cls": "sample-chip",
+        "l": 543,
+        "t": 276,
+        "r": 714,
+        "b": 304,
+        "w": 171,
+        "h": 28
+      },
+      {
+        "label": "给这个工具加上导出功能",
+        "cls": "sample-chip",
+        "l": 722,
+        "t": 276,
+        "r": 887,
+        "b": 304,
+        "w": 165,
+        "h": 28
+      },
+      {
+        "label": "Claude Code · 可改文件并运行命令 · Defa",
+        "cls": "config-summary",
+        "l": 396,
+        "t": 312,
+        "r": 745,
+        "b": 344,
+        "w": 349,
+        "h": 32
+      }
+    ],
+    "composer": {
+      "l": 413,
+      "t": 137,
+      "r": 1139,
+      "b": 253,
+      "w": 726,
+      "h": 116
+    },
+    "composerShell": {
+      "l": 396,
+      "t": 122,
+      "r": 1156,
+      "b": 264,
+      "w": 760,
+      "h": 142
+    },
+    "goalH": 72,
+    "samples": {
+      "l": 396,
+      "t": 276,
+      "r": 1156,
+      "b": 304,
+      "w": 760,
+      "h": 28
+    },
+    "summary": {
+      "l": 396,
+      "t": 312,
+      "r": 745,
+      "b": 344,
+      "w": 349,
+      "h": 32
+    },
+    "summaryText": "Claude Code · 可改文件并运行命令 · Default (recommended)",
+    "summaryInViewport": true,
+    "composerInViewport": true,
+    "panelHidden": true,
+    "modelMenuHidden": true
+  },
+  "PANEL_1280": {
+    "viewport": "1280x800",
+    "view": "new-session",
+    "horizontalOverflow": false,
+    "scrollW": 1280,
+    "innerW": 1280,
+    "fonts": {
+      "sans": true,
+      "mono": true
+    },
+    "primaryVisible": [
+      "开始"
+    ],
+    "buttons": [
+      {
+        "label": "添加项目",
+        "cls": "ghost sm side-action",
+        "l": 165,
+        "t": 16,
+        "r": 261,
+        "b": 44,
+        "w": 96,
+        "h": 28
+      },
+      {
+        "label": "折叠 py-slugify-git 的会话列表",
+        "cls": "tree-toggle",
+        "l": 10,
+        "t": 90,
+        "r": 38,
+        "b": 118,
+        "w": 28,
+        "h": 28
+      },
+      {
+        "label": "py-slugify-git",
+        "cls": "tree-project-main active",
+        "l": 40,
+        "t": 88,
+        "r": 181,
+        "b": 120,
+        "w": 141,
+        "h": 32
+      },
+      {
+        "label": "新会话",
+        "cls": "tree-new-session ghost sm",
+        "l": 183,
+        "t": 90,
+        "r": 261,
+        "b": 118,
+        "w": 78,
+        "h": 28
+      },
+      {
+        "label": "实现 slugify.py 里的 slugify(text)",
+        "cls": "tree-session",
+        "l": 8,
+        "t": 122,
+        "r": 263,
+        "b": 174,
+        "w": 255,
+        "h": 52
+      },
+      {
+        "label": "",
+        "cls": "icon-btn sm",
+        "l": 396,
+        "t": 24,
+        "r": 424,
+        "b": 52,
+        "w": 28,
+        "h": 28
+      },
+      {
+        "label": "Claude Code",
+        "cls": "agent-chip chip-btn",
+        "l": 413,
+        "t": 219,
+        "r": 545,
+        "b": 251,
+        "w": 132,
+        "h": 32
+      },
+      {
+        "label": "Default (recommended)",
+        "cls": "model-trigger",
+        "l": 551,
+        "t": 219,
+        "r": 724,
+        "b": 251,
+        "w": 173,
+        "h": 32
+      },
+      {
+        "label": "开始",
+        "cls": "primary composer-start",
+        "l": 1061,
+        "t": 219,
+        "r": 1139,
+        "b": 251,
+        "w": 78,
+        "h": 32
+      },
+      {
+        "label": "修好这个失败的测试",
+        "cls": "sample-chip",
+        "l": 396,
+        "t": 276,
+        "r": 535,
+        "b": 304,
+        "w": 139,
+        "h": 28
+      },
+      {
+        "label": "把这几个 CSV 按日期合并",
+        "cls": "sample-chip",
+        "l": 543,
+        "t": 276,
+        "r": 714,
+        "b": 304,
+        "w": 171,
+        "h": 28
+      },
+      {
+        "label": "给这个工具加上导出功能",
+        "cls": "sample-chip",
+        "l": 722,
+        "t": 276,
+        "r": 887,
+        "b": 304,
+        "w": 165,
+        "h": 28
+      },
+      {
+        "label": "Claude Code · 可改文件并运行命令 · Defa",
+        "cls": "config-summary is-open",
+        "l": 396,
+        "t": 312,
+        "r": 745,
+        "b": 344,
+        "w": 349,
+        "h": 32
+      },
+      {
+        "label": "Claude Code可用在项目目录里运行",
+        "cls": "config-option is-selected",
+        "l": 405,
+        "t": 385,
+        "r": 727,
+        "b": 421,
+        "w": 322,
+        "h": 36
+      },
+      {
+        "label": "可改文件并运行命令默认改文件、跑命令",
+        "cls": "config-option is-selected",
+        "l": 405,
+        "t": 458,
+        "r": 727,
+        "b": 494,
+        "w": 322,
+        "h": 36
+      },
+      {
+        "label": "只读查看只读不写，不执行命令",
+        "cls": "config-option",
+        "l": 405,
+        "t": 496,
+        "r": 727,
+        "b": 532,
+        "w": 322,
+        "h": 36
+      },
+      {
+        "label": "完全访问（谨慎）跳过全部权限检查",
+        "cls": "config-option",
+        "l": 405,
+        "t": 649,
+        "r": 727,
+        "b": 685,
+        "w": 322,
+        "h": 36
+      }
+    ],
+    "composer": {
+      "l": 413,
+      "t": 137,
+      "r": 1139,
+      "b": 253,
+      "w": 726,
+      "h": 116
+    },
+    "composerShell": {
+      "l": 396,
+      "t": 122,
+      "r": 1156,
+      "b": 264,
+      "w": 760,
+      "h": 142
+    },
+    "goalH": 72,
+    "samples": {
+      "l": 396,
+      "t": 276,
+      "r": 1156,
+      "b": 304,
+      "w": 760,
+      "h": 28
+    },
+    "summary": {
+      "l": 396,
+      "t": 312,
+      "r": 745,
+      "b": 344,
+      "w": 349,
+      "h": 32
+    },
+    "summaryText": "Claude Code · 可改文件并运行命令 · Default (recommended)",
+    "summaryInViewport": true,
+    "composerInViewport": true,
+    "panelHidden": false,
+    "panel": {
+      "l": 396,
+      "t": 352,
+      "r": 736,
+      "b": 617,
+      "w": 340,
+      "h": 265
+    },
+    "panelRows": [
+      {
+        "l": 405,
+        "t": 385,
+        "r": 727,
+        "b": 421,
+        "w": 322,
+        "h": 36,
+        "sel": true
+      },
+      {
+        "l": 405,
+        "t": 458,
+        "r": 727,
+        "b": 494,
+        "w": 322,
+        "h": 36,
+        "sel": true
+      },
+      {
+        "l": 405,
+        "t": 496,
+        "r": 727,
+        "b": 532,
+        "w": 322,
+        "h": 36,
+        "sel": false
+      },
+      {
+        "l": 405,
+        "t": 649,
+        "r": 727,
+        "b": 685,
+        "w": 322,
+        "h": 36,
+        "sel": false
+      }
+    ],
+    "modelMenuHidden": true
+  },
+  "MENU_1280": {
+    "viewport": "1280x800",
+    "view": "new-session",
+    "horizontalOverflow": false,
+    "scrollW": 1280,
+    "innerW": 1280,
+    "fonts": {
+      "sans": true,
+      "mono": true
+    },
+    "primaryVisible": [
+      "开始"
+    ],
+    "buttons": [
+      {
+        "label": "添加项目",
+        "cls": "ghost sm side-action",
+        "l": 165,
+        "t": 16,
+        "r": 261,
+        "b": 44,
+        "w": 96,
+        "h": 28
+      },
+      {
+        "label": "折叠 py-slugify-git 的会话列表",
+        "cls": "tree-toggle",
+        "l": 10,
+        "t": 90,
+        "r": 38,
+        "b": 118,
+        "w": 28,
+        "h": 28
+      },
+      {
+        "label": "py-slugify-git",
+        "cls": "tree-project-main active",
+        "l": 40,
+        "t": 88,
+        "r": 181,
+        "b": 120,
+        "w": 141,
+        "h": 32
+      },
+      {
+        "label": "新会话",
+        "cls": "tree-new-session ghost sm",
+        "l": 183,
+        "t": 90,
+        "r": 261,
+        "b": 118,
+        "w": 78,
+        "h": 28
+      },
+      {
+        "label": "实现 slugify.py 里的 slugify(text)",
+        "cls": "tree-session",
+        "l": 8,
+        "t": 122,
+        "r": 263,
+        "b": 174,
+        "w": 255,
+        "h": 52
+      },
+      {
+        "label": "",
+        "cls": "icon-btn sm",
+        "l": 396,
+        "t": 24,
+        "r": 424,
+        "b": 52,
+        "w": 28,
+        "h": 28
+      },
+      {
+        "label": "Claude Code",
+        "cls": "agent-chip chip-btn",
+        "l": 413,
+        "t": 219,
+        "r": 545,
+        "b": 251,
+        "w": 132,
+        "h": 32
+      },
+      {
+        "label": "Default (recommended)",
+        "cls": "model-trigger is-open",
+        "l": 551,
+        "t": 219,
+        "r": 724,
+        "b": 251,
+        "w": 173,
+        "h": 32
+      },
+      {
+        "label": "开始",
+        "cls": "primary composer-start",
+        "l": 1061,
+        "t": 219,
+        "r": 1139,
+        "b": 251,
+        "w": 78,
+        "h": 32
+      },
+      {
+        "label": "修好这个失败的测试",
+        "cls": "sample-chip",
+        "l": 396,
+        "t": 276,
+        "r": 535,
+        "b": 304,
+        "w": 139,
+        "h": 28
+      },
+      {
+        "label": "把这几个 CSV 按日期合并",
+        "cls": "sample-chip",
+        "l": 543,
+        "t": 276,
+        "r": 714,
+        "b": 304,
+        "w": 171,
+        "h": 28
+      },
+      {
+        "label": "给这个工具加上导出功能",
+        "cls": "sample-chip",
+        "l": 722,
+        "t": 276,
+        "r": 887,
+        "b": 304,
+        "w": 165,
+        "h": 28
+      },
+      {
+        "label": "Claude Code · 可改文件并运行命令 · Defa",
+        "cls": "config-summary",
+        "l": 396,
+        "t": 312,
+        "r": 745,
+        "b": 344,
+        "w": 349,
+        "h": 32
+      },
+      {
+        "label": "Default (recommended)默认",
+        "cls": "model-menu-item is-selected",
+        "l": 558,
+        "t": 264,
+        "r": 804,
+        "b": 300,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "opencode-go/deepseek-v4.1-flas",
+        "cls": "model-menu-item",
+        "l": 558,
+        "t": 300,
+        "r": 804,
+        "b": 336,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "opencode-go/kimi-k3[1m]Fable",
+        "cls": "model-menu-item",
+        "l": 558,
+        "t": 336,
+        "r": 804,
+        "b": 372,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "opencode-go/deepseek-v4.1-flas",
+        "cls": "model-menu-item",
+        "l": 558,
+        "t": 372,
+        "r": 804,
+        "b": 408,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "opencode-go/deepseek-v4.1-flas",
+        "cls": "model-menu-item",
+        "l": 558,
+        "t": 408,
+        "r": 804,
+        "b": 444,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "DeepSeek V4 Pro · routing grou",
+        "cls": "model-menu-item",
+        "l": 558,
+        "t": 444,
+        "r": 804,
+        "b": 480,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "Kimi K3 · routing group",
+        "cls": "model-menu-item",
+        "l": 558,
+        "t": 480,
+        "r": 804,
+        "b": 516,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "Kimi K3.1 Pro · routing group",
+        "cls": "model-menu-item",
+        "l": 558,
+        "t": 516,
+        "r": 804,
+        "b": 552,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "GLM-5.3 · routing group",
+        "cls": "model-menu-item",
+        "l": 558,
+        "t": 552,
+        "r": 804,
+        "b": 588,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "GLM-5.3-Flash · routing group",
+        "cls": "model-menu-item",
+        "l": 558,
+        "t": 588,
+        "r": 804,
+        "b": 624,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "DeepSeek-V4.1-Flash · DeepSeek",
+        "cls": "model-menu-item",
+        "l": 558,
+        "t": 624,
+        "r": 804,
+        "b": 660,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "DeepSeek V4 Pro · DeepSeek",
+        "cls": "model-menu-item",
+        "l": 558,
+        "t": 660,
+        "r": 804,
+        "b": 696,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "Kimi K3.1 Pro · Kimi (China)",
+        "cls": "model-menu-item",
+        "l": 558,
+        "t": 696,
+        "r": 804,
+        "b": 732,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "Kimi K3.1 Pro Highspeed · Kimi",
+        "cls": "model-menu-item",
+        "l": 558,
+        "t": 732,
+        "r": 804,
+        "b": 768,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "Kimi K3 · Kimi (China)",
+        "cls": "model-menu-item",
+        "l": 558,
+        "t": 768,
+        "r": 804,
+        "b": 804,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "Kimi K2.7 Code · Kimi (China)",
+        "cls": "model-menu-item",
+        "l": 558,
+        "t": 804,
+        "r": 804,
+        "b": 840,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "Kimi K2.7 Code Highspeed · Kim",
+        "cls": "model-menu-item",
+        "l": 558,
+        "t": 840,
+        "r": 804,
+        "b": 876,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "Kimi K2.6 · Kimi (China)",
+        "cls": "model-menu-item",
+        "l": 558,
+        "t": 876,
+        "r": 804,
+        "b": 912,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "DeepSeek V4.1 Flash 1214 · Ope",
+        "cls": "model-menu-item",
+        "l": 558,
+        "t": 912,
+        "r": 804,
+        "b": 948,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "Step 5 · OpenCode Go",
+        "cls": "model-menu-item",
+        "l": 558,
+        "t": 948,
+        "r": 804,
+        "b": 984,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "Qwen4 Max · OpenCode Go",
+        "cls": "model-menu-item",
+        "l": 558,
+        "t": 984,
+        "r": 804,
+        "b": 1020,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "Hy4 · OpenCode Go",
+        "cls": "model-menu-item",
+        "l": 558,
+        "t": 1020,
+        "r": 804,
+        "b": 1056,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "LongCat 2.5 · OpenCode Go",
+        "cls": "model-menu-item",
+        "l": 558,
+        "t": 1056,
+        "r": 804,
+        "b": 1092,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "Iceman Contributor Free · Open",
+        "cls": "model-menu-item",
+        "l": 558,
+        "t": 1092,
+        "r": 804,
+        "b": 1128,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "Kimi K3.1 Pro · OpenCode Go",
+        "cls": "model-menu-item",
+        "l": 558,
+        "t": 1128,
+        "r": 804,
+        "b": 1164,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "MiniMax-M3.1-Flash · OpenCode ",
+        "cls": "model-menu-item",
+        "l": 558,
+        "t": 1164,
+        "r": 804,
+        "b": 1200,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "Gemini 4 Argon · OpenCode Go",
+        "cls": "model-menu-item",
+        "l": 558,
+        "t": 1200,
+        "r": 804,
+        "b": 1236,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "Claude Haiku 5.5 · OpenCode Go",
+        "cls": "model-menu-item",
+        "l": 558,
+        "t": 1236,
+        "r": 804,
+        "b": 1272,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "GPT-6 Luna · OpenCode Go",
+        "cls": "model-menu-item",
+        "l": 558,
+        "t": 1272,
+        "r": 804,
+        "b": 1308,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "MiMo-V2.6-Flash · OpenCode Go",
+        "cls": "model-menu-item",
+        "l": 558,
+        "t": 1308,
+        "r": 804,
+        "b": 1344,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "MiMo-V2.6-Pro · OpenCode Go",
+        "cls": "model-menu-item",
+        "l": 558,
+        "t": 1344,
+        "r": 804,
+        "b": 1380,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "Grok 4.7 · OpenCode Go",
+        "cls": "model-menu-item",
+        "l": 558,
+        "t": 1380,
+        "r": 804,
+        "b": 1416,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "GLM-5.3-Flash · OpenCode Go",
+        "cls": "model-menu-item",
+        "l": 558,
+        "t": 1416,
+        "r": 804,
+        "b": 1452,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "Qwen3.8 Flash · OpenCode Go",
+        "cls": "model-menu-item",
+        "l": 558,
+        "t": 1452,
+        "r": 804,
+        "b": 1488,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "GLM-5.3 · OpenCode Go",
+        "cls": "model-menu-item",
+        "l": 558,
+        "t": 1488,
+        "r": 804,
+        "b": 1524,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "Qwen3.8 Max · OpenCode Go",
+        "cls": "model-menu-item",
+        "l": 558,
+        "t": 1524,
+        "r": 804,
+        "b": 1560,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "Kimi K3 · OpenCode Go",
+        "cls": "model-menu-item",
+        "l": 558,
+        "t": 1560,
+        "r": 804,
+        "b": 1596,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "GPT-5.6 Luna · OpenCode Go",
+        "cls": "model-menu-item",
+        "l": 558,
+        "t": 1596,
+        "r": 804,
+        "b": 1632,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "Qwen3.7 Plus · OpenCode Go",
+        "cls": "model-menu-item",
+        "l": 558,
+        "t": 1632,
+        "r": 804,
+        "b": 1668,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "MiniMax-M3 · OpenCode Go",
+        "cls": "model-menu-item",
+        "l": 558,
+        "t": 1668,
+        "r": 804,
+        "b": 1704,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "DeepSeek V4 Pro · OpenCode Go",
+        "cls": "model-menu-item",
+        "l": 558,
+        "t": 1704,
+        "r": 804,
+        "b": 1740,
+        "w": 246,
+        "h": 36
+      }
+    ],
+    "composer": {
+      "l": 413,
+      "t": 137,
+      "r": 1139,
+      "b": 253,
+      "w": 726,
+      "h": 116
+    },
+    "composerShell": {
+      "l": 396,
+      "t": 122,
+      "r": 1156,
+      "b": 264,
+      "w": 760,
+      "h": 142
+    },
+    "goalH": 72,
+    "samples": {
+      "l": 396,
+      "t": 276,
+      "r": 1156,
+      "b": 304,
+      "w": 760,
+      "h": 28
+    },
+    "summary": {
+      "l": 396,
+      "t": 312,
+      "r": 745,
+      "b": 344,
+      "w": 349,
+      "h": 32
+    },
+    "summaryText": "Claude Code · 可改文件并运行命令 · Default (recommended)",
+    "summaryInViewport": true,
+    "composerInViewport": true,
+    "panelHidden": true,
+    "modelMenuHidden": false,
+    "modelMenu": {
+      "l": 551,
+      "t": 257,
+      "r": 811,
+      "b": 617,
+      "w": 260,
+      "h": 360
+    },
+    "modelMenuItems": [
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36
+    ]
+  },
+  "SESSION_1280": {
+    "viewport": "1280x800",
+    "view": "session",
+    "horizontalOverflow": false,
+    "scrollW": 1280,
+    "innerW": 1280,
+    "fonts": {
+      "sans": true,
+      "mono": true
+    },
+    "primaryVisible": [
+      "发送"
+    ],
+    "buttons": [
+      {
+        "label": "添加项目",
+        "cls": "ghost sm side-action",
+        "l": 165,
+        "t": 16,
+        "r": 261,
+        "b": 44,
+        "w": 96,
+        "h": 28
+      },
+      {
+        "label": "折叠 py-slugify-git 的会话列表",
+        "cls": "tree-toggle",
+        "l": 10,
+        "t": 90,
+        "r": 38,
+        "b": 118,
+        "w": 28,
+        "h": 28
+      },
+      {
+        "label": "py-slugify-git",
+        "cls": "tree-project-main",
+        "l": 40,
+        "t": 88,
+        "r": 181,
+        "b": 120,
+        "w": 141,
+        "h": 32
+      },
+      {
+        "label": "新会话",
+        "cls": "tree-new-session ghost sm",
+        "l": 183,
+        "t": 90,
+        "r": 261,
+        "b": 118,
+        "w": 78,
+        "h": 28
+      },
+      {
+        "label": "实现 slugify.py 里的 slugify(text)",
+        "cls": "tree-session active",
+        "l": 8,
+        "t": 122,
+        "r": 263,
+        "b": 174,
+        "w": 255,
+        "h": 52
+      },
+      {
+        "label": "",
+        "cls": "icon-btn sm",
+        "l": 396,
+        "t": 14,
+        "r": 424,
+        "b": 42,
+        "w": 28,
+        "h": 28
+      },
+      {
+        "label": "导出 patch",
+        "cls": "secondary sm",
+        "l": 1016,
+        "t": 14,
+        "r": 1124,
+        "b": 42,
+        "w": 108,
+        "h": 28
+      },
+      {
+        "label": "",
+        "cls": "icon-btn sm menu-close",
+        "l": 1113,
+        "t": 61,
+        "r": 1141,
+        "b": 89,
+        "w": 28,
+        "h": 28
+      },
+      {
+        "label": "复制路径",
+        "cls": "ghost sm",
+        "l": 871,
+        "t": 228,
+        "r": 967,
+        "b": 256,
+        "w": 96,
+        "h": 28
+      },
+      {
+        "label": "",
+        "cls": "icon-btn sm title-edit-btn",
+        "l": 1128,
+        "t": -1237,
+        "r": 1156,
+        "b": -1209,
+        "w": 28,
+        "h": 28
+      },
+      {
+        "label": "第 1 轮 · 已完成 · 工作了 22 秒 · 改动 1 ",
+        "cls": "turn-summary-row",
+        "l": 396,
+        "t": -915,
+        "r": 1156,
+        "b": -883,
+        "w": 760,
+        "h": 32
+      },
+      {
+        "label": "复制路径",
+        "cls": "icon-btn sm diff-copy-btn",
+        "l": 1117,
+        "t": -477,
+        "r": 1145,
+        "b": -449,
+        "w": 28,
+        "h": 28
+      },
+      {
+        "label": "复制 patch",
+        "cls": "ghost sm",
+        "l": 407,
+        "t": -476,
+        "r": 515,
+        "b": -448,
+        "w": 108,
+        "h": 28
+      },
+      {
+        "label": "第 2 轮 · 已完成 · 工作了 2 秒 · 无改动查看过",
+        "cls": "turn-summary-row",
+        "l": 396,
+        "t": -319,
+        "r": 1156,
+        "b": -287,
+        "w": 760,
+        "h": 32
+      },
+      {
+        "label": "第 3 轮 · 已停止 · 工作了 27 秒 · 无改动 ·",
+        "cls": "turn-summary-row",
+        "l": 396,
+        "t": -54,
+        "r": 1156,
+        "b": -22,
+        "w": 760,
+        "h": 32
+      },
+      {
+        "label": "第 4 轮 · 已完成 · 工作了 20 秒 · 无改动 ·",
+        "cls": "turn-summary-row",
+        "l": 396,
+        "t": 257,
+        "r": 1156,
+        "b": 289,
+        "w": 760,
+        "h": 32
+      },
+      {
+        "label": "第 5 轮 · 已完成 · 工作了 7 秒 · 无改动查看过",
+        "cls": "turn-summary-row",
+        "l": 396,
+        "t": 474,
+        "r": 1156,
+        "b": 506,
+        "w": 760,
+        "h": 32
+      },
+      {
+        "label": "opencode-go/deepseek-v4.1-flas",
+        "cls": "model-trigger",
+        "l": 529,
+        "t": 743,
+        "r": 749,
+        "b": 775,
+        "w": 220,
+        "h": 32
+      },
+      {
+        "label": "",
+        "cls": "send-circle",
+        "l": 1107,
+        "t": 743,
+        "r": 1139,
+        "b": 775,
+        "w": 32,
+        "h": 32
+      }
+    ],
+    "composer": {
+      "l": 396,
+      "t": 654,
+      "r": 1156,
+      "b": 788,
+      "w": 760,
+      "h": 134
+    },
+    "goalH": 64,
+    "toolbar": {
+      "l": 413,
+      "t": 741,
+      "r": 1139,
+      "b": 777,
+      "w": 726,
+      "h": 36
+    },
+    "modelName": "opencode-go/deepseek-v4.1-flash[1m]",
+    "permissionChip": "可改文件并运行命令",
+    "sendBtn": {
+      "l": 1107,
+      "t": 743,
+      "r": 1139,
+      "b": 775,
+      "w": 32,
+      "h": 32
+    },
+    "composerInViewport": true,
+    "bottomGap": 64
+  },
+  "NEW_1440": {
+    "viewport": "1440x900",
+    "view": "new-session",
+    "horizontalOverflow": false,
+    "scrollW": 1440,
+    "innerW": 1440,
+    "fonts": {
+      "sans": true,
+      "mono": true
+    },
+    "primaryVisible": [
+      "开始"
+    ],
+    "buttons": [
+      {
+        "label": "添加项目",
+        "cls": "ghost sm side-action",
+        "l": 165,
+        "t": 16,
+        "r": 261,
+        "b": 44,
+        "w": 96,
+        "h": 28
+      },
+      {
+        "label": "折叠 py-slugify-git 的会话列表",
+        "cls": "tree-toggle",
+        "l": 10,
+        "t": 90,
+        "r": 38,
+        "b": 118,
+        "w": 28,
+        "h": 28
+      },
+      {
+        "label": "py-slugify-git",
+        "cls": "tree-project-main active",
+        "l": 40,
+        "t": 88,
+        "r": 181,
+        "b": 120,
+        "w": 141,
+        "h": 32
+      },
+      {
+        "label": "新会话",
+        "cls": "tree-new-session ghost sm",
+        "l": 183,
+        "t": 90,
+        "r": 261,
+        "b": 118,
+        "w": 78,
+        "h": 28
+      },
+      {
+        "label": "实现 slugify.py 里的 slugify(text)",
+        "cls": "tree-session",
+        "l": 8,
+        "t": 122,
+        "r": 263,
+        "b": 174,
+        "w": 255,
+        "h": 52
+      },
+      {
+        "label": "",
+        "cls": "icon-btn sm",
+        "l": 476,
+        "t": 24,
+        "r": 504,
+        "b": 52,
+        "w": 28,
+        "h": 28
+      },
+      {
+        "label": "Claude Code",
+        "cls": "agent-chip chip-btn",
+        "l": 493,
+        "t": 219,
+        "r": 625,
+        "b": 251,
+        "w": 132,
+        "h": 32
+      },
+      {
+        "label": "Default (recommended)",
+        "cls": "model-trigger",
+        "l": 631,
+        "t": 219,
+        "r": 804,
+        "b": 251,
+        "w": 173,
+        "h": 32
+      },
+      {
+        "label": "开始",
+        "cls": "primary composer-start",
+        "l": 1141,
+        "t": 219,
+        "r": 1219,
+        "b": 251,
+        "w": 78,
+        "h": 32
+      },
+      {
+        "label": "修好这个失败的测试",
+        "cls": "sample-chip",
+        "l": 476,
+        "t": 276,
+        "r": 615,
+        "b": 304,
+        "w": 139,
+        "h": 28
+      },
+      {
+        "label": "把这几个 CSV 按日期合并",
+        "cls": "sample-chip",
+        "l": 623,
+        "t": 276,
+        "r": 794,
+        "b": 304,
+        "w": 171,
+        "h": 28
+      },
+      {
+        "label": "给这个工具加上导出功能",
+        "cls": "sample-chip",
+        "l": 802,
+        "t": 276,
+        "r": 967,
+        "b": 304,
+        "w": 165,
+        "h": 28
+      },
+      {
+        "label": "Claude Code · 可改文件并运行命令 · Defa",
+        "cls": "config-summary",
+        "l": 476,
+        "t": 312,
+        "r": 825,
+        "b": 344,
+        "w": 349,
+        "h": 32
+      }
+    ],
+    "composer": {
+      "l": 493,
+      "t": 137,
+      "r": 1219,
+      "b": 253,
+      "w": 726,
+      "h": 116
+    },
+    "composerShell": {
+      "l": 476,
+      "t": 122,
+      "r": 1236,
+      "b": 264,
+      "w": 760,
+      "h": 142
+    },
+    "goalH": 72,
+    "samples": {
+      "l": 476,
+      "t": 276,
+      "r": 1236,
+      "b": 304,
+      "w": 760,
+      "h": 28
+    },
+    "summary": {
+      "l": 476,
+      "t": 312,
+      "r": 825,
+      "b": 344,
+      "w": 349,
+      "h": 32
+    },
+    "summaryText": "Claude Code · 可改文件并运行命令 · Default (recommended)",
+    "summaryInViewport": true,
+    "composerInViewport": true,
+    "panelHidden": true,
+    "modelMenuHidden": true
+  },
+  "PANEL_1440": {
+    "viewport": "1440x900",
+    "view": "new-session",
+    "horizontalOverflow": false,
+    "scrollW": 1440,
+    "innerW": 1440,
+    "fonts": {
+      "sans": true,
+      "mono": true
+    },
+    "primaryVisible": [
+      "开始"
+    ],
+    "buttons": [
+      {
+        "label": "添加项目",
+        "cls": "ghost sm side-action",
+        "l": 165,
+        "t": 16,
+        "r": 261,
+        "b": 44,
+        "w": 96,
+        "h": 28
+      },
+      {
+        "label": "折叠 py-slugify-git 的会话列表",
+        "cls": "tree-toggle",
+        "l": 10,
+        "t": 90,
+        "r": 38,
+        "b": 118,
+        "w": 28,
+        "h": 28
+      },
+      {
+        "label": "py-slugify-git",
+        "cls": "tree-project-main active",
+        "l": 40,
+        "t": 88,
+        "r": 181,
+        "b": 120,
+        "w": 141,
+        "h": 32
+      },
+      {
+        "label": "新会话",
+        "cls": "tree-new-session ghost sm",
+        "l": 183,
+        "t": 90,
+        "r": 261,
+        "b": 118,
+        "w": 78,
+        "h": 28
+      },
+      {
+        "label": "实现 slugify.py 里的 slugify(text)",
+        "cls": "tree-session",
+        "l": 8,
+        "t": 122,
+        "r": 263,
+        "b": 174,
+        "w": 255,
+        "h": 52
+      },
+      {
+        "label": "",
+        "cls": "icon-btn sm",
+        "l": 476,
+        "t": 24,
+        "r": 504,
+        "b": 52,
+        "w": 28,
+        "h": 28
+      },
+      {
+        "label": "Claude Code",
+        "cls": "agent-chip chip-btn",
+        "l": 493,
+        "t": 219,
+        "r": 625,
+        "b": 251,
+        "w": 132,
+        "h": 32
+      },
+      {
+        "label": "Default (recommended)",
+        "cls": "model-trigger",
+        "l": 631,
+        "t": 219,
+        "r": 804,
+        "b": 251,
+        "w": 173,
+        "h": 32
+      },
+      {
+        "label": "开始",
+        "cls": "primary composer-start",
+        "l": 1141,
+        "t": 219,
+        "r": 1219,
+        "b": 251,
+        "w": 78,
+        "h": 32
+      },
+      {
+        "label": "修好这个失败的测试",
+        "cls": "sample-chip",
+        "l": 476,
+        "t": 276,
+        "r": 615,
+        "b": 304,
+        "w": 139,
+        "h": 28
+      },
+      {
+        "label": "把这几个 CSV 按日期合并",
+        "cls": "sample-chip",
+        "l": 623,
+        "t": 276,
+        "r": 794,
+        "b": 304,
+        "w": 171,
+        "h": 28
+      },
+      {
+        "label": "给这个工具加上导出功能",
+        "cls": "sample-chip",
+        "l": 802,
+        "t": 276,
+        "r": 967,
+        "b": 304,
+        "w": 165,
+        "h": 28
+      },
+      {
+        "label": "Claude Code · 可改文件并运行命令 · Defa",
+        "cls": "config-summary is-open",
+        "l": 476,
+        "t": 312,
+        "r": 825,
+        "b": 344,
+        "w": 349,
+        "h": 32
+      },
+      {
+        "label": "Claude Code可用在项目目录里运行",
+        "cls": "config-option is-selected",
+        "l": 485,
+        "t": 385,
+        "r": 807,
+        "b": 421,
+        "w": 322,
+        "h": 36
+      },
+      {
+        "label": "可改文件并运行命令默认改文件、跑命令",
+        "cls": "config-option is-selected",
+        "l": 485,
+        "t": 458,
+        "r": 807,
+        "b": 494,
+        "w": 322,
+        "h": 36
+      },
+      {
+        "label": "只读查看只读不写，不执行命令",
+        "cls": "config-option",
+        "l": 485,
+        "t": 496,
+        "r": 807,
+        "b": 532,
+        "w": 322,
+        "h": 36
+      },
+      {
+        "label": "完全访问（谨慎）跳过全部权限检查",
+        "cls": "config-option",
+        "l": 485,
+        "t": 649,
+        "r": 807,
+        "b": 685,
+        "w": 322,
+        "h": 36
+      }
+    ],
+    "composer": {
+      "l": 493,
+      "t": 137,
+      "r": 1219,
+      "b": 253,
+      "w": 726,
+      "h": 116
+    },
+    "composerShell": {
+      "l": 476,
+      "t": 122,
+      "r": 1236,
+      "b": 264,
+      "w": 760,
+      "h": 142
+    },
+    "goalH": 72,
+    "samples": {
+      "l": 476,
+      "t": 276,
+      "r": 1236,
+      "b": 304,
+      "w": 760,
+      "h": 28
+    },
+    "summary": {
+      "l": 476,
+      "t": 312,
+      "r": 825,
+      "b": 344,
+      "w": 349,
+      "h": 32
+    },
+    "summaryText": "Claude Code · 可改文件并运行命令 · Default (recommended)",
+    "summaryInViewport": true,
+    "composerInViewport": true,
+    "panelHidden": false,
+    "panel": {
+      "l": 476,
+      "t": 352,
+      "r": 816,
+      "b": 617,
+      "w": 340,
+      "h": 265
+    },
+    "panelRows": [
+      {
+        "l": 485,
+        "t": 385,
+        "r": 807,
+        "b": 421,
+        "w": 322,
+        "h": 36,
+        "sel": true
+      },
+      {
+        "l": 485,
+        "t": 458,
+        "r": 807,
+        "b": 494,
+        "w": 322,
+        "h": 36,
+        "sel": true
+      },
+      {
+        "l": 485,
+        "t": 496,
+        "r": 807,
+        "b": 532,
+        "w": 322,
+        "h": 36,
+        "sel": false
+      },
+      {
+        "l": 485,
+        "t": 649,
+        "r": 807,
+        "b": 685,
+        "w": 322,
+        "h": 36,
+        "sel": false
+      }
+    ],
+    "modelMenuHidden": true
+  },
+  "MENU_1440": {
+    "viewport": "1440x900",
+    "view": "new-session",
+    "horizontalOverflow": false,
+    "scrollW": 1440,
+    "innerW": 1440,
+    "fonts": {
+      "sans": true,
+      "mono": true
+    },
+    "primaryVisible": [
+      "开始"
+    ],
+    "buttons": [
+      {
+        "label": "添加项目",
+        "cls": "ghost sm side-action",
+        "l": 165,
+        "t": 16,
+        "r": 261,
+        "b": 44,
+        "w": 96,
+        "h": 28
+      },
+      {
+        "label": "折叠 py-slugify-git 的会话列表",
+        "cls": "tree-toggle",
+        "l": 10,
+        "t": 90,
+        "r": 38,
+        "b": 118,
+        "w": 28,
+        "h": 28
+      },
+      {
+        "label": "py-slugify-git",
+        "cls": "tree-project-main active",
+        "l": 40,
+        "t": 88,
+        "r": 181,
+        "b": 120,
+        "w": 141,
+        "h": 32
+      },
+      {
+        "label": "新会话",
+        "cls": "tree-new-session ghost sm",
+        "l": 183,
+        "t": 90,
+        "r": 261,
+        "b": 118,
+        "w": 78,
+        "h": 28
+      },
+      {
+        "label": "实现 slugify.py 里的 slugify(text)",
+        "cls": "tree-session",
+        "l": 8,
+        "t": 122,
+        "r": 263,
+        "b": 174,
+        "w": 255,
+        "h": 52
+      },
+      {
+        "label": "",
+        "cls": "icon-btn sm",
+        "l": 476,
+        "t": 24,
+        "r": 504,
+        "b": 52,
+        "w": 28,
+        "h": 28
+      },
+      {
+        "label": "Claude Code",
+        "cls": "agent-chip chip-btn",
+        "l": 493,
+        "t": 219,
+        "r": 625,
+        "b": 251,
+        "w": 132,
+        "h": 32
+      },
+      {
+        "label": "Default (recommended)",
+        "cls": "model-trigger is-open",
+        "l": 631,
+        "t": 219,
+        "r": 804,
+        "b": 251,
+        "w": 173,
+        "h": 32
+      },
+      {
+        "label": "开始",
+        "cls": "primary composer-start",
+        "l": 1141,
+        "t": 219,
+        "r": 1219,
+        "b": 251,
+        "w": 78,
+        "h": 32
+      },
+      {
+        "label": "修好这个失败的测试",
+        "cls": "sample-chip",
+        "l": 476,
+        "t": 276,
+        "r": 615,
+        "b": 304,
+        "w": 139,
+        "h": 28
+      },
+      {
+        "label": "把这几个 CSV 按日期合并",
+        "cls": "sample-chip",
+        "l": 623,
+        "t": 276,
+        "r": 794,
+        "b": 304,
+        "w": 171,
+        "h": 28
+      },
+      {
+        "label": "给这个工具加上导出功能",
+        "cls": "sample-chip",
+        "l": 802,
+        "t": 276,
+        "r": 967,
+        "b": 304,
+        "w": 165,
+        "h": 28
+      },
+      {
+        "label": "Claude Code · 可改文件并运行命令 · Defa",
+        "cls": "config-summary",
+        "l": 476,
+        "t": 312,
+        "r": 825,
+        "b": 344,
+        "w": 349,
+        "h": 32
+      },
+      {
+        "label": "Default (recommended)默认",
+        "cls": "model-menu-item is-selected",
+        "l": 638,
+        "t": 264,
+        "r": 884,
+        "b": 300,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "opencode-go/deepseek-v4.1-flas",
+        "cls": "model-menu-item",
+        "l": 638,
+        "t": 300,
+        "r": 884,
+        "b": 336,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "opencode-go/kimi-k3[1m]Fable",
+        "cls": "model-menu-item",
+        "l": 638,
+        "t": 336,
+        "r": 884,
+        "b": 372,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "opencode-go/deepseek-v4.1-flas",
+        "cls": "model-menu-item",
+        "l": 638,
+        "t": 372,
+        "r": 884,
+        "b": 408,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "opencode-go/deepseek-v4.1-flas",
+        "cls": "model-menu-item",
+        "l": 638,
+        "t": 408,
+        "r": 884,
+        "b": 444,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "DeepSeek V4 Pro · routing grou",
+        "cls": "model-menu-item",
+        "l": 638,
+        "t": 444,
+        "r": 884,
+        "b": 480,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "Kimi K3 · routing group",
+        "cls": "model-menu-item",
+        "l": 638,
+        "t": 480,
+        "r": 884,
+        "b": 516,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "Kimi K3.1 Pro · routing group",
+        "cls": "model-menu-item",
+        "l": 638,
+        "t": 516,
+        "r": 884,
+        "b": 552,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "GLM-5.3 · routing group",
+        "cls": "model-menu-item",
+        "l": 638,
+        "t": 552,
+        "r": 884,
+        "b": 588,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "GLM-5.3-Flash · routing group",
+        "cls": "model-menu-item",
+        "l": 638,
+        "t": 588,
+        "r": 884,
+        "b": 624,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "DeepSeek-V4.1-Flash · DeepSeek",
+        "cls": "model-menu-item",
+        "l": 638,
+        "t": 624,
+        "r": 884,
+        "b": 660,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "DeepSeek V4 Pro · DeepSeek",
+        "cls": "model-menu-item",
+        "l": 638,
+        "t": 660,
+        "r": 884,
+        "b": 696,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "Kimi K3.1 Pro · Kimi (China)",
+        "cls": "model-menu-item",
+        "l": 638,
+        "t": 696,
+        "r": 884,
+        "b": 732,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "Kimi K3.1 Pro Highspeed · Kimi",
+        "cls": "model-menu-item",
+        "l": 638,
+        "t": 732,
+        "r": 884,
+        "b": 768,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "Kimi K3 · Kimi (China)",
+        "cls": "model-menu-item",
+        "l": 638,
+        "t": 768,
+        "r": 884,
+        "b": 804,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "Kimi K2.7 Code · Kimi (China)",
+        "cls": "model-menu-item",
+        "l": 638,
+        "t": 804,
+        "r": 884,
+        "b": 840,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "Kimi K2.7 Code Highspeed · Kim",
+        "cls": "model-menu-item",
+        "l": 638,
+        "t": 840,
+        "r": 884,
+        "b": 876,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "Kimi K2.6 · Kimi (China)",
+        "cls": "model-menu-item",
+        "l": 638,
+        "t": 876,
+        "r": 884,
+        "b": 912,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "DeepSeek V4.1 Flash 1214 · Ope",
+        "cls": "model-menu-item",
+        "l": 638,
+        "t": 912,
+        "r": 884,
+        "b": 948,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "Step 5 · OpenCode Go",
+        "cls": "model-menu-item",
+        "l": 638,
+        "t": 948,
+        "r": 884,
+        "b": 984,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "Qwen4 Max · OpenCode Go",
+        "cls": "model-menu-item",
+        "l": 638,
+        "t": 984,
+        "r": 884,
+        "b": 1020,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "Hy4 · OpenCode Go",
+        "cls": "model-menu-item",
+        "l": 638,
+        "t": 1020,
+        "r": 884,
+        "b": 1056,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "LongCat 2.5 · OpenCode Go",
+        "cls": "model-menu-item",
+        "l": 638,
+        "t": 1056,
+        "r": 884,
+        "b": 1092,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "Iceman Contributor Free · Open",
+        "cls": "model-menu-item",
+        "l": 638,
+        "t": 1092,
+        "r": 884,
+        "b": 1128,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "Kimi K3.1 Pro · OpenCode Go",
+        "cls": "model-menu-item",
+        "l": 638,
+        "t": 1128,
+        "r": 884,
+        "b": 1164,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "MiniMax-M3.1-Flash · OpenCode ",
+        "cls": "model-menu-item",
+        "l": 638,
+        "t": 1164,
+        "r": 884,
+        "b": 1200,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "Gemini 4 Argon · OpenCode Go",
+        "cls": "model-menu-item",
+        "l": 638,
+        "t": 1200,
+        "r": 884,
+        "b": 1236,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "Claude Haiku 5.5 · OpenCode Go",
+        "cls": "model-menu-item",
+        "l": 638,
+        "t": 1236,
+        "r": 884,
+        "b": 1272,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "GPT-6 Luna · OpenCode Go",
+        "cls": "model-menu-item",
+        "l": 638,
+        "t": 1272,
+        "r": 884,
+        "b": 1308,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "MiMo-V2.6-Flash · OpenCode Go",
+        "cls": "model-menu-item",
+        "l": 638,
+        "t": 1308,
+        "r": 884,
+        "b": 1344,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "MiMo-V2.6-Pro · OpenCode Go",
+        "cls": "model-menu-item",
+        "l": 638,
+        "t": 1344,
+        "r": 884,
+        "b": 1380,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "Grok 4.7 · OpenCode Go",
+        "cls": "model-menu-item",
+        "l": 638,
+        "t": 1380,
+        "r": 884,
+        "b": 1416,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "GLM-5.3-Flash · OpenCode Go",
+        "cls": "model-menu-item",
+        "l": 638,
+        "t": 1416,
+        "r": 884,
+        "b": 1452,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "Qwen3.8 Flash · OpenCode Go",
+        "cls": "model-menu-item",
+        "l": 638,
+        "t": 1452,
+        "r": 884,
+        "b": 1488,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "GLM-5.3 · OpenCode Go",
+        "cls": "model-menu-item",
+        "l": 638,
+        "t": 1488,
+        "r": 884,
+        "b": 1524,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "Qwen3.8 Max · OpenCode Go",
+        "cls": "model-menu-item",
+        "l": 638,
+        "t": 1524,
+        "r": 884,
+        "b": 1560,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "Kimi K3 · OpenCode Go",
+        "cls": "model-menu-item",
+        "l": 638,
+        "t": 1560,
+        "r": 884,
+        "b": 1596,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "GPT-5.6 Luna · OpenCode Go",
+        "cls": "model-menu-item",
+        "l": 638,
+        "t": 1596,
+        "r": 884,
+        "b": 1632,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "Qwen3.7 Plus · OpenCode Go",
+        "cls": "model-menu-item",
+        "l": 638,
+        "t": 1632,
+        "r": 884,
+        "b": 1668,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "MiniMax-M3 · OpenCode Go",
+        "cls": "model-menu-item",
+        "l": 638,
+        "t": 1668,
+        "r": 884,
+        "b": 1704,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "DeepSeek V4 Pro · OpenCode Go",
+        "cls": "model-menu-item",
+        "l": 638,
+        "t": 1704,
+        "r": 884,
+        "b": 1740,
+        "w": 246,
+        "h": 36
+      }
+    ],
+    "composer": {
+      "l": 493,
+      "t": 137,
+      "r": 1219,
+      "b": 253,
+      "w": 726,
+      "h": 116
+    },
+    "composerShell": {
+      "l": 476,
+      "t": 122,
+      "r": 1236,
+      "b": 264,
+      "w": 760,
+      "h": 142
+    },
+    "goalH": 72,
+    "samples": {
+      "l": 476,
+      "t": 276,
+      "r": 1236,
+      "b": 304,
+      "w": 760,
+      "h": 28
+    },
+    "summary": {
+      "l": 476,
+      "t": 312,
+      "r": 825,
+      "b": 344,
+      "w": 349,
+      "h": 32
+    },
+    "summaryText": "Claude Code · 可改文件并运行命令 · Default (recommended)",
+    "summaryInViewport": true,
+    "composerInViewport": true,
+    "panelHidden": true,
+    "modelMenuHidden": false,
+    "modelMenu": {
+      "l": 631,
+      "t": 257,
+      "r": 891,
+      "b": 617,
+      "w": 260,
+      "h": 360
+    },
+    "modelMenuItems": [
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36
+    ]
+  },
+  "SESSION_1440": {
+    "viewport": "1440x900",
+    "view": "session",
+    "horizontalOverflow": false,
+    "scrollW": 1440,
+    "innerW": 1440,
+    "fonts": {
+      "sans": true,
+      "mono": true
+    },
+    "primaryVisible": [
+      "发送"
+    ],
+    "buttons": [
+      {
+        "label": "添加项目",
+        "cls": "ghost sm side-action",
+        "l": 165,
+        "t": 16,
+        "r": 261,
+        "b": 44,
+        "w": 96,
+        "h": 28
+      },
+      {
+        "label": "折叠 py-slugify-git 的会话列表",
+        "cls": "tree-toggle",
+        "l": 10,
+        "t": 90,
+        "r": 38,
+        "b": 118,
+        "w": 28,
+        "h": 28
+      },
+      {
+        "label": "py-slugify-git",
+        "cls": "tree-project-main",
+        "l": 40,
+        "t": 88,
+        "r": 181,
+        "b": 120,
+        "w": 141,
+        "h": 32
+      },
+      {
+        "label": "新会话",
+        "cls": "tree-new-session ghost sm",
+        "l": 183,
+        "t": 90,
+        "r": 261,
+        "b": 118,
+        "w": 78,
+        "h": 28
+      },
+      {
+        "label": "实现 slugify.py 里的 slugify(text)",
+        "cls": "tree-session active",
+        "l": 8,
+        "t": 122,
+        "r": 263,
+        "b": 174,
+        "w": 255,
+        "h": 52
+      },
+      {
+        "label": "",
+        "cls": "icon-btn sm",
+        "l": 476,
+        "t": 14,
+        "r": 504,
+        "b": 42,
+        "w": 28,
+        "h": 28
+      },
+      {
+        "label": "导出 patch",
+        "cls": "secondary sm",
+        "l": 1096,
+        "t": 14,
+        "r": 1204,
+        "b": 42,
+        "w": 108,
+        "h": 28
+      },
+      {
+        "label": "",
+        "cls": "icon-btn sm menu-close",
+        "l": 1193,
+        "t": 59,
+        "r": 1221,
+        "b": 87,
+        "w": 28,
+        "h": 28
+      },
+      {
+        "label": "复制路径",
+        "cls": "ghost sm",
+        "l": 951,
+        "t": 226,
+        "r": 1047,
+        "b": 254,
+        "w": 96,
+        "h": 28
+      },
+      {
+        "label": "",
+        "cls": "icon-btn sm title-edit-btn",
+        "l": 1208,
+        "t": -1137,
+        "r": 1236,
+        "b": -1109,
+        "w": 28,
+        "h": 28
+      },
+      {
+        "label": "第 1 轮 · 已完成 · 工作了 22 秒 · 改动 1 ",
+        "cls": "turn-summary-row",
+        "l": 476,
+        "t": -815,
+        "r": 1236,
+        "b": -783,
+        "w": 760,
+        "h": 32
+      },
+      {
+        "label": "复制路径",
+        "cls": "icon-btn sm diff-copy-btn",
+        "l": 1197,
+        "t": -377,
+        "r": 1225,
+        "b": -349,
+        "w": 28,
+        "h": 28
+      },
+      {
+        "label": "复制 patch",
+        "cls": "ghost sm",
+        "l": 487,
+        "t": -376,
+        "r": 595,
+        "b": -348,
+        "w": 108,
+        "h": 28
+      },
+      {
+        "label": "第 2 轮 · 已完成 · 工作了 2 秒 · 无改动查看过",
+        "cls": "turn-summary-row",
+        "l": 476,
+        "t": -219,
+        "r": 1236,
+        "b": -187,
+        "w": 760,
+        "h": 32
+      },
+      {
+        "label": "第 3 轮 · 已停止 · 工作了 27 秒 · 无改动 ·",
+        "cls": "turn-summary-row",
+        "l": 476,
+        "t": 46,
+        "r": 1236,
+        "b": 78,
+        "w": 760,
+        "h": 32
+      },
+      {
+        "label": "第 4 轮 · 已完成 · 工作了 20 秒 · 无改动 ·",
+        "cls": "turn-summary-row",
+        "l": 476,
+        "t": 357,
+        "r": 1236,
+        "b": 389,
+        "w": 760,
+        "h": 32
+      },
+      {
+        "label": "第 5 轮 · 已完成 · 工作了 7 秒 · 无改动查看过",
+        "cls": "turn-summary-row",
+        "l": 476,
+        "t": 574,
+        "r": 1236,
+        "b": 606,
+        "w": 760,
+        "h": 32
+      },
+      {
+        "label": "opencode-go/deepseek-v4.1-flas",
+        "cls": "model-trigger",
+        "l": 609,
+        "t": 843,
+        "r": 829,
+        "b": 875,
+        "w": 220,
+        "h": 32
+      },
+      {
+        "label": "",
+        "cls": "send-circle",
+        "l": 1187,
+        "t": 843,
+        "r": 1219,
+        "b": 875,
+        "w": 32,
+        "h": 32
+      }
+    ],
+    "composer": {
+      "l": 476,
+      "t": 754,
+      "r": 1236,
+      "b": 888,
+      "w": 760,
+      "h": 134
+    },
+    "goalH": 64,
+    "toolbar": {
+      "l": 493,
+      "t": 841,
+      "r": 1219,
+      "b": 877,
+      "w": 726,
+      "h": 36
+    },
+    "modelName": "opencode-go/deepseek-v4.1-flash[1m]",
+    "permissionChip": "可改文件并运行命令",
+    "sendBtn": {
+      "l": 1187,
+      "t": 843,
+      "r": 1219,
+      "b": 875,
+      "w": 32,
+      "h": 32
+    },
+    "composerInViewport": true,
+    "bottomGap": 64
+  },
+  "NEW_960": {
+    "viewport": "960x640",
+    "view": "new-session",
+    "horizontalOverflow": false,
+    "scrollW": 960,
+    "innerW": 960,
+    "fonts": {
+      "sans": true,
+      "mono": true
+    },
+    "primaryVisible": [
+      "开始"
+    ],
+    "buttons": [
+      {
+        "label": "添加项目",
+        "cls": "ghost sm side-action",
+        "l": 165,
+        "t": 16,
+        "r": 261,
+        "b": 44,
+        "w": 96,
+        "h": 28
+      },
+      {
+        "label": "折叠 py-slugify-git 的会话列表",
+        "cls": "tree-toggle",
+        "l": 10,
+        "t": 90,
+        "r": 38,
+        "b": 118,
+        "w": 28,
+        "h": 28
+      },
+      {
+        "label": "py-slugify-git",
+        "cls": "tree-project-main active",
+        "l": 40,
+        "t": 88,
+        "r": 181,
+        "b": 120,
+        "w": 141,
+        "h": 32
+      },
+      {
+        "label": "新会话",
+        "cls": "tree-new-session ghost sm",
+        "l": 183,
+        "t": 90,
+        "r": 261,
+        "b": 118,
+        "w": 78,
+        "h": 28
+      },
+      {
+        "label": "实现 slugify.py 里的 slugify(text)",
+        "cls": "tree-session",
+        "l": 8,
+        "t": 122,
+        "r": 263,
+        "b": 174,
+        "w": 255,
+        "h": 52
+      },
+      {
+        "label": "",
+        "cls": "icon-btn sm",
+        "l": 288,
+        "t": 20,
+        "r": 316,
+        "b": 48,
+        "w": 28,
+        "h": 28
+      },
+      {
+        "label": "Claude Code",
+        "cls": "agent-chip chip-btn",
+        "l": 305,
+        "t": 215,
+        "r": 437,
+        "b": 247,
+        "w": 132,
+        "h": 32
+      },
+      {
+        "label": "Default (recommended)",
+        "cls": "model-trigger",
+        "l": 443,
+        "t": 215,
+        "r": 616,
+        "b": 247,
+        "w": 173,
+        "h": 32
+      },
+      {
+        "label": "开始",
+        "cls": "primary composer-start",
+        "l": 849,
+        "t": 215,
+        "r": 927,
+        "b": 247,
+        "w": 78,
+        "h": 32
+      },
+      {
+        "label": "修好这个失败的测试",
+        "cls": "sample-chip",
+        "l": 288,
+        "t": 272,
+        "r": 427,
+        "b": 300,
+        "w": 139,
+        "h": 28
+      },
+      {
+        "label": "把这几个 CSV 按日期合并",
+        "cls": "sample-chip",
+        "l": 435,
+        "t": 272,
+        "r": 606,
+        "b": 300,
+        "w": 171,
+        "h": 28
+      },
+      {
+        "label": "给这个工具加上导出功能",
+        "cls": "sample-chip",
+        "l": 614,
+        "t": 272,
+        "r": 779,
+        "b": 300,
+        "w": 165,
+        "h": 28
+      },
+      {
+        "label": "Claude Code · 可改文件并运行命令 · Defa",
+        "cls": "config-summary",
+        "l": 288,
+        "t": 308,
+        "r": 637,
+        "b": 340,
+        "w": 349,
+        "h": 32
+      }
+    ],
+    "composer": {
+      "l": 305,
+      "t": 133,
+      "r": 927,
+      "b": 249,
+      "w": 622,
+      "h": 116
+    },
+    "composerShell": {
+      "l": 288,
+      "t": 118,
+      "r": 944,
+      "b": 260,
+      "w": 656,
+      "h": 142
+    },
+    "goalH": 72,
+    "samples": {
+      "l": 288,
+      "t": 272,
+      "r": 944,
+      "b": 300,
+      "w": 656,
+      "h": 28
+    },
+    "summary": {
+      "l": 288,
+      "t": 308,
+      "r": 637,
+      "b": 340,
+      "w": 349,
+      "h": 32
+    },
+    "summaryText": "Claude Code · 可改文件并运行命令 · Default (recommended)",
+    "summaryInViewport": true,
+    "composerInViewport": true,
+    "panelHidden": true,
+    "modelMenuHidden": true
+  },
+  "PANEL_960": {
+    "viewport": "960x640",
+    "view": "new-session",
+    "horizontalOverflow": false,
+    "scrollW": 960,
+    "innerW": 960,
+    "fonts": {
+      "sans": true,
+      "mono": true
+    },
+    "primaryVisible": [
+      "开始"
+    ],
+    "buttons": [
+      {
+        "label": "添加项目",
+        "cls": "ghost sm side-action",
+        "l": 165,
+        "t": 16,
+        "r": 261,
+        "b": 44,
+        "w": 96,
+        "h": 28
+      },
+      {
+        "label": "折叠 py-slugify-git 的会话列表",
+        "cls": "tree-toggle",
+        "l": 10,
+        "t": 90,
+        "r": 38,
+        "b": 118,
+        "w": 28,
+        "h": 28
+      },
+      {
+        "label": "py-slugify-git",
+        "cls": "tree-project-main active",
+        "l": 40,
+        "t": 88,
+        "r": 181,
+        "b": 120,
+        "w": 141,
+        "h": 32
+      },
+      {
+        "label": "新会话",
+        "cls": "tree-new-session ghost sm",
+        "l": 183,
+        "t": 90,
+        "r": 261,
+        "b": 118,
+        "w": 78,
+        "h": 28
+      },
+      {
+        "label": "实现 slugify.py 里的 slugify(text)",
+        "cls": "tree-session",
+        "l": 8,
+        "t": 122,
+        "r": 263,
+        "b": 174,
+        "w": 255,
+        "h": 52
+      },
+      {
+        "label": "",
+        "cls": "icon-btn sm",
+        "l": 288,
+        "t": 20,
+        "r": 316,
+        "b": 48,
+        "w": 28,
+        "h": 28
+      },
+      {
+        "label": "Claude Code",
+        "cls": "agent-chip chip-btn",
+        "l": 305,
+        "t": 215,
+        "r": 437,
+        "b": 247,
+        "w": 132,
+        "h": 32
+      },
+      {
+        "label": "Default (recommended)",
+        "cls": "model-trigger",
+        "l": 443,
+        "t": 215,
+        "r": 616,
+        "b": 247,
+        "w": 173,
+        "h": 32
+      },
+      {
+        "label": "开始",
+        "cls": "primary composer-start",
+        "l": 849,
+        "t": 215,
+        "r": 927,
+        "b": 247,
+        "w": 78,
+        "h": 32
+      },
+      {
+        "label": "修好这个失败的测试",
+        "cls": "sample-chip",
+        "l": 288,
+        "t": 272,
+        "r": 427,
+        "b": 300,
+        "w": 139,
+        "h": 28
+      },
+      {
+        "label": "把这几个 CSV 按日期合并",
+        "cls": "sample-chip",
+        "l": 435,
+        "t": 272,
+        "r": 606,
+        "b": 300,
+        "w": 171,
+        "h": 28
+      },
+      {
+        "label": "给这个工具加上导出功能",
+        "cls": "sample-chip",
+        "l": 614,
+        "t": 272,
+        "r": 779,
+        "b": 300,
+        "w": 165,
+        "h": 28
+      },
+      {
+        "label": "Claude Code · 可改文件并运行命令 · Defa",
+        "cls": "config-summary is-open",
+        "l": 288,
+        "t": 308,
+        "r": 637,
+        "b": 340,
+        "w": 349,
+        "h": 32
+      },
+      {
+        "label": "Claude Code可用在项目目录里运行",
+        "cls": "config-option is-selected",
+        "l": 297,
+        "t": 381,
+        "r": 619,
+        "b": 417,
+        "w": 322,
+        "h": 36
+      },
+      {
+        "label": "可改文件并运行命令默认改文件、跑命令",
+        "cls": "config-option is-selected",
+        "l": 297,
+        "t": 454,
+        "r": 619,
+        "b": 490,
+        "w": 322,
+        "h": 36
+      },
+      {
+        "label": "只读查看只读不写，不执行命令",
+        "cls": "config-option",
+        "l": 297,
+        "t": 492,
+        "r": 619,
+        "b": 528,
+        "w": 322,
+        "h": 36
+      },
+      {
+        "label": "完全访问（谨慎）跳过全部权限检查",
+        "cls": "config-option",
+        "l": 297,
+        "t": 645,
+        "r": 619,
+        "b": 681,
+        "w": 322,
+        "h": 36
+      }
+    ],
+    "composer": {
+      "l": 305,
+      "t": 133,
+      "r": 927,
+      "b": 249,
+      "w": 622,
+      "h": 116
+    },
+    "composerShell": {
+      "l": 288,
+      "t": 118,
+      "r": 944,
+      "b": 260,
+      "w": 656,
+      "h": 142
+    },
+    "goalH": 72,
+    "samples": {
+      "l": 288,
+      "t": 272,
+      "r": 944,
+      "b": 300,
+      "w": 656,
+      "h": 28
+    },
+    "summary": {
+      "l": 288,
+      "t": 308,
+      "r": 637,
+      "b": 340,
+      "w": 349,
+      "h": 32
+    },
+    "summaryText": "Claude Code · 可改文件并运行命令 · Default (recommended)",
+    "summaryInViewport": true,
+    "composerInViewport": true,
+    "panelHidden": false,
+    "panel": {
+      "l": 288,
+      "t": 348,
+      "r": 628,
+      "b": 613,
+      "w": 340,
+      "h": 265
+    },
+    "panelRows": [
+      {
+        "l": 297,
+        "t": 381,
+        "r": 619,
+        "b": 417,
+        "w": 322,
+        "h": 36,
+        "sel": true
+      },
+      {
+        "l": 297,
+        "t": 454,
+        "r": 619,
+        "b": 490,
+        "w": 322,
+        "h": 36,
+        "sel": true
+      },
+      {
+        "l": 297,
+        "t": 492,
+        "r": 619,
+        "b": 528,
+        "w": 322,
+        "h": 36,
+        "sel": false
+      },
+      {
+        "l": 297,
+        "t": 645,
+        "r": 619,
+        "b": 681,
+        "w": 322,
+        "h": 36,
+        "sel": false
+      }
+    ],
+    "modelMenuHidden": true
+  },
+  "MENU_960": {
+    "viewport": "960x640",
+    "view": "new-session",
+    "horizontalOverflow": false,
+    "scrollW": 960,
+    "innerW": 960,
+    "fonts": {
+      "sans": true,
+      "mono": true
+    },
+    "primaryVisible": [
+      "开始"
+    ],
+    "buttons": [
+      {
+        "label": "添加项目",
+        "cls": "ghost sm side-action",
+        "l": 165,
+        "t": 16,
+        "r": 261,
+        "b": 44,
+        "w": 96,
+        "h": 28
+      },
+      {
+        "label": "折叠 py-slugify-git 的会话列表",
+        "cls": "tree-toggle",
+        "l": 10,
+        "t": 90,
+        "r": 38,
+        "b": 118,
+        "w": 28,
+        "h": 28
+      },
+      {
+        "label": "py-slugify-git",
+        "cls": "tree-project-main active",
+        "l": 40,
+        "t": 88,
+        "r": 181,
+        "b": 120,
+        "w": 141,
+        "h": 32
+      },
+      {
+        "label": "新会话",
+        "cls": "tree-new-session ghost sm",
+        "l": 183,
+        "t": 90,
+        "r": 261,
+        "b": 118,
+        "w": 78,
+        "h": 28
+      },
+      {
+        "label": "实现 slugify.py 里的 slugify(text)",
+        "cls": "tree-session",
+        "l": 8,
+        "t": 122,
+        "r": 263,
+        "b": 174,
+        "w": 255,
+        "h": 52
+      },
+      {
+        "label": "",
+        "cls": "icon-btn sm",
+        "l": 288,
+        "t": 20,
+        "r": 316,
+        "b": 48,
+        "w": 28,
+        "h": 28
+      },
+      {
+        "label": "Claude Code",
+        "cls": "agent-chip chip-btn",
+        "l": 305,
+        "t": 215,
+        "r": 437,
+        "b": 247,
+        "w": 132,
+        "h": 32
+      },
+      {
+        "label": "Default (recommended)",
+        "cls": "model-trigger is-open",
+        "l": 443,
+        "t": 215,
+        "r": 616,
+        "b": 247,
+        "w": 173,
+        "h": 32
+      },
+      {
+        "label": "开始",
+        "cls": "primary composer-start",
+        "l": 849,
+        "t": 215,
+        "r": 927,
+        "b": 247,
+        "w": 78,
+        "h": 32
+      },
+      {
+        "label": "修好这个失败的测试",
+        "cls": "sample-chip",
+        "l": 288,
+        "t": 272,
+        "r": 427,
+        "b": 300,
+        "w": 139,
+        "h": 28
+      },
+      {
+        "label": "把这几个 CSV 按日期合并",
+        "cls": "sample-chip",
+        "l": 435,
+        "t": 272,
+        "r": 606,
+        "b": 300,
+        "w": 171,
+        "h": 28
+      },
+      {
+        "label": "给这个工具加上导出功能",
+        "cls": "sample-chip",
+        "l": 614,
+        "t": 272,
+        "r": 779,
+        "b": 300,
+        "w": 165,
+        "h": 28
+      },
+      {
+        "label": "Claude Code · 可改文件并运行命令 · Defa",
+        "cls": "config-summary",
+        "l": 288,
+        "t": 308,
+        "r": 637,
+        "b": 340,
+        "w": 349,
+        "h": 32
+      },
+      {
+        "label": "Default (recommended)默认",
+        "cls": "model-menu-item is-selected",
+        "l": 450,
+        "t": 260,
+        "r": 696,
+        "b": 296,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "opencode-go/deepseek-v4.1-flas",
+        "cls": "model-menu-item",
+        "l": 450,
+        "t": 296,
+        "r": 696,
+        "b": 332,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "opencode-go/kimi-k3[1m]Fable",
+        "cls": "model-menu-item",
+        "l": 450,
+        "t": 332,
+        "r": 696,
+        "b": 368,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "opencode-go/deepseek-v4.1-flas",
+        "cls": "model-menu-item",
+        "l": 450,
+        "t": 368,
+        "r": 696,
+        "b": 404,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "opencode-go/deepseek-v4.1-flas",
+        "cls": "model-menu-item",
+        "l": 450,
+        "t": 404,
+        "r": 696,
+        "b": 440,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "DeepSeek V4 Pro · routing grou",
+        "cls": "model-menu-item",
+        "l": 450,
+        "t": 440,
+        "r": 696,
+        "b": 476,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "Kimi K3 · routing group",
+        "cls": "model-menu-item",
+        "l": 450,
+        "t": 476,
+        "r": 696,
+        "b": 512,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "Kimi K3.1 Pro · routing group",
+        "cls": "model-menu-item",
+        "l": 450,
+        "t": 512,
+        "r": 696,
+        "b": 548,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "GLM-5.3 · routing group",
+        "cls": "model-menu-item",
+        "l": 450,
+        "t": 548,
+        "r": 696,
+        "b": 584,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "GLM-5.3-Flash · routing group",
+        "cls": "model-menu-item",
+        "l": 450,
+        "t": 584,
+        "r": 696,
+        "b": 620,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "DeepSeek-V4.1-Flash · DeepSeek",
+        "cls": "model-menu-item",
+        "l": 450,
+        "t": 620,
+        "r": 696,
+        "b": 656,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "DeepSeek V4 Pro · DeepSeek",
+        "cls": "model-menu-item",
+        "l": 450,
+        "t": 656,
+        "r": 696,
+        "b": 692,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "Kimi K3.1 Pro · Kimi (China)",
+        "cls": "model-menu-item",
+        "l": 450,
+        "t": 692,
+        "r": 696,
+        "b": 728,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "Kimi K3.1 Pro Highspeed · Kimi",
+        "cls": "model-menu-item",
+        "l": 450,
+        "t": 728,
+        "r": 696,
+        "b": 764,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "Kimi K3 · Kimi (China)",
+        "cls": "model-menu-item",
+        "l": 450,
+        "t": 764,
+        "r": 696,
+        "b": 800,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "Kimi K2.7 Code · Kimi (China)",
+        "cls": "model-menu-item",
+        "l": 450,
+        "t": 800,
+        "r": 696,
+        "b": 836,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "Kimi K2.7 Code Highspeed · Kim",
+        "cls": "model-menu-item",
+        "l": 450,
+        "t": 836,
+        "r": 696,
+        "b": 872,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "Kimi K2.6 · Kimi (China)",
+        "cls": "model-menu-item",
+        "l": 450,
+        "t": 872,
+        "r": 696,
+        "b": 908,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "DeepSeek V4.1 Flash 1214 · Ope",
+        "cls": "model-menu-item",
+        "l": 450,
+        "t": 908,
+        "r": 696,
+        "b": 944,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "Step 5 · OpenCode Go",
+        "cls": "model-menu-item",
+        "l": 450,
+        "t": 944,
+        "r": 696,
+        "b": 980,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "Qwen4 Max · OpenCode Go",
+        "cls": "model-menu-item",
+        "l": 450,
+        "t": 980,
+        "r": 696,
+        "b": 1016,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "Hy4 · OpenCode Go",
+        "cls": "model-menu-item",
+        "l": 450,
+        "t": 1016,
+        "r": 696,
+        "b": 1052,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "LongCat 2.5 · OpenCode Go",
+        "cls": "model-menu-item",
+        "l": 450,
+        "t": 1052,
+        "r": 696,
+        "b": 1088,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "Iceman Contributor Free · Open",
+        "cls": "model-menu-item",
+        "l": 450,
+        "t": 1088,
+        "r": 696,
+        "b": 1124,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "Kimi K3.1 Pro · OpenCode Go",
+        "cls": "model-menu-item",
+        "l": 450,
+        "t": 1124,
+        "r": 696,
+        "b": 1160,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "MiniMax-M3.1-Flash · OpenCode ",
+        "cls": "model-menu-item",
+        "l": 450,
+        "t": 1160,
+        "r": 696,
+        "b": 1196,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "Gemini 4 Argon · OpenCode Go",
+        "cls": "model-menu-item",
+        "l": 450,
+        "t": 1196,
+        "r": 696,
+        "b": 1232,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "Claude Haiku 5.5 · OpenCode Go",
+        "cls": "model-menu-item",
+        "l": 450,
+        "t": 1232,
+        "r": 696,
+        "b": 1268,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "GPT-6 Luna · OpenCode Go",
+        "cls": "model-menu-item",
+        "l": 450,
+        "t": 1268,
+        "r": 696,
+        "b": 1304,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "MiMo-V2.6-Flash · OpenCode Go",
+        "cls": "model-menu-item",
+        "l": 450,
+        "t": 1304,
+        "r": 696,
+        "b": 1340,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "MiMo-V2.6-Pro · OpenCode Go",
+        "cls": "model-menu-item",
+        "l": 450,
+        "t": 1340,
+        "r": 696,
+        "b": 1376,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "Grok 4.7 · OpenCode Go",
+        "cls": "model-menu-item",
+        "l": 450,
+        "t": 1376,
+        "r": 696,
+        "b": 1412,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "GLM-5.3-Flash · OpenCode Go",
+        "cls": "model-menu-item",
+        "l": 450,
+        "t": 1412,
+        "r": 696,
+        "b": 1448,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "Qwen3.8 Flash · OpenCode Go",
+        "cls": "model-menu-item",
+        "l": 450,
+        "t": 1448,
+        "r": 696,
+        "b": 1484,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "GLM-5.3 · OpenCode Go",
+        "cls": "model-menu-item",
+        "l": 450,
+        "t": 1484,
+        "r": 696,
+        "b": 1520,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "Qwen3.8 Max · OpenCode Go",
+        "cls": "model-menu-item",
+        "l": 450,
+        "t": 1520,
+        "r": 696,
+        "b": 1556,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "Kimi K3 · OpenCode Go",
+        "cls": "model-menu-item",
+        "l": 450,
+        "t": 1556,
+        "r": 696,
+        "b": 1592,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "GPT-5.6 Luna · OpenCode Go",
+        "cls": "model-menu-item",
+        "l": 450,
+        "t": 1592,
+        "r": 696,
+        "b": 1628,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "Qwen3.7 Plus · OpenCode Go",
+        "cls": "model-menu-item",
+        "l": 450,
+        "t": 1628,
+        "r": 696,
+        "b": 1664,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "MiniMax-M3 · OpenCode Go",
+        "cls": "model-menu-item",
+        "l": 450,
+        "t": 1664,
+        "r": 696,
+        "b": 1700,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "DeepSeek V4 Pro · OpenCode Go",
+        "cls": "model-menu-item",
+        "l": 450,
+        "t": 1700,
+        "r": 696,
+        "b": 1736,
+        "w": 246,
+        "h": 36
+      }
+    ],
+    "composer": {
+      "l": 305,
+      "t": 133,
+      "r": 927,
+      "b": 249,
+      "w": 622,
+      "h": 116
+    },
+    "composerShell": {
+      "l": 288,
+      "t": 118,
+      "r": 944,
+      "b": 260,
+      "w": 656,
+      "h": 142
+    },
+    "goalH": 72,
+    "samples": {
+      "l": 288,
+      "t": 272,
+      "r": 944,
+      "b": 300,
+      "w": 656,
+      "h": 28
+    },
+    "summary": {
+      "l": 288,
+      "t": 308,
+      "r": 637,
+      "b": 340,
+      "w": 349,
+      "h": 32
+    },
+    "summaryText": "Claude Code · 可改文件并运行命令 · Default (recommended)",
+    "summaryInViewport": true,
+    "composerInViewport": true,
+    "panelHidden": true,
+    "modelMenuHidden": false,
+    "modelMenu": {
+      "l": 443,
+      "t": 253,
+      "r": 703,
+      "b": 613,
+      "w": 260,
+      "h": 360
+    },
+    "modelMenuItems": [
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36
+    ]
+  },
+  "SESSION_960": {
+    "viewport": "960x640",
+    "view": "session",
+    "horizontalOverflow": false,
+    "scrollW": 960,
+    "innerW": 960,
+    "fonts": {
+      "sans": true,
+      "mono": true
+    },
+    "primaryVisible": [
+      "发送"
+    ],
+    "buttons": [
+      {
+        "label": "添加项目",
+        "cls": "ghost sm side-action",
+        "l": 165,
+        "t": 16,
+        "r": 261,
+        "b": 44,
+        "w": 96,
+        "h": 28
+      },
+      {
+        "label": "折叠 py-slugify-git 的会话列表",
+        "cls": "tree-toggle",
+        "l": 10,
+        "t": 90,
+        "r": 38,
+        "b": 118,
+        "w": 28,
+        "h": 28
+      },
+      {
+        "label": "py-slugify-git",
+        "cls": "tree-project-main",
+        "l": 40,
+        "t": 88,
+        "r": 181,
+        "b": 120,
+        "w": 141,
+        "h": 32
+      },
+      {
+        "label": "新会话",
+        "cls": "tree-new-session ghost sm",
+        "l": 183,
+        "t": 90,
+        "r": 261,
+        "b": 118,
+        "w": 78,
+        "h": 28
+      },
+      {
+        "label": "实现 slugify.py 里的 slugify(text)",
+        "cls": "tree-session active",
+        "l": 8,
+        "t": 122,
+        "r": 263,
+        "b": 174,
+        "w": 255,
+        "h": 52
+      },
+      {
+        "label": "",
+        "cls": "icon-btn sm",
+        "l": 304,
+        "t": 34,
+        "r": 332,
+        "b": 62,
+        "w": 28,
+        "h": 28
+      },
+      {
+        "label": "导出 patch",
+        "cls": "secondary sm",
+        "l": 788,
+        "t": 34,
+        "r": 896,
+        "b": 62,
+        "w": 108,
+        "h": 28
+      },
+      {
+        "label": "",
+        "cls": "icon-btn sm menu-close",
+        "l": 885,
+        "t": 79,
+        "r": 913,
+        "b": 107,
+        "w": 28,
+        "h": 28
+      },
+      {
+        "label": "复制路径",
+        "cls": "ghost sm",
+        "l": 643,
+        "t": 246,
+        "r": 739,
+        "b": 274,
+        "w": 96,
+        "h": 28
+      },
+      {
+        "label": "",
+        "cls": "icon-btn sm title-edit-btn",
+        "l": 900,
+        "t": -1453,
+        "r": 928,
+        "b": -1425,
+        "w": 28,
+        "h": 28
+      },
+      {
+        "label": "第 1 轮 · 已完成 · 工作了 22 秒 · 改动 1 ",
+        "cls": "turn-summary-row",
+        "l": 304,
+        "t": -1131,
+        "r": 928,
+        "b": -1099,
+        "w": 624,
+        "h": 32
+      },
+      {
+        "label": "复制路径",
+        "cls": "icon-btn sm diff-copy-btn",
+        "l": 889,
+        "t": -669,
+        "r": 917,
+        "b": -641,
+        "w": 28,
+        "h": 28
+      },
+      {
+        "label": "复制 patch",
+        "cls": "ghost sm",
+        "l": 315,
+        "t": -668,
+        "r": 423,
+        "b": -640,
+        "w": 108,
+        "h": 28
+      },
+      {
+        "label": "第 2 轮 · 已完成 · 工作了 2 秒 · 无改动查看过",
+        "cls": "turn-summary-row",
+        "l": 304,
+        "t": -511,
+        "r": 928,
+        "b": -479,
+        "w": 624,
+        "h": 32
+      },
+      {
+        "label": "第 3 轮 · 已停止 · 工作了 27 秒 · 无改动 ·",
+        "cls": "turn-summary-row",
+        "l": 304,
+        "t": -246,
+        "r": 928,
+        "b": -214,
+        "w": 624,
+        "h": 32
+      },
+      {
+        "label": "第 4 轮 · 已完成 · 工作了 20 秒 · 无改动 ·",
+        "cls": "turn-summary-row",
+        "l": 304,
+        "t": 65,
+        "r": 928,
+        "b": 97,
+        "w": 624,
+        "h": 32
+      },
+      {
+        "label": "第 5 轮 · 已完成 · 工作了 7 秒 · 无改动查看过",
+        "cls": "turn-summary-row",
+        "l": 304,
+        "t": 282,
+        "r": 928,
+        "b": 314,
+        "w": 624,
+        "h": 32
+      },
+      {
+        "label": "opencode-go/deepseek-v4.1-flas",
+        "cls": "model-trigger",
+        "l": 437,
+        "t": 551,
+        "r": 657,
+        "b": 583,
+        "w": 220,
+        "h": 32
+      },
+      {
+        "label": "",
+        "cls": "send-circle",
+        "l": 879,
+        "t": 551,
+        "r": 911,
+        "b": 583,
+        "w": 32,
+        "h": 32
+      }
+    ],
+    "composer": {
+      "l": 304,
+      "t": 462,
+      "r": 928,
+      "b": 596,
+      "w": 624,
+      "h": 134
+    },
+    "goalH": 64,
+    "toolbar": {
+      "l": 321,
+      "t": 549,
+      "r": 911,
+      "b": 585,
+      "w": 590,
+      "h": 36
+    },
+    "modelName": "opencode-go/deepseek-v4.1-flash[1m]",
+    "permissionChip": "可改文件并运行命令",
+    "sendBtn": {
+      "l": 879,
+      "t": 551,
+      "r": 911,
+      "b": 583,
+      "w": 32,
+      "h": 32
+    },
+    "composerInViewport": true,
+    "bottomGap": 64
+  },
+  "NEW_640": {
+    "viewport": "640x427",
+    "view": "new-session",
+    "horizontalOverflow": false,
+    "scrollW": 640,
+    "innerW": 640,
+    "fonts": {
+      "sans": true,
+      "mono": true
+    },
+    "primaryVisible": [
+      "开始"
+    ],
+    "buttons": [
+      {
+        "label": "添加项目",
+        "cls": "ghost sm side-action",
+        "l": 534,
+        "t": 8,
+        "r": 630,
+        "b": 36,
+        "w": 96,
+        "h": 28
+      },
+      {
+        "label": "折叠 py-slugify-git 的会话列表",
+        "cls": "tree-toggle",
+        "l": 10,
+        "t": 44,
+        "r": 38,
+        "b": 72,
+        "w": 28,
+        "h": 28
+      },
+      {
+        "label": "py-slugify-git",
+        "cls": "tree-project-main active",
+        "l": 40,
+        "t": 42,
+        "r": 550,
+        "b": 74,
+        "w": 510,
+        "h": 32
+      },
+      {
+        "label": "新会话",
+        "cls": "tree-new-session ghost sm",
+        "l": 552,
+        "t": 44,
+        "r": 630,
+        "b": 72,
+        "w": 78,
+        "h": 28
+      },
+      {
+        "label": "实现 slugify.py 里的 slugify(text)",
+        "cls": "tree-session",
+        "l": 8,
+        "t": 76,
+        "r": 632,
+        "b": 128,
+        "w": 624,
+        "h": 52
+      },
+      {
+        "label": "",
+        "cls": "icon-btn sm",
+        "l": 12,
+        "t": 123,
+        "r": 40,
+        "b": 151,
+        "w": 28,
+        "h": 28
+      },
+      {
+        "label": "Claude Code",
+        "cls": "agent-chip chip-btn",
+        "l": 29,
+        "t": 286,
+        "r": 161,
+        "b": 318,
+        "w": 132,
+        "h": 32
+      },
+      {
+        "label": "Default (recommended)",
+        "cls": "model-trigger",
+        "l": 167,
+        "t": 286,
+        "r": 340,
+        "b": 318,
+        "w": 173,
+        "h": 32
+      },
+      {
+        "label": "开始",
+        "cls": "primary composer-start",
+        "l": 533,
+        "t": 286,
+        "r": 611,
+        "b": 318,
+        "w": 78,
+        "h": 32
+      },
+      {
+        "label": "修好这个失败的测试",
+        "cls": "sample-chip",
+        "l": 12,
+        "t": 339,
+        "r": 151,
+        "b": 367,
+        "w": 139,
+        "h": 28
+      },
+      {
+        "label": "把这几个 CSV 按日期合并",
+        "cls": "sample-chip",
+        "l": 159,
+        "t": 339,
+        "r": 330,
+        "b": 367,
+        "w": 171,
+        "h": 28
+      },
+      {
+        "label": "给这个工具加上导出功能",
+        "cls": "sample-chip",
+        "l": 338,
+        "t": 339,
+        "r": 503,
+        "b": 367,
+        "w": 165,
+        "h": 28
+      },
+      {
+        "label": "Claude Code · 可改文件并运行命令 · Defa",
+        "cls": "config-summary",
+        "l": 12,
+        "t": 371,
+        "r": 361,
+        "b": 403,
+        "w": 349,
+        "h": 32
+      }
+    ],
+    "composer": {
+      "l": 29,
+      "t": 228,
+      "r": 611,
+      "b": 320,
+      "w": 582,
+      "h": 92
+    },
+    "composerShell": {
+      "l": 12,
+      "t": 213,
+      "r": 628,
+      "b": 331,
+      "w": 616,
+      "h": 118
+    },
+    "goalH": 48,
+    "samples": {
+      "l": 12,
+      "t": 339,
+      "r": 628,
+      "b": 367,
+      "w": 616,
+      "h": 28
+    },
+    "summary": {
+      "l": 12,
+      "t": 371,
+      "r": 361,
+      "b": 403,
+      "w": 349,
+      "h": 32
+    },
+    "summaryText": "Claude Code · 可改文件并运行命令 · Default (recommended)",
+    "summaryInViewport": true,
+    "composerInViewport": true,
+    "panelHidden": true,
+    "modelMenuHidden": true
+  },
+  "PANEL_640": {
+    "viewport": "640x427",
+    "view": "new-session",
+    "horizontalOverflow": false,
+    "scrollW": 640,
+    "innerW": 640,
+    "fonts": {
+      "sans": true,
+      "mono": true
+    },
+    "primaryVisible": [
+      "开始"
+    ],
+    "buttons": [
+      {
+        "label": "添加项目",
+        "cls": "ghost sm side-action",
+        "l": 534,
+        "t": 8,
+        "r": 630,
+        "b": 36,
+        "w": 96,
+        "h": 28
+      },
+      {
+        "label": "折叠 py-slugify-git 的会话列表",
+        "cls": "tree-toggle",
+        "l": 10,
+        "t": 44,
+        "r": 38,
+        "b": 72,
+        "w": 28,
+        "h": 28
+      },
+      {
+        "label": "py-slugify-git",
+        "cls": "tree-project-main active",
+        "l": 40,
+        "t": 42,
+        "r": 550,
+        "b": 74,
+        "w": 510,
+        "h": 32
+      },
+      {
+        "label": "新会话",
+        "cls": "tree-new-session ghost sm",
+        "l": 552,
+        "t": 44,
+        "r": 630,
+        "b": 72,
+        "w": 78,
+        "h": 28
+      },
+      {
+        "label": "实现 slugify.py 里的 slugify(text)",
+        "cls": "tree-session",
+        "l": 8,
+        "t": 76,
+        "r": 632,
+        "b": 128,
+        "w": 624,
+        "h": 52
+      },
+      {
+        "label": "",
+        "cls": "icon-btn sm",
+        "l": 12,
+        "t": 123,
+        "r": 40,
+        "b": 151,
+        "w": 28,
+        "h": 28
+      },
+      {
+        "label": "Claude Code",
+        "cls": "agent-chip chip-btn",
+        "l": 29,
+        "t": 286,
+        "r": 161,
+        "b": 318,
+        "w": 132,
+        "h": 32
+      },
+      {
+        "label": "Default (recommended)",
+        "cls": "model-trigger",
+        "l": 167,
+        "t": 286,
+        "r": 340,
+        "b": 318,
+        "w": 173,
+        "h": 32
+      },
+      {
+        "label": "开始",
+        "cls": "primary composer-start",
+        "l": 533,
+        "t": 286,
+        "r": 611,
+        "b": 318,
+        "w": 78,
+        "h": 32
+      },
+      {
+        "label": "修好这个失败的测试",
+        "cls": "sample-chip",
+        "l": 12,
+        "t": 339,
+        "r": 151,
+        "b": 367,
+        "w": 139,
+        "h": 28
+      },
+      {
+        "label": "把这几个 CSV 按日期合并",
+        "cls": "sample-chip",
+        "l": 159,
+        "t": 339,
+        "r": 330,
+        "b": 367,
+        "w": 171,
+        "h": 28
+      },
+      {
+        "label": "给这个工具加上导出功能",
+        "cls": "sample-chip",
+        "l": 338,
+        "t": 339,
+        "r": 503,
+        "b": 367,
+        "w": 165,
+        "h": 28
+      },
+      {
+        "label": "Claude Code · 可改文件并运行命令 · Defa",
+        "cls": "config-summary is-open",
+        "l": 12,
+        "t": 371,
+        "r": 361,
+        "b": 403,
+        "w": 349,
+        "h": 32
+      },
+      {
+        "label": "Claude Code可用在项目目录里运行",
+        "cls": "config-option is-selected",
+        "l": 21,
+        "t": 157,
+        "r": 343,
+        "b": 193,
+        "w": 322,
+        "h": 36
+      },
+      {
+        "label": "可改文件并运行命令默认改文件、跑命令",
+        "cls": "config-option is-selected",
+        "l": 21,
+        "t": 230,
+        "r": 343,
+        "b": 266,
+        "w": 322,
+        "h": 36
+      },
+      {
+        "label": "只读查看只读不写，不执行命令",
+        "cls": "config-option",
+        "l": 21,
+        "t": 268,
+        "r": 343,
+        "b": 304,
+        "w": 322,
+        "h": 36
+      },
+      {
+        "label": "完全访问（谨慎）跳过全部权限检查",
+        "cls": "config-option",
+        "l": 21,
+        "t": 421,
+        "r": 343,
+        "b": 457,
+        "w": 322,
+        "h": 36
+      }
+    ],
+    "composer": {
+      "l": 29,
+      "t": 228,
+      "r": 611,
+      "b": 320,
+      "w": 582,
+      "h": 92
+    },
+    "composerShell": {
+      "l": 12,
+      "t": 213,
+      "r": 628,
+      "b": 331,
+      "w": 616,
+      "h": 118
+    },
+    "goalH": 48,
+    "samples": {
+      "l": 12,
+      "t": 339,
+      "r": 628,
+      "b": 367,
+      "w": 616,
+      "h": 28
+    },
+    "summary": {
+      "l": 12,
+      "t": 371,
+      "r": 361,
+      "b": 403,
+      "w": 349,
+      "h": 32
+    },
+    "summaryText": "Claude Code · 可改文件并运行命令 · Default (recommended)",
+    "summaryInViewport": true,
+    "composerInViewport": true,
+    "panelHidden": false,
+    "panel": {
+      "l": 12,
+      "t": 124,
+      "r": 352,
+      "b": 363,
+      "w": 340,
+      "h": 239
+    },
+    "panelRows": [
+      {
+        "l": 21,
+        "t": 157,
+        "r": 343,
+        "b": 193,
+        "w": 322,
+        "h": 36,
+        "sel": true
+      },
+      {
+        "l": 21,
+        "t": 230,
+        "r": 343,
+        "b": 266,
+        "w": 322,
+        "h": 36,
+        "sel": true
+      },
+      {
+        "l": 21,
+        "t": 268,
+        "r": 343,
+        "b": 304,
+        "w": 322,
+        "h": 36,
+        "sel": false
+      },
+      {
+        "l": 21,
+        "t": 421,
+        "r": 343,
+        "b": 457,
+        "w": 322,
+        "h": 36,
+        "sel": false
+      }
+    ],
+    "modelMenuHidden": true
+  },
+  "MENU_640": {
+    "viewport": "640x427",
+    "view": "new-session",
+    "horizontalOverflow": false,
+    "scrollW": 640,
+    "innerW": 640,
+    "fonts": {
+      "sans": true,
+      "mono": true
+    },
+    "primaryVisible": [
+      "开始"
+    ],
+    "buttons": [
+      {
+        "label": "添加项目",
+        "cls": "ghost sm side-action",
+        "l": 534,
+        "t": 8,
+        "r": 630,
+        "b": 36,
+        "w": 96,
+        "h": 28
+      },
+      {
+        "label": "折叠 py-slugify-git 的会话列表",
+        "cls": "tree-toggle",
+        "l": 10,
+        "t": 44,
+        "r": 38,
+        "b": 72,
+        "w": 28,
+        "h": 28
+      },
+      {
+        "label": "py-slugify-git",
+        "cls": "tree-project-main active",
+        "l": 40,
+        "t": 42,
+        "r": 550,
+        "b": 74,
+        "w": 510,
+        "h": 32
+      },
+      {
+        "label": "新会话",
+        "cls": "tree-new-session ghost sm",
+        "l": 552,
+        "t": 44,
+        "r": 630,
+        "b": 72,
+        "w": 78,
+        "h": 28
+      },
+      {
+        "label": "实现 slugify.py 里的 slugify(text)",
+        "cls": "tree-session",
+        "l": 8,
+        "t": 76,
+        "r": 632,
+        "b": 128,
+        "w": 624,
+        "h": 52
+      },
+      {
+        "label": "",
+        "cls": "icon-btn sm",
+        "l": 12,
+        "t": 123,
+        "r": 40,
+        "b": 151,
+        "w": 28,
+        "h": 28
+      },
+      {
+        "label": "Claude Code",
+        "cls": "agent-chip chip-btn",
+        "l": 29,
+        "t": 286,
+        "r": 161,
+        "b": 318,
+        "w": 132,
+        "h": 32
+      },
+      {
+        "label": "Default (recommended)",
+        "cls": "model-trigger is-open",
+        "l": 167,
+        "t": 286,
+        "r": 340,
+        "b": 318,
+        "w": 173,
+        "h": 32
+      },
+      {
+        "label": "开始",
+        "cls": "primary composer-start",
+        "l": 533,
+        "t": 286,
+        "r": 611,
+        "b": 318,
+        "w": 78,
+        "h": 32
+      },
+      {
+        "label": "修好这个失败的测试",
+        "cls": "sample-chip",
+        "l": 12,
+        "t": 339,
+        "r": 151,
+        "b": 367,
+        "w": 139,
+        "h": 28
+      },
+      {
+        "label": "把这几个 CSV 按日期合并",
+        "cls": "sample-chip",
+        "l": 159,
+        "t": 339,
+        "r": 330,
+        "b": 367,
+        "w": 171,
+        "h": 28
+      },
+      {
+        "label": "给这个工具加上导出功能",
+        "cls": "sample-chip",
+        "l": 338,
+        "t": 339,
+        "r": 503,
+        "b": 367,
+        "w": 165,
+        "h": 28
+      },
+      {
+        "label": "Claude Code · 可改文件并运行命令 · Defa",
+        "cls": "config-summary",
+        "l": 12,
+        "t": 371,
+        "r": 361,
+        "b": 403,
+        "w": 349,
+        "h": 32
+      },
+      {
+        "label": "Default (recommended)默认",
+        "cls": "model-menu-item is-selected",
+        "l": 174,
+        "t": 127,
+        "r": 420,
+        "b": 163,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "opencode-go/deepseek-v4.1-flas",
+        "cls": "model-menu-item",
+        "l": 174,
+        "t": 163,
+        "r": 420,
+        "b": 199,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "opencode-go/kimi-k3[1m]Fable",
+        "cls": "model-menu-item",
+        "l": 174,
+        "t": 199,
+        "r": 420,
+        "b": 235,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "opencode-go/deepseek-v4.1-flas",
+        "cls": "model-menu-item",
+        "l": 174,
+        "t": 235,
+        "r": 420,
+        "b": 271,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "opencode-go/deepseek-v4.1-flas",
+        "cls": "model-menu-item",
+        "l": 174,
+        "t": 271,
+        "r": 420,
+        "b": 307,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "DeepSeek V4 Pro · routing grou",
+        "cls": "model-menu-item",
+        "l": 174,
+        "t": 307,
+        "r": 420,
+        "b": 343,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "Kimi K3 · routing group",
+        "cls": "model-menu-item",
+        "l": 174,
+        "t": 343,
+        "r": 420,
+        "b": 379,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "Kimi K3.1 Pro · routing group",
+        "cls": "model-menu-item",
+        "l": 174,
+        "t": 379,
+        "r": 420,
+        "b": 415,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "GLM-5.3 · routing group",
+        "cls": "model-menu-item",
+        "l": 174,
+        "t": 415,
+        "r": 420,
+        "b": 451,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "GLM-5.3-Flash · routing group",
+        "cls": "model-menu-item",
+        "l": 174,
+        "t": 451,
+        "r": 420,
+        "b": 487,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "DeepSeek-V4.1-Flash · DeepSeek",
+        "cls": "model-menu-item",
+        "l": 174,
+        "t": 487,
+        "r": 420,
+        "b": 523,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "DeepSeek V4 Pro · DeepSeek",
+        "cls": "model-menu-item",
+        "l": 174,
+        "t": 523,
+        "r": 420,
+        "b": 559,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "Kimi K3.1 Pro · Kimi (China)",
+        "cls": "model-menu-item",
+        "l": 174,
+        "t": 559,
+        "r": 420,
+        "b": 595,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "Kimi K3.1 Pro Highspeed · Kimi",
+        "cls": "model-menu-item",
+        "l": 174,
+        "t": 595,
+        "r": 420,
+        "b": 631,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "Kimi K3 · Kimi (China)",
+        "cls": "model-menu-item",
+        "l": 174,
+        "t": 631,
+        "r": 420,
+        "b": 667,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "Kimi K2.7 Code · Kimi (China)",
+        "cls": "model-menu-item",
+        "l": 174,
+        "t": 667,
+        "r": 420,
+        "b": 703,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "Kimi K2.7 Code Highspeed · Kim",
+        "cls": "model-menu-item",
+        "l": 174,
+        "t": 703,
+        "r": 420,
+        "b": 739,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "Kimi K2.6 · Kimi (China)",
+        "cls": "model-menu-item",
+        "l": 174,
+        "t": 739,
+        "r": 420,
+        "b": 775,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "DeepSeek V4.1 Flash 1214 · Ope",
+        "cls": "model-menu-item",
+        "l": 174,
+        "t": 775,
+        "r": 420,
+        "b": 811,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "Step 5 · OpenCode Go",
+        "cls": "model-menu-item",
+        "l": 174,
+        "t": 811,
+        "r": 420,
+        "b": 847,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "Qwen4 Max · OpenCode Go",
+        "cls": "model-menu-item",
+        "l": 174,
+        "t": 847,
+        "r": 420,
+        "b": 883,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "Hy4 · OpenCode Go",
+        "cls": "model-menu-item",
+        "l": 174,
+        "t": 883,
+        "r": 420,
+        "b": 919,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "LongCat 2.5 · OpenCode Go",
+        "cls": "model-menu-item",
+        "l": 174,
+        "t": 919,
+        "r": 420,
+        "b": 955,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "Iceman Contributor Free · Open",
+        "cls": "model-menu-item",
+        "l": 174,
+        "t": 955,
+        "r": 420,
+        "b": 991,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "Kimi K3.1 Pro · OpenCode Go",
+        "cls": "model-menu-item",
+        "l": 174,
+        "t": 991,
+        "r": 420,
+        "b": 1027,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "MiniMax-M3.1-Flash · OpenCode ",
+        "cls": "model-menu-item",
+        "l": 174,
+        "t": 1027,
+        "r": 420,
+        "b": 1063,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "Gemini 4 Argon · OpenCode Go",
+        "cls": "model-menu-item",
+        "l": 174,
+        "t": 1063,
+        "r": 420,
+        "b": 1099,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "Claude Haiku 5.5 · OpenCode Go",
+        "cls": "model-menu-item",
+        "l": 174,
+        "t": 1099,
+        "r": 420,
+        "b": 1135,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "GPT-6 Luna · OpenCode Go",
+        "cls": "model-menu-item",
+        "l": 174,
+        "t": 1135,
+        "r": 420,
+        "b": 1171,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "MiMo-V2.6-Flash · OpenCode Go",
+        "cls": "model-menu-item",
+        "l": 174,
+        "t": 1171,
+        "r": 420,
+        "b": 1207,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "MiMo-V2.6-Pro · OpenCode Go",
+        "cls": "model-menu-item",
+        "l": 174,
+        "t": 1207,
+        "r": 420,
+        "b": 1243,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "Grok 4.7 · OpenCode Go",
+        "cls": "model-menu-item",
+        "l": 174,
+        "t": 1243,
+        "r": 420,
+        "b": 1279,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "GLM-5.3-Flash · OpenCode Go",
+        "cls": "model-menu-item",
+        "l": 174,
+        "t": 1279,
+        "r": 420,
+        "b": 1315,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "Qwen3.8 Flash · OpenCode Go",
+        "cls": "model-menu-item",
+        "l": 174,
+        "t": 1315,
+        "r": 420,
+        "b": 1351,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "GLM-5.3 · OpenCode Go",
+        "cls": "model-menu-item",
+        "l": 174,
+        "t": 1351,
+        "r": 420,
+        "b": 1387,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "Qwen3.8 Max · OpenCode Go",
+        "cls": "model-menu-item",
+        "l": 174,
+        "t": 1387,
+        "r": 420,
+        "b": 1423,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "Kimi K3 · OpenCode Go",
+        "cls": "model-menu-item",
+        "l": 174,
+        "t": 1423,
+        "r": 420,
+        "b": 1459,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "GPT-5.6 Luna · OpenCode Go",
+        "cls": "model-menu-item",
+        "l": 174,
+        "t": 1459,
+        "r": 420,
+        "b": 1495,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "Qwen3.7 Plus · OpenCode Go",
+        "cls": "model-menu-item",
+        "l": 174,
+        "t": 1495,
+        "r": 420,
+        "b": 1531,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "MiniMax-M3 · OpenCode Go",
+        "cls": "model-menu-item",
+        "l": 174,
+        "t": 1531,
+        "r": 420,
+        "b": 1567,
+        "w": 246,
+        "h": 36
+      },
+      {
+        "label": "DeepSeek V4 Pro · OpenCode Go",
+        "cls": "model-menu-item",
+        "l": 174,
+        "t": 1567,
+        "r": 420,
+        "b": 1603,
+        "w": 246,
+        "h": 36
+      }
+    ],
+    "composer": {
+      "l": 29,
+      "t": 228,
+      "r": 611,
+      "b": 320,
+      "w": 582,
+      "h": 92
+    },
+    "composerShell": {
+      "l": 12,
+      "t": 213,
+      "r": 628,
+      "b": 331,
+      "w": 616,
+      "h": 118
+    },
+    "goalH": 48,
+    "samples": {
+      "l": 12,
+      "t": 339,
+      "r": 628,
+      "b": 367,
+      "w": 616,
+      "h": 28
+    },
+    "summary": {
+      "l": 12,
+      "t": 371,
+      "r": 361,
+      "b": 403,
+      "w": 349,
+      "h": 32
+    },
+    "summaryText": "Claude Code · 可改文件并运行命令 · Default (recommended)",
+    "summaryInViewport": true,
+    "composerInViewport": true,
+    "panelHidden": true,
+    "modelMenuHidden": false,
+    "modelMenu": {
+      "l": 167,
+      "t": 120,
+      "r": 427,
+      "b": 419,
+      "w": 260,
+      "h": 299
+    },
+    "modelMenuItems": [
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36
+    ]
+  },
+  "SESSION_640": {
+    "viewport": "640x427",
+    "view": "session",
+    "horizontalOverflow": false,
+    "scrollW": 640,
+    "innerW": 640,
+    "fonts": {
+      "sans": true,
+      "mono": true
+    },
+    "primaryVisible": [
+      "发送"
+    ],
+    "buttons": [
+      {
+        "label": "添加项目",
+        "cls": "ghost sm side-action",
+        "l": 534,
+        "t": 8,
+        "r": 630,
+        "b": 36,
+        "w": 96,
+        "h": 28
+      },
+      {
+        "label": "折叠 py-slugify-git 的会话列表",
+        "cls": "tree-toggle",
+        "l": 10,
+        "t": 44,
+        "r": 38,
+        "b": 72,
+        "w": 28,
+        "h": 28
+      },
+      {
+        "label": "py-slugify-git",
+        "cls": "tree-project-main",
+        "l": 40,
+        "t": 42,
+        "r": 550,
+        "b": 74,
+        "w": 510,
+        "h": 32
+      },
+      {
+        "label": "新会话",
+        "cls": "tree-new-session ghost sm",
+        "l": 552,
+        "t": 44,
+        "r": 630,
+        "b": 72,
+        "w": 78,
+        "h": 28
+      },
+      {
+        "label": "实现 slugify.py 里的 slugify(text)",
+        "cls": "tree-session active",
+        "l": 8,
+        "t": 76,
+        "r": 632,
+        "b": 128,
+        "w": 624,
+        "h": 52
+      },
+      {
+        "label": "",
+        "cls": "icon-btn sm",
+        "l": 12,
+        "t": 133,
+        "r": 40,
+        "b": 161,
+        "w": 28,
+        "h": 28
+      },
+      {
+        "label": "导出 patch",
+        "cls": "secondary sm",
+        "l": 488,
+        "t": 133,
+        "r": 596,
+        "b": 161,
+        "w": 108,
+        "h": 28
+      },
+      {
+        "label": "",
+        "cls": "icon-btn sm menu-close",
+        "l": 585,
+        "t": 178,
+        "r": 613,
+        "b": 206,
+        "w": 28,
+        "h": 28
+      },
+      {
+        "label": "复制路径",
+        "cls": "ghost sm",
+        "l": 343,
+        "t": 345,
+        "r": 439,
+        "b": 373,
+        "w": 96,
+        "h": 28
+      },
+      {
+        "label": "",
+        "cls": "icon-btn sm title-edit-btn",
+        "l": 600,
+        "t": -1504,
+        "r": 628,
+        "b": -1476,
+        "w": 28,
+        "h": 28
+      },
+      {
+        "label": "第 1 轮 · 已完成 · 工作了 22 秒 · 改动 1 ",
+        "cls": "turn-summary-row",
+        "l": 12,
+        "t": -1190,
+        "r": 628,
+        "b": -1158,
+        "w": 616,
+        "h": 32
+      },
+      {
+        "label": "复制路径",
+        "cls": "icon-btn sm diff-copy-btn",
+        "l": 589,
+        "t": -728,
+        "r": 617,
+        "b": -700,
+        "w": 28,
+        "h": 28
+      },
+      {
+        "label": "复制 patch",
+        "cls": "ghost sm",
+        "l": 23,
+        "t": -727,
+        "r": 131,
+        "b": -699,
+        "w": 108,
+        "h": 28
+      },
+      {
+        "label": "第 2 轮 · 已完成 · 工作了 2 秒 · 无改动查看过",
+        "cls": "turn-summary-row",
+        "l": 12,
+        "t": -588,
+        "r": 628,
+        "b": -556,
+        "w": 616,
+        "h": 32
+      },
+      {
+        "label": "第 3 轮 · 已停止 · 工作了 27 秒 · 无改动 ·",
+        "cls": "turn-summary-row",
+        "l": 12,
+        "t": -341,
+        "r": 628,
+        "b": -309,
+        "w": 616,
+        "h": 32
+      },
+      {
+        "label": "第 4 轮 · 已完成 · 工作了 20 秒 · 无改动 ·",
+        "cls": "turn-summary-row",
+        "l": 12,
+        "t": -52,
+        "r": 628,
+        "b": -20,
+        "w": 616,
+        "h": 32
+      },
+      {
+        "label": "第 5 轮 · 已完成 · 工作了 7 秒 · 无改动查看过",
+        "cls": "turn-summary-row",
+        "l": 12,
+        "t": 147,
+        "r": 628,
+        "b": 179,
+        "w": 616,
+        "h": 32
+      },
+      {
+        "label": "opencode-go/deepseek-v4.1-flas",
+        "cls": "model-trigger",
+        "l": 145,
+        "t": 376,
+        "r": 365,
+        "b": 408,
+        "w": 220,
+        "h": 32
+      },
+      {
+        "label": "",
+        "cls": "send-circle",
+        "l": 579,
+        "t": 376,
+        "r": 611,
+        "b": 408,
+        "w": 32,
+        "h": 32
+      }
+    ],
+    "composer": {
+      "l": 12,
+      "t": 303,
+      "r": 628,
+      "b": 421,
+      "w": 616,
+      "h": 118
+    },
+    "goalH": 48,
+    "toolbar": {
+      "l": 29,
+      "t": 374,
+      "r": 611,
+      "b": 410,
+      "w": 582,
+      "h": 36
+    },
+    "modelName": "opencode-go/deepseek-v4.1-flash[1m]",
+    "permissionChip": "可改文件并运行命令",
+    "sendBtn": {
+      "l": 579,
+      "t": 376,
+      "r": 611,
+      "b": 408,
+      "w": 32,
+      "h": 32
+    },
+    "composerInViewport": true,
+    "bottomGap": 48
+  }
+}
