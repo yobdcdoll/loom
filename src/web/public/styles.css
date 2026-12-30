@@ -1555,42 +1555,307 @@ textarea:disabled {
   white-space: nowrap;
 }
 
-.new-session-composer {
-  padding: 16px;
-  border-color: var(--border-strong);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
+.new-session-head {
+  margin-bottom: 12px;
 }
 
-.new-session-composer .field > span {
-  font-size: var(--fs-body-sm);
-  line-height: var(--lh-body-sm);
-  color: var(--text-2);
+.new-session-head h2 {
+  font-size: var(--fs-title);
+  line-height: var(--lh-title);
+}
+
+.new-session-shell {
+  position: relative;
+}
+
+.new-session-composer {
+  padding: 14px 16px 10px;
+  border-color: var(--border-strong);
+  border-radius: 16px;
+  box-shadow: var(--shadow-xs);
+}
+
+.new-session-composer form {
+  display: flex;
+  flex-direction: column;
 }
 
 #goal {
+  display: block;
   width: 100%;
-  min-height: 96px;
-  max-height: 320px;
-  padding: 10px 12px;
-  resize: vertical;
+  min-height: 72px;
+  max-height: 200px;
+  padding: 2px 4px 8px;
+  margin: 0;
+  resize: none;
   font-family: var(--font-sans);
   font-size: var(--fs-body);
   line-height: var(--lh-body);
   color: var(--text);
-  background: var(--bg-surface-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  transition: border-color var(--dur-fast) var(--ease);
-}
-
-#goal:focus {
-  border-color: var(--accent-border);
+  background: transparent;
+  border: none;
   outline: none;
 }
 
+#goal:focus,
+#goal:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
 #goal-samples {
-  margin-top: 2px;
+  margin-top: 12px;
+}
+
+.new-session-config {
+  position: relative;
+  margin-top: 8px;
+}
+
+.config-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 32px;
+  max-width: 100%;
+  padding: 0 6px 0 2px;
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  text-align: left;
+  transition:
+    color var(--dur-fast) var(--ease),
+    background-color var(--dur-fast) var(--ease);
+}
+
+.config-summary:hover,
+.config-summary.is-open {
+  color: var(--text-2);
+  background: var(--bg-hover);
+}
+
+.config-summary-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.config-summary-chevron {
+  color: var(--text-muted);
+  transition: transform var(--dur-fast) var(--ease);
+}
+
+.config-summary.is-open .config-summary-chevron {
+  transform: rotate(90deg);
+}
+
+.config-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 40;
+  width: 340px;
+  max-width: calc(100vw - 32px);
+  max-height: min(440px, 64vh);
+  overflow-y: auto;
+  padding: 8px;
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+}
+
+.config-section + .config-section {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.config-label {
+  margin: 0;
+  padding: 4px 8px 4px;
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.config-option-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.config-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 36px;
+  height: 36px;
+  padding: 0 8px;
+  border-radius: var(--radius-sm);
+  text-align: left;
+  color: var(--text-2);
+  transition:
+    background-color var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease);
+}
+
+.config-option:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.config-option.is-selected {
+  background: var(--bg-selected);
+  color: var(--text);
+}
+
+.config-option.is-disabled,
+.config-option:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.config-option-icon {
+  color: var(--text-muted);
+}
+
+.config-option-main {
+  display: flex;
+  flex-direction: row;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+}
+
+.config-option-title-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: none;
+}
+
+.config-option-title {
+  font-size: var(--fs-body-sm);
+  line-height: var(--lh-body-sm);
+  font-weight: 500;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.config-option-tag,
+.config-option-status {
+  flex: none;
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--text-muted);
+}
+
+.config-option-status.is-bad {
+  color: var(--danger-text);
+}
+
+.config-option-desc {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.config-check {
+  flex: none;
+  color: var(--accent);
+}
+
+.config-advanced {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.config-advanced-summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 8px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  list-style: none;
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  color: var(--text-muted);
+}
+
+.config-advanced-summary:hover {
+  background: var(--bg-hover);
+  color: var(--text-2);
+}
+
+.config-advanced-summary::-webkit-details-marker {
+  display: none;
+}
+
+.config-advanced-summary::before {
+  content: '';
+  width: 16px;
+  height: 16px;
+  flex: none;
+  background-color: currentColor;
+  -webkit-mask: var(--chevron-mask) center / contain no-repeat;
+  mask: var(--chevron-mask) center / contain no-repeat;
+  transition: transform var(--dur-fast) var(--ease);
+}
+
+.config-advanced[open] > .config-advanced-summary::before {
+  transform: rotate(90deg);
+}
+
+.config-advanced-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 2px;
+}
+
+.config-advanced-body .risk-note {
+  margin: 2px 0 4px;
+  padding: 6px 8px;
+  background: var(--warn-bg);
+  border-color: var(--warn-border);
+  border-left: 2px solid var(--warn);
+  color: var(--warn-text);
+  font-size: 11px;
+  line-height: 16px;
+}
+
+.config-panel .risk-note {
+  margin: 6px 0 0;
+  padding: 6px 8px;
+  font-size: 11px;
+  line-height: 16px;
+}
+
+.config-foot {
+  margin: 6px 0 0;
+  padding: 6px 8px 2px;
+  border-top: 1px solid var(--border-subtle);
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--text-muted);
 }
 
 details.advanced,
@@ -3124,9 +3389,17 @@ details.turn-diff-box:not([hidden]) + .turn-actions {
 .composer {
   background: var(--bg-surface);
   border: 1px solid var(--border-strong);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
-  padding: 12px 12px 8px;
+  border-radius: 16px;
+  box-shadow: var(--shadow-xs);
+  padding: 14px 16px 10px;
+  transition:
+    border-color var(--dur-fast) var(--ease),
+    box-shadow var(--dur-fast) var(--ease);
+}
+
+.composer:focus-within {
+  border-color: var(--accent-border);
+  box-shadow: var(--focus-ring);
 }
 
 .session-composer form {
@@ -3137,9 +3410,9 @@ details.turn-diff-box:not([hidden]) + .turn-actions {
 .session-composer textarea {
   display: block;
   width: 100%;
-  min-height: 48px;
+  min-height: 64px;
   max-height: 200px;
-  padding: 0 4px;
+  padding: 2px 4px 8px;
   resize: none;
   border: none;
   background: transparent;
@@ -3154,28 +3427,198 @@ details.turn-diff-box:not([hidden]) + .turn-actions {
   box-shadow: none;
 }
 
-.session-composer:focus-within {
-  border-color: var(--accent-border);
-  box-shadow: var(--focus-ring);
+.composer-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 36px;
+  margin-top: 8px;
+}
+
+.composer-left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.composer-buttons {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
 }
 
 .agent-chip {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 24px;
+  height: 32px;
   padding: 0 8px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   background: var(--bg-surface-2);
   border: 1px solid var(--border-subtle);
   color: var(--text-2);
   font-size: var(--fs-meta);
   line-height: var(--lh-meta);
   white-space: nowrap;
+  flex: none;
 }
 
 .agent-chip .icon {
   color: var(--text-muted);
+}
+
+.agent-chip.chip-btn {
+  transition:
+    background-color var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease);
+}
+
+.agent-chip.chip-btn:hover {
+  background: var(--bg-hover);
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+.agent-chip.chip-btn[aria-expanded='true'] {
+  background: var(--bg-selected);
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+.agent-chip:disabled {
+  opacity: 0.45;
+}
+
+.agent-chip .chevron {
+  width: 16px;
+  height: 16px;
+  color: var(--text-muted);
+}
+
+.model-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 32px;
+  min-width: 0;
+  max-width: 220px;
+  padding: 0 8px;
+  border-radius: var(--radius-md);
+  color: var(--text-2);
+  font-size: var(--fs-body-sm);
+  line-height: var(--lh-body-sm);
+  white-space: nowrap;
+  transition:
+    background-color var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease);
+}
+
+.model-trigger:hover,
+.model-trigger.is-open {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.model-trigger:disabled {
+  opacity: 0.45;
+  background: transparent;
+}
+
+.model-trigger span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.model-trigger .icon {
+  color: var(--text-muted);
+}
+
+.permission-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  max-width: 200px;
+  padding: 0 8px;
+  border-radius: var(--radius-md);
+  color: var(--text-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.composer-start {
+  height: 32px;
+  padding: 0 14px;
+}
+
+.model-menu {
+  position: fixed;
+  z-index: 120;
+  width: 260px;
+  max-width: calc(100vw - 16px);
+  max-height: min(360px, 70vh);
+  overflow-y: auto;
+  padding: 6px;
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+}
+
+.model-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 36px;
+  padding: 0 8px;
+  border-radius: var(--radius-sm);
+  color: var(--text-2);
+  text-align: left;
+  transition:
+    background-color var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease);
+}
+
+.model-menu-item:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.model-menu-item.is-selected {
+  background: var(--bg-selected);
+  color: var(--text);
+}
+
+.model-menu-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-body-sm);
+  line-height: var(--lh-body-sm);
+}
+
+.model-menu-tag {
+  flex: none;
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--text-muted);
+}
+
+.model-menu-check {
+  flex: none;
+  color: var(--accent);
 }
 
 .composer-mode {
@@ -3906,6 +4349,13 @@ details.menu > summary::-webkit-details-marker {
   .menu-panel-details {
     width: min(300px, calc(100vw - 24px));
   }
+
+  /* Compact config popover opens upward on narrow/short screens so it stays on-screen. */
+  .config-panel {
+    top: auto;
+    bottom: calc(100% + 8px);
+    max-height: min(300px, 56vh);
+  }
 }
 
 @media (max-height: 560px) {
@@ -3942,7 +4392,31 @@ details.menu > summary::-webkit-details-marker {
   }
 
   .session-composer textarea {
-    min-height: 40px;
+    min-height: 48px;
+  }
+
+  #goal {
+    min-height: 48px;
+  }
+
+  .view.view-new-session {
+    padding-top: 8px;
+  }
+
+  .view-new-session .page-topbar {
+    margin-bottom: 4px;
+  }
+
+  .project-head.new-session-head {
+    margin-bottom: 4px;
+  }
+
+  #goal-samples {
+    margin-top: 8px;
+  }
+
+  .new-session-config {
+    margin-top: 4px;
   }
 
   .turn-timeline {

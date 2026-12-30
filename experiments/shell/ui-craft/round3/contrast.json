@@ -1,0 +1,15 @@
+{
+  "note": "WCAG 2.x contrast for new round-3 controls; tokens reused from round-2 :root (unchanged).",
+  "ratios": {
+    "text on bgRaised": 13.93,
+    "text2 on bgRaised": 7.18,
+    "textMuted on bgRaised": 4.65,
+    "textMuted on bgSurface": 5.16,
+    "accent on bgRaised": 5.76,
+    "accent on bgSelected": 5.76,
+    "placeholder on bgSurface": 3.53,
+    "textMuted on bgSurface2": 4.81,
+    "warnText on warn-bg(13% over bgRaised)": 6.65,
+    "dangerText on bgRaised": 6.65
+  }
+}

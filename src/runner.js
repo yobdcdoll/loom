@@ -236,6 +236,7 @@ export async function runTask(options = {}) {
   if (claudeSessionId !== null && (typeof claudeSessionId !== 'string' || claudeSessionId.trim() === '')) {
     throw makeError('INVALID_SESSION', 'claudeSessionId must be a non-empty string or null');
   }
+  const effectiveModel = typeof model === 'string' && model.trim() !== '' ? model.trim() : null;
   const effectiveSessionId = sessionId === null ? null : sessionId.trim();
   const effectiveClaudeSessionId = claudeSessionId === null ? null : claudeSessionId.trim();
   if (transport !== null && (typeof transport !== 'object' || typeof transport.publish !== 'function')) {
@@ -272,7 +273,15 @@ export async function runTask(options = {}) {
     turnIndex: Number.isInteger(turnIndex) ? turnIndex : null,
     parentRunId: effectiveParentRunId,
     claudeSessionId: null,
-    agent: { id: effectiveAgentId, version: null, permission, sessionId: null, model: null },
+    sessionModel: effectiveModel,
+    agent: {
+      id: effectiveAgentId,
+      version: null,
+      permission,
+      sessionId: null,
+      model: effectiveModel,
+      requestedModel: effectiveModel,
+    },
     workspace: { dir: resolvedDir, baselineHead: null },
     startedAt: null,
     endedAt: null,
@@ -299,11 +308,14 @@ export async function runTask(options = {}) {
   }
   meta.workspace.baselineHead = workspace?.baselineHead ?? null;
 
+  const queuedAgent = { id: effectiveAgentId };
+  if (effectiveModel) queuedAgent.model = effectiveModel;
   const queuedPayload = {
-    task: { goal, agent: { id: effectiveAgentId }, permission },
+    task: { goal, agent: queuedAgent, permission },
     workspace: { dir: resolvedDir, baselineHead: meta.workspace.baselineHead },
     origin: typeof origin === 'string' && origin ? origin : 'run',
   };
+  if (effectiveModel) queuedPayload.model = effectiveModel;
   if (projectId) queuedPayload.projectId = projectId;
   if (effectiveParentRunId) queuedPayload.parentRunId = effectiveParentRunId;
   if (effectiveSessionId) queuedPayload.sessionId = effectiveSessionId;
@@ -484,7 +496,7 @@ export async function runTask(options = {}) {
         goal,
         cwd: resolvedDir,
         permission,
-        model: typeof model === 'string' && model.trim() !== '' ? model.trim() : undefined,
+        model: effectiveModel ?? undefined,
         sessionId: newSessionId,
         resume: resumeRef?.sessionId ?? null,
         signal: activeSignal,
@@ -648,7 +660,7 @@ export async function runTask(options = {}) {
       goal,
       cwd: resolvedDir,
       permission,
-      ...(typeof model === 'string' && model.trim() !== '' ? { model: model.trim() } : {}),
+      ...(effectiveModel ? { model: effectiveModel } : {}),
     });
     if (
       !launch ||

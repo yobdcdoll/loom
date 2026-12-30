@@ -11,19 +11,27 @@ import { makeTempDir, waitFor } from './_helpers.js';
 function makeFakeSessionAdapter(t) {
   const calls = [];
   const profiles = {
-    default: { id: 'default', label: '编辑并执行命令（默认）', description: 'desc', isSandbox: false },
-    'full-access': { id: 'full-access', label: '完全访问', description: 'risk', isSandbox: false },
+    default: { id: 'default', label: '可改文件并运行命令', description: 'desc', isSandbox: false },
+    'read-only': { id: 'read-only', label: '只读查看', description: 'ro desc', isSandbox: false },
+    'full-access': { id: 'full-access', label: '完全访问（谨慎）', description: 'risk', isSandbox: false },
   };
+  const models = [
+    { value: null, displayName: '默认模型', isDefault: true },
+    { value: 'sonnet', displayName: 'Sonnet' },
+    { value: 'opus', displayName: 'Opus' },
+  ];
   const adapter = {
     id: 'claude-code',
     displayName: 'Claude Code (fake SDK)',
     permissionProfiles: profiles,
+    models,
     detect: () => ({ available: true, version: '9.9.9' }),
     async runSession(opts) {
       calls.push({
         goal: opts.goal,
         cwd: opts.cwd,
         permission: opts.permission,
+        model: opts.model,
         sessionId: opts.sessionId,
         resume: opts.resume,
       });
@@ -428,6 +436,171 @@ test('sessions API: first turn failure -> no claudeSessionId -> 409 SESSION_NOT_
   assert.equal(standalone.status, 201);
   await waitTerminal(base, standalone.body.runId);
   assert.equal(listSessions(dataDir, { projectId: project.id }).length, 1);
+});
+
+test('sessions API: agents models shape; session/turns model validation, persistence, inherit/override + PATCH', async (t) => {
+  const dataDir = makeTempDir(t, 'baton-ses-web-data-');
+  const projDir = makeTempDir(t, 'baton-ses-web-proj-');
+  const { adapter, calls } = makeFakeSessionAdapter(t);
+  const { base } = await startServer(t, { dataDir, adapter });
+  const project = (await api(base, '/api/projects', { method: 'POST', body: { dir: projDir } })).body;
+
+  // /api/agents carries models + defaultModel + modelsSource, compat fields kept.
+  const agents = await api(base, '/api/agents');
+  assert.equal(agents.status, 200);
+  const a = agents.body[0];
+  assert.equal(a.id, 'claude-code');
+  assert.equal(a.available, true);
+  assert.equal(a.defaultPermission, 'default');
+  assert.deepEqual(a.models, [
+    { value: null, displayName: '默认模型', isDefault: true },
+    { value: 'sonnet', displayName: 'Sonnet' },
+    { value: 'opus', displayName: 'Opus' },
+  ]);
+  assert.equal(a.defaultModel, null);
+  assert.equal(a.modelsSource, 'fallback');
+  assert.deepEqual(a.permissionProfiles.map((p) => p.id), ['default', 'read-only', 'full-access']);
+
+  // Create session with explicit model -> persisted, passed to runSession + meta.
+  const created = await api(base, `/api/projects/${project.id}/sessions`, {
+    method: 'POST',
+    body: { goal: 'model test', model: 'sonnet' },
+  });
+  assert.equal(created.status, 201);
+  assert.equal(created.body.model, 'sonnet');
+  const sid = created.body.sessionId;
+  const run1 = created.body.runId;
+  await waitTerminal(base, run1);
+  assert.equal(calls[0].model, 'sonnet');
+  const s1 = getSession(dataDir, sid);
+  assert.equal(s1.model, 'sonnet');
+  let meta = readMeta(dataDir, run1);
+  assert.equal(meta.sessionModel, 'sonnet');
+  assert.equal(meta.agent.requestedModel, 'sonnet');
+  assert.equal(meta.agent.model, 'fake-model'); // init/agent.session supplies the actual model
+  const detail = await api(base, `/api/sessions/${sid}`);
+  assert.equal(detail.body.model, 'sonnet');
+
+  // Turn without model inherits session.model.
+  const turn2 = await api(base, `/api/sessions/${sid}/turns`, { method: 'POST', body: { goal: 'inherit model' } });
+  assert.equal(turn2.status, 201);
+  assert.equal(turn2.body.model, 'sonnet');
+  await waitTerminal(base, turn2.body.runId);
+  assert.equal(calls[1].model, 'sonnet');
+  assert.equal(readMeta(dataDir, turn2.body.runId).agent.requestedModel, 'sonnet');
+
+  // Turn with explicit model overrides + updates session.model for later turns.
+  const turn3 = await api(base, `/api/sessions/${sid}/turns`, {
+    method: 'POST',
+    body: { goal: 'override model', model: 'opus' },
+  });
+  assert.equal(turn3.status, 201);
+  assert.equal(turn3.body.model, 'opus');
+  await waitTerminal(base, turn3.body.runId);
+  assert.equal(calls[2].model, 'opus');
+  assert.equal(getSession(dataDir, sid).model, 'opus');
+  meta = readMeta(dataDir, turn3.body.runId);
+  assert.equal(meta.sessionModel, 'opus');
+  assert.equal(meta.agent.requestedModel, 'opus');
+  const turn4 = await api(base, `/api/sessions/${sid}/turns`, { method: 'POST', body: { goal: 'after override' } });
+  await waitTerminal(base, turn4.body.runId);
+  assert.equal(calls[3].model, 'opus');
+
+  // PATCH model only / title+model / model:null clears to default.
+  const p1 = await api(base, `/api/sessions/${sid}`, { method: 'PATCH', body: { model: 'sonnet' } });
+  assert.equal(p1.status, 200);
+  assert.equal(p1.body.model, 'sonnet');
+  assert.equal(p1.body.title, 'model test');
+  const p2 = await api(base, `/api/sessions/${sid}`, { method: 'PATCH', body: { title: ' 新标题 ', model: 'haiku' } });
+  assert.equal(p2.status, 200);
+  assert.equal(p2.body.title, '新标题');
+  assert.equal(p2.body.model, 'haiku');
+  const p3 = await api(base, `/api/sessions/${sid}`, { method: 'PATCH', body: { model: null } });
+  assert.equal(p3.status, 200);
+  assert.equal(p3.body.model, null);
+  assert.equal(getSession(dataDir, sid).model, null);
+  // Next turn after clear uses agent default (no model passed to adapter).
+  const turn5 = await api(base, `/api/sessions/${sid}/turns`, { method: 'POST', body: { goal: 'after clear' } });
+  await waitTerminal(base, turn5.body.runId);
+  assert.equal(calls[4].model, undefined);
+
+  // Validation errors.
+  for (const body of [{ goal: 'x', model: '' }, { goal: 'x', model: '   ' }, { goal: 'x', model: 5 }, { goal: 'x', model: 'm'.repeat(101) }]) {
+    const bad = await api(base, `/api/projects/${project.id}/sessions`, { method: 'POST', body });
+    assert.equal(bad.status, 400, JSON.stringify(body));
+    assert.equal(bad.body.code, 'INVALID_MODEL');
+  }
+  const badPatch = await api(base, `/api/sessions/${sid}`, { method: 'PATCH', body: {} });
+  assert.equal(badPatch.status, 400);
+  const badPatchModel = await api(base, `/api/sessions/${sid}`, { method: 'PATCH', body: { model: 'm'.repeat(101) } });
+  assert.equal(badPatchModel.status, 400);
+  const badTurnModel = await api(base, `/api/sessions/${sid}/turns`, { method: 'POST', body: { goal: 'x', model: '' } });
+  assert.equal(badTurnModel.status, 400);
+  // Old permission ids still work alongside the new read-only tier.
+  const ro = await api(base, `/api/projects/${project.id}/sessions`, {
+    method: 'POST',
+    body: { goal: 'read-only session', permission: 'read-only' },
+  });
+  assert.equal(ro.status, 201);
+  await waitTerminal(base, ro.body.runId);
+  assert.equal(calls.at(-1).permission, 'read-only');
+});
+
+test('GET /api/agents: models from adapter.listModels (sdk source) and fallback when it throws', async (t) => {
+  const dataDir = makeTempDir(t, 'baton-agents-data-');
+  const sdkAdapter = {
+    id: 'claude-code',
+    displayName: 'Claude Code (sdk models)',
+    permissionProfiles: {
+      default: { id: 'default', label: '可改文件并运行命令', description: 'd', isSandbox: false },
+    },
+    detect: () => ({ available: true, version: '1.0.0' }),
+    listModels: async () => ({
+      source: 'sdk',
+      models: [
+        { value: null, displayName: 'Default (recommended)', isDefault: true },
+        { value: 'sonnet', displayName: 'Sonnet' },
+      ],
+    }),
+    runSession: async () => ({ status: 'failed', isError: true, error: 'unused', finalText: null, exitCode: 1 }),
+  };
+  const fallbackAdapter = {
+    id: 'other-agent',
+    displayName: 'Other',
+    permissionProfiles: { default: { id: 'default', label: 'x', description: 'y', isSandbox: false } },
+    detect: () => ({ available: true }),
+    listModels: async () => {
+      throw new Error('probe failed');
+    },
+    runSession: async () => ({ status: 'failed', isError: true, error: 'unused', finalText: null, exitCode: 1 }),
+  };
+  const app = createWebServer({
+    dataDir,
+    agents: {
+      listAgents: () => [sdkAdapter, fallbackAdapter],
+      getAgent: (id) => (id === sdkAdapter.id ? sdkAdapter : id === fallbackAdapter.id ? fallbackAdapter : null),
+    },
+  });
+  await new Promise((resolve, reject) => {
+    app.server.once('error', reject);
+    app.server.listen(0, '127.0.0.1', resolve);
+  });
+  t.after(() => app.shutdown());
+  const base = `http://127.0.0.1:${app.server.address().port}`;
+  const res = await api(base, '/api/agents');
+  assert.equal(res.status, 200);
+  const byId = new Map(res.body.map((a) => [a.id, a]));
+  const sdkAgent = byId.get('claude-code');
+  assert.equal(sdkAgent.modelsSource, 'sdk');
+  assert.deepEqual(sdkAgent.models, [
+    { value: null, displayName: 'Default (recommended)', isDefault: true },
+    { value: 'sonnet', displayName: 'Sonnet' },
+  ]);
+  assert.equal(sdkAgent.defaultModel, null);
+  const fb = byId.get('other-agent');
+  assert.equal(fb.modelsSource, 'fallback');
+  assert.deepEqual(fb.models, [{ value: null, displayName: '默认模型', isDefault: true }]);
+  assert.equal(fb.defaultModel, null);
 });
 
 test('sessions API: corrupt sessions.json surfaces 500 and never silently resets', async (t) => {

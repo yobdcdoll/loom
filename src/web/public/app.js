@@ -201,11 +201,19 @@ const els = {
   runForm: $('run-form'),
   goal: $('goal'),
   goalSamples: $('goal-samples'),
+  newAgentChip: $('new-agent-chip'),
+  newAgentChipName: $('new-agent-chip-name'),
+  modelTriggerNew: $('model-trigger-new'),
+  modelTriggerNewName: $('model-trigger-new-name'),
+  configSummary: $('config-summary'),
+  configSummaryText: $('config-summary-text'),
+  configPanel: $('config-panel'),
   agentList: $('agent-list'),
   permissionList: $('permission-list'),
   advancedPermissions: $('advanced-permissions'),
-  advancedCurrent: $('advanced-current'),
+  advancedCurrent: $('config-summary-text'),
   permissionRiskNote: $('permission-risk-note'),
+  modelMenu: $('model-menu'),
   formError: $('form-error'),
   formStatus: $('form-status'),
   formHint: $('form-hint'),
@@ -248,6 +256,9 @@ const els = {
   turnHint: $('turn-hint'),
   turnSendBtn: $('turn-send-btn'),
   composerAgentName: $('composer-agent-name'),
+  composerPermissionChip: $('composer-permission-chip'),
+  modelTriggerSession: $('model-trigger-session'),
+  modelTriggerSessionName: $('model-trigger-session-name'),
   composerMode: $('composer-mode'),
   queueTray: $('queue-tray'),
   queueMenu: $('queue-menu'),
@@ -343,6 +354,7 @@ const state = {
   selectedSessionId: null,
   selectedAgentId: null,
   selectedPermission: null,
+  selectedModel: null,
   view: 'no-project',
   unassignedActive: false,
   unassignedRuns: [],
@@ -502,6 +514,45 @@ function defaultPermissionFor(agent) {
   }
   if (profiles.some((p) => p.id === 'default')) return 'default';
   return profiles[0].id;
+}
+
+/* ---------- model selection (per agent) ---------- */
+
+function normalizeModelValue(value) {
+  return typeof value === 'string' && value.trim() !== '' ? value.trim() : null;
+}
+
+function agentModels(agent) {
+  const list = Array.isArray(agent?.models) ? agent.models : [];
+  if (list.length) return list;
+  return [{ value: null, displayName: '默认模型', isDefault: true }];
+}
+
+function agentDefaultModel(agent) {
+  const models = agentModels(agent);
+  const def = models.find((m) => m && m.isDefault === true);
+  if (def) return normalizeModelValue(def.value);
+  if (agent && typeof agent.defaultModel === 'string' && agent.defaultModel.trim() !== '') {
+    return agent.defaultModel.trim();
+  }
+  if (agent && agent.defaultModel === null) return null;
+  return normalizeModelValue(models[0]?.value);
+}
+
+function modelDisplayName(agent, value) {
+  const want = normalizeModelValue(value);
+  const models = agentModels(agent);
+  const found = models.find((m) => normalizeModelValue(m?.value) === want);
+  if (found) return found.displayName || want || '默认模型';
+  if (want === null) return models.find((m) => m?.isDefault)?.displayName || models[0]?.displayName || '默认模型';
+  return want;
+}
+
+function shortPermissionDescription(permissionId) {
+  if (permissionId === 'full-access') return '跳过全部权限检查';
+  if (permissionId === 'read-only') return '只读不写，不执行命令';
+  if (permissionId === 'default') return '改文件、跑命令';
+  return '';
 }
 
 function readSavedProject() {
@@ -1139,10 +1190,11 @@ function startNewSession(prefill = '') {
   els.newSessionDir.textContent = project.dir;
   els.newSessionDir.title = project.dir;
   if (els.newSessionCrumb) els.newSessionCrumb.textContent = project.name || project.dir;
-  const advanced = $('composer-advanced');
-  if (advanced) advanced.open = false;
+  closeModelMenu();
+  setConfigPanelOpen(false);
   els.goal.value = goalText;
   clearFormError();
+  clearFormStatus();
   setSubmitting(false);
 
   const preferred =
@@ -1158,12 +1210,14 @@ function startNewSession(prefill = '') {
     wantedPermission && profiles.some((p) => p.id === wantedPermission)
       ? wantedPermission
       : defaultPermissionFor(preferred);
+  state.selectedModel = agentDefaultModel(preferred);
 
   renderAgents();
   renderPermissions();
   updatePermissionRiskNote();
   updateAdvancedSummary();
   updateComposerState();
+  autoGrowTextarea(els.goal, newGoalMinHeight(), 200);
   setBackTarget('project');
   setView('new-session');
   setTimeout(() => {
@@ -1180,6 +1234,20 @@ function startNewTask(prefill = '') {
   startNewSession(prefill);
 }
 
+function selectAgent(agentId) {
+  const agent = agentById(agentId);
+  if (!agent || !agent.available || state.submitting) return;
+  state.selectedAgentId = agent.id;
+  state.selectedPermission = defaultPermissionFor(agent);
+  // Switching agent resets the model list + selection to the new agent's default.
+  state.selectedModel = agentDefaultModel(agent);
+  renderAgents();
+  renderPermissions();
+  updatePermissionRiskNote();
+  updateAdvancedSummary();
+  updateComposerState();
+}
+
 function renderAgents() {
   els.agentList.replaceChildren();
   if (!state.agents.length) {
@@ -1187,67 +1255,64 @@ function renderAgents() {
     return;
   }
   for (const agent of state.agents) {
-    const label = make('label', `option${agent.available ? '' : ' disabled'}`);
-    const input = document.createElement('input');
-    input.type = 'radio';
-    input.name = 'agent';
-    input.value = agent.id;
-    input.checked = state.selectedAgentId === agent.id;
-    input.disabled = !agent.available;
-    input.addEventListener('change', () => {
-      if (!input.checked || state.submitting) return;
-      state.selectedAgentId = agent.id;
-      state.selectedPermission = defaultPermissionFor(agent);
-      renderAgents();
-      renderPermissions();
-      updatePermissionRiskNote();
-      updateAdvancedSummary();
-      updateComposerState();
-    });
-    const body = make('span', 'option-body');
-    const titleRow = make('span', 'option-title-row');
-    titleRow.appendChild(make('span', 'option-title', agent.displayName || agent.id));
-    if (agent.version) titleRow.appendChild(make('span', 'pill', `版本 ${agent.version}`));
-    titleRow.appendChild(make('span', `pill ${agent.available ? 'ok' : 'err'}`, agent.available ? '可用' : '不可用'));
+    const selected = state.selectedAgentId === agent.id;
+    const btn = make('button', `config-option${selected ? ' is-selected' : ''}${agent.available ? '' : ' is-disabled'}`);
+    btn.type = 'button';
+    btn.setAttribute('role', 'radio');
+    btn.setAttribute('aria-checked', String(selected));
+    btn.dataset.agentId = agent.id;
+    btn.disabled = !agent.available || state.submitting;
+    btn.addEventListener('click', () => selectAgent(agent.id));
+    const rowIcon = icon('baton', 'icon-sm config-option-icon');
+    btn.appendChild(rowIcon);
+    const body = make('span', 'config-option-main');
+    const titleRow = make('span', 'config-option-title-row');
+    titleRow.appendChild(make('span', 'config-option-title', agent.displayName || agent.id));
+    titleRow.appendChild(
+      make('span', `config-option-status${agent.available ? '' : ' is-bad'}`, agent.available ? '可用' : '不可用'),
+    );
     body.appendChild(titleRow);
-    if (agent.available) {
-      body.appendChild(make('span', 'option-desc', '在项目目录里运行，你把一句话目标交给它。'));
-    } else {
-      const reason = typeof agent.reason === 'string' && agent.reason ? `：${clip(agent.reason, 140)}` : '';
-      body.appendChild(
-        make('span', 'option-desc', `无法使用${reason}。下一步：确认 Claude Code 已安装并登录后刷新页面。`),
-      );
-      label.title = agent.reason ?? '不可用';
-    }
-    label.appendChild(input);
-    label.appendChild(body);
-    els.agentList.appendChild(label);
+    body.appendChild(
+      make(
+        'span',
+        'config-option-desc',
+        agent.available
+          ? '在项目目录里运行'
+          : '未检测到，请先安装并登录',
+      ),
+    );
+    if (!agent.available && typeof agent.reason === 'string' && agent.reason) btn.title = agent.reason;
+    btn.appendChild(body);
+    if (selected) btn.appendChild(icon('check', 'icon-sm config-check'));
+    els.agentList.appendChild(btn);
   }
 }
 
 function buildPermissionOption(profile) {
-  const label = make('label', 'option');
-  const input = document.createElement('input');
-  input.type = 'radio';
-  input.name = 'permission';
-  input.value = profile.id;
-  input.checked = state.selectedPermission === profile.id;
-  input.addEventListener('change', () => {
-    if (!input.checked || state.submitting) return;
+  const selected = state.selectedPermission === profile.id;
+  const btn = make('button', `config-option${selected ? ' is-selected' : ''}`);
+  btn.type = 'button';
+  btn.setAttribute('role', 'radio');
+  btn.setAttribute('aria-checked', String(selected));
+  btn.dataset.permissionId = profile.id;
+  btn.disabled = state.submitting;
+  btn.addEventListener('click', () => {
+    if (state.submitting) return;
     state.selectedPermission = profile.id;
+    renderPermissions();
     updatePermissionRiskNote();
     updateAdvancedSummary();
     updateComposerState();
   });
-  const body = make('span', 'option-body');
-  const titleRow = make('span', 'option-title-row');
-  titleRow.appendChild(make('span', 'option-title', humanPermissionLabel(state.selectedAgentId, profile.id)));
-  if (profile.id === 'default') titleRow.appendChild(make('span', 'pill', '默认'));
+  const body = make('span', 'config-option-main');
+  const titleRow = make('span', 'config-option-title-row');
+  titleRow.appendChild(make('span', 'config-option-title', humanPermissionLabel(state.selectedAgentId, profile.id)));
+  if (profile.id === 'default') titleRow.appendChild(make('span', 'config-option-tag', '默认'));
   body.appendChild(titleRow);
-  body.appendChild(make('span', 'option-desc', humanPermissionDescription(state.selectedAgentId, profile.id)));
-  label.appendChild(input);
-  label.appendChild(body);
-  return label;
+  body.appendChild(make('span', 'config-option-desc', shortPermissionDescription(profile.id)));
+  btn.appendChild(body);
+  if (selected) btn.appendChild(icon('check', 'icon-sm config-check'));
+  return btn;
 }
 
 function renderPermissions() {
@@ -1272,16 +1337,16 @@ function renderPermissions() {
     els.permissionList.appendChild(buildPermissionOption(profile));
   }
   if (advanced.length) {
-    const details = make('details', 'advanced');
+    const details = make('details', 'config-advanced');
     details.id = 'advanced-perms';
     if (state.selectedPermission === 'full-access') details.open = true;
-    details.appendChild(make('summary', 'advanced-summary', '高级（有风险）：完全访问（谨慎）'));
-    const body = make('div', 'advanced-body');
+    details.appendChild(make('summary', 'config-advanced-summary', '高级 · 完全访问（谨慎）'));
+    const body = make('div', 'config-advanced-body');
     body.appendChild(
       make(
         'p',
         'risk-note strong-risk',
-        '风险提示：开启「完全访问（谨慎）」会跳过全部权限检查，agent 可以在不确认的情况下修改文件、执行命令，且不受项目目录限制。只在明确了解后果的任务上使用。',
+        '风险提示：开启后会跳过全部权限检查，不逐条确认即可修改文件、执行命令，且命令可触达项目之外。仅在明确了解后果的任务上使用。',
       ),
     );
     for (const profile of advanced) body.appendChild(buildPermissionOption(profile));
@@ -1291,11 +1356,23 @@ function renderPermissions() {
 }
 
 function updateAdvancedSummary() {
-  if (!els.advancedCurrent) return;
   const agent = currentAgent();
-  const agentTxt = agent ? `${agent.displayName || agent.id}${agent.version ? ` ${agent.version}` : ''}` : '未选择 agent';
+  const agentTxt = agent ? agent.displayName || agent.id : '未选择 agent';
   const permTxt = humanPermissionLabel(state.selectedAgentId, state.selectedPermission);
-  els.advancedCurrent.textContent = state.selectedPermission ? `${agentTxt} · ${permTxt}` : agentTxt;
+  const modelTxt = modelDisplayName(agent, state.selectedModel);
+  if (els.configSummaryText) {
+    els.configSummaryText.textContent = `${agentTxt} · ${permTxt} · ${modelTxt}`;
+  }
+  if (els.newAgentChipName) els.newAgentChipName.textContent = agentTxt;
+  if (els.modelTriggerNewName) els.modelTriggerNewName.textContent = modelTxt;
+  if (els.modelTriggerNew) {
+    els.modelTriggerNew.disabled = !agent || !agent.available || state.submitting;
+    els.modelTriggerNew.title = agent ? `${agentTxt} 的模型：${modelTxt}` : '先选择 agent';
+  }
+  if (els.newAgentChip) {
+    els.newAgentChip.disabled = !agent || !agent.available || state.submitting;
+    els.newAgentChip.title = agent ? `${agentTxt} · ${permTxt}` : '选择 agent 与权限';
+  }
 }
 
 function updatePermissionRiskNote() {
@@ -1303,6 +1380,99 @@ function updatePermissionRiskNote() {
   els.permissionRiskNote.hidden = !isRisk;
   if (isRisk) {
     els.permissionRiskNote.textContent = '已选择「完全访问（谨慎）」：会跳过全部权限检查，仅对明确授权的会话开启。';
+  }
+}
+
+/* ---------- compact config popover (new session: agent + permission) ---------- */
+
+function setConfigPanelOpen(open) {
+  if (!els.configPanel) return;
+  const next = Boolean(open);
+  els.configPanel.hidden = !next;
+  if (els.configSummary) {
+    els.configSummary.setAttribute('aria-expanded', String(next));
+    els.configSummary.classList.toggle('is-open', next);
+  }
+  if (els.newAgentChip) els.newAgentChip.setAttribute('aria-expanded', String(next));
+  if (next) closeModelMenu();
+}
+
+/* ---------- model menu (shared by new-session + session composer) ---------- */
+
+let modelMenuState = null;
+
+function closeModelMenu() {
+  if (!els.modelMenu) return;
+  els.modelMenu.hidden = true;
+  els.modelMenu.replaceChildren();
+  if (modelMenuState?.trigger) {
+    modelMenuState.trigger.setAttribute('aria-expanded', 'false');
+    modelMenuState.trigger.classList.remove('is-open');
+  }
+  modelMenuState = null;
+}
+
+function positionModelMenu(trigger) {
+  if (!els.modelMenu || !trigger) return;
+  const menu = els.modelMenu;
+  const rect = trigger.getBoundingClientRect();
+  const vw = window.innerWidth || document.documentElement.clientWidth;
+  const vh = window.innerHeight || document.documentElement.clientHeight;
+  const menuW = menu.offsetWidth || 260;
+  const menuH = menu.offsetHeight || 200;
+  let left = rect.left;
+  if (left + menuW > vw - 8) left = vw - menuW - 8;
+  if (left < 8) left = 8;
+  let top = rect.bottom + 6;
+  if (top + menuH > vh - 8) {
+    const above = rect.top - menuH - 6;
+    top = above >= 8 ? above : Math.max(8, vh - menuH - 8);
+  }
+  menu.style.left = `${Math.round(left)}px`;
+  menu.style.top = `${Math.round(top)}px`;
+}
+
+function openModelMenu(trigger, { agent, current, onSelect }) {
+  if (!els.modelMenu || !trigger || !agent) return;
+  if (modelMenuState && modelMenuState.trigger === trigger && !els.modelMenu.hidden) {
+    closeModelMenu();
+    return;
+  }
+  closeModelMenu();
+  if (els.configPanel && !els.configPanel.hidden) setConfigPanelOpen(false);
+  const want = normalizeModelValue(current);
+  const models = agentModels(agent);
+  for (const m of models) {
+    const value = normalizeModelValue(m.value);
+    const selected = value === want;
+    const btn = make('button', `model-menu-item${selected ? ' is-selected' : ''}`);
+    btn.type = 'button';
+    btn.setAttribute('role', 'menuitemradio');
+    btn.setAttribute('aria-checked', String(selected));
+    const name = make('span', 'model-menu-name', m.displayName || value || '默认模型');
+    btn.appendChild(name);
+    if (m.isDefault) {
+      btn.appendChild(make('span', 'model-menu-tag', '默认'));
+    } else if (typeof value === 'string' && /^(sonnet|opus|haiku|fable)$/.test(value) && !name.textContent.toLowerCase().includes(value)) {
+      btn.appendChild(make('span', 'model-menu-tag', value[0].toUpperCase() + value.slice(1)));
+    }
+    if (selected) btn.appendChild(icon('check', 'icon-sm model-menu-check'));
+    btn.addEventListener('click', () => {
+      closeModelMenu();
+      onSelect(value);
+    });
+    els.modelMenu.appendChild(btn);
+  }
+  els.modelMenu.hidden = false;
+  trigger.setAttribute('aria-expanded', 'true');
+  trigger.classList.add('is-open');
+  modelMenuState = { trigger, onSelect, agent, current: want };
+  positionModelMenu(trigger);
+  const selectedBtn = els.modelMenu.querySelector('.is-selected') || els.modelMenu.firstElementChild;
+  try {
+    selectedBtn?.focus();
+  } catch {
+    /* ignore */
   }
 }
 
@@ -1338,6 +1508,8 @@ function setSubmitting(on) {
   if (on) els.formStatus.textContent = '正在启动 agent，马上进入会话页面…';
   setBtnLabel(els.primaryBtn, on ? '正在启动…' : '开始');
   els.primaryBtn.disabled = on || !canStartRun();
+  updateAdvancedSummary();
+  updateComposerState();
 }
 
 function setFormError(message, action = null) {
@@ -1412,9 +1584,15 @@ async function submitRun(event) {
     return;
   }
   setSubmitting(true);
+  setConfigPanelOpen(false);
   const result = await apiJson(`/api/projects/${encodeURIComponent(project.id)}/sessions`, {
     method: 'POST',
-    body: { goal, agent: agent.id, permission: state.selectedPermission },
+    body: {
+      goal,
+      agent: agent.id,
+      permission: state.selectedPermission,
+      model: normalizeModelValue(state.selectedModel),
+    },
   });
   setSubmitting(false);
   if (result.status === 0) {
@@ -2867,11 +3045,58 @@ function renderSessionHeader() {
   if (els.composerAgentName) els.composerAgentName.textContent = agentTxt;
 
   const active = Boolean(session.running || session.activeRunId);
+  if (els.composerPermissionChip) {
+    const permText = humanPermissionLabel(session.agent, session.permission);
+    els.composerPermissionChip.textContent = permText;
+    els.composerPermissionChip.title = humanPermissionDescription(session.agent, session.permission);
+  }
+  updateSessionModelControls();
   if (els.sessionRunningBar) els.sessionRunningBar.hidden = !active;
   els.sessionStopBtn.hidden = !session.activeRunId;
   if (els.sessionExportBtn) els.sessionExportBtn.hidden = !latestExportableView();
   updateSessionComposerState();
   updateActiveTurnDuration();
+}
+
+function updateSessionModelControls() {
+  const session = state.currentSession;
+  if (!session) return;
+  const agent = agentById(session.agent);
+  const value = normalizeModelValue(session.model);
+  if (els.modelTriggerSessionName) els.modelTriggerSessionName.textContent = modelDisplayName(agent, value);
+  if (els.modelTriggerSession) {
+    const disabled = Boolean(session.running || state.sendingTurn);
+    els.modelTriggerSession.disabled = disabled;
+    els.modelTriggerSession.title = session.running
+      ? '这一轮运行中，结束或停止后可切换模型（下一轮生效）'
+      : '选择模型（下一轮生效）';
+  }
+}
+
+async function updateSessionModel(value) {
+  const session = state.currentSession;
+  if (!session || session.running) return;
+  const next = normalizeModelValue(value);
+  if (next === normalizeModelValue(session.model)) return;
+  if (els.modelTriggerSession) els.modelTriggerSession.disabled = true;
+  const result = await apiJson(`/api/sessions/${encodeURIComponent(session.id)}`, {
+    method: 'PATCH',
+    body: { model: next },
+  });
+  if (state.currentSession !== session) return;
+  if (result.status === 0) {
+    setTurnError('没能连上本地服务，模型没有保存。下一步：确认 BATON 还开着后重试。');
+    updateSessionModelControls();
+    return;
+  }
+  if (!result.ok) {
+    setTurnError('没能保存模型选择。下一步：确认本地服务正常后重试。');
+    updateSessionModelControls();
+    return;
+  }
+  setTurnError('');
+  session.model = result.data?.model ?? next;
+  updateSessionModelControls();
 }
 
 function updateSessionComposerState() {
@@ -2883,6 +3108,7 @@ function updateSessionComposerState() {
   const canSend = canAppend || (!running && resumable);
   els.turnSendBtn.disabled = state.sendingTurn || !canSend;
   els.turnGoal.disabled = state.sendingTurn || !canSend;
+  updateSessionModelControls();
   els.sessionStopBtn.hidden = !session.activeRunId;
   if (els.composerMode) {
     els.composerMode.hidden = !canAppend;
@@ -4648,6 +4874,9 @@ async function openSession(sessionId, { liveRunId = null } = {}) {
   els.turnError.hidden = true;
   els.turnError.textContent = '';
   els.turnGoal.value = '';
+  els.turnGoal.style.height = '';
+  closeModelMenu();
+  setConfigPanelOpen(false);
   els.sessionTurns.replaceChildren(makeSkeletonBlock(3));
   els.jumpLatestBtn.hidden = true;
   if (els.sessionScroll) els.sessionScroll.scrollTop = 0;
@@ -4940,7 +5169,7 @@ async function startNewTurnForSession(session, goal, { resumePaused = true } = {
   try {
     result = await apiJson(`/api/sessions/${encodeURIComponent(session.id)}/turns`, {
       method: 'POST',
-      body: { goal },
+      body: { goal, model: normalizeModelValue(session.model) },
     });
   } finally {
     state.sendingTurn = false;
@@ -4990,6 +5219,7 @@ async function startNewTurnForSession(session, goal, { resumePaused = true } = {
   session.activeRunId = runId;
   session.lastStatus = 'running';
   session.resumable = true;
+  if (result.data && result.data.model !== undefined) session.model = result.data.model;
 
   const view = createTurnView(turn, session.turns.length - 1);
   view.active = true;
@@ -5056,6 +5286,8 @@ async function submitTurn(event) {
   if (res.ok) {
     els.turnGoal.value = '';
     els.turnGoal.style.height = '';
+    autoGrowTextarea(els.turnGoal, turnGoalMinHeight(), 200);
+    els.turnGoal.style.height = '';
     els.turnError.hidden = true;
   }
 }
@@ -5084,6 +5316,14 @@ async function exportSessionPatch() {
   view.actionNote.hidden = false;
   triggerDownload(patch.text, `baton-${view.runId}.patch`);
   flashCopied(btn, true, '导出 patch');
+}
+
+function newGoalMinHeight() {
+  return typeof window !== 'undefined' && window.innerHeight && window.innerHeight <= 560 ? 48 : 72;
+}
+
+function turnGoalMinHeight() {
+  return typeof window !== 'undefined' && window.innerHeight && window.innerHeight <= 560 ? 48 : 64;
 }
 
 function autoGrowTextarea(el, min = 48, max = 200) {
@@ -5127,6 +5367,47 @@ function wire() {
   els.runForm.addEventListener('submit', submitRun);
   els.stopBtn.addEventListener('click', stopRun);
 
+  if (els.configSummary) {
+    els.configSummary.addEventListener('click', () => {
+      setConfigPanelOpen(Boolean(els.configPanel?.hidden));
+    });
+  }
+  if (els.newAgentChip) {
+    els.newAgentChip.addEventListener('click', () => {
+      setConfigPanelOpen(Boolean(els.configPanel?.hidden));
+    });
+  }
+  if (els.modelTriggerNew) {
+    els.modelTriggerNew.addEventListener('click', () => {
+      const agent = currentAgent();
+      if (!agent || !agent.available) return;
+      openModelMenu(els.modelTriggerNew, {
+        agent,
+        current: state.selectedModel,
+        onSelect: (value) => {
+          state.selectedModel = value;
+          updateAdvancedSummary();
+          updateComposerState();
+        },
+      });
+    });
+  }
+  if (els.modelTriggerSession) {
+    els.modelTriggerSession.addEventListener('click', () => {
+      const session = state.currentSession;
+      if (!session || session.running || state.sendingTurn) return;
+      const agent = agentById(session.agent);
+      if (!agent) return;
+      openModelMenu(els.modelTriggerSession, {
+        agent,
+        current: session.model ?? null,
+        onSelect: (value) => {
+          updateSessionModel(value);
+        },
+      });
+    });
+  }
+
   els.sessionTitleEdit.addEventListener('click', startTitleEdit);
   els.sessionTitleCancel.addEventListener('click', cancelTitleEdit);
   els.sessionTitleSave.addEventListener('click', saveTitleEdit);
@@ -5145,7 +5426,7 @@ function wire() {
   els.turnForm.addEventListener('submit', submitTurn);
   els.turnGoal.addEventListener('input', () => {
     if (!els.turnError.hidden) setTurnError('');
-    autoGrowTextarea(els.turnGoal, 48, 200);
+    autoGrowTextarea(els.turnGoal, turnGoalMinHeight(), 200);
   });
   els.turnGoal.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter' || e.shiftKey) return;
@@ -5195,6 +5476,20 @@ function wire() {
   document.addEventListener('click', (event) => {
     const target = event.target instanceof Element ? event.target : null;
     if (!target) return;
+    // close the shared model menu on outside click
+    if (modelMenuState && els.modelMenu && !els.modelMenu.hidden) {
+      const insideMenu = els.modelMenu.contains(target);
+      const trigger = modelMenuState.trigger;
+      if (!insideMenu && !(trigger && trigger.contains(target))) closeModelMenu();
+    }
+    // close the compact config popover on outside click (composedPath survives re-rendered rows)
+    if (els.configPanel && !els.configPanel.hidden) {
+      const path = typeof event.composedPath === 'function' ? event.composedPath() : [];
+      const inPanel = path.includes(els.configPanel);
+      const inSummary = els.configSummary && path.includes(els.configSummary);
+      const inChip = els.newAgentChip && path.includes(els.newAgentChip);
+      if (!inPanel && !inSummary && !inChip) setConfigPanelOpen(false);
+    }
     if (target.closest('[data-close-menu]')) {
       const menu = target.closest('details.menu');
       if (menu) menu.open = false;
@@ -5208,6 +5503,38 @@ function wire() {
     const open = document.querySelector('details.menu[open]');
     if (open && !open.contains(target)) open.open = false;
   });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    if (modelMenuState) {
+      const trigger = modelMenuState.trigger;
+      closeModelMenu();
+      try {
+        trigger?.focus();
+      } catch {
+        /* ignore */
+      }
+      return;
+    }
+    if (els.configPanel && !els.configPanel.hidden) {
+      setConfigPanelOpen(false);
+      try {
+        els.configSummary?.focus();
+      } catch {
+        /* ignore */
+      }
+    }
+  });
+  window.addEventListener('resize', () => {
+    closeModelMenu();
+  });
+  window.addEventListener(
+    'scroll',
+    () => {
+      if (modelMenuState && modelMenuState.trigger) positionModelMenu(modelMenuState.trigger);
+    },
+    true,
+  );
 
   const onSessionScroll = () => {
     if (state.view !== 'session') return;
@@ -5239,6 +5566,7 @@ function wire() {
   });
   els.goal.addEventListener('input', () => {
     clearFormError();
+    autoGrowTextarea(els.goal, newGoalMinHeight(), 200);
   });
 
   renderSampleChips(els.goalSamples, (goal) => {

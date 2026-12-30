@@ -11,10 +11,10 @@
  *
  * API:
  *   GET  /api/health                     -> { ok: true }
- *   GET  /api/agents                     -> [{ id, displayName, available, version, permissionProfiles[], ... }]
+ *   GET  /api/agents                     -> [{ id, displayName, available, version, permissionProfiles[], models[], defaultModel, modelsSource }]
  *   GET  /api/projects                   -> { projects: [...] }
  *   POST /api/projects                   { dir, name?, defaultAgent? } -> 201 project | 400/409
- *   POST /api/runs                       { projectId?|dir, goal, agent?, permission?, parentRunId?, resumeOf? } -> 201 { runId }
+ *   POST /api/runs                       { projectId?|dir, goal, agent?, permission?, model?, parentRunId?, resumeOf? } -> 201 { runId }
  *   GET  /api/runs?projectId=            -> { runs: [summary...] }  (projectId=unassigned for legacy/unassigned)
  *   GET  /api/runs/:id                   -> summary (legacy:true for old v0 logs)
  *   GET  /api/runs/:id/events            -> text/event-stream (replay + live; final `event: summary`)
@@ -24,10 +24,10 @@
  *   POST /api/runs/:id/actions           { type, payload?, actor? } -> 201 { action }
  *   GET  /api/runs/:id/patch             -> workspace.patch text/plain
  *   GET  /api/projects/:id/sessions      -> { sessions: [...] }
- *   POST /api/projects/:id/sessions      { goal, agent?, permission? } -> 201 { sessionId, runId, turnIndex:1 }
+ *   POST /api/projects/:id/sessions      { goal, agent?, permission?, model? } -> 201 { sessionId, runId, turnIndex:1, model }
  *   GET  /api/sessions/:id               -> session detail + turns:[...]
- *   PATCH /api/sessions/:id              { title } -> updated session detail
- *   POST /api/sessions/:id/turns         { goal } -> 201 { runId, turnIndex } (resume, 409 SESSION_NOT_RESUMABLE)
+ *   PATCH /api/sessions/:id              { title?, model? } -> updated session detail
+ *   POST /api/sessions/:id/turns         { goal, model? } -> 201 { runId, turnIndex, sessionId, model } (resume, 409 SESSION_NOT_RESUMABLE)
  *   GET  /                               -> static UI (index.html / app.js / styles.css / markdown.js)
  *
  * Sessions (S6): a project can hold many sessions; a session holds turns
@@ -65,7 +65,7 @@ import {
   createSession,
   getSession,
   listSessions,
-  renameSession,
+  updateSession,
   appendSessionRun,
   updateSessionRun,
   newSessionId,
@@ -168,7 +168,48 @@ function readDiskSummary(dataDir, runId) {
   }
 }
 
-function serializeAgent(adapter) {
+const MAX_MODEL_LENGTH = 100;
+const NO_MODEL_FALLBACK = Object.freeze([{ value: null, displayName: '默认模型', isDefault: true }]);
+
+function sanitizeModels(raw) {
+  if (!Array.isArray(raw)) return null;
+  const out = [];
+  const seen = new Set();
+  for (const m of raw) {
+    if (!m || typeof m !== 'object') continue;
+    const value = m.value === null ? null : typeof m.value === 'string' ? m.value : null;
+    const displayName =
+      typeof m.displayName === 'string' && m.displayName.trim() ? m.displayName.trim() : value ?? '默认模型';
+    const key = value === null ? '__default__' : value;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const item = { value, displayName };
+    if (m.isDefault === true) item.isDefault = true;
+    out.push(item);
+  }
+  return out.length ? out : null;
+}
+
+async function resolveAgentModels(adapter) {
+  try {
+    if (adapter && typeof adapter.listModels === 'function') {
+      const res = await adapter.listModels();
+      const list = Array.isArray(res) ? { models: res, source: 'sdk' } : res;
+      const models = sanitizeModels(list?.models);
+      if (models) {
+        return { models, source: list?.source === 'sdk' ? 'sdk' : 'fallback' };
+      }
+    } else if (adapter && Array.isArray(adapter.models)) {
+      const models = sanitizeModels(adapter.models);
+      if (models) return { models, source: adapter.modelsSource === 'sdk' ? 'sdk' : 'fallback' };
+    }
+  } catch {
+    /* fall through to static fallback */
+  }
+  return { models: NO_MODEL_FALLBACK.map((m) => ({ ...m })), source: 'fallback' };
+}
+
+async function serializeAgent(adapter) {
   let detection = { available: false };
   try {
     if (typeof adapter.detect === 'function') detection = adapter.detect() ?? detection;
@@ -181,6 +222,8 @@ function serializeAgent(adapter) {
     description: p.description,
     isSandbox: p.isSandbox === true,
   }));
+  const { models, source: modelsSource } = await resolveAgentModels(adapter);
+  const defaultItem = models.find((m) => m.isDefault === true) ?? null;
   const out = {
     id: adapter.id,
     displayName: adapter.displayName,
@@ -188,12 +231,34 @@ function serializeAgent(adapter) {
     version: typeof detection.version === 'string' ? detection.version : null,
     permissionProfiles: profiles,
     defaultPermission: 'default',
+    models,
+    defaultModel: defaultItem ? defaultItem.value : null,
+    modelsSource,
   };
   if (typeof detection.command === 'string') out.command = detection.command;
   if (typeof detection.reason === 'string') out.reason = detection.reason;
   if (typeof detection.sdkVersion === 'string') out.sdkVersion = detection.sdkVersion;
   if (typeof detection.kind === 'string') out.entryKind = detection.kind;
   return out;
+}
+
+function parseModelInput(value, { allowNull = true } = {}) {
+  if (value === undefined) return undefined;
+  if (value === null) {
+    if (allowNull) return null;
+    throw new HttpError(400, 'model must be a non-empty string', { code: 'INVALID_MODEL' });
+  }
+  if (typeof value !== 'string') {
+    throw new HttpError(400, 'model must be a string', { code: 'INVALID_MODEL' });
+  }
+  const trimmed = value.trim();
+  if (trimmed === '') {
+    throw new HttpError(400, 'model must be a non-empty string', { code: 'INVALID_MODEL' });
+  }
+  if (trimmed.length > MAX_MODEL_LENGTH) {
+    throw new HttpError(400, `model must be at most ${MAX_MODEL_LENGTH} characters`, { code: 'INVALID_MODEL' });
+  }
+  return trimmed;
 }
 
 function normalizeResumeInput(value) {
@@ -479,6 +544,7 @@ export function createWebServer({
       title: session.title,
       agent: session.agent,
       permission: session.permission,
+      model: session.model ?? null,
       createdAt: session.createdAt,
       updatedAt: session.updatedAt,
       turnCount: session.turnCount,
@@ -515,6 +581,7 @@ export function createWebServer({
         parentRunId: summary?.parentRunId ?? null,
         resumeOf: summary?.resumeOf ?? null,
         claudeSessionId: summary?.claudeSessionId ?? summary?.agent?.sessionId ?? null,
+        model: summary?.agent?.requestedModel ?? summary?.agent?.model ?? null,
         active,
       };
     });
@@ -529,6 +596,7 @@ export function createWebServer({
     agentId,
     adapter,
     permission,
+    model = null,
     parentRunId = null,
     resumeOf = null,
     sessionId = null,
@@ -575,6 +643,7 @@ export function createWebServer({
           agentId,
           adapter,
           permission,
+          model: model ?? undefined,
           dataDir: resolvedDataDir,
           parentRunId,
           resumeOf,
@@ -678,6 +747,7 @@ export function createWebServer({
 
     const origin =
       typeof body.origin === 'string' && /^[A-Za-z0-9_-]{1,32}$/.test(body.origin) ? body.origin : 'web';
+    const model = parseModelInput(body.model) ?? null;
 
     const { runId } = launchRun({
       projectId: project ? project.id : null,
@@ -686,6 +756,7 @@ export function createWebServer({
       agentId,
       adapter,
       permission,
+      model,
       parentRunId,
       resumeOf,
       sessionId: null,
@@ -742,6 +813,8 @@ export function createWebServer({
       );
     }
 
+    const model = parseModelInput(body.model) ?? null;
+
     const dir = project.dir;
     const lockKey = normalizeDirKey(dir);
     if (activeProjects.has(lockKey)) throw busyError(lockKey);
@@ -767,6 +840,7 @@ export function createWebServer({
         title,
         agent: agentId,
         permission,
+        model,
       });
       appendSessionRun(resolvedDataDir, sessionId, { runId, status: 'queued' });
     } catch (err) {
@@ -781,6 +855,7 @@ export function createWebServer({
       agentId,
       adapter,
       permission,
+      model,
       parentRunId: null,
       resumeOf: null,
       sessionId,
@@ -788,7 +863,7 @@ export function createWebServer({
       claudeSessionId,
       origin: 'web',
     });
-    sendJson(res, 201, { sessionId, runId, turnIndex: 1 });
+    sendJson(res, 201, { sessionId, runId, turnIndex: 1, model });
   }
 
   function handleGetSession(res, sessionId) {
@@ -804,10 +879,17 @@ export function createWebServer({
 
   async function handlePatchSession(req, res, sessionId) {
     const body = await readJsonBody(req);
-    if (typeof body.title !== 'string') throw new HttpError(400, 'title must be a non-empty string');
+    const hasTitle = body.title !== undefined;
+    const hasModel = body.model !== undefined;
+    if (!hasTitle && !hasModel) throw new HttpError(400, 'title or model is required');
+    if (hasTitle && typeof body.title !== 'string') throw new HttpError(400, 'title must be a non-empty string');
+    const model = hasModel ? parseModelInput(body.model) : undefined;
     let updated;
     try {
-      updated = renameSession(resolvedDataDir, sessionId, body.title);
+      updated = updateSession(resolvedDataDir, sessionId, {
+        ...(hasTitle ? { title: body.title } : {}),
+        ...(hasModel ? { model } : {}),
+      });
     } catch (err) {
       if (err instanceof TypeError) throw new HttpError(400, err.message);
       throw mapSessionStoreError(err);
@@ -839,6 +921,19 @@ export function createWebServer({
         { code: 'INVALID_PERMISSION' },
       );
     }
+    // model: explicit value overrides + updates session.model for this and later turns;
+    // omitted inherits session.model (null = agent default).
+    const modelInput = parseModelInput(body.model);
+    let effectiveModel = session.model ?? null;
+    if (modelInput !== undefined) {
+      effectiveModel = modelInput;
+      try {
+        updateSession(resolvedDataDir, sessionId, { model: effectiveModel });
+      } catch (err) {
+        if (err instanceof TypeError) throw new HttpError(400, err.message);
+        throw mapSessionStoreError(err);
+      }
+    }
     const dir = project.dir;
     const lockKey = normalizeDirKey(dir);
     if (activeProjects.has(lockKey)) throw busyError(lockKey);
@@ -866,6 +961,7 @@ export function createWebServer({
       agentId: session.agent,
       adapter,
       permission: session.permission,
+      model: effectiveModel,
       parentRunId,
       resumeOf: { sessionId: session.claudeSessionId, parentRunId },
       sessionId,
@@ -873,7 +969,7 @@ export function createWebServer({
       claudeSessionId: null,
       origin: 'web',
     });
-    sendJson(res, 201, { runId, turnIndex, sessionId });
+    sendJson(res, 201, { runId, turnIndex, sessionId, model: effectiveModel });
   }
 
   function handleRunEvents(req, res, url, runId) {
@@ -1056,10 +1152,13 @@ export function createWebServer({
     }
 
     if (pathname === '/api/agents' && method === 'GET') {
-      const list = registry
-        .listAgents()
-        .map(serializeAgent)
-        .sort((a, b) => (a.id === DEFAULT_AGENT_ID ? -1 : b.id === DEFAULT_AGENT_ID ? 1 : String(a.id).localeCompare(String(b.id))));
+      const list = (
+        await Promise.all(
+          registry
+            .listAgents()
+            .map((adapter) => serializeAgent(adapter)),
+        )
+      ).sort((a, b) => (a.id === DEFAULT_AGENT_ID ? -1 : b.id === DEFAULT_AGENT_ID ? 1 : String(a.id).localeCompare(String(b.id))));
       sendJson(res, 200, list);
       return;
     }

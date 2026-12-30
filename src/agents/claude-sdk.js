@@ -28,10 +28,18 @@
  * the full output, `truncated:{omittedBytes}`, and full output saved to
  * `<runDir>/artifacts/<toolUseId|msgId|final_text>.txt`.
  *
- * Permission profiles (ADR v4 §5): `default` -> permissionMode 'acceptEdits'
- * + canUseTool auto-allow callback; `full-access` -> permissionMode
- * 'bypassPermissions' + allowDangerouslySkipPermissions:true. Neither is an
- * OS sandbox. No `--permission-prompts`, no `--continue`.
+ * Permission profiles (ADR v4 §5 + read-only tier):
+ *   - `default`     -> permissionMode 'acceptEdits' + canUseTool auto-allow.
+ *   - `read-only`   -> permissionMode 'default' + canUseTool that allows only
+ *                      read/search tools and denies edits/Bash/commands.
+ *   - `full-access` -> permissionMode 'bypassPermissions' +
+ *                      allowDangerouslySkipPermissions:true (explicit opt-in).
+ * None of them is an OS sandbox. No `--permission-prompts`, no `--continue`.
+ *
+ * Models: the SDK `Query.supportedModels()` list is probed once per process
+ * (cached) when the UI asks for /api/agents; if the probe fails or times out,
+ * a static fallback list (default = no model param, plus sonnet/opus/haiku
+ * aliases) is returned with source:'fallback'.
  */
 
 import crypto from 'node:crypto';
@@ -68,19 +76,44 @@ export const capabilities = Object.freeze({
 export const permissionProfiles = Object.freeze({
   default: Object.freeze({
     id: 'default',
-    label: '编辑并执行命令（默认，不弹审批）',
-    description:
-      '可编辑并执行命令，不弹审批；不限制命令触达范围（非 OS 沙箱，Bash 可触达项目目录之外）。',
+    label: '可改文件并运行命令',
+    description: '默认可改文件并运行命令，不弹审批；不是 OS 沙箱，命令可触达项目目录之外。',
+    isSandbox: false,
+  }),
+  'read-only': Object.freeze({
+    id: 'read-only',
+    label: '只读查看',
+    description: '只能读取和检索文件，不能修改文件，也不能执行命令。',
     isSandbox: false,
   }),
   'full-access': Object.freeze({
     id: 'full-access',
-    label: '完全访问（高级，显式开启）',
-    description:
-      '跳过全部权限检查（SDK permissionMode=bypassPermissions + allowDangerouslySkipPermissions）；仅对明确授权的任务逐次开启。',
+    label: '完全访问（谨慎）',
+    description: '跳过全部权限检查；仅对明确授权的任务显式开启。',
     isSandbox: false,
   }),
 });
+
+/** Static model list used when SDK supportedModels() is unavailable. */
+export const FALLBACK_MODELS = Object.freeze([
+  Object.freeze({ value: null, displayName: '默认模型', isDefault: true }),
+  Object.freeze({ value: 'sonnet', displayName: 'Sonnet' }),
+  Object.freeze({ value: 'opus', displayName: 'Opus' }),
+  Object.freeze({ value: 'haiku', displayName: 'Haiku' }),
+]);
+
+/** Tools allowed under the read-only permission tier. Anything else is denied. */
+export const READ_ONLY_TOOLS = Object.freeze([
+  'Read',
+  'Grep',
+  'Glob',
+  'LS',
+  'NotebookRead',
+  'TodoRead',
+  'ListMcpResources',
+  'ReadMcpResource',
+]);
+const READ_ONLY_TOOL_SET = new Set(READ_ONLY_TOOLS);
 
 /** Map a BATON permission profile to SDK query() permission options. */
 export function sdkPermissionConfig(permission = 'default') {
@@ -96,11 +129,125 @@ export function sdkPermissionConfig(permission = 'default') {
       useCanUseTool: false,
     };
   }
+  if (permission === 'read-only') {
+    return {
+      permissionMode: 'default',
+      allowDangerouslySkipPermissions: false,
+      useCanUseTool: true,
+    };
+  }
   return {
     permissionMode: 'acceptEdits',
     allowDangerouslySkipPermissions: false,
     useCanUseTool: true,
   };
+}
+
+// ---------------------------------------------------------------------------
+// Model list (SDK supportedModels() with per-process cache + fallback)
+// ---------------------------------------------------------------------------
+
+/**
+ * Normalize a raw model list into [{value, displayName, isDefault?}].
+ * The SDK "default" row (value 'default') is mapped to value:null (BATON omits
+ * the model param for the default) and flagged isDefault:true.
+ */
+export function normalizeModels(rawModels) {
+  if (!Array.isArray(rawModels)) return null;
+  const out = [];
+  const seen = new Set();
+  let hasDefault = false;
+  for (const m of rawModels) {
+    if (!m || typeof m !== 'object') continue;
+    const rawValue = typeof m.value === 'string' ? m.value.trim() : '';
+    const displayName =
+      typeof m.displayName === 'string' && m.displayName.trim() ? m.displayName.trim() : rawValue;
+    if (!rawValue && !displayName) continue;
+    const looksDefault = m.isDefault === true || rawValue === 'default' || /^default\b/i.test(displayName);
+    const value = looksDefault ? null : rawValue || null;
+    const key = value === null ? '__default__' : value;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const item = { value, displayName };
+    if (looksDefault && !hasDefault) {
+      item.isDefault = true;
+      hasDefault = true;
+    }
+    out.push(item);
+  }
+  if (out.length === 0) return null;
+  if (!hasDefault) {
+    out.unshift({ value: null, displayName: '默认模型', isDefault: true });
+  }
+  return out;
+}
+
+let modelsCachePromise = null;
+
+/** Clear the per-process models cache (tests / diagnostics). */
+export function resetModelsCache() {
+  modelsCachePromise = null;
+}
+
+/**
+ * Return the model list for this agent: { models:[{value,displayName,isDefault?}], source:'sdk'|'fallback' }.
+ * Cached per process (so /api/agents never launches a subprocess per request).
+ */
+export async function listModels({ deps = {}, timeoutMs = 15_000, force = false } = {}) {
+  if (modelsCachePromise && !force) return modelsCachePromise;
+  modelsCachePromise = (async () => {
+    const queryFn = typeof deps.query === 'function' ? deps.query : sdkQuery;
+    let q = null;
+    let ac = null;
+    let timer = null;
+    try {
+      ac = new AbortController();
+      async function* emptyPrompt() {
+        /* supportedModels() only needs the initialize handshake, no prompt. */
+      }
+      q = queryFn({
+        prompt: emptyPrompt(),
+        options: {
+          cwd: typeof deps.cwd === 'string' && deps.cwd ? deps.cwd : process.cwd(),
+          abortController: ac,
+          permissionMode: 'default',
+          ...(deps.options && typeof deps.options === 'object' ? deps.options : {}),
+        },
+      });
+      if (!q || typeof q.supportedModels !== 'function') {
+        throw new Error('SDK query object does not expose supportedModels()');
+      }
+      const raw = await Promise.race([
+        q.supportedModels(),
+        new Promise((_, reject) => {
+          timer = setTimeout(() => reject(new Error('supportedModels() timed out')), timeoutMs);
+          timer.unref?.();
+        }),
+      ]);
+      const models = normalizeModels(raw);
+      if (!models) throw new Error('supportedModels() returned no models');
+      return { models, source: 'sdk' };
+    } catch (err) {
+      return {
+        models: FALLBACK_MODELS.map((m) => ({ ...m })),
+        source: 'fallback',
+        error: err?.message ?? String(err),
+      };
+    } finally {
+      if (timer) clearTimeout(timer);
+      try {
+        q?.close?.();
+      } catch {
+        /* best effort */
+      }
+      try {
+        ac?.abort();
+      } catch {
+        /* best effort */
+      }
+    }
+  })();
+  return modelsCachePromise;
 }
 
 /**
@@ -352,6 +499,46 @@ export function createPermissionHandler({ onActivity } = {}) {
       }
     }
     return { behavior: 'allow', updatedInput: safeInput };
+  };
+}
+
+/**
+ * canUseTool handler for the read-only permission tier: allows only read /
+ * search tools (READ_ONLY_TOOLS), denies every mutation / command tool with an
+ * explicit message so the model (and run.result.permission_denials) sees why.
+ */
+export function createReadOnlyPermissionHandler({ onActivity } = {}) {
+  return async function canUseTool(toolName, input, options = {}) {
+    const safeInput = input && typeof input === 'object' && !Array.isArray(input) ? input : {};
+    const allowed = READ_ONLY_TOOL_SET.has(toolName);
+    const inputSummary = shorten(summarizeToolInput(toolName, safeInput), 240);
+    const detail = {
+      tool: toolName,
+      inputSummary,
+      decision: allowed ? 'allow' : 'deny',
+      auto: true,
+      readOnly: true,
+    };
+    if (typeof options?.description === 'string' && options.description) detail.description = options.description;
+    if (typeof options?.title === 'string' && options.title) detail.title = options.title;
+    if (typeof options?.blockedPath === 'string' && options.blockedPath) detail.blockedPath = options.blockedPath;
+    if (typeof options?.decisionReason === 'string' && options.decisionReason) detail.decisionReason = options.decisionReason;
+    if (typeof onActivity === 'function') {
+      try {
+        onActivity({
+          kind: 'approval',
+          summary: shorten(`approval: ${toolName}${inputSummary ? ` — ${inputSummary}` : ''}`, 240),
+          detail,
+        });
+      } catch {
+        /* recording must never block the tool call */
+      }
+    }
+    if (allowed) return { behavior: 'allow', updatedInput: safeInput };
+    return {
+      behavior: 'deny',
+      message: `只读查看模式不允许使用 ${toolName}：只能读取和检索文件，不能修改文件或执行命令。`,
+    };
   };
 }
 
@@ -963,7 +1150,7 @@ export function createPromptQueue(goal, { onQueued, onDelivered, onCancelled } =
  * @param {object} opts
  * @param {string} opts.goal
  * @param {string} opts.cwd
- * @param {'default'|'full-access'|string} [opts.permission]
+ * @param {'default'|'read-only'|'full-access'|string} [opts.permission]
  * @param {string|null} [opts.sessionId]  BATON-generated UUID for a new session
  * @param {string|null} [opts.resume]     previous session id to resume (never --continue)
  * @param {string} [opts.model]
@@ -1041,7 +1228,9 @@ export async function runSession({
   const normalizer = createEventNormalizer({ onEvent, artifactsDir, sessionId: resume || sessionId || null });
   const stderrHandler = createStderrHandler({ onEvent });
   const permissionHandler = permCfg.useCanUseTool
-    ? createPermissionHandler({ onActivity: (payload) => normalizer.emitActivity(payload) })
+    ? (permission === 'read-only' ? createReadOnlyPermissionHandler : createPermissionHandler)({
+        onActivity: (payload) => normalizer.emitActivity(payload),
+      })
     : null;
 
   const emitUserMessage = (item, status) => {
@@ -1341,6 +1530,12 @@ export default {
   runSession,
   sdkPermissionConfig,
   createPermissionHandler,
+  createReadOnlyPermissionHandler,
+  listModels,
+  resetModelsCache,
+  normalizeModels,
+  FALLBACK_MODELS,
+  READ_ONLY_TOOLS,
   createEventNormalizer,
   createStderrHandler,
   boundOutputText,
