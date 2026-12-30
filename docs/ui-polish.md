@@ -1,5 +1,7 @@
 # BATON UI 精致化规范（v0，2026-12-30）
 
+> **【第二轮已出：`docs/ui-craft.md`（深色近单色，对齐 T3 / Orca 观感）】** 本文件是第一轮「不简陋」的 P0 规范。视觉方向、配色（弃靛蓝 → 深色近单色 + 低饱和琥珀）、字体（自托管 Geist）、尺寸（左栏 272 / 内容列 760 / 正文 15/24 / 标题 18/26 / 按钮 28·32）、状态唯一性以 `docs/ui-craft.md` 为准；本文件与其冲突处按 ui-craft 执行，P0 的文案与去调试残留要求继续有效。
+
 状态：活文档（product 维护）· 不改流程与功能，只改「看起来像不像成品」
 关联：`docs/experience.md`（交互与文案、验收项）· `docs/prd.md`（范围）· 参照：Orca / T3 Code 的界面、截图与用户文档（不逐行读源码）
 现状对照：`baton-spike-d1d3/experiments/shell/e2e-s7/evidence/screens/`（01–17）与 `e2e-sessions/evidence/screens/`（01–22）
