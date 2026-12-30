@@ -1,3 +1,9 @@
 # BATON runtime data (event logs, run artifacts)
 .baton/
 node_modules/
+# Local secrets/config (never commit real credentials; .env.example is the template)
+.env
+.env.*
+!.env.example
+# Local trial workspace (boss trial copies)
+trial/

@@ -109,6 +109,7 @@ test('verification gates succeeded: orchestrator runs verify after LLM final; ev
     [
       'run.queued',
       'run.started',
+      'baseline.completed',
       'step.started',
       'llm.responded',
       'step.finished',
@@ -158,6 +159,7 @@ test('verification gates succeeded: orchestrator runs verify after LLM final; ev
     'stderr',
     'stdout',
     'step',
+    'testCounts',
     'timedOut',
     'truncated',
   ]);
@@ -348,20 +350,32 @@ test('verification command timeout counts as a failed attempt (toolTimeoutMs), n
 
 test('cancellation during verification yields run.cancelled (verify.completed aborted + workspace.changed before terminal)', async (t) => {
   const { workDir, dataDir } = setup(t);
-  const provider = createScriptedProvider([{ type: 'text', text: 'candidate' }]);
+  const provider = createScriptedProvider([
+    winningToolCall('write_file', { path: 'ready.txt', content: 'go' }),
+    { type: 'text', text: 'candidate' },
+  ]);
+  // Fast baseline (exits 1 without ready.txt); hangs only after the agent creates the marker.
+  const verifyCommand = nodeCommand(
+    "const fs=require('fs');if(!fs.existsSync('ready.txt'))process.exit(1);setTimeout(() => {}, 10000)",
+  );
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort('stop-verify'), 80);
+  let timer = null;
   const started = Date.now();
   const result = await runTask({
     goal: 'Cancel during verify',
-    verify: { command: nodeCommand('setTimeout(() => {}, 10000)') },
+    verify: { command: verifyCommand },
     budget: { maxSteps: 5, maxMs: 20_000 },
     provider,
     toolContext: { dir: workDir },
     dataDir,
     signal: controller.signal,
+    onEvent: (ev) => {
+      if (ev.type === 'step.started' && ev.payload.actor === 'verifier' && !timer) {
+        timer = setTimeout(() => controller.abort('stop-verify'), 80);
+      }
+    },
   });
-  clearTimeout(timer);
+  if (timer) clearTimeout(timer);
   const elapsed = Date.now() - started;
   assert.equal(result.summary.status, 'cancelled');
   const verifyEv = result.events.find((e) => e.type === 'verify.completed');

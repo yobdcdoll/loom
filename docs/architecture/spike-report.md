@@ -2,7 +2,7 @@
 
 状态：**spike 收口材料，不是 C1 正式验收结论**。所有数据来自本仓库内的可复跑脚本与证据；失败与缺口如实列出，未重跑挑样本、未伪造截图/日志。证据与明细见各节链接。
 日期：2026-12-29 · 分支 `yobdcdoll/baton-spike-d1d3` · 本地提交（未 push/合并）
-口径更正（2026-12-29，依 qa 终验 `docs/discovery/qa-spike-final.md`）：§5 空载内存改为私有工作集/私有提交双口径（原 WorkingSetSize 直接相加 442 MB 含共享页重复计数，不作预算口径）；「带 node.exe 便携目录 96.67 MB」标注为尺寸估算、非已验证自包含发行包。分支说明：本 spike 分支基于 master `c2151c5`/`950f884`，**尚未 rebase 到 master 的 `c8e05c1`/`e115a3a`**（`docs/problem.md`、`docs/experience.md`、`docs/metrics.md`、`docs/prd.md` 等文档在主工作区/master 上，不在 spike 分支 commit 中是因为未 rebase，不是遗漏）；报告对它们只读引用。
+口径更正（2026-12-29，依 qa 终验 `docs/discovery/qa-spike-final.md`）：§5 空载内存改为私有工作集/私有提交双口径（原 WorkingSetSize 直接相加 442 MB 含共享页重复计数，不作预算口径）；「带 node.exe 便携目录 96.67 MB」标注为尺寸估算、非已验证自包含发行包。分支说明：本 spike 分支基于 main `c2151c5`/`950f884`（原 `master` 已改名 `main`），**尚未 rebase 到 main 的 `c8e05c1`/`e115a3a`**（`docs/problem.md`、`docs/experience.md`、`docs/metrics.md`、`docs/prd.md` 等文档在主工作区/main 上，不在 spike 分支 commit 中是因为未 rebase，不是遗漏）；报告对它们只读引用。
 
 ## 1. 做了什么（D1–D14）
 
@@ -144,4 +144,4 @@ node bin/baton.js serve --provider anthropic --port 3717 --data-dir .baton
 - Hero flow 证据与 A1–A7/E1 对照：`docs/architecture/hero-flow-evidence.md`、`experiments/hero-flow/`
 - Tauri 测量：`docs/architecture/tauri-measure.md`、`experiments/tauri-measure/results.json`
 - 桌面技术栈选项：`docs/architecture/desktop-stack-options.md`
-- 体验/指标口径（单一事实源，主工作区/master 只读引用）：`docs/experience.md`、`docs/metrics.md`、`docs/discovery/qa-c1-acceptance.md`、`docs/discovery/qa-d4-d6-check.md`、`docs/discovery/qa-spike-final.md`。注：spike 分支尚未 rebase 到 master `c8e05c1`/`e115a3a`，上述 problem/experience/metrics/prd 文档不在 spike 分支 commit 中是因为未 rebase，不是遗漏。
+- 体验/指标口径（单一事实源，主工作区/main 只读引用；原 master 已改名 main）：`docs/experience.md`、`docs/metrics.md`、`docs/discovery/qa-c1-acceptance.md`、`docs/discovery/qa-d4-d6-check.md`、`docs/discovery/qa-spike-final.md`。注：spike 分支尚未 rebase 到 main `c8e05c1`/`e115a3a`，上述 problem/experience/metrics/prd 文档不在 spike 分支 commit 中是因为未 rebase，不是遗漏。

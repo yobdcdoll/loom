@@ -43,6 +43,7 @@ const STATE_CHANGING = {
 
 /** Events that may only occur while the run is `running`; they do not change state. */
 export const PASSIVE_EVENT_TYPES = Object.freeze([
+  'baseline.completed',
   'step.started',
   'llm.responded',
   'tool.called',
@@ -50,6 +51,8 @@ export const PASSIVE_EVENT_TYPES = Object.freeze([
   'step.finished',
   'verify.completed',
   'workspace.changed',
+  'workspace.outside_changed',
+  'workspace.volatile',
   'handoff',
 ]);
 

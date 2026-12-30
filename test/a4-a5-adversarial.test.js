@@ -170,7 +170,8 @@ test('A4 post-command parent-tree audit catches dynamically built escape paths (
   assert.equal(fs.existsSync(path.join(parent, 'outside5.txt')), true);
   assert.equal(result.summary.status, 'failed');
   assert.equal(result.summary.error.code, 'WORKSPACE_ESCAPE');
-  assert.match(result.summary.error.message, /workspace escape detected/);
+  assert.match(result.summary.error.message, /Files outside the task directory were modified/);
+  assert.match(result.summary.error.message, /move the task directory to an isolated location/);
   const toolResult = result.events.find((e) => e.type === 'tool.result');
   assert.equal(toolResult.payload.ok, false);
   assert.equal(toolResult.payload.error.code, 'WORKSPACE_ESCAPE');
@@ -249,7 +250,9 @@ test('A4 verify command escaping the parent tree is fatal WORKSPACE_ESCAPE (not 
   });
   assert.equal(result.summary.status, 'failed');
   assert.equal(result.summary.error.code, 'WORKSPACE_ESCAPE');
-  assert.equal(result.summary.verifyAttempts, 1);
+  // The baseline verification runs the same command first, so the escape is caught there.
+  assert.equal(result.summary.verifyAttempts, 0);
+  assert.equal(result.events.some((e) => e.type === 'baseline.completed' && e.payload.ok === false), true);
   assert.equal(result.events.some((e) => e.type === 'run.finished'), false);
   assert.equal(fs.existsSync(path.join(parent, 'verify-escape.txt')), true);
 });

@@ -50,7 +50,8 @@ Usage:
   baton replay --file <events.jsonl> [--json]
 
   baton action --run <runId> --type <${ACTION_TYPES.join('|')}>
-               [--payload '<json>'] [--actor user] [--timeout-ms <n>] [--data-dir .baton] [--json]
+               [--payload '<json>' | --payload-file <file> | --note '<text>']
+               [--actor user] [--timeout-ms <n>] [--data-dir .baton] [--json]
   baton actions --run <runId> [--data-dir .baton] [--json]
 
   baton serve [--port 3717] [--host 127.0.0.1] [--provider anthropic|scripted]
@@ -118,6 +119,14 @@ function formatSummary(summary) {
   lines.push(
     `calls:        llm=${summary.llmCalls} tool=${summary.toolCalls} toolFailures=${summary.toolFailures} tokens=${summary.tokensUsed} (in=${summary.inputTokens}, out=${summary.outputTokens})`,
   );
+  if (summary.baseline) {
+    const b = summary.baseline;
+    const counts =
+      b.testCounts && typeof b.testCounts.total === 'number'
+        ? `, tests=${b.testCounts.passed}/${b.testCounts.total} passed`
+        : '';
+    lines.push(`baseline:     ${b.ok ? 'ok' : 'not ok'} (exit=${b.exitCode ?? 'none'}${counts})`);
+  }
   if (summary.verifyCommand) {
     lines.push(
       `verify:       ${summary.verifyCommand} (attempts=${summary.verifyAttempts}, verified=${summary.verified})`,
@@ -168,6 +177,73 @@ function loadJsonObjectFlag(value, name) {
     throw new UsageError(`--${name} must be a JSON object`);
   }
   return parsed;
+}
+
+/**
+ * Payload for `baton action`, robust against Windows cmd/PowerShell quoting:
+ *   --payload '<json>'      JSON object (outer single/double quotes are stripped
+ *                           when the shell passed them through literally, and
+ *                           backslash-escaped quotes are tolerated)
+ *   --payload-file <file>   read a JSON object from a file (no shell quoting at all)
+ *   --note '<text>'         shorthand for {"note":"<text>"} (no JSON needed)
+ */
+function loadActionPayloadFromArgs(args) {
+  let payload;
+  if (args['payload-file'] !== undefined) {
+    if (typeof args['payload-file'] !== 'string' || args['payload-file'] === '') {
+      throw new UsageError('--payload-file requires a file path');
+    }
+    let text;
+    try {
+      text = fs.readFileSync(args['payload-file'], 'utf8');
+    } catch (err) {
+      throw new UsageError(`cannot read --payload-file ${args['payload-file']}: ${err.message}`);
+    }
+    let parsed;
+    try {
+      parsed = JSON.parse(text);
+    } catch (err) {
+      throw new UsageError(`--payload-file ${args['payload-file']} is not valid JSON: ${err.message}`);
+    }
+    if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      throw new UsageError('--payload-file must contain a JSON object');
+    }
+    payload = parsed;
+  }
+  if (args.payload !== undefined) {
+    if (typeof args.payload !== 'string') throw new UsageError('--payload requires a JSON object string');
+    let raw = args.payload;
+    const candidates = [raw];
+    let stripped = raw.trim();
+    if (stripped.length >= 2 && ((stripped.startsWith("'") && stripped.endsWith("'")) || (stripped.startsWith('"') && stripped.endsWith('"')))) {
+      stripped = stripped.slice(1, -1);
+      candidates.push(stripped);
+    }
+    if (stripped.includes('\\"')) candidates.push(stripped.replace(/\\"/g, '"'));
+    if (stripped.includes("\\'")) candidates.push(stripped.replace(/\\'/g, "'"));
+    let parsed = null;
+    let lastErr = null;
+    for (const candidate of candidates) {
+      try {
+        parsed = JSON.parse(candidate);
+        break;
+      } catch (err) {
+        lastErr = err;
+      }
+    }
+    if (parsed === null) {
+      throw new UsageError(`--payload is not valid JSON: ${lastErr?.message ?? 'parse error'}`);
+    }
+    if (typeof parsed !== 'object' || Array.isArray(parsed)) {
+      throw new UsageError('--payload must be a JSON object');
+    }
+    payload = { ...(payload ?? {}), ...parsed };
+  }
+  if (args.note !== undefined) {
+    if (typeof args.note !== 'string') throw new UsageError('--note requires a text value');
+    payload = { ...(payload ?? {}), note: args.note };
+  }
+  return payload ?? {};
 }
 
 async function cmdRun(argv) {
@@ -318,7 +394,7 @@ async function cmdAction(argv) {
   }
   const dataDir = typeof args['data-dir'] === 'string' ? args['data-dir'] : DEFAULT_DATA_DIR;
   const actor = typeof args.actor === 'string' && args.actor ? args.actor : 'user';
-  const payload = loadJsonObjectFlag(args.payload, 'payload');
+  const payload = loadActionPayloadFromArgs(args);
   const timeoutMs =
     args['timeout-ms'] !== undefined ? parseIntegerFlag(args['timeout-ms'], 'timeout-ms', { min: 1 }) : undefined;
   const jsonOutput = args.json === true;

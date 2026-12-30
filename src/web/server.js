@@ -193,6 +193,11 @@ function syntheticFailedSummary(runId, goal, err) {
     toolFailures: 0,
     verifyAttempts: 0,
     verified: null,
+    baseline: null,
+    verifyTestCounts: null,
+    volatilePaths: [],
+    volatileSampleMs: null,
+    outsideChanges: [],
     inputTokens: 0,
     outputTokens: 0,
     tokensUsed: 0,
@@ -291,6 +296,8 @@ export function createWebServer({
     const hub = createHub(runId);
     runs.set(runId, hub);
 
+    const origin =
+      typeof body.origin === 'string' && /^[A-Za-z0-9_-]{1,32}$/.test(body.origin) ? body.origin : 'web';
     const taskPromise = runTask({
       runId,
       goal: body.goal,
@@ -304,7 +311,7 @@ export function createWebServer({
       toolContext: { dir },
       toolTimeoutMs,
       signal: hub.controller.signal,
-      origin: 'web',
+      origin,
       parentRunId: typeof body.parentRunId === 'string' && body.parentRunId ? body.parentRunId : null,
       transport: {
         publish: (event) => hub.publish(event),

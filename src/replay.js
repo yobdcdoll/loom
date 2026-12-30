@@ -67,6 +67,29 @@ function normalizeWorkspaceChanged(p) {
   };
 }
 
+function normalizeTestCounts(tc) {
+  if (!tc || typeof tc !== 'object' || Array.isArray(tc)) return null;
+  const out = {};
+  for (const key of ['total', 'passed', 'failed', 'errors', 'skipped']) {
+    const v = tc[key];
+    if (typeof v !== 'number' || !Number.isFinite(v) || v < 0) return null;
+    out[key] = Math.round(v);
+  }
+  return out;
+}
+
+function normalizeBaseline(p) {
+  return {
+    command: typeof p.command === 'string' ? p.command : null,
+    exitCode: typeof p.exitCode === 'number' ? p.exitCode : null,
+    ok: p.ok === true,
+    durationMs: num(p.durationMs),
+    timedOut: p.timedOut === true,
+    aborted: p.aborted === true,
+    testCounts: normalizeTestCounts(p.testCounts),
+  };
+}
+
 /**
  * @param {Array<{v?:number, seq:number, ts:string, runId:string, type:string, payload:object}>} inputEvents
  * @returns {object} run summary
@@ -107,6 +130,11 @@ export function replayEvents(inputEvents) {
     toolFailures: 0,
     verifyAttempts: 0,
     verified: null,
+    baseline: null,
+    verifyTestCounts: null,
+    volatilePaths: [],
+    volatileSampleMs: null,
+    outsideChanges: [],
     inputTokens: 0,
     outputTokens: 0,
     tokensUsed: 0,
@@ -209,6 +237,23 @@ export function replayEvents(inputEvents) {
       case 'step.started':
         summary.stepsStarted += 1;
         break;
+      case 'baseline.completed':
+        summary.baseline = normalizeBaseline(p);
+        break;
+      case 'workspace.volatile':
+        summary.volatilePaths = Array.isArray(p.paths) ? p.paths.filter((x) => typeof x === 'string') : [];
+        summary.volatileSampleMs = typeof p.sampleMs === 'number' && Number.isFinite(p.sampleMs) ? p.sampleMs : null;
+        break;
+      case 'workspace.outside_changed':
+        summary.outsideChanges.push({
+          phase: typeof p.phase === 'string' ? p.phase : null,
+          added: Array.isArray(p.added) ? p.added.filter((x) => typeof x === 'string') : [],
+          modified: Array.isArray(p.modified) ? p.modified.filter((x) => typeof x === 'string') : [],
+          deleted: Array.isArray(p.deleted) ? p.deleted.filter((x) => typeof x === 'string') : [],
+          outside: Array.isArray(p.outside) ? p.outside.filter((x) => typeof x === 'string') : [],
+          message: typeof p.message === 'string' ? p.message : null,
+        });
+        break;
       case 'llm.responded': {
         summary.llmCalls += 1;
         const u = p.usage && typeof p.usage === 'object' ? p.usage : {};
@@ -239,6 +284,7 @@ export function replayEvents(inputEvents) {
       case 'verify.completed':
         summary.verifyAttempts += 1;
         summary.verified = p.ok === true;
+        summary.verifyTestCounts = normalizeTestCounts(p.testCounts);
         break;
       case 'handoff':
         summary.handoffs += 1;

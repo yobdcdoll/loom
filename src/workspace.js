@@ -348,27 +348,82 @@ export function initWorkspace(dir, { dataDir = null, excludeDirs = DEFAULT_EXCLU
   };
 }
 
-function diffParentTree(workspace) {
-  const current = snapshotParentTree(workspace.parentRoot, {
-    excludePaths: workspace.parentExcludePaths,
-    excludeDirs: workspace.excludeDirs,
-    limits: workspace.parentLimits,
-  });
+function diffParentTree(workspace, { current = null } = {}) {
+  const snap =
+    current ??
+    snapshotParentTree(workspace.parentRoot, {
+      excludePaths: workspace.parentExcludePaths,
+      excludeDirs: workspace.excludeDirs,
+      limits: workspace.parentLimits,
+    });
   const baseline = workspace.parentBaseline;
+  const volatile = workspace.parentVolatile instanceof Set ? workspace.parentVolatile : new Set();
   const added = [];
   const modified = [];
   const deleted = [];
-  for (const [p, h] of current.files) {
+  for (const [p, h] of snap.files) {
+    if (volatile.has(p)) continue;
     if (!baseline.has(p)) added.push(p);
     else if (baseline.get(p) !== h) modified.push(p);
   }
   for (const p of baseline.keys()) {
-    if (!current.files.has(p)) deleted.push(p);
+    if (volatile.has(p)) continue;
+    if (!snap.files.has(p)) deleted.push(p);
   }
   added.sort();
   modified.sort();
   deleted.sort();
-  return { added, modified, deleted, truncated: current.truncated };
+  return { added, modified, deleted, truncated: snap.truncated, files: snap.files };
+}
+
+/**
+ * Two-sample volatile detection on the parent tree (before the run is queued):
+ * files that change between sample 1 (the baseline) and sample 2 (~sampleMs
+ * later) are marked volatile and excluded from escape judgement for this run
+ * (e.g. an external logger writing in the parent directory). Recorded in
+ * run.queued.workspaceVolatile + summary.volatilePaths (not silent).
+ * Skipped (0ms) when the parent tree has no files at all.
+ */
+export async function detectVolatileParentFiles(workspace, { sampleMs = 300 } = {}) {
+  const baseline = workspace.parentBaseline;
+  if (!baseline || baseline.size === 0 || sampleMs <= 0) {
+    workspace.parentVolatile = new Set();
+    return { sampleMs: 0, paths: [], skipped: true };
+  }
+  await new Promise((resolve) => setTimeout(resolve, sampleMs));
+  const second = snapshotParentTree(workspace.parentRoot, {
+    excludePaths: workspace.parentExcludePaths,
+    excludeDirs: workspace.excludeDirs,
+    limits: workspace.parentLimits,
+  });
+  const paths = new Set();
+  for (const [p, h] of second.files) {
+    if (!baseline.has(p) || baseline.get(p) !== h) paths.add(p);
+  }
+  for (const p of baseline.keys()) {
+    if (!second.files.has(p)) paths.add(p);
+  }
+  workspace.parentVolatile = paths;
+  // Rebase to sample 2 so the observed transition itself is not reported later;
+  // volatile paths stay excluded from escape judgement.
+  workspace.parentBaseline = second.files;
+  workspace.parentBaselineTruncated = second.truncated;
+  return { sampleMs, paths: [...paths].sort(), skipped: false };
+}
+
+/** Re-snapshot the parent tree after acknowledging outside-window changes. */
+function rebaselineParentTree(workspace, currentFiles) {
+  if (currentFiles) {
+    workspace.parentBaseline = currentFiles;
+    return;
+  }
+  const snap = snapshotParentTree(workspace.parentRoot, {
+    excludePaths: workspace.parentExcludePaths,
+    excludeDirs: workspace.excludeDirs,
+    limits: workspace.parentLimits,
+  });
+  workspace.parentBaseline = snap.files;
+  workspace.parentBaselineTruncated = snap.truncated;
 }
 
 function summarizePaths(label, list, max = 5) {
@@ -377,12 +432,39 @@ function summarizePaths(label, list, max = 5) {
   return `${label}: ${shown}${list.length > max ? ` (+${list.length - max} more)` : ''}`;
 }
 
+function describeOutsideChange(violations) {
+  const parts = [
+    summarizePaths('modified', violations.modified),
+    summarizePaths('added', violations.added),
+    summarizePaths('deleted', violations.deleted),
+  ].filter(Boolean);
+  return (
+    `Files outside the task directory were modified (${parts.join('; ') || 'unknown paths'}). ` +
+    'Only files inside the task directory may be changed. ' +
+    'If another program (logger/editor) wrote these files, move the task directory to an isolated location and retry; ' +
+    'otherwise check whether a command wrote outside the task directory.'
+  );
+}
+
 /**
  * Post-command / pre-terminal workspace guard.
- * Returns { ok, code: 'GIT_MUTATION_DETECTED'|'WORKSPACE_ESCAPE'|null, error, headAfter, violations? }.
+ *
+ * options.mode:
+ *   - 'command' (default): inside a run_command / verify execution window —
+ *     any non-volatile parent-tree change is a fatal WORKSPACE_ESCAPE.
+ *   - 'outside': between steps / pre-terminal audit — non-volatile parent-tree
+ *     changes are returned as warnings (WORKSPACE_OUTSIDE_CHANGED) and the
+ *     parent baseline is refreshed (rebaselined) so an external process writing
+ *     between steps is not blamed on the next command. Git mutations remain
+ *     fatal in both modes.
+ *
+ * Returns { ok, code: 'GIT_MUTATION_DETECTED'|'WORKSPACE_ESCAPE'|null, error,
+ *           headAfter, violations?, warnings? }.
  */
-export function checkWorkspaceGuard(workspace) {
-  if (!workspace) return { ok: true, headAfter: null, error: null, code: null };
+export function checkWorkspaceGuard(workspace, { mode = 'command' } = {}) {
+  if (!workspace) return { ok: true, headAfter: null, error: null, code: null, warnings: [] };
+  const outsideMode = mode === 'outside';
+  const warnings = [];
 
   // 1. Git integrity fingerprint (audit, not just HEAD).
   const fp = computeGitFingerprint(workspace.dir);
@@ -466,13 +548,22 @@ export function checkWorkspaceGuard(workspace) {
           if (!isInsideOrSame(realDir, abs)) outside.push(p);
         }
         if (outside.length > 0) {
-          return {
-            ok: false,
-            code: 'WORKSPACE_ESCAPE',
-            headAfter: workspace.baselineHead ? gitHead(workspace.dir) : null,
-            error: `changes detected outside the task directory: ${outside.join(', ')}`,
-            violations: { outside },
-          };
+          const message = `changes detected outside the task directory: ${outside.join(', ')}`;
+          if (outsideMode) {
+            warnings.push({
+              type: 'WORKSPACE_OUTSIDE_CHANGED',
+              message: `${message}. Files outside the task directory changed between steps (outside any command window); recorded as a warning, not a failure.`,
+              violations: { added: [], modified: [], deleted: [], outside },
+            });
+          } else {
+            return {
+              ok: false,
+              code: 'WORKSPACE_ESCAPE',
+              headAfter: workspace.baselineHead ? gitHead(workspace.dir) : null,
+              error: message,
+              violations: { outside },
+            };
+          }
         }
       }
     }
@@ -480,20 +571,35 @@ export function checkWorkspaceGuard(workspace) {
 
   // 3. Parent-directory tree snapshot diff (A4 audit).
   if (workspace.parentBaseline) {
-    const diff = diffParentTree(workspace);
-    const parts = [
-      summarizePaths('added', diff.added),
-      summarizePaths('modified', diff.modified),
-      summarizePaths('deleted', diff.deleted),
-    ].filter(Boolean);
-    if (parts.length > 0) {
-      return {
-        ok: false,
-        code: 'WORKSPACE_ESCAPE',
-        headAfter: fp.present ? gitHead(workspace.dir) : null,
-        error: `workspace escape detected outside the task directory (${parts.join('; ')})`,
-        violations: { added: diff.added, modified: diff.modified, deleted: diff.deleted },
-      };
+    const current = snapshotParentTree(workspace.parentRoot, {
+      excludePaths: workspace.parentExcludePaths,
+      excludeDirs: workspace.excludeDirs,
+      limits: workspace.parentLimits,
+    });
+    const diff = diffParentTree(workspace, { current });
+    if (outsideMode) {
+      // Acknowledge/absorb external changes between steps so a later command is
+      // not blamed for them.
+      rebaselineParentTree(workspace, current.files);
+    }
+    if (diff.added.length > 0 || diff.modified.length > 0 || diff.deleted.length > 0) {
+      const violations = { added: diff.added, modified: diff.modified, deleted: diff.deleted };
+      const message = describeOutsideChange(violations);
+      if (outsideMode) {
+        warnings.push({
+          type: 'WORKSPACE_OUTSIDE_CHANGED',
+          message: `${message} (detected between steps / outside a command execution window; recorded as a warning, not a failure)`,
+          violations,
+        });
+      } else {
+        return {
+          ok: false,
+          code: 'WORKSPACE_ESCAPE',
+          headAfter: fp.present ? gitHead(workspace.dir) : null,
+          error: message,
+          violations,
+        };
+      }
     }
   }
 
@@ -502,6 +608,7 @@ export function checkWorkspaceGuard(workspace) {
     code: null,
     headAfter: fp.present ? gitHead(workspace.dir) : null,
     error: null,
+    warnings,
   };
 }
 

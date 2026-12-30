@@ -258,12 +258,20 @@ test('maxSteps exceeded right after a failed first verification (cannot start th
 
 test('maxMs exceeded while the verifier command is running -> budget_exceeded{limit:maxMs, attempt:1}, verify.completed aborted', async (t) => {
   const { workDir, dataDir } = setup(t);
-  const provider = createScriptedProvider([{ type: 'text', text: 'try 1' }, { type: 'text', text: 'unused' }]);
+  const provider = createScriptedProvider([
+    { type: 'tool_call', name: 'write_file', arguments: { path: 'ready.txt', content: 'go' } },
+    { type: 'text', text: 'try 1' },
+    { type: 'text', text: 'unused' },
+  ]);
+  // Baseline fails fast (no ready.txt); the verifier hangs only after the agent writes it.
+  const verifyCommand = nodeCommand(
+    "const fs=require('fs');if(!fs.existsSync('ready.txt'))process.exit(1);setTimeout(() => {}, 10000)",
+  );
   const started = Date.now();
   const result = await runTask({
     goal: 'Verifier hangs past maxMs',
-    verify: { command: nodeCommand('setTimeout(() => {}, 10000)') },
-    budget: { maxSteps: 10, maxMs: 150 },
+    verify: { command: verifyCommand },
+    budget: { maxSteps: 10, maxMs: 400 },
     toolTimeoutMs: 5000,
     provider,
     toolContext: { dir: workDir },
@@ -273,7 +281,7 @@ test('maxMs exceeded while the verifier command is running -> budget_exceeded{li
   assert.equal(result.summary.status, 'budget_exceeded');
   assert.equal(result.summary.stopReason, 'maxMs');
   assert.equal(result.summary.verifyAttempts, 1);
-  assert.equal(result.summary.stepsStarted, 2);
+  assert.equal(result.summary.stepsStarted, 3);
   const verifyEv = result.events.find((e) => e.type === 'verify.completed');
   assert.equal(verifyEv.payload.aborted, true);
   assert.equal(verifyEv.payload.ok, false);
@@ -281,11 +289,11 @@ test('maxMs exceeded while the verifier command is running -> budget_exceeded{li
   const last = result.events.at(-1);
   assert.equal(last.type, 'budget.exceeded');
   assert.equal(last.payload.limit, 'maxMs');
-  assert.equal(last.payload.limitValue, 150);
-  assert.equal(last.payload.step, 2);
+  assert.equal(last.payload.limitValue, 400);
+  assert.equal(last.payload.step, 3);
   assert.equal(last.payload.attempt, 1);
   assert.equal(result.events.at(-2).type, 'workspace.changed');
-  assert.ok(elapsed < 4000, `expected verifier killed near 150ms, took ${elapsed}ms`);
+  assert.ok(elapsed < 4000, `expected verifier killed near 400ms, took ${elapsed}ms`);
 });
 
 test('maxMs exceeded during the retry implementer LLM call -> budget_exceeded{limit:maxMs, attempt:1}', async (t) => {

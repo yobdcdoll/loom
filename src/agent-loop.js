@@ -32,6 +32,9 @@
 import { createAbortError, estimateTokens } from './llm.js';
 import { DEFAULT_MAX_VERIFY_RETRIES, DEFAULT_ROLES } from './task.js';
 import { createCommandVerifier } from './verifier.js';
+import { parseTestCounts } from './test-counts.js';
+import { checkWorkspaceGuard } from './workspace.js';
+import { shellPromptNote } from './tools/run-command.js';
 
 const DEFAULT_TOOL_TIMEOUT_MS = 30_000;
 const MAX_TIMER_MS = 2_147_483_647;
@@ -274,11 +277,59 @@ export async function runAgent({
   const maxRetries =
     Number.isInteger(maxVerifyRetries) && maxVerifyRetries >= 0 ? maxVerifyRetries : DEFAULT_MAX_VERIFY_RETRIES;
 
+  const workspace = toolContext?.workspace ?? null;
+
+  /**
+   * Parent-tree audit outside any command execution window (between steps,
+   * after the LLM response, before a verifier step). Non-volatile changes are
+   * recorded as `workspace.outside_changed` warnings and the parent baseline is
+   * refreshed; only git mutations remain fatal here. Inside a command window
+   * (run_command / verifier post-check) changes stay fatal WORKSPACE_ESCAPE.
+   */
+  const auditOutside = (phase, stepNumber) => {
+    if (!workspace) return null;
+    let audit;
+    try {
+      audit = checkWorkspaceGuard(workspace, { mode: 'outside' });
+    } catch (err) {
+      audit = {
+        ok: false,
+        code: 'WORKSPACE_ESCAPE',
+        error: `workspace guard failed: ${err?.message ?? String(err)}`,
+      };
+    }
+    if (audit && audit.ok === false) {
+      const code = audit.code === 'GIT_MUTATION_DETECTED' ? 'GIT_MUTATION_DETECTED' : 'WORKSPACE_ESCAPE';
+      return {
+        status: 'failed',
+        step: stepNumber ?? null,
+        error: makeError(audit.error ?? code, {
+          name: code === 'WORKSPACE_ESCAPE' ? 'WorkspaceEscapeError' : 'GitMutationError',
+          code,
+          retryable: false,
+        }),
+      };
+    }
+    for (const warning of audit?.warnings ?? []) {
+      const v = warning.violations ?? {};
+      log.append('workspace.outside_changed', {
+        phase,
+        added: Array.isArray(v.added) ? v.added : [],
+        modified: Array.isArray(v.modified) ? v.modified : [],
+        deleted: Array.isArray(v.deleted) ? v.deleted : [],
+        outside: Array.isArray(v.outside) ? v.outside : [],
+        message: typeof warning.message === 'string' ? warning.message : 'files outside the task directory changed',
+      });
+    }
+    return null;
+  };
+
   const messages = [
     {
       role: 'system',
       content:
-        'You are the implementer working on one task inside a task directory. Use the provided tools when needed to make progress toward the goal, then reply with a final text answer. An automated verifier will run a verification command after your final answer; if it fails you will receive the command, exit code, and output, and may fix the problem and try again.',
+        'You are the implementer working on one task inside a task directory. Use the provided tools when needed to make progress toward the goal, then reply with a final text answer. An automated verifier will run a verification command after your final answer; if it fails you will receive the command, exit code, and output, and may fix the problem and try again.' +
+        shellPromptNote(),
     },
     { role: 'user', content: buildUserPrompt(task) },
   ];
@@ -383,6 +434,9 @@ export async function runAgent({
     const boundary = checkBoundaries(step || null, verifyAttempts);
     if (boundary) return boundary;
 
+    const outsideBeforeStep = auditOutside('before-step', step || null);
+    if (outsideBeforeStep) return outsideBeforeStep;
+
     step += 1;
     stepsStarted += 1;
     log.append('step.started', { step, actor: implementerRole });
@@ -425,6 +479,12 @@ export async function runAgent({
     if (maxTokens !== null && tokensUsed > maxTokens) {
       guards.clear();
       return budgetOutcome(step, 'maxTokens', maxTokens, tokensUsed, verifyAttempts);
+    }
+
+    const outsideAfterLlm = auditOutside('after-llm', step);
+    if (outsideAfterLlm) {
+      guards.clear();
+      return outsideAfterLlm;
     }
 
     // ---- implementer tool call ----
@@ -500,6 +560,9 @@ export async function runAgent({
     const beforeVerify = checkBoundaries(step || null, nextAttempt);
     if (beforeVerify) return beforeVerify;
 
+    const outsideBeforeVerify = auditOutside('before-verify', step || null);
+    if (outsideBeforeVerify) return outsideBeforeVerify;
+
     emitHandoff(implementerRole, verifierRole, 'verify', nextAttempt);
 
     // ---- verifier step (deterministic strategy; no LLM call) ----
@@ -541,6 +604,7 @@ export async function runAgent({
         timedOut: verifyResult.timedOut,
         aborted: verifyResult.aborted,
         durationMs: verifyResult.durationMs,
+        testCounts: parseTestCounts(`${verifyResult.stdout ?? ''}\n${verifyResult.stderr ?? ''}`),
       });
 
       const stopAfterVerify = vGuards.stop(step, attempt);

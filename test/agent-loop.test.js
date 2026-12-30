@@ -50,6 +50,7 @@ test('normal completion: tool call then final text; events in order; runs inside
     [
       'run.queued',
       'run.started',
+      'baseline.completed',
       'step.started',
       'llm.responded',
       'tool.called',
@@ -221,7 +222,7 @@ test('step budget of 0 exceeds immediately after run.started', async (t) => {
   });
   assert.deepEqual(
     result.events.map((e) => e.type),
-    ['run.queued', 'run.started', 'workspace.changed', 'budget.exceeded'],
+    ['run.queued', 'run.started', 'baseline.completed', 'workspace.changed', 'budget.exceeded'],
   );
   assert.equal(result.summary.status, 'budget_exceeded');
   assert.equal(result.summary.stopReason, 'maxSteps');
@@ -320,7 +321,7 @@ test('cancellation while the LLM call is pending yields run.cancelled as the uni
   const { workDir, dataDir } = setup(t);
   const provider = createScriptedProvider([{ type: 'text', text: 'never', delayMs: 500 }]);
   const controller = new AbortController();
-  const abortTimer = setTimeout(() => controller.abort('user-cancel'), 30);
+  let abortTimer = null;
 
   const started = Date.now();
   const result = await runTask({
@@ -331,8 +332,14 @@ test('cancellation while the LLM call is pending yields run.cancelled as the uni
     toolContext: { dir: workDir },
     dataDir,
     signal: controller.signal,
+    // Abort only after the implementer step has started (past the baseline command).
+    onEvent: (ev) => {
+      if (ev.type === 'step.started' && !abortTimer) {
+        abortTimer = setTimeout(() => controller.abort('user-cancel'), 30);
+      }
+    },
   });
-  clearTimeout(abortTimer);
+  if (abortTimer) clearTimeout(abortTimer);
   const elapsed = Date.now() - started;
 
   assert.equal(result.summary.status, 'cancelled');

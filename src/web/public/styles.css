@@ -2,7 +2,7 @@
   --bg: #f6f7f9;
   --card: #ffffff;
   --text: #1c2330;
-  --muted: #6b7484;
+  --muted: #5a6373;
   --border: #e2e6ec;
   --accent: #2156d6;
   --accent-hover: #1a46b3;
@@ -32,10 +32,10 @@ body {
 .app {
   max-width: 920px;
   margin: 0 auto;
-  padding: 28px 18px 60px;
+  padding: 20px 18px 40px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
 }
 
 .top h1 {
@@ -54,7 +54,7 @@ body {
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  padding: 18px;
+  padding: 14px 18px;
 }
 
 .field {
@@ -85,6 +85,10 @@ textarea {
   background: #fff;
 }
 
+input[type='text'] {
+  text-overflow: ellipsis;
+}
+
 input:disabled,
 textarea:disabled {
   background: var(--muted-bg);
@@ -97,9 +101,14 @@ textarea {
 
 input:focus,
 textarea:focus,
-button:focus-visible {
+button:focus-visible,
+summary:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
+}
+
+summary:focus-visible {
+  border-radius: 4px;
 }
 
 .grid-2 {
@@ -108,7 +117,7 @@ button:focus-visible {
   gap: 12px;
 }
 
-@media (max-width: 680px) {
+@media (max-width: 520px) {
   .grid-2 {
     grid-template-columns: 1fr;
   }
@@ -123,7 +132,11 @@ button:focus-visible {
 .budget summary {
   cursor: pointer;
   user-select: none;
-  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 6px 0;
+  margin-bottom: 2px;
 }
 
 .actions {
@@ -147,6 +160,19 @@ button.primary {
 
 button.primary:hover:not(:disabled) {
   background: var(--accent-hover);
+}
+
+button.primary.demoted {
+  background: #fff;
+  color: var(--text);
+  border: 1px solid var(--border);
+  font-weight: 500;
+}
+
+button.primary.demoted:hover:not(:disabled) {
+  background: #fff;
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
 button.primary.cancel {
@@ -183,6 +209,21 @@ button.secondary:disabled {
   cursor: default;
 }
 
+button.secondary.primary-action {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+  font-weight: 600;
+  font-size: 14px;
+  padding: 8px 18px;
+}
+
+button.secondary.primary-action:hover:not(:disabled) {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+  color: #fff;
+}
+
 .error {
   margin: 0 0 10px;
   padding: 9px 12px;
@@ -217,7 +258,9 @@ button.secondary:disabled {
 
 .panel-title p {
   margin: 2px 0 0;
-  word-break: break-all;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .status {
@@ -257,8 +300,31 @@ button.secondary:disabled {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  max-height: 300px;
+  max-height: 200px;
   overflow-y: auto;
+}
+
+#run-panel {
+  display: flex;
+  flex-direction: column;
+}
+
+#run-panel .panel-head {
+  order: 0;
+}
+
+#run-panel #result {
+  order: 1;
+  scroll-margin-top: 10px;
+}
+
+#run-panel #timeline {
+  order: 2;
+  margin-top: 12px;
+}
+
+#run-panel #actions-box {
+  order: 3;
 }
 
 .timeline li {
@@ -308,8 +374,8 @@ button.secondary:disabled {
 }
 
 .result {
-  margin-top: 16px;
-  padding-top: 14px;
+  margin-top: 4px;
+  padding-top: 10px;
   border-top: 1px solid var(--border);
 }
 
@@ -390,7 +456,7 @@ button.secondary:disabled {
   line-height: 1.45;
   white-space: pre-wrap;
   word-break: break-word;
-  max-height: 220px;
+  max-height: 140px;
   overflow-y: auto;
 }
 
@@ -407,6 +473,41 @@ button.secondary:disabled {
 
 .file-list li {
   word-break: break-all;
+}
+
+.diff-stats {
+  margin-left: 8px;
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.diff-details {
+  margin: 4px 0 6px 0;
+}
+
+.diff-details > summary {
+  cursor: pointer;
+  font-size: 12.5px;
+  color: var(--accent);
+  min-height: 30px;
+  display: flex;
+  align-items: center;
+  user-select: none;
+}
+
+.diff-details > pre {
+  margin: 4px 0 0;
+  padding: 8px 10px;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-family: ui-monospace, Consolas, 'Courier New', monospace;
+  font-size: 12px;
+  line-height: 1.45;
+  white-space: pre;
+  overflow: auto;
+  max-height: 220px;
 }
 
 .badge {
@@ -443,6 +544,60 @@ button.secondary:disabled {
 
 .actions-box {
   background: #fff;
+}
+
+/* Compact layout for narrow / short viewports (e.g. 960x640 @150% = 640x427)
+   so the primary button stays in the first screen and pages stay shorter. */
+@media (max-height: 560px), (max-width: 680px) {
+  .app {
+    padding: 8px 12px 24px;
+    gap: 8px;
+  }
+  .top h1 {
+    font-size: 18px;
+  }
+  .top .sub {
+    font-size: 12px;
+    margin-top: 1px;
+  }
+  .card {
+    padding: 8px 12px;
+  }
+  .field {
+    gap: 3px;
+    margin-bottom: 6px;
+  }
+  .field > span {
+    font-size: 12px;
+  }
+  textarea {
+    height: 46px;
+    min-height: 40px;
+  }
+  input[type='text'],
+  input[type='number'] {
+    padding: 5px 8px;
+  }
+  .budget {
+    margin: 0 0 4px;
+  }
+  .budget summary {
+    min-height: 32px;
+    padding: 4px 0;
+    margin-bottom: 0;
+  }
+  button.primary {
+    padding: 7px 22px;
+  }
+  .timeline {
+    max-height: 130px;
+  }
+  .verify-box .output {
+    max-height: 100px;
+  }
+  .history-panel h2 {
+    margin-bottom: 6px;
+  }
 }
 
 .history-panel h2 {

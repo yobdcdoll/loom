@@ -134,10 +134,50 @@ export function checkCommandPathDenied(command) {
   return { denied: false, reason: null };
 }
 
+export function describeShell(platform = process.platform) {
+  return platform === 'win32'
+    ? 'You are on Windows: commands run through cmd.exe. Chain commands with && (do not use ; as a separator, and avoid POSIX "2>&1;"). Common cmd equivalents: type <file> (not cat), dir (not ls), del (not rm). Invoke python/node via PATH (e.g. python -m unittest, node --test).'
+    : 'Commands run through the system shell; chain commands with &&.';
+}
+
+/** Platform-specific shell note injected into the implementer system prompt. */
+export function shellPromptNote(platform = process.platform) {
+  return ` Shell: ${describeShell(platform)}`;
+}
+
+export function getRunCommandDescription(platform = process.platform) {
+  if (platform === 'win32') {
+    return 'Run a command in Windows cmd.exe inside the task directory. Returns exit code, stdout and stderr. Commands are limited to the task directory and a timeout. Chain commands with && (not ;). Use type/dir/del instead of POSIX cat/ls/rm.';
+  }
+  return 'Run a shell command inside the task directory. Returns exit code, stdout and stderr. Commands are limited to the task directory and a timeout.';
+}
+
+const CMD_SYNTAX_HINT =
+  'Hint: the shell is Windows cmd.exe — chain commands with && (; is not a command separator). Use cmd equivalents (type/dir/del) instead of POSIX cat/ls/rm, and run python/node via PATH.';
+
+const POSIX_COMMAND_RE = /(^|[\s"'])(cat|ls|rm|grep|sed|awk|pwd|touch|cp|mv|chmod|head|tail|wc|which|export)\s/;
+const CMD_ERROR_RE =
+  /is not recognized as an internal or external command|is not recognized as the name of a cmdlet|unrecognized arguments:|No such file or directory|The term '.*' is not recognized/i;
+
+/**
+ * Given a failed run_command invocation, return a cmd.exe hint when the
+ * command looks POSIX-style or the output looks like a cmd syntax error.
+ * Returns null when no hint applies (or on non-Windows platforms).
+ */
+export function cmdShellHint(command, result, platform = process.platform) {
+  if (platform !== 'win32') return null;
+  if (result && result.ok === true) return null;
+  const text = typeof command === 'string' ? command : '';
+  const output = `${result?.stdout ?? ''}\n${result?.stderr ?? ''}\n${result?.error?.message ?? ''}`;
+  const posixish = /;/.test(text) || /\b2>&1\b/.test(text) || POSIX_COMMAND_RE.test(text);
+  const looksLikeCmdError = CMD_ERROR_RE.test(output);
+  if (!posixish && !looksLikeCmdError) return null;
+  return CMD_SYNTAX_HINT;
+}
+
 export const RUN_COMMAND_TOOL_SPEC = Object.freeze({
   name: 'run_command',
-  description:
-    'Run a shell command inside the task directory. Returns exit code, stdout and stderr. Commands are limited to the task directory and a timeout.',
+  description: getRunCommandDescription(process.platform),
   parameters: {
     type: 'object',
     properties: {
@@ -334,15 +374,24 @@ export function createRunCommandTool() {
             try {
               const guard = checkWorkspaceGuard(ctx.workspace);
               if (!guard.ok) {
-                const message = `command rejected by workspace guard: ${guard.error}`;
                 result.ok = false;
-                result.error = { message, code: guard.code ?? 'WORKSPACE_ESCAPE' };
+                result.error = {
+                  message: guard.error || 'command rejected by workspace guard',
+                  code: guard.code ?? 'WORKSPACE_ESCAPE',
+                };
               }
             } catch (err) {
               const message = `workspace guard failed: ${err?.message ?? String(err)}`;
               result.ok = false;
               result.error = { message, code: 'WORKSPACE_ESCAPE' };
             }
+          }
+
+          // Windows cmd.exe syntax hint for the model (POSIX `;` / cmd errors).
+          const hint = cmdShellHint(command, result, process.platform);
+          if (hint) {
+            result.hint = hint;
+            if (result.error) result.error.message = `${result.error.message} ${hint}`;
           }
 
           resolve(result);

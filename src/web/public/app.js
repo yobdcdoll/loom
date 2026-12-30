@@ -65,11 +65,16 @@ const state = {
   primaryMode: 'start',
   source: null,
   lastVerify: null,
+  lastSummary: null,
+  patchText: null,
+  patchRunId: null,
   runMeta: { goal: '', dir: '', verifyCommand: '' },
   roles: { implementer: 'implementer', verifier: 'verifier' },
   maxVerifyRetries: 2,
   actions: [],
 };
+
+let pendingProgressTimer = null;
 
 /* ---------- small helpers ---------- */
 
@@ -174,6 +179,10 @@ function describeEvent(ev) {
       return { text: '任务已提交', tone: 'muted' };
     case 'run.started':
       return { text: '开始处理', tone: 'muted' };
+    case 'baseline.completed':
+      if (p.aborted) return { text: '基线检查被中断了', tone: 'muted' };
+      if (p.ok) return { text: '基线检查：验证命令当前已通过', tone: 'muted' };
+      return { text: `基线检查：验证命令当前未通过（退出码 ${p.exitCode ?? '无'}）`, tone: 'muted' };
     case 'step.started': {
       const who = roleLabel(p.actor);
       if (p.actor && p.actor === state.roles?.verifier) {
@@ -249,11 +258,12 @@ function setFormDisabled(disabled) {
   for (const input of [els.goal, els.dir, els.verify, els.maxSteps, els.maxMs]) input.disabled = disabled;
 }
 
-function setPrimaryStart() {
+function setPrimaryStart({ demoted = false } = {}) {
   state.primaryMode = 'start';
   els.primaryBtn.type = 'submit';
   els.primaryBtn.textContent = '开始';
   els.primaryBtn.classList.remove('cancel');
+  els.primaryBtn.classList.toggle('demoted', demoted === true);
   els.primaryBtn.disabled = false;
   setFormDisabled(false);
   renderHistory();
@@ -335,8 +345,10 @@ function readBudgetFromForm() {
   return { maxSteps, maxMs: Math.round(seconds * 1000) };
 }
 
-async function startRun() {
+async function startRun(options = {}) {
   clearFormError();
+  const parentRunId = typeof options.parentRunId === 'string' && options.parentRunId ? options.parentRunId : null;
+  const origin = typeof options.origin === 'string' && options.origin ? options.origin : 'web';
   const goal = els.goal.value.trim();
   const dir = els.dir.value.trim();
   const verifyCommand = els.verify.value.trim();
@@ -360,23 +372,50 @@ async function startRun() {
     return;
   }
 
+  clearPendingProgress();
+  els.primaryBtn.classList.remove('demoted');
   setPrimaryBusy('准备中…');
+  // Loading state: show the panel immediately with a clear "what is happening" line.
+  resetRunView();
+  els.runPanel.hidden = false;
+  els.runGoal.textContent = goal;
+  els.runMeta.textContent = `目录：${dir}`;
+  els.runMeta.title = dir;
+  setStatus('正在准备任务…', 'running');
+  const preparingItem = document.createElement('li');
+  preparingItem.className = 'muted';
+  preparingItem.textContent = '正在准备任务…';
+  els.timeline.appendChild(preparingItem);
+  pendingProgressTimer = setTimeout(() => {
+    pendingProgressTimer = null;
+    if (!state.activeRunId && state.primaryMode === 'start') {
+      const li = document.createElement('li');
+      li.className = 'muted';
+      li.textContent = '已经超过 10 秒，仍在准备任务，请稍候…';
+      els.timeline.appendChild(li);
+    }
+  }, 10_000);
+
   let res;
   let data;
   try {
     res = await fetch('/api/runs', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ goal, dir, verifyCommand, budget }),
+      body: JSON.stringify({ goal, dir, verifyCommand, budget, parentRunId, origin }),
     });
     data = await res.json().catch(() => ({}));
   } catch {
+    clearPendingProgress();
     setPrimaryStart();
+    els.runPanel.hidden = true;
     showFormError('没能连上本地服务。下一步：确认 BATON 还开着，然后重试。');
     return;
   }
+  clearPendingProgress();
   if (!res.ok) {
     setPrimaryStart();
+    els.runPanel.hidden = true;
     const detail = typeof data.error === 'string' && data.error ? `${data.error}` : '没能开始这个任务。';
     showFormError(`${detail} 下一步：检查目录路径、验证命令和目标后重试。`);
     return;
@@ -387,18 +426,30 @@ async function startRun() {
   await openRun(data.runId, { goal, dir, verifyCommand });
 }
 
+function clearPendingProgress() {
+  if (pendingProgressTimer) {
+    clearTimeout(pendingProgressTimer);
+    pendingProgressTimer = null;
+  }
+}
+
 async function openRun(runId, fallbackMeta = null) {
   closeSource();
   resetRunView();
   state.currentRunId = runId;
   state.lastVerify = null;
+  state.lastSummary = null;
+  state.patchText = null;
+  state.patchRunId = null;
   state.actions = [];
   state.roles = { implementer: 'implementer', verifier: 'verifier' };
   state.maxVerifyRetries = 2;
   state.runMeta = fallbackMeta ?? { goal: '', dir: '', verifyCommand: '' };
+  els.primaryBtn.classList.remove('demoted');
   els.runPanel.hidden = false;
   els.runGoal.textContent = fallbackMeta?.goal ?? '载入中…';
-  els.runMeta.textContent = '';
+  els.runMeta.textContent = fallbackMeta?.dir ? `目录：${fallbackMeta.dir}` : '';
+  els.runMeta.title = fallbackMeta?.dir ?? '';
   setStatus('载入中…', 'running');
   try {
     history.replaceState(null, '', `#${runId}`);
@@ -425,6 +476,7 @@ async function openRun(runId, fallbackMeta = null) {
     };
   }
   els.runMeta.textContent = state.runMeta.dir ? `目录：${state.runMeta.dir}` : '';
+  els.runMeta.title = state.runMeta.dir ?? '';
   if (summary && TERMINAL_STATUSES.has(summary.status)) {
     setStatus(statusLabel(summary.status), statusTone(summary.status));
   } else {
@@ -478,7 +530,7 @@ function explainFailure(summary) {
   if (code === 'VERIFICATION_FAILED') {
     return {
       reason: `验证没有通过（一共试了 ${summary.verifyAttempts || 1} 轮），已停下交给你。`,
-      next: '下一步：看上面的验证输出，重新开始并调整目标，或换一条验证命令再试。',
+      next: '下一步：看上面的验证输出，点「重试此任务」再试，或调整目标/验证命令后重新开始。',
     };
   }
   if (code === 'VERIFICATION_REQUIRED') {
@@ -489,8 +541,8 @@ function explainFailure(summary) {
   }
   if (code === 'WORKSPACE_ESCAPE') {
     return {
-      reason: '这一步想改任务目录以外的东西，我拦下了，任务已停下。',
-      next: '下一步：只改当前目录里的文件，重新开始一个新任务。',
+      reason: `任务目录外有文件被修改${extractOutsideFiles(message)}。任务只允许改任务目录内的文件。`,
+      next: '下一步：若这是其他程序（日志/编辑器）在写，请把任务目录移到独立位置后点「重试此任务」；否则检查命令是否写了目录外路径。',
     };
   }
   if (code === 'GIT_MUTATION_DETECTED') {
@@ -526,6 +578,16 @@ function explainFailure(summary) {
   return { reason: '任务没有完成。', next: '下一步：检查目录、目标和验证命令后重新开始。' };
 }
 
+/** Pull the outside paths out of a WORKSPACE_ESCAPE error message for plain-language display. */
+function extractOutsideFiles(message) {
+  const text = String(message ?? '');
+  const paren = /\(([^()]*)\)/.exec(text);
+  if (paren && /(modified|added|deleted|outside)/i.test(paren[1])) return `：${clip(paren[1], 160)}`;
+  const afterColon = /outside the task directory:\s*([^.\n]+)/i.exec(text);
+  if (afterColon && afterColon[1].trim()) return `：${clip(afterColon[1].trim(), 160)}`;
+  return '';
+}
+
 function explainBudget(summary) {
   const limit = summary.stopReason;
   if (limit === 'maxSteps') {
@@ -557,8 +619,11 @@ function renderVerifyBox(summary) {
     return;
   }
   els.verifyBox.hidden = false;
+  const counts = summary.verifyTestCounts;
+  const countsText =
+    counts && typeof counts.total === 'number' ? `；${counts.passed}/${counts.total} 项测试通过` : '';
   if (summary.verified === true) {
-    els.verifyVerdict.textContent = '验证通过：验证命令运行成功（退出码 0）。';
+    els.verifyVerdict.textContent = `验证通过：验证命令运行成功（退出码 0${countsText}）。`;
     els.verifyVerdict.className = 'verdict ok';
   } else if (summary.verified === false) {
     els.verifyVerdict.textContent = `验证未通过（共试了 ${summary.verifyAttempts} 轮）：${verifyBrief(last)}`;
@@ -581,6 +646,44 @@ function clipBlock(text, max) {
 
 const CHANGE_LABELS = { added: '新增', modified: '修改', deleted: '删除' };
 
+/** Split a workspace.patch text into per-file sections (unified diff or hash manifest). */
+function parsePatchSections(patchText) {
+  const sections = new Map();
+  if (typeof patchText !== 'string' || patchText === '') return sections;
+  const lines = patchText.split(/\r?\n/);
+  let currentPath = null;
+  let currentLines = [];
+  const flush = () => {
+    if (currentPath) sections.set(currentPath, currentLines.join('\n'));
+  };
+  for (const line of lines) {
+    const m = /^diff --git a\/(.+?) b\/(.+)$/.exec(line);
+    if (m) {
+      flush();
+      currentPath = m[2] || m[1];
+      currentLines = [line];
+    } else if (currentPath) {
+      currentLines.push(line);
+    }
+  }
+  flush();
+  return sections;
+}
+
+function patchStats(section) {
+  if (typeof section !== 'string') return null;
+  let added = 0;
+  let removed = 0;
+  let binary = false;
+  for (const line of section.split(/\r?\n/)) {
+    if (line.startsWith('+++') || line.startsWith('---')) continue;
+    if (line.startsWith('+')) added += 1;
+    else if (line.startsWith('-')) removed += 1;
+    if (/^Binary files .* differ$/.test(line)) binary = true;
+  }
+  return { added, removed, binary };
+}
+
 function renderDiffBox(summary) {
   const wc = summary.workspaceChanged;
   if (!wc) {
@@ -598,25 +701,63 @@ function renderDiffBox(summary) {
     els.diffFiles.appendChild(li);
     return;
   }
+  const patchText = state.patchRunId === summary.runId ? state.patchText : null;
+  const sections = parsePatchSections(patchText);
+  const isManifest = typeof patchText === 'string' && /^# BATON workspace patch manifest/m.test(patchText);
   for (const f of files) {
     const li = document.createElement('li');
+    const header = document.createElement('div');
     const badge = document.createElement('span');
     badge.className = `badge ${f.change}`;
     badge.textContent = CHANGE_LABELS[f.change] ?? '改动';
-    li.appendChild(badge);
-    li.appendChild(document.createTextNode(f.path));
+    header.appendChild(badge);
+    header.appendChild(document.createTextNode(f.path));
+    const section = sections.get(f.path) ?? null;
+    const stats = section ? patchStats(section) : null;
+    if (stats) {
+      const statsEl = document.createElement('span');
+      statsEl.className = 'diff-stats';
+      statsEl.textContent = stats.binary ? '二进制' : isManifest ? 'hash 清单' : `+${stats.added} −${stats.removed}`;
+      header.appendChild(statsEl);
+    }
+    li.appendChild(header);
+    if (section) {
+      const details = document.createElement('details');
+      details.className = 'diff-details';
+      const sum = document.createElement('summary');
+      sum.textContent = isManifest ? '查看改动记录' : '查看 diff';
+      const pre = document.createElement('pre');
+      pre.textContent = section;
+      details.appendChild(sum);
+      details.appendChild(pre);
+      li.appendChild(details);
+    }
     els.diffFiles.appendChild(li);
   }
+}
+
+function loadPatch(runId, summary) {
+  if (!summary.workspaceChanged) return;
+  fetch(`/api/runs/${runId}/patch`)
+    .then((res) => (res.ok ? res.text() : null))
+    .then((text) => {
+      if (text === null) return;
+      if (state.currentRunId !== runId) return;
+      state.patchText = text;
+      state.patchRunId = runId;
+      if (state.lastSummary && state.lastSummary.runId === runId) renderDiffBox(state.lastSummary);
+    })
+    .catch(() => {});
 }
 
 function renderResultActions(summary) {
   els.resultActions.replaceChildren();
   if (!TERMINAL_STATUSES.has(summary.status)) return;
   const runId = summary.runId;
-  const addButton = (label, handler) => {
+  const addButton = (label, handler, { primary = false } = {}) => {
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'secondary';
+    btn.className = primary ? 'secondary primary-action' : 'secondary';
     btn.textContent = label;
     btn.addEventListener('click', async () => {
       btn.disabled = true;
@@ -628,16 +769,39 @@ function renderResultActions(summary) {
     });
     els.resultActions.appendChild(btn);
   };
+  const hasFiles = Boolean(summary.workspaceChanged && summary.workspaceChanged.files.length > 0);
+  const canRetry = Boolean(summary.verifyCommand && (summary.workspace?.dir || state.runMeta.dir));
+  const primaryKind = hasFiles && summary.verifyCommand ? 'export_patch' : summary.status === 'failed' || summary.status === 'budget_exceeded' ? 'retry' : hasFiles ? 'export_patch' : summary.verifyCommand ? 'verify_rerun' : 'mark_done';
   if (summary.verifyCommand) {
-    addButton('复跑验证', () => runAction(runId, 'verify_rerun'));
+    addButton('复跑验证', () => runAction(runId, 'verify_rerun'), { primary: primaryKind === 'verify_rerun' });
   }
-  if (summary.workspaceChanged && summary.workspaceChanged.files.length > 0) {
-    addButton('导出 patch', async () => {
-      const ok = await runAction(runId, 'export_patch');
-      if (ok) await downloadPatch(runId);
-    });
+  if (hasFiles) {
+    addButton(
+      '导出 patch',
+      async () => {
+        const ok = await runAction(runId, 'export_patch');
+        if (ok) await downloadPatch(runId);
+      },
+      { primary: primaryKind === 'export_patch' },
+    );
   }
-  addButton('标记完成', () => runAction(runId, 'mark_done'));
+  addButton('标记完成', () => runAction(runId, 'mark_done'), { primary: primaryKind === 'mark_done' });
+  if (canRetry) {
+    addButton('重试此任务', () => retryRun(summary), { primary: primaryKind === 'retry' });
+  }
+}
+
+async function retryRun(summary) {
+  const goal = summary.goal ?? state.runMeta.goal ?? '';
+  const dir = summary.workspace?.dir ?? state.runMeta.dir ?? '';
+  const verifyCommand = summary.verifyCommand ?? state.runMeta.verifyCommand ?? '';
+  els.goal.value = goal;
+  els.dir.value = dir;
+  els.dir.title = dir;
+  els.verify.value = verifyCommand;
+  els.verify.title = verifyCommand;
+  if (state.primaryMode === 'cancel') return;
+  await startRun({ parentRunId: summary.runId, origin: 'retry' });
 }
 
 async function downloadPatch(runId) {
@@ -741,17 +905,19 @@ function finishRun(runId, summary) {
   if (state.currentRunId !== runId) return;
   if (summary.roles && typeof summary.roles === 'object') state.roles = summary.roles;
   if (typeof summary.maxVerifyRetries === 'number') state.maxVerifyRetries = summary.maxVerifyRetries;
+  state.lastSummary = summary;
   if (state.activeRunId === runId) {
     state.activeRunId = null;
-    setPrimaryStart();
+    setPrimaryStart({ demoted: true });
   } else if (!state.activeRunId) {
-    setPrimaryStart();
+    setPrimaryStart({ demoted: true });
   }
 
   setStatus(statusLabel(summary.status), statusTone(summary.status));
   els.runGoal.textContent = summary.goal ?? state.runMeta.goal ?? '任务';
   const dir = summary.workspace?.dir ?? state.runMeta.dir ?? '';
   els.runMeta.textContent = dir ? `目录：${dir}` : '';
+  els.runMeta.title = dir;
 
   els.result.hidden = false;
   els.result.className = 'result';
@@ -800,6 +966,7 @@ function finishRun(runId, summary) {
 
   renderVerifyBox(summary);
   renderDiffBox(summary);
+  loadPatch(runId, summary);
 
   const parts = [`${summary.stepsStarted} 步`, `用时 ${formatDuration(summary.durationMs)}`];
   if (summary.toolCalls > 0) parts.push(`${summary.toolCalls} 次工具操作`);
@@ -810,6 +977,25 @@ function finishRun(runId, summary) {
   renderResultActions(summary);
   loadActions(runId);
   loadHistory();
+
+  // UI-02: bring the result into the first screen when a run reaches a terminal
+  // state (respect prefers-reduced-motion).
+  const reduceMotion =
+    typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const scrollToResult = () => {
+    if (state.currentRunId !== runId) return;
+    try {
+      els.result.scrollIntoView({ block: 'start', behavior: reduceMotion ? 'auto' : 'smooth' });
+    } catch {
+      try {
+        els.result.scrollIntoView();
+      } catch {
+        /* ignore */
+      }
+    }
+  };
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(scrollToResult);
+  else scrollToResult();
 }
 
 /* ---------- history ---------- */
@@ -853,6 +1039,12 @@ async function loadHistory() {
 }
 
 /* ---------- wiring ---------- */
+
+for (const input of [els.dir, els.verify]) {
+  input.addEventListener('input', () => {
+    input.title = input.value;
+  });
+}
 
 els.form.addEventListener('submit', (e) => {
   e.preventDefault();
