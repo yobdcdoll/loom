@@ -1,0 +1,128 @@
+[
+  {
+    "name": "text on surface",
+    "fg": "#17191C",
+    "bg": "#FFFFFF",
+    "ratio": 17.61,
+    "pass": true
+  },
+  {
+    "name": "text-2 on surface",
+    "fg": "#4B5563",
+    "bg": "#FFFFFF",
+    "ratio": 7.56,
+    "pass": true
+  },
+  {
+    "name": "text-2 on app",
+    "fg": "#4B5563",
+    "bg": "#F6F6F7",
+    "ratio": 7,
+    "pass": true
+  },
+  {
+    "name": "text-muted on surface",
+    "fg": "#626C7D",
+    "bg": "#FFFFFF",
+    "ratio": 5.3,
+    "pass": true
+  },
+  {
+    "name": "text-muted on app",
+    "fg": "#626C7D",
+    "bg": "#F6F6F7",
+    "ratio": 4.91,
+    "pass": true
+  },
+  {
+    "name": "text-muted on surface-2",
+    "fg": "#626C7D",
+    "bg": "#FAFAFB",
+    "ratio": 5.08,
+    "pass": true
+  },
+  {
+    "name": "text-muted on selected",
+    "fg": "#626C7D",
+    "bg": "#EEF2FF",
+    "ratio": 4.74,
+    "pass": true
+  },
+  {
+    "name": "placeholder on surface",
+    "fg": "#667085",
+    "bg": "#FFFFFF",
+    "ratio": 4.97,
+    "pass": true
+  },
+  {
+    "name": "primary text on primary-soft",
+    "fg": "#4F46E5",
+    "bg": "#EEF2FF",
+    "ratio": 5.62,
+    "pass": true
+  },
+  {
+    "name": "on-primary on primary",
+    "fg": "#FFFFFF",
+    "bg": "#4F46E5",
+    "ratio": 6.29,
+    "pass": true
+  },
+  {
+    "name": "on-primary on primary-hover",
+    "fg": "#FFFFFF",
+    "bg": "#4338CA",
+    "ratio": 7.9,
+    "pass": true
+  },
+  {
+    "name": "success on success-bg",
+    "fg": "#166534",
+    "bg": "#ECFDF3",
+    "ratio": 6.76,
+    "pass": true
+  },
+  {
+    "name": "warning on warning-bg",
+    "fg": "#B45309",
+    "bg": "#FFF7ED",
+    "ratio": 4.73,
+    "pass": true
+  },
+  {
+    "name": "danger-text on danger-bg",
+    "fg": "#B91C1C",
+    "bg": "#FEF2F2",
+    "ratio": 5.91,
+    "pass": true
+  },
+  {
+    "name": "danger-text on surface",
+    "fg": "#B91C1C",
+    "bg": "#FFFFFF",
+    "ratio": 6.47,
+    "pass": true
+  },
+  {
+    "name": "diff-add-text on diff-add-bg",
+    "fg": "#166534",
+    "bg": "#ECFDF3",
+    "ratio": 6.76,
+    "pass": true
+  },
+  {
+    "name": "diff-del-text on diff-del-bg",
+    "fg": "#B91C1C",
+    "bg": "#FEF2F2",
+    "ratio": 5.91,
+    "pass": true
+  },
+  {
+    "name": "text on hunk-bg",
+    "fg": "#17191C",
+    "bg": "#F3F4F6",
+    "ratio": 16,
+    "pass": true
+  }
+]

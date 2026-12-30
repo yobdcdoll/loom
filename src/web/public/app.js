@@ -22,6 +22,145 @@ import { renderMarkdown } from './markdown.js';
 
 const $ = (id) => document.getElementById(id);
 
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+/** Build a 16px inline SVG icon that references the symbol sprite in index.html. */
+function icon(name, extraClass = '') {
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('class', extraClass ? `icon ${extraClass}` : 'icon');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('focusable', 'false');
+  const use = document.createElementNS(SVG_NS, 'use');
+  use.setAttribute('href', `#i-${name}`);
+  svg.appendChild(use);
+  return svg;
+}
+
+/** Update a button label while preserving its leading icon. */
+function setBtnLabel(btn, text) {
+  if (!btn) return;
+  const label = btn.querySelector('.btn-label');
+  if (label) label.textContent = text;
+  else btn.textContent = text;
+}
+
+/** Inline copy feedback (✓ for 1.5s, no toast). */
+function flashCopied(btn, ok, defaultLabel) {
+  if (!btn) return;
+  const label = btn.querySelector('.copy-label') || btn.querySelector('.btn-label');
+  const setLabel = (text) => {
+    if (label) label.textContent = text;
+    else btn.textContent = text;
+  };
+  if (btn._copyTimer) clearTimeout(btn._copyTimer);
+  btn.classList.toggle('is-copied', ok);
+  setLabel(ok ? '已复制' : '复制失败');
+  btn._copyTimer = setTimeout(() => {
+    btn.classList.remove('is-copied');
+    setLabel(defaultLabel || '复制');
+  }, 1500);
+}
+
+/** A small ghost copy button with inline icon that copies text from a callback. */
+function makeCopyButton(getText, { label = '复制', className = 'ghost sm copy-btn', title = '' } = {}) {
+  const btn = make('button', className);
+  btn.type = 'button';
+  btn.title = title || label;
+  btn.setAttribute('aria-label', title || label);
+  btn.appendChild(icon('copy', 'icon-sm'));
+  const text = make('span', 'copy-label', label);
+  btn.appendChild(text);
+  btn.addEventListener('click', async (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const ok = await copyToClipboard(getText());
+    flashCopied(btn, ok, label);
+  });
+  return btn;
+}
+
+/** Visual empty / loading / error blocks (icon + title + one-line guidance). */
+function makeStateBlock({ kind = 'empty', iconName = 'info', title = '', text = '', action = null } = {}) {
+  const wrap = make('div', `state-block state-${kind}`);
+  if (kind === 'loading') {
+    const spin = make('span', 'spinner state-spinner');
+    spin.setAttribute('aria-hidden', 'true');
+    wrap.appendChild(spin);
+  } else {
+    const badge = make('div', 'empty-icon');
+    badge.appendChild(icon(iconName, 'icon'));
+    wrap.appendChild(badge);
+  }
+  if (title) wrap.appendChild(make('h3', 'state-title', title));
+  if (text) wrap.appendChild(make('p', 'state-text', text));
+  if (action && typeof action.onClick === 'function') {
+    const btn = make('button', action.primary === false ? 'secondary' : 'primary');
+    btn.type = 'button';
+    if (action.icon) btn.appendChild(icon(action.icon, 'icon-sm'));
+    btn.appendChild(make('span', 'btn-label', action.label || ''));
+    btn.addEventListener('click', action.onClick);
+    wrap.appendChild(btn);
+  }
+  return wrap;
+}
+
+function makeSkeletonBlock(lines = 3) {
+  const wrap = make('div', 'skeleton-blocks');
+  for (let i = 0; i < lines; i += 1) {
+    const block = make('div', i === 0 ? 'skeleton skeleton-title' : 'skeleton skeleton-line');
+    wrap.appendChild(block);
+  }
+  return wrap;
+}
+
+/* Human-readable permission labels (internal profile descriptions stay hidden). */
+function humanPermissionLabel(agentId, permissionId) {
+  if (!permissionId) return '未选择';
+  if (permissionId === 'full-access') return '完全访问（谨慎）';
+  if (/read|plan|ask|ro\b/i.test(permissionId)) return '只读查看';
+  const profile = permissionProfile(agentId, permissionId);
+  if (profile?.id === 'full-access') return '完全访问（谨慎）';
+  if (profile?.id === 'default' || permissionId === 'default') return '可改文件并运行命令';
+  return profile?.label || permissionId;
+}
+
+function humanPermissionDescription(agentId, permissionId) {
+  if (permissionId === 'full-access') {
+    return '跳过全部权限检查，可修改文件、执行命令，且不受项目目录限制；只在明确授权的任务上开启。';
+  }
+  if (/read|plan|ask|ro\b/i.test(permissionId || '')) {
+    return '只读查看项目内容，不修改文件也不执行命令。';
+  }
+  return '可以改项目里的文件并运行命令；不是系统级沙箱，命令可能触达项目目录之外。';
+}
+
+function formatWorkDuration(ms) {
+  if (typeof ms !== 'number' || !Number.isFinite(ms)) return '—';
+  if (ms < 1000) return `${Math.max(0, Math.round(ms))} 毫秒`;
+  if (ms < 60_000) return `${Math.round(ms / 1000)} 秒`;
+  const totalSec = Math.round(ms / 1000);
+  if (totalSec < 3600) return `${Math.floor(totalSec / 60)} 分 ${totalSec % 60} 秒`;
+  const h = Math.floor(totalSec / 3600);
+  const m = Math.floor((totalSec % 3600) / 60);
+  return `${h} 小时 ${m} 分`;
+}
+
+function middleTruncate(text, max = 64) {
+  const str = String(text ?? '');
+  if (str.length <= max) return str;
+  const keep = Math.max(8, max - 1);
+  const head = Math.ceil(keep * 0.45);
+  const tail = keep - head;
+  return `${str.slice(0, head)}…${str.slice(-tail)}`;
+}
+
+function formatShortTime(ts) {
+  if (!ts) return '';
+  const d = new Date(ts);
+  if (Number.isNaN(d.getTime())) return '';
+  return d.toLocaleTimeString('zh-CN', { hour12: false, hour: '2-digit', minute: '2-digit' });
+}
+
 const els = {
   addToggle: $('add-project-toggle'),
   addForm: $('add-project-form'),
@@ -39,6 +178,11 @@ const els = {
   viewProject: $('view-project'),
   projectName: $('project-name'),
   projectDir: $('project-dir'),
+  projectPathCopy: $('project-path-copy'),
+  projectAgentChip: $('project-agent-chip'),
+  projectPermissionChip: $('project-permission-chip'),
+  projectEmptyState: $('project-empty-state'),
+  projectStartedState: $('project-started-state'),
   overviewNewSessionBtn: $('overview-new-session-btn'),
   overviewDir: $('overview-dir'),
   overviewPermission: $('overview-permission'),
@@ -49,6 +193,7 @@ const els = {
 
   viewNewSession: $('view-new-session'),
   backFromNew: $('back-from-new'),
+  newSessionCrumb: $('new-session-crumb'),
   newSessionTitle: $('new-session-title'),
   newSessionDir: $('new-session-dir'),
   runForm: $('run-form'),
@@ -57,6 +202,7 @@ const els = {
   agentList: $('agent-list'),
   permissionList: $('permission-list'),
   advancedPermissions: $('advanced-permissions'),
+  advancedCurrent: $('advanced-current'),
   permissionRiskNote: $('permission-risk-note'),
   formError: $('form-error'),
   formStatus: $('form-status'),
@@ -65,12 +211,25 @@ const els = {
 
   viewSession: $('view-session'),
   backFromSession: $('back-from-session'),
+  sessionProjectName: $('session-project-name'),
+  sessionTitleText: $('session-title-text'),
   sessionTitleInput: $('session-title-input'),
   sessionTitleEdit: $('session-title-edit'),
   sessionTitleSave: $('session-title-save'),
   sessionTitleCancel: $('session-title-cancel'),
   sessionTitleError: $('session-title-error'),
   sessionMeta: $('session-meta'),
+  sessionDetailDir: $('session-detail-dir'),
+  sessionDetailAgent: $('session-detail-agent'),
+  sessionDetailPermission: $('session-detail-permission'),
+  sessionDetailId: $('session-detail-id'),
+  sessionAgentLabel: $('session-agent-label'),
+  sessionUpdated: $('session-updated'),
+  sessionExportBtn: $('session-export-btn'),
+  sessionMore: $('session-more'),
+  sessionRunningBar: $('session-running-bar'),
+  sessionRunningText: $('session-running-text'),
+  sessionQueueCount: $('session-queue-count'),
   sessionStatus: $('session-status'),
   sessionTurnCount: $('session-turn-count'),
   sessionStopBtn: $('session-stop-btn'),
@@ -82,15 +241,19 @@ const els = {
   turnError: $('turn-error'),
   turnHint: $('turn-hint'),
   turnSendBtn: $('turn-send-btn'),
+  composerAgentName: $('composer-agent-name'),
+  composerMode: $('composer-mode'),
   queueTray: $('queue-tray'),
   queueStatus: $('queue-status'),
   queueList: $('queue-list'),
   queueResumeBtn: $('queue-resume-btn'),
   queueClearBtn: $('queue-clear-btn'),
+  queueToggleBtn: $('queue-toggle-btn'),
   jumpLatestBtn: $('jump-latest-btn'),
 
   viewRun: $('view-run'),
   backFromRun: $('back-from-run'),
+  runBackLabel: $('run-back-label'),
   runGoal: $('run-goal'),
   runMeta: $('run-meta'),
   runStatus: $('run-status'),
@@ -477,7 +640,10 @@ function setView(name) {
 
 function setBackTarget(target) {
   state.backTarget = target === 'unassigned' ? 'unassigned' : 'project';
-  els.backFromRun.textContent = state.backTarget === 'unassigned' ? '← 返回未归属 / 旧原型' : '← 返回项目';
+  const label = state.backTarget === 'unassigned' ? '返回未归属记录' : '返回项目';
+  els.backFromRun.setAttribute('aria-label', label);
+  els.backFromRun.title = label;
+  if (els.runBackLabel) els.runBackLabel.textContent = state.backTarget === 'unassigned' ? '未归属记录' : '项目';
 }
 
 /* ---------- API helpers ---------- */
@@ -528,8 +694,9 @@ function renderProjectTree() {
     const runningCount = sessions.filter((s) => s.running || s.lastStatus === 'running').length;
 
     const row = make('div', 'tree-project-row');
-    const toggle = make('button', 'tree-toggle', expanded ? '▾' : '▸');
+    const toggle = make('button', 'tree-toggle');
     toggle.type = 'button';
+    toggle.appendChild(icon('chevron-right', 'icon-sm tree-toggle-icon'));
     toggle.setAttribute('aria-expanded', String(expanded));
     toggle.setAttribute('aria-label', `${expanded ? '折叠' : '展开'} ${project.name || project.dir} 的会话列表`);
     toggle.title = expanded ? '折叠会话列表' : '展开会话列表';
@@ -542,17 +709,22 @@ function renderProjectTree() {
     main.type = 'button';
     const isActiveProject = state.selectedProjectId === project.id && !state.unassignedActive && !state.selectedSessionId;
     if (isActiveProject) main.classList.add('active');
-    main.title = `${project.name || project.dir} · ${project.dir}`;
+    main.title = `${project.name || project.dir}\n${project.dir}`;
+    main.appendChild(icon('folder', 'icon-sm p-icon'));
     main.appendChild(make('span', 'p-name', project.name || project.dir));
     if (runningCount > 0) {
-      main.appendChild(make('span', 'tree-running-dot', '●'));
+      const dot = make('span', 'tree-running-dot');
+      dot.setAttribute('aria-label', `${runningCount} 个会话运行中`);
+      dot.title = `${runningCount} 个会话运行中`;
+      main.appendChild(dot);
     }
     main.addEventListener('click', () => selectProject(project.id, { toggle: true }));
 
-    const addBtn = make('button', 'tree-new-session', '＋');
+    const addBtn = make('button', 'tree-new-session');
     addBtn.type = 'button';
-    addBtn.title = '新建会话';
+    addBtn.title = '新会话';
     addBtn.setAttribute('aria-label', `在 ${project.name || project.dir} 新建会话`);
+    addBtn.appendChild(icon('message-square-plus', 'icon-sm'));
     addBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       selectProject(project.id, { toggle: false, show: false });
@@ -568,29 +740,35 @@ function renderProjectTree() {
     sub.hidden = !expanded;
     if (expanded) {
       if (sessions.length === 0) {
-        const empty = make('li', 'tree-empty muted small', '还没有会话');
+        const empty = make('li', 'tree-empty');
+        empty.appendChild(icon('message-square', 'icon-sm'));
+        empty.appendChild(make('span', 'muted small', '还没有会话'));
         sub.appendChild(empty);
       }
       for (const session of sessions) {
         const sli = document.createElement('li');
         const btn = make('button', 'tree-session');
         btn.type = 'button';
+        btn.dataset.sessionId = session.id;
         if (state.selectedSessionId === session.id && state.view === 'session') btn.classList.add('active');
-        const tone = statusTone(session.running ? 'running' : session.lastStatus);
+        const running = Boolean(session.running);
+        const tone = statusTone(running ? 'running' : session.lastStatus);
         const dot = make('span', `status-dot ${tone}`);
-        const label = statusLabel(session.running ? 'running' : session.lastStatus);
+        const label = statusLabel(running ? 'running' : session.lastStatus);
         dot.title = label;
         dot.setAttribute('aria-label', label);
         const textWrap = make('span', 'tree-session-body');
         const title = make('span', 'tree-session-title', session.title || '未命名会话');
         title.title = session.title || '';
-        const metaText = `${session.turnCount ?? 0} 轮${session.updatedAt ? ` · ${formatTime(session.updatedAt)}` : ''}`;
+        const timeTxt = formatShortTime(session.updatedAt);
+        const turns = session.turnCount ?? 0;
+        const metaText = [timeTxt, `${turns} 轮`].filter(Boolean).join(' · ');
         const meta = make('span', 'tree-session-meta', metaText);
         textWrap.appendChild(title);
         textWrap.appendChild(meta);
         btn.appendChild(dot);
         btn.appendChild(textWrap);
-        btn.title = `${session.title || ''}\n${label} · ${metaText}`;
+        btn.title = `${session.title || ''}\n${project.name || project.dir} · ${agentName(session.agent)} · ${label} · ${metaText}`;
         btn.addEventListener('click', () => openSession(session.id));
         sli.appendChild(btn);
         sub.appendChild(sli);
@@ -599,6 +777,18 @@ function renderProjectTree() {
     li.appendChild(sub);
     els.projectList.appendChild(li);
   }
+  updateProjectEmptyState();
+}
+
+function updateProjectEmptyState() {
+  if (!els.projectEmptyState || !els.projectStartedState) return;
+  const project = currentProject();
+  if (!project || state.view !== 'project') return;
+  const sessions = state.sessionsByProject[project.id];
+  if (!Array.isArray(sessions)) return;
+  const hasSessions = sessions.length > 0;
+  els.projectEmptyState.hidden = hasSessions;
+  els.projectStartedState.hidden = !hasSessions;
 }
 
 function toggleProjectExpanded(projectId, force) {
@@ -666,7 +856,7 @@ function setAddProjectError(message) {
     els.addProjectError.hidden = true;
     return;
   }
-  els.addProjectError.textContent = message;
+  els.addProjectError.replaceChildren(icon('alert-triangle', 'icon-sm'), make('span', 'error-text', message));
   els.addProjectError.hidden = false;
 }
 
@@ -693,13 +883,13 @@ async function submitAddProject(event) {
   }
   els.addProjectSubmit.disabled = true;
   const previousLabel = els.addProjectSubmit.textContent;
-  els.addProjectSubmit.textContent = '正在添加…';
+  setBtnLabel(els.addProjectSubmit, '正在添加…');
   const result = await apiJson('/api/projects', {
     method: 'POST',
     body: name ? { dir: rawDir, name } : { dir: rawDir },
   });
   els.addProjectSubmit.disabled = false;
-  els.addProjectSubmit.textContent = previousLabel;
+  setBtnLabel(els.addProjectSubmit, previousLabel);
   if (result.status === 0) {
     setAddProjectError('没能连上本地服务。下一步：确认 BATON 还开着，然后重试。');
     return;
@@ -778,20 +968,29 @@ function renderProjectOverview() {
   const project = currentProject();
   if (!project) return;
   els.projectName.textContent = project.name || project.dir;
-  els.projectDir.textContent = project.dir;
+  els.projectDir.textContent = middleTruncate(project.dir, 72);
   els.projectDir.title = project.dir;
-  els.overviewDir.textContent = project.dir;
-  els.overviewDir.title = project.dir;
+  if (els.overviewDir) {
+    els.overviewDir.textContent = project.dir;
+    els.overviewDir.title = project.dir;
+  }
 
   const agentId = project.defaultAgent || 'claude-code';
   const agent = agentById(agentId);
-  const profile = permissionProfile(agentId, agent?.defaultPermission || 'default');
-  els.overviewPermission.textContent = profile
-    ? `${profile.label}（${profile.id}）— ${profile.description}`
-    : '默认档（启动后由 agent 提供）';
+  const defaultPermission = agent?.defaultPermission || 'default';
+  const permissionLabelText = humanPermissionLabel(agentId, defaultPermission);
+  els.overviewPermission.textContent = permissionLabelText;
+  els.overviewPermission.title = humanPermissionDescription(agentId, defaultPermission);
+  if (els.projectPermissionChip) els.projectPermissionChip.title = humanPermissionDescription(agentId, defaultPermission);
   els.overviewAgent.textContent = agent
     ? `${agent.displayName || agent.id}${agent.version ? ` ${agent.version}` : ''} · ${agent.available ? '可用' : '不可用'}`
     : agentId;
+  if (els.projectAgentChip) {
+    els.projectAgentChip.title = agent
+      ? `${agent.displayName || agent.id}${agent.version ? ` ${agent.version}` : ''}${agent.available ? '' : '（不可用）'}`
+      : agentId;
+    els.projectAgentChip.classList.toggle('is-unavailable', Boolean(agent && !agent.available));
+  }
 
   els.overviewSamples.replaceChildren();
   for (const sample of SAMPLE_GOALS) {
@@ -801,6 +1000,7 @@ function renderProjectOverview() {
     btn.addEventListener('click', () => startNewSession(sample.goal));
     els.overviewSamples.appendChild(btn);
   }
+  updateProjectEmptyState();
 }
 
 function renderRunsList(runs, container, { fromUnassigned = false } = {}) {
@@ -813,13 +1013,13 @@ function renderRunsList(runs, container, { fromUnassigned = false } = {}) {
     const goal = run.goal || '（没有目标）';
     top.appendChild(make('span', 'session-goal', goal));
     const badges = make('span', 'session-badges');
-    if (run.legacy) badges.appendChild(make('span', 'badge legacy', '旧原型'));
+    if (run.legacy) badges.appendChild(make('span', 'badge legacy', '旧版记录'));
     badges.appendChild(make('span', `status ${statusTone(run.status)}`, statusLabel(run.status)));
     top.appendChild(badges);
     btn.appendChild(top);
     const meta = make('div', 'session-meta');
     const time = formatTime(run.queuedAt ?? run.startedAt);
-    const agentTxt = run.legacy ? '旧原型' : agentName(run.agent?.id);
+    const agentTxt = run.legacy ? '旧版记录' : agentName(run.agent?.id);
     const dur = typeof run.durationMs === 'number' ? ` · 耗时 ${formatDuration(run.durationMs)}` : '';
     const fileCount = Array.isArray(run.workspaceChanged?.files) ? run.workspaceChanged.files.length : 0;
     const filesTxt = fileCount > 0 ? ` · 改动 ${fileCount} 个文件` : '';
@@ -847,6 +1047,8 @@ async function loadUnassigned({ showView = false } = {}) {
   if (Array.isArray(data?.runs)) runs = data.runs;
   state.unassignedRuns = runs;
   els.unassignedCount.textContent = runs.length > 0 ? String(runs.length) : '';
+  // Secondary group: only appears when there really are unattributed records.
+  els.unassignedBtn.hidden = runs.length === 0;
   if (showView) {
     renderRunsList(runs, els.unassignedList, { fromUnassigned: true });
     els.unassignedEmpty.hidden = runs.length > 0;
@@ -909,8 +1111,12 @@ function startNewSession(prefill = '') {
     wantedPermission = typeof prefill.permission === 'string' ? prefill.permission : null;
   }
 
+  els.newSessionTitle.textContent = '新建会话';
   els.newSessionDir.textContent = project.dir;
   els.newSessionDir.title = project.dir;
+  if (els.newSessionCrumb) els.newSessionCrumb.textContent = project.name || project.dir;
+  const advanced = $('composer-advanced');
+  if (advanced) advanced.open = false;
   els.goal.value = goalText;
   clearFormError();
   setSubmitting(false);
@@ -932,6 +1138,7 @@ function startNewSession(prefill = '') {
   renderAgents();
   renderPermissions();
   updatePermissionRiskNote();
+  updateAdvancedSummary();
   updateComposerState();
   setBackTarget('project');
   setView('new-session');
@@ -970,6 +1177,7 @@ function renderAgents() {
       renderAgents();
       renderPermissions();
       updatePermissionRiskNote();
+      updateAdvancedSummary();
       updateComposerState();
     });
     const body = make('span', 'option-body');
@@ -979,7 +1187,7 @@ function renderAgents() {
     titleRow.appendChild(make('span', `pill ${agent.available ? 'ok' : 'err'}`, agent.available ? '可用' : '不可用'));
     body.appendChild(titleRow);
     if (agent.available) {
-      body.appendChild(make('span', 'option-desc', '在项目目录里以无界面方式运行，你把一句话目标交给它。'));
+      body.appendChild(make('span', 'option-desc', '在项目目录里运行，你把一句话目标交给它。'));
     } else {
       const reason = typeof agent.reason === 'string' && agent.reason ? `：${clip(agent.reason, 140)}` : '';
       body.appendChild(
@@ -1004,14 +1212,15 @@ function buildPermissionOption(profile) {
     if (!input.checked || state.submitting) return;
     state.selectedPermission = profile.id;
     updatePermissionRiskNote();
+    updateAdvancedSummary();
     updateComposerState();
   });
   const body = make('span', 'option-body');
   const titleRow = make('span', 'option-title-row');
-  titleRow.appendChild(make('span', 'option-title', profile.label || profile.id));
+  titleRow.appendChild(make('span', 'option-title', humanPermissionLabel(state.selectedAgentId, profile.id)));
   if (profile.id === 'default') titleRow.appendChild(make('span', 'pill', '默认'));
   body.appendChild(titleRow);
-  body.appendChild(make('span', 'option-desc', profile.description || ''));
+  body.appendChild(make('span', 'option-desc', humanPermissionDescription(state.selectedAgentId, profile.id)));
   label.appendChild(input);
   label.appendChild(body);
   return label;
@@ -1027,7 +1236,7 @@ function renderPermissions() {
   }
   const profiles = Array.isArray(agent.permissionProfiles) ? agent.permissionProfiles : [];
   if (!profiles.length) {
-    els.permissionList.appendChild(make('p', 'muted small', '这个 agent 没有提供权限档。'));
+    els.permissionList.appendChild(make('p', 'muted small', '这个 agent 没有提供权限设置。'));
     return;
   }
   if (!profiles.some((p) => p.id === state.selectedPermission)) {
@@ -1042,13 +1251,13 @@ function renderPermissions() {
     const details = make('details', 'advanced');
     details.id = 'advanced-perms';
     if (state.selectedPermission === 'full-access') details.open = true;
-    details.appendChild(make('summary', 'advanced-summary', '高级（有风险）：完全访问权限'));
+    details.appendChild(make('summary', 'advanced-summary', '高级（有风险）：完全访问（谨慎）'));
     const body = make('div', 'advanced-body');
     body.appendChild(
       make(
         'p',
         'risk-note strong-risk',
-        '⚠ 风险提示：开启「完全访问」会跳过全部权限检查，agent 可以在不确认的情况下修改文件、执行命令，且不受项目目录限制。只在明确了解后果的任务上使用。',
+        '风险提示：开启「完全访问（谨慎）」会跳过全部权限检查，agent 可以在不确认的情况下修改文件、执行命令，且不受项目目录限制。只在明确了解后果的任务上使用。',
       ),
     );
     for (const profile of advanced) body.appendChild(buildPermissionOption(profile));
@@ -1057,12 +1266,19 @@ function renderPermissions() {
   }
 }
 
+function updateAdvancedSummary() {
+  if (!els.advancedCurrent) return;
+  const agent = currentAgent();
+  const agentTxt = agent ? `${agent.displayName || agent.id}${agent.version ? ` ${agent.version}` : ''}` : '未选择 agent';
+  const permTxt = humanPermissionLabel(state.selectedAgentId, state.selectedPermission);
+  els.advancedCurrent.textContent = state.selectedPermission ? `${agentTxt} · ${permTxt}` : agentTxt;
+}
+
 function updatePermissionRiskNote() {
-  const profile = permissionProfile(state.selectedAgentId, state.selectedPermission);
   const isRisk = state.selectedPermission === 'full-access';
   els.permissionRiskNote.hidden = !isRisk;
   if (isRisk) {
-    els.permissionRiskNote.textContent = `已选择高级档「${profile?.label || '完全访问'}」：会跳过全部权限检查，仅对明确授权的会话开启。`;
+    els.permissionRiskNote.textContent = '已选择「完全访问（谨慎）」：会跳过全部权限检查，仅对明确授权的会话开启。';
   }
 }
 
@@ -1083,10 +1299,11 @@ function updateComposerState() {
   } else if (!agent.available) {
     els.formHint.textContent = '当前没有可用的 agent：请确认 Claude Code 已安装并登录后刷新页面。';
   } else if (!canStartRun()) {
-    els.formHint.textContent = '先选择一个可用的 agent 和权限档。';
+    els.formHint.textContent = '先选择一个可用的 agent 和权限。';
   } else {
     els.formHint.textContent = '第一轮交给 agent 后，它会自己安排并自己跑测试；同一会话可以继续发下一轮。';
   }
+  updateAdvancedSummary();
 }
 
 function setSubmitting(on) {
@@ -1094,7 +1311,7 @@ function setSubmitting(on) {
   els.goal.disabled = on;
   els.formStatus.hidden = !on;
   if (on) els.formStatus.textContent = '正在启动 agent，马上进入会话页面…';
-  els.primaryBtn.textContent = on ? '正在启动…' : '开始';
+  setBtnLabel(els.primaryBtn, on ? '正在启动…' : '开始');
   els.primaryBtn.disabled = on || !canStartRun();
 }
 
@@ -1104,10 +1321,10 @@ function setFormError(message, action = null) {
     els.formError.hidden = true;
     return;
   }
-  els.formError.appendChild(document.createTextNode(message));
+  els.formError.appendChild(icon('alert-triangle', 'icon-sm'));
+  els.formError.appendChild(make('span', 'error-text', message));
   if (action && typeof action.onClick === 'function') {
-    els.formError.appendChild(document.createTextNode(' '));
-    const btn = make('button', 'inline-action', action.label);
+    const btn = make('button', 'secondary sm inline-action', action.label);
     btn.type = 'button';
     btn.addEventListener('click', action.onClick);
     els.formError.appendChild(btn);
@@ -1137,7 +1354,7 @@ function mapStartSessionError(res, data) {
     return { message: '这个项目找不到了。下一步：返回项目列表重新选择项目。' };
   }
   if (res.status === 400) {
-    return { message: '所选 agent 或权限档不可用。下一步：重新选择后重试。' };
+    return { message: '所选 agent 或权限不可用。下一步：重新选择后重试。' };
   }
   if (res.status >= 500) {
     return { message: '本地服务出错了。下一步：查看启动窗口里的信息后重试。' };
@@ -1166,7 +1383,7 @@ async function submitRun(event) {
     return;
   }
   if (!canStartRun()) {
-    setFormError('先选择一个权限档再点「开始」。');
+    setFormError('先选择一个权限再点「开始」。');
     return;
   }
   setSubmitting(true);
@@ -1232,7 +1449,7 @@ function updateRunMeta() {
     parts.push(`agent：${agentName(state.runMeta.agentId)}${version}`);
   }
   if (state.runMeta.permission) {
-    parts.push(`权限档：${permissionLabel(state.runMeta.agentId, state.runMeta.permission)}`);
+    parts.push(`权限：${humanPermissionLabel(state.runMeta.agentId, state.runMeta.permission)}`);
   }
   if (state.elapsedBase && !state.lastSummary) {
     parts.push(`已运行 ${formatClock(Date.now() - state.elapsedBase)}`);
@@ -1304,7 +1521,7 @@ function resetRunView() {
   els.legacyBadge.hidden = true;
   els.stopBtn.hidden = true;
   els.stopBtn.disabled = false;
-  els.stopBtn.textContent = '停止';
+  setBtnLabel(els.stopBtn, '停止');
 }
 
 function setStatus(text, tone) {
@@ -1379,7 +1596,7 @@ function describeActivity(p) {
       const command = typeof d?.command === 'string' && d.command ? d.command : summary || '(命令)';
       const chips = [];
       if (typeof d?.exitCode === 'number') {
-        chips.push({ text: `退出码 ${d.exitCode}`, tone: d.exitCode === 0 ? 'ok' : 'err' });
+        chips.push({ text: `exit ${d.exitCode}`, tone: d.exitCode === 0 ? 'ok' : 'err' });
       } else if (d?.ok === false) {
         chips.push({ text: '未成功', tone: 'warn' });
       }
@@ -1410,14 +1627,14 @@ function describeActivity(p) {
         tone: 'warn',
         line: `请求审批：${summary || '（无说明）'}`,
         detail: d ? JSON.stringify(d, null, 2) : null,
-        detailLabel: '查看详情',
+        detailLabel: '查看原始记录',
       };
     case 'question':
       return {
         tone: 'warn',
         line: `agent 提问：${summary || '（无内容）'}`,
         detail: typeof d?.text === 'string' ? d.text : d ? JSON.stringify(d, null, 2) : null,
-        detailLabel: '查看详情',
+        detailLabel: '查看原始记录',
       };
     case 'status': {
       const isResult = /^result:/.test(summary);
@@ -1444,7 +1661,7 @@ function describeActivity(p) {
         tone: 'muted',
         line: `${kind}：${summary || (d ? clip(JSON.stringify(d), 160) : '')}`.trim(),
         detail: d && !summary ? JSON.stringify(d, null, 2) : null,
-        detailLabel: '查看详情',
+        detailLabel: '查看原始记录',
       };
   }
 }
@@ -1459,7 +1676,7 @@ function describeEvent(ev) {
     case 'agent.launched': {
       const name = agentName(p.agent?.id);
       const version = p.agent?.version ? ` ${p.agent.version}` : '';
-      const perm = typeof p.permission === 'string' ? ` · 权限档：${permissionLabel(p.agent?.id, p.permission)}` : '';
+      const perm = typeof p.permission === 'string' ? ` · 权限：${humanPermissionLabel(p.agent?.id, p.permission)}` : '';
       return { tone: 'info', line: `已启动 ${name}${version}${perm}` };
     }
     case 'agent.session':
@@ -1472,7 +1689,7 @@ function describeEvent(ev) {
       return { tone: 'muted', line: `追加消息（${label}）：${clip(p.text ?? '', 120)}` };
     }
     case 'run.finished':
-      return { tone: 'success', line: `agent 正常结束（退出码 ${p.exitCode ?? 0}）` };
+      return { tone: 'success', line: `agent 正常结束（exit ${p.exitCode ?? 0}）` };
     case 'run.failed':
       return { tone: 'error', line: `运行没有完成：${humanFailureSummary(p.error)}` };
     case 'run.cancelled':
@@ -1514,7 +1731,7 @@ function buildTimelineItem(entry) {
 
   if (entry.detail !== null && entry.detail !== undefined) {
     const details = make('details', 'tl-details');
-    details.appendChild(make('summary', 'tl-summary', entry.detailLabel || '查看详情'));
+    details.appendChild(make('summary', 'tl-summary', entry.detailLabel || '查看原始记录'));
     const body = String(entry.detail);
     details.appendChild(make('pre', 'tl-pre', body === '' ? '（没有输出）' : body));
     if (entry.truncNote) details.appendChild(make('p', 'trunc-note', entry.truncNote));
@@ -1549,7 +1766,7 @@ function humanFailureSummary(error) {
   const reason = error?.reason;
   if (code === 'SPAWN_FAILED') return '没能启动 agent 进程';
   if (code === 'ADAPTER_ERROR') return 'agent 输出没能解析';
-  if (reason === 'nonzero_exit') return `agent 以退出码 ${error?.exitCode ?? '未知'} 结束`;
+  if (reason === 'nonzero_exit') return 'agent 非零退出而结束';
   if (reason === 'agent_error') return 'agent 报告出错而结束';
   if (reason === 'killed_by_signal') return 'agent 进程被强制终止';
   if (code === 'AGENT_ERROR') return 'agent 没有正常结束';
@@ -1649,23 +1866,78 @@ function renderDiffPre(sectionText) {
   const limit = 1500;
   const shown = lines.length > limit ? lines.slice(0, limit) : lines;
   const pre = make('pre', 'diff-pre');
+  let oldNo = 0;
+  let newNo = 0;
+  const appendLine = (cls, num, text) => {
+    const row = make('span', cls);
+    row.appendChild(make('span', 'dl-num', num === null || num === undefined ? '' : String(num)));
+    row.appendChild(make('span', 'dl-text', text === '' ? ' ' : text));
+    pre.appendChild(row);
+  };
   for (const line of shown) {
-    let cls = 'dl ctx';
-    if (line.startsWith('diff --git ') || line.startsWith('index ') || line.startsWith('+++') || line.startsWith('---') || line.startsWith('\\')) cls = 'dl meta';
-    else if (line.startsWith('@@')) cls = 'dl hunk';
-    else if (line.startsWith('+')) cls = 'dl add';
-    else if (line.startsWith('-')) cls = 'dl del';
-    pre.appendChild(make('span', cls, line === '' ? ' ' : line));
+    const hunk = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/.exec(line);
+    if (hunk) {
+      oldNo = Number(hunk[1]);
+      newNo = Number(hunk[2]);
+      appendLine('dl hunk', null, line);
+    } else if (line.startsWith('diff --git ') || line.startsWith('index ') || line.startsWith('+++') || line.startsWith('---') || line.startsWith('\\')) {
+      appendLine('dl meta', null, line);
+    } else if (line.startsWith('+')) {
+      appendLine('dl add', newNo, line);
+      newNo += 1;
+    } else if (line.startsWith('-')) {
+      appendLine('dl del', oldNo, line);
+      oldNo += 1;
+    } else {
+      appendLine('dl ctx', newNo || null, line);
+      oldNo += 1;
+      newNo += 1;
+    }
   }
   if (lines.length > limit) {
-    pre.appendChild(make('span', 'dl meta', `…（diff 较长，只显示前 ${limit} 行；完整内容请导出 patch）`));
+    appendLine('dl meta', null, `…（diff 较长，只显示前 ${limit} 行；完整内容请导出 patch）`);
   }
   return pre;
+}
+
+function makeDiffStatsEl(added, removed, binary = false) {
+  const wrap = make('span', 'diff-stats');
+  if (binary) {
+    wrap.textContent = '二进制';
+  } else {
+    wrap.appendChild(make('span', 'diff-add', `+${added}`));
+    wrap.appendChild(make('span', 'diff-del', `−${removed}`));
+  }
+  return wrap;
+}
+
+function makeIconCopyButton(getText, title = '复制路径') {
+  const btn = make('button', 'icon-btn diff-copy-btn');
+  btn.type = 'button';
+  btn.title = title;
+  btn.setAttribute('aria-label', title);
+  const svg = icon('copy', 'icon-sm');
+  btn.appendChild(svg);
+  btn.addEventListener('click', async (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const ok = await copyToClipboard(getText());
+    const use = svg.querySelector('use');
+    if (use) use.setAttribute('href', ok ? '#i-check' : '#i-x');
+    btn.classList.toggle('is-copied', ok);
+    if (btn._copyTimer) clearTimeout(btn._copyTimer);
+    btn._copyTimer = setTimeout(() => {
+      if (use) use.setAttribute('href', '#i-copy');
+      btn.classList.remove('is-copied');
+    }, 1500);
+  });
+  return btn;
 }
 
 /**
  * Render a per-file diff / hash-manifest list into `listEl`.
  * Shared by the standalone run view and per-turn session boxes.
+ * Returns aggregate { files, added, removed } for summary headers.
  */
 function renderDiffFilesInto({ listEl, titleEl, noteEl, summary, patchText }) {
   const wc = summary?.workspaceChanged;
@@ -1674,35 +1946,36 @@ function renderDiffFilesInto({ listEl, titleEl, noteEl, summary, patchText }) {
   const isManifest = typeof text === 'string' && /^# BATON workspace patch manifest/m.test(text);
   const sections = text !== null && !isManifest ? parseDiffSections(text) : new Map();
   const manifest = text !== null && isManifest ? parseManifestSections(text) : new Map();
+  let totalAdded = 0;
+  let totalRemoved = 0;
+  let totalBinary = false;
 
   if (titleEl) titleEl.textContent = files.length ? `改动的文件（${files.length}）` : '改动的文件';
   if (noteEl) {
-    noteEl.hidden = false;
     if (files.length === 0 && text !== null) {
+      noteEl.hidden = false;
       noteEl.textContent = isManifest ? '非 git 目录：只记录文件清单与哈希（没有 unified diff）；这次没有改动文件。' : '没有改动文件。';
     } else if (isManifest) {
+      noteEl.hidden = false;
       noteEl.textContent = '这个目录不是 git 仓库：没有 unified diff，下面如实展示文件清单与哈希记录。';
-    } else if (text !== null) {
-      noteEl.textContent = 'diff 来自 git（unified diff）；按文件折叠，可展开查看，也可以导出 patch。';
-    } else if (patchText === null) {
-      noteEl.textContent = '正在读取 patch…';
-      noteEl.hidden = true;
     } else {
-      noteEl.textContent = '';
       noteEl.hidden = true;
+      noteEl.textContent = '';
     }
   }
   listEl.replaceChildren();
 
   if (files.length === 0) {
     if (text === null) listEl.appendChild(make('li', 'muted small', '没有改动文件。'));
-    return;
+    return { files: 0, added: 0, removed: 0, binary: false };
   }
 
   for (const file of files) {
     const li = make('li', 'diff-file');
     const head = make('div', 'diff-file-head');
     head.appendChild(make('span', `badge ${file.change ?? 'modified'}`, CHANGE_LABELS[file.change] ?? '改动'));
+    head.appendChild(make('span', 'diff-file-icon', ''));
+    head.lastChild.appendChild(icon('file-text', 'icon-sm'));
     const pathEl = make('span', 'diff-path', file.path || '');
     pathEl.title = file.path || '';
     head.appendChild(pathEl);
@@ -1715,6 +1988,7 @@ function renderDiffFilesInto({ listEl, titleEl, noteEl, summary, patchText }) {
         head.firstChild.className = `badge ${change}`;
       }
       head.appendChild(make('span', 'diff-stats', '非 git · 哈希清单'));
+      head.appendChild(makeIconCopyButton(() => file.path || ''));
       li.appendChild(head);
       const before = entry?.before ?? file.sha256Before ?? null;
       const after = entry?.after ?? file.sha256After ?? null;
@@ -1732,25 +2006,25 @@ function renderDiffFilesInto({ listEl, titleEl, noteEl, summary, patchText }) {
       const section = sections.get(normalizeDiffPath(file.path)) ?? null;
       const stats = section ? diffStats(section.text) : null;
       if (stats) {
-        head.appendChild(make('span', 'diff-stats', stats.binary ? '二进制' : `+${stats.added} −${stats.removed}`));
+        totalAdded += stats.added;
+        totalRemoved += stats.removed;
+        if (stats.binary) totalBinary = true;
+        head.appendChild(makeDiffStatsEl(stats.added, stats.removed, stats.binary));
       } else if (text === null) {
         head.appendChild(make('span', 'diff-stats', '读取中…'));
       }
+      head.appendChild(makeIconCopyButton(() => file.path || ''));
       li.appendChild(head);
       if (section) {
         const details = make('details', 'diff-details');
-        const summaryLabel = stats?.binary
-          ? '展开 diff（二进制文件）'
-          : stats
-            ? `展开 diff（+${stats.added} −${stats.removed}）`
-            : '展开 diff';
-        details.appendChild(make('summary', 'diff-summary', summaryLabel));
+        details.appendChild(make('summary', 'diff-summary', stats?.binary ? '查看 diff（二进制文件）' : '查看 diff'));
         details.appendChild(renderDiffPre(section.text));
         li.appendChild(details);
       }
     }
     listEl.appendChild(li);
   }
+  return { files: files.length, added: totalAdded, removed: totalRemoved, binary: totalBinary };
 }
 
 async function requestPatch(runId) {
@@ -1925,7 +2199,7 @@ function resultReason(summary) {
     } else if (code === 'ADAPTER_ERROR') {
       text = 'agent 的输出没能解析，任务已停下。它的输出和已产生的改动都留在下面。';
     } else if (code === 'AGENT_ERROR' && reason === 'nonzero_exit') {
-      text = `agent 运行失败（退出码 ${summary.exitCode ?? err.exitCode ?? '无'}）。它的输出和已产生的改动都留在下面。`;
+      text = 'agent 运行失败。它的输出和已产生的改动都留在下面。';
     } else if (code === 'AGENT_ERROR' && reason === 'agent_error') {
       text = 'agent 报告本次运行出错而结束。它的输出和已产生的改动都留在下面。';
     } else if (code === 'AGENT_ERROR' && reason === 'killed_by_signal') {
@@ -1944,7 +2218,7 @@ function resultReason(summary) {
     return { text: '这条记录没有走到终态（可能本地服务被关闭或被中断了）。已产生的输出和改动保留着。', tech: '' };
   }
   if (summary.status === 'budget_exceeded') {
-    return { text: '旧原型任务因旧版上限停止。', tech: '' };
+    return { text: '旧版记录已停止。', tech: '' };
   }
   return { text: '', tech: '' };
 }
@@ -1954,13 +2228,13 @@ function buildResultMeta(summary, { legacy = false } = {}) {
   if (summary.goal) parts.push(`目标：${clip(summary.goal, 42)}`);
   if (legacy) {
     if (summary.provider?.name) parts.push(`模型服务：${summary.provider.name}`);
-    parts.push('来源：旧原型');
+    parts.push('来源：旧版记录');
   } else {
     const agent = agentById(summary.agent?.id);
     const name = agent?.displayName || summary.agent?.id || '—';
     const version = summary.agent?.version ? ` ${summary.agent.version}` : '';
     parts.push(`agent：${name}${version}`);
-    parts.push(`权限档：${permissionLabel(summary.agent?.id, summary.agent?.permission)}`);
+    parts.push(`权限：${humanPermissionLabel(summary.agent?.id, summary.agent?.permission)}`);
   }
   parts.push(`耗时：${formatDuration(summary.durationMs)}`);
   parts.push(`exit code：${summary.exitCode !== null && summary.exitCode !== undefined ? summary.exitCode : '—'}`);
@@ -2016,11 +2290,11 @@ function renderCommandsInto(listEl, commands) {
     if (cmd.description) head.appendChild(make('span', 'command-desc', clip(cmd.description, 80)));
     const chips = make('span', 'command-chips');
     if (typeof cmd.exitCode === 'number') {
-      chips.appendChild(make('span', `chip ${cmd.exitCode === 0 ? 'ok' : 'err'}`, `退出码 ${cmd.exitCode}`));
+      chips.appendChild(make('span', `chip ${cmd.exitCode === 0 ? 'ok' : 'err'}`, `exit ${cmd.exitCode}`));
     } else if (cmd.ok === false) {
       chips.appendChild(make('span', 'chip warn', '未成功'));
     } else {
-      chips.appendChild(make('span', 'chip', '退出码未知'));
+      chips.appendChild(make('span', 'chip', 'exit 未知'));
     }
     head.appendChild(chips);
     li.appendChild(head);
@@ -2082,10 +2356,10 @@ function renderLegacyRun(summary) {
   els.result.hidden = false;
   const tone = summary.status === 'succeeded' ? 'ok' : summary.status === 'failed' ? 'err' : 'muted';
   els.result.className = `card result ${tone}`;
-  els.resultTitle.textContent = `旧原型任务 · ${statusLabel(summary.status)}`;
+  els.resultTitle.textContent = `旧版记录 · ${statusLabel(summary.status)}`;
 
   els.resultReason.hidden = false;
-  els.resultReason.textContent = '这是旧原型留下的任务记录，只读展示基本信息；旧版事件格式不再解析时间线和命令输出。';
+  els.resultReason.textContent = '这是旧版留下的任务记录，只读展示基本信息；旧版事件格式不再解析时间线和命令输出。';
   const errMsg = summary.error && typeof summary.error.message === 'string' ? summary.error.message : '';
   els.errorDetail.hidden = !errMsg;
   if (!errMsg) els.errorDetail.open = false;
@@ -2117,7 +2391,7 @@ function renderLegacyRun(summary) {
     els.diffBox.hidden = false;
     els.diffTitle.textContent = `改动的文件（${files.length}）`;
     els.diffNote.hidden = false;
-    els.diffNote.textContent = '旧原型记录：只显示改动的文件清单，不展示 diff 内容。';
+    els.diffNote.textContent = '旧版记录：只显示改动的文件清单，不展示 diff 内容。';
     els.diffFiles.replaceChildren();
     for (const f of files) {
       const li = make('li', 'diff-file');
@@ -2314,9 +2588,12 @@ function retrySameGoal(summary) {
   });
 }
 
-function makeResultButton(label, handler, { primary = false } = {}) {
-  const btn = make('button', primary ? 'primary' : 'secondary', label);
+function makeResultButton(label, handler, { primary = false, iconName = '' } = {}) {
+  const btn = make('button', primary ? 'primary' : 'secondary');
   btn.type = 'button';
+  if (iconName) btn.appendChild(icon(iconName, 'icon-sm'));
+  const labelEl = make('span', 'btn-label', label);
+  btn.appendChild(labelEl);
   btn.addEventListener('click', async () => {
     btn.disabled = true;
     try {
@@ -2343,14 +2620,14 @@ function renderResultActions(summary) {
   const canRetry = Boolean(summary.goal && summary.projectId && state.projects.some((p) => p.id === summary.projectId));
 
   if (terminal && hasPatch) {
-    els.resultActions.appendChild(makeResultButton('导出 patch', () => exportPatch(runId), { primary: true }));
-    els.resultActions.appendChild(makeResultButton('复制 patch', () => copyPatch(runId)));
+    els.resultActions.appendChild(makeResultButton('导出 patch', () => exportPatch(runId), { primary: true, iconName: 'download' }));
+    els.resultActions.appendChild(makeResultButton('复制 patch', () => copyPatch(runId), { iconName: 'copy' }));
   }
   if (terminal) {
-    els.resultActions.appendChild(makeResultButton('标记完成', () => markDone(runId), { primary: !hasPatch }));
+    els.resultActions.appendChild(makeResultButton('标记完成', () => markDone(runId), { primary: !hasPatch, iconName: 'check' }));
   }
   if (canRetry) {
-    els.resultActions.appendChild(makeResultButton('用同样目标新建会话', async () => retrySameGoal(summary)));
+    els.resultActions.appendChild(makeResultButton('用同样目标新建会话', async () => retrySameGoal(summary), { iconName: 'rotate-ccw' }));
   }
   els.resultActions.hidden = els.resultActions.children.length === 0;
 }
@@ -2363,7 +2640,7 @@ function finishRun(runId, summary) {
   applySummaryMeta(summary);
   els.stopBtn.hidden = true;
   els.stopBtn.disabled = false;
-  els.stopBtn.textContent = '停止';
+  setBtnLabel(els.stopBtn, '停止');
   setStatus(statusLabel(summary.status), statusTone(summary.status));
 
   if (summary.legacy) {
@@ -2417,16 +2694,16 @@ async function stopRun() {
   if (!runId || state.legacyMode) return;
   if (state.lastSummary) return;
   els.stopBtn.disabled = true;
-  els.stopBtn.textContent = '正在停止…';
+  setBtnLabel(els.stopBtn, '正在停止…');
   const result = await apiJson(`/api/runs/${runId}/cancel`, { method: 'POST', body: {} });
   if (result.status === 0) {
     els.stopBtn.disabled = false;
-    els.stopBtn.textContent = '停止';
+    setBtnLabel(els.stopBtn, '停止');
     setStatus('停止失败，请重试', 'err');
     return;
   }
   if (result.status === 202) {
-    els.stopBtn.textContent = '正在停止…';
+    setBtnLabel(els.stopBtn, '正在停止…');
     setStatus('正在停止…', 'running');
     return;
   }
@@ -2443,7 +2720,7 @@ async function stopRun() {
     return;
   }
   els.stopBtn.disabled = false;
-  els.stopBtn.textContent = '停止';
+  setBtnLabel(els.stopBtn, '停止');
   setStatus('停止失败，请重试', 'err');
 }
 
@@ -2473,33 +2750,154 @@ function sessionProjectDir(session) {
   return project?.dir || session?.workspaceDir || '';
 }
 
+function latestExportableView() {
+  const views = [...state.turnViews.values()].filter((v) => v.finalized && v.summary?.workspaceChanged);
+  return views.length ? views[views.length - 1] : null;
+}
+
 function renderSessionHeader() {
   const session = state.currentSession;
   if (!session) return;
   if (!state.editingTitle) {
     els.sessionTitleInput.value = session.title || '';
     els.sessionTitleInput.readOnly = true;
+    els.sessionTitleInput.hidden = true;
+    els.sessionTitleText.hidden = false;
+    els.sessionTitleText.textContent = session.title || '未命名会话';
+    els.sessionTitleText.title = session.title || '';
   }
   els.sessionTitleEdit.hidden = Boolean(state.editingTitle);
   els.sessionTitleSave.hidden = !state.editingTitle;
   els.sessionTitleCancel.hidden = !state.editingTitle;
   els.sessionTitleError.hidden = true;
 
-  const parts = [];
+  const project = state.projects.find((p) => p.id === session.projectId) ?? null;
+  if (els.sessionProjectName) els.sessionProjectName.textContent = project?.name || project?.dir || '';
+  if (els.newSessionCrumb) els.newSessionCrumb.textContent = project?.name || project?.dir || '项目';
+
   const dir = sessionProjectDir(session);
-  if (dir) parts.push(`目录：${dir}`);
-  parts.push(`agent：${agentName(session.agent)}`);
-  parts.push(`权限档：${permissionLabel(session.agent, session.permission)}`);
-  els.sessionMeta.textContent = parts.join(' · ');
+  const agentTxt = agentName(session.agent);
+  const permTxt = humanPermissionLabel(session.agent, session.permission);
+  els.sessionMeta.textContent = `agent：${agentTxt} · 权限：${permTxt}`;
   els.sessionMeta.title = dir;
+  if (els.sessionDetailDir) {
+    els.sessionDetailDir.textContent = dir || '—';
+    els.sessionDetailDir.title = dir || '';
+  }
+  if (els.sessionDetailAgent) els.sessionDetailAgent.textContent = agentTxt;
+  if (els.sessionDetailPermission) els.sessionDetailPermission.textContent = permTxt;
+  if (els.sessionDetailId) els.sessionDetailId.textContent = session.id || '—';
 
   const status = session.running ? 'running' : session.lastStatus ?? 'queued';
   els.sessionStatus.textContent = statusLabel(status);
   els.sessionStatus.className = `status ${statusTone(status)}`;
-  els.sessionTurnCount.textContent = `共 ${session.turnCount ?? session.turns?.length ?? 0} 轮`;
+  const turns = session.turnCount ?? session.turns?.length ?? 0;
+  els.sessionTurnCount.textContent = `${turns} 轮`;
+  if (els.sessionAgentLabel) els.sessionAgentLabel.textContent = agentTxt;
+  if (els.sessionUpdated) els.sessionUpdated.textContent = session.updatedAt ? formatTime(session.updatedAt) : '';
+  if (els.composerAgentName) els.composerAgentName.textContent = agentTxt;
+
+  const active = Boolean(session.running || session.activeRunId);
+  if (els.sessionRunningBar) els.sessionRunningBar.hidden = !active;
   els.sessionStopBtn.hidden = !session.activeRunId;
+  if (els.sessionExportBtn) els.sessionExportBtn.hidden = !latestExportableView();
   updateSessionComposerState();
   updateActiveTurnDuration();
+}
+
+function updateSessionComposerState() {
+  const session = state.currentSession;
+  if (!session) return;
+  const running = Boolean(session.running);
+  const resumable = Boolean(session.resumable);
+  const canAppend = running && Boolean(session.activeRunId);
+  const canSend = canAppend || (!running && resumable);
+  els.turnSendBtn.disabled = state.sendingTurn || !canSend;
+  els.turnGoal.disabled = state.sendingTurn || !canSend;
+  els.sessionStopBtn.hidden = !session.activeRunId;
+  if (els.composerMode) {
+    els.composerMode.hidden = !canAppend;
+    els.composerMode.textContent = canAppend ? '追加消息先排队' : '';
+  }
+  if (canAppend) {
+    els.turnGoal.placeholder = '这一轮还在跑，可以接着说（消息先排队）';
+    els.turnHint.textContent =
+      'agent 正在运行中：现在发送会进入上方排队区，由它在当前这一轮接着处理；也可以随时点「停止」（未送达的排队消息会暂停留在排队区）。';
+  } else if (running) {
+    els.turnGoal.placeholder = '正在停止中…';
+    els.turnHint.textContent = 'agent 正在停止中…等这一轮结束后可以继续聊。';
+  } else if (!resumable) {
+    els.turnGoal.placeholder = '首轮还没有成功，暂时不能续聊';
+    els.turnHint.textContent = '首轮还没有成功（没有可续聊的 Claude 会话 id），暂时不能续聊；可以新建一个会话。';
+  } else {
+    els.turnGoal.placeholder = '继续说点什么…';
+    els.turnHint.textContent = '发送后会以同一会话继续（沿用第一次的权限）；运行中可以继续追加，追加的消息会排队由 agent 在本轮内处理。';
+  }
+  els.turnGoal.title = els.turnHint.textContent;
+}
+
+function updateActiveTurnDuration() {
+  const session = state.currentSession;
+  if (!session || !session.running) {
+    if (els.sessionRunningText && session && !session.running) els.sessionRunningText.textContent = '运行中';
+    return;
+  }
+  const view = [...state.turnViews.values()].find((v) => v.active);
+  if (!view) {
+    if (els.sessionRunningText) els.sessionRunningText.textContent = '运行中';
+    return;
+  }
+  let base = view.startedAtMs;
+  if (!base) {
+    const now = Date.now();
+    view.startedAtMs = now;
+    base = now;
+  }
+  const elapsed = formatClock(Date.now() - base);
+  if (els.sessionRunningText) {
+    els.sessionRunningText.textContent = `运行中 · 第 ${view.turnIndex} 轮 · 工作了 ${elapsed}`;
+  }
+  view.durEl.textContent = `已运行 ${elapsed}`;
+  if (!view.finalized) renderTurnSummaryRow(view);
+}
+
+function ensureSessionElapsedTimer() {
+  if (state.sessionElapsedTimer) return;
+  state.sessionElapsedTimer = setInterval(() => {
+    if (state.sessionToken && state.currentSession?.running) updateActiveTurnDuration();
+  }, 1000);
+}
+
+function setTurnStatus(view, status, durationMs) {
+  const label = status === 'running' || status === 'queued' ? '运行中' : statusLabel(status);
+  view.statusEl.textContent = label;
+  view.statusEl.className = `status ${statusTone(status)}`;
+  view.article.dataset.status = status;
+  if (typeof durationMs === 'number') {
+    view.durEl.textContent = `工作了 ${formatWorkDuration(durationMs)}`;
+  }
+}
+
+/* ---------- auto-scroll ---------- */
+
+function nearBottom() {
+  const doc = document.documentElement;
+  return doc.scrollHeight - window.scrollY - window.innerHeight <= 4;
+}
+
+function scrollTurnsToBottom(force = false) {
+  if (!force && !state.followBottom) return;
+  try {
+    window.scrollTo(0, document.documentElement.scrollHeight);
+  } catch {
+    /* ignore */
+  }
+}
+
+function updateJumpLatestButton() {
+  const doc = document.documentElement;
+  const detached = state.view === 'session' && !nearBottom() && doc.scrollHeight > window.innerHeight + 80;
+  els.jumpLatestBtn.hidden = !detached;
 }
 
 function loadExpandedTurns(sessionId) {
@@ -2529,87 +2927,13 @@ function saveExpandedTurns(sessionId) {
   }
 }
 
-function updateSessionComposerState() {
-  const session = state.currentSession;
-  if (!session) return;
-  const running = Boolean(session.running);
-  const resumable = Boolean(session.resumable);
-  const canAppend = running && Boolean(session.activeRunId);
-  const canSend = canAppend || (!running && resumable);
-  els.turnSendBtn.disabled = state.sendingTurn || !canSend;
-  els.turnGoal.disabled = state.sendingTurn || !canSend;
-  els.sessionStopBtn.hidden = !session.activeRunId;
-  if (canAppend) {
-    els.turnGoal.placeholder = '运行中也可以继续追加：消息先进入上方排队区，agent 在本轮内接着处理';
-    els.turnHint.textContent =
-      'agent 正在运行中：现在发送会进入上方排队区，由它在当前这一轮接着处理；也可以随时点「停止」（未送达的排队消息会暂停留在排队区）。';
-  } else if (running) {
-    els.turnGoal.placeholder = 'agent 正在停止中…';
-    els.turnHint.textContent = 'agent 正在停止中…等这一轮结束后可以继续聊。';
-  } else if (!resumable) {
-    els.turnGoal.placeholder = '首轮还没有成功，暂时不能续聊';
-    els.turnHint.textContent = '首轮还没有成功（没有可续聊的 Claude 会话 id），暂时不能续聊；可以新建一个会话。';
-  } else {
-    els.turnGoal.placeholder = '继续这个会话…（Enter 发送，Shift+Enter 换行）';
-    els.turnHint.textContent = '发送后会以同一会话继续（沿用第一次的权限档）；运行中可以继续追加，追加的消息会排队由 agent 在本轮内处理。';
-  }
-}
-
-function updateActiveTurnDuration() {
-  const session = state.currentSession;
-  if (!session || !session.running) return;
-  const view = [...state.turnViews.values()].find((v) => v.active);
-  if (!view) return;
-  let base = view.startedAtMs;
-  if (!base) {
-    const now = Date.now();
-    view.startedAtMs = now;
-    base = now;
-  }
-  view.durEl.textContent = `已运行 ${formatClock(Date.now() - base)}`;
-  if (!view.finalized) renderTurnSummaryRow(view);
-}
-
-function ensureSessionElapsedTimer() {
-  if (state.sessionElapsedTimer) return;
-  state.sessionElapsedTimer = setInterval(() => {
-    if (state.sessionToken && state.currentSession?.running) updateActiveTurnDuration();
-  }, 1000);
-}
-
-function setTurnStatus(view, status, durationMs) {
-  const label = status === 'running' || status === 'queued' ? '运行中' : statusLabel(status);
-  view.statusEl.textContent = label;
-  view.statusEl.className = `status ${statusTone(status)}`;
-  view.article.dataset.status = status;
-  if (typeof durationMs === 'number') {
-    view.durEl.textContent = `耗时 ${formatDuration(durationMs)}`;
-  }
-}
-
-/* ---------- auto-scroll ---------- */
-
-function nearBottom(el) {
-  return el.scrollHeight - el.scrollTop - el.clientHeight <= 4;
-}
-
-function scrollTurnsToBottom(force = false) {
-  if (!force && !state.followBottom) return;
-  els.sessionTurns.scrollTop = els.sessionTurns.scrollHeight;
-}
-
-function updateJumpLatestButton() {
-  const detached = state.view === 'session' && !nearBottom(els.sessionTurns) && els.sessionTurns.scrollHeight > els.sessionTurns.clientHeight + 4;
-  els.jumpLatestBtn.hidden = !detached;
-}
-
 /* ---------- follow-up message tray (queued cards live in the composer, not the transcript) ---------- */
 
 function queueFor(sessionId) {
   if (!sessionId) return null;
   let q = state.queues.get(sessionId);
   if (!q) {
-    q = { cards: [], paused: false, draining: false, drainAgain: false };
+    q = { cards: [], paused: false, draining: false, drainAgain: false, expanded: false };
     state.queues.set(sessionId, q);
   }
   return q;
@@ -2642,25 +2966,54 @@ function queueCardDisplayState(card, q) {
   return { key: 'queued', label: '排队中' };
 }
 
+function queueStateIcon(key) {
+  if (key === 'paused') return 'pause';
+  if (key === 'failed') return 'alert-triangle';
+  if (key === 'delivered') return 'check';
+  if (key === 'sending') return null;
+  return 'clock';
+}
+
+function queueActionButton(iconName, label, onClick, { danger = false } = {}) {
+  const btn = make('button', `ghost sm queue-btn${danger ? ' danger' : ''}`);
+  btn.type = 'button';
+  btn.appendChild(icon(iconName, 'icon-sm'));
+  btn.appendChild(make('span', 'btn-label', label));
+  btn.addEventListener('click', onClick);
+  return btn;
+}
+
 function renderQueueTray() {
   const session = state.currentSession;
   const q = session ? queueFor(session.id) : null;
+  if (els.sessionQueueCount) {
+    const pending = session && session.running && q ? q.cards.filter((c) => c.state !== 'delivered').length : 0;
+    els.sessionQueueCount.textContent = pending > 0 ? `· ${pending} 条排队` : '';
+  }
   if (!q || q.cards.length === 0) {
     els.queueTray.hidden = true;
     els.queueList.replaceChildren();
     els.queueStatus.textContent = '';
     els.queueResumeBtn.hidden = true;
+    if (els.queueToggleBtn) els.queueToggleBtn.hidden = true;
+    if (q) q.expanded = false;
+    updateJumpLatestButton();
     return;
   }
+  if (q.cards.length <= 2) q.expanded = false;
   const paused = q.paused;
   els.queueTray.hidden = false;
-  els.queueStatus.textContent = paused
-    ? `追加消息 ${q.cards.length} 条 · 已暂停（不会自动发送）`
-    : `追加消息 ${q.cards.length} 条 · 排队中`;
+  els.queueStatus.textContent = paused ? `已暂停 · ${q.cards.length} 条未发送` : `${q.cards.length} 条等待发送`;
   els.queueStatus.className = `queue-status${paused ? ' paused' : ''}`;
   els.queueResumeBtn.hidden = !paused;
+  const visible = q.expanded ? q.cards : q.cards.slice(0, 2);
+  if (els.queueToggleBtn) {
+    els.queueToggleBtn.hidden = q.cards.length <= 2;
+    els.queueToggleBtn.textContent = q.expanded ? '收起' : `展开全部 ${q.cards.length} 条`;
+  }
   els.queueList.replaceChildren();
-  q.cards.forEach((card, index) => {
+  visible.forEach((card) => {
+    const index = q.cards.indexOf(card);
     const display = queueCardDisplayState(card, q);
     const li = make('li', `queue-card state-${display.key}`);
     const body = make('div', 'queue-card-main');
@@ -2668,44 +3021,37 @@ function renderQueueTray() {
     textEl.title = card.text;
     body.appendChild(textEl);
     const meta = make('div', 'queue-card-meta');
-    meta.appendChild(make('span', 'queue-card-seq', `#${index + 1}`));
     meta.appendChild(make('span', 'queue-card-time', formatTimeOfDay(card.createdAt)));
+    meta.appendChild(make('span', 'queue-card-seq', `#${index + 1}`));
     const statusEl = make('span', `queue-card-status ${display.key}`);
     if (display.key === 'sending') statusEl.appendChild(make('span', 'spinner'));
-    statusEl.appendChild(document.createTextNode(display.label));
+    else {
+      const iconName = queueStateIcon(display.key);
+      if (iconName) statusEl.appendChild(icon(iconName, 'icon-sm'));
+    }
+    statusEl.appendChild(make('span', '', display.label));
     meta.appendChild(statusEl);
-    if (card.state === 'failed' && card.error) meta.appendChild(make('span', 'queue-card-error', card.error));
-    if (card.state === 'cancelled') meta.appendChild(make('span', 'queue-card-note', '停止时未送达，已撤回'));
     body.appendChild(meta);
+    if (card.state === 'failed' && card.error) body.appendChild(make('span', 'queue-card-error', card.error));
+    if (card.state === 'cancelled') body.appendChild(make('span', 'queue-card-note', '停止时未送达，已撤回'));
     li.appendChild(body);
 
     const actions = make('div', 'queue-card-actions');
     if (card.state !== 'sending' && card.state !== 'delivered') {
-      const nowBtn = make('button', 'secondary queue-btn', '立即发送');
-      nowBtn.type = 'button';
-      nowBtn.title = '只放行这一条';
-      nowBtn.addEventListener('click', () => sendCardNow(card));
-      actions.appendChild(nowBtn);
+      actions.appendChild(queueActionButton('send', '立即发送', () => sendCardNow(card)));
     }
     if (card.state === 'failed') {
-      const retryBtn = make('button', 'secondary queue-btn', '重试');
-      retryBtn.type = 'button';
-      retryBtn.addEventListener('click', () => retryQueueCard(card));
-      actions.appendChild(retryBtn);
+      actions.appendChild(queueActionButton('rotate-ccw', '重试', () => retryQueueCard(card)));
     }
     if (card.state !== 'sending') {
-      const editBtn = make('button', 'secondary queue-btn', '编辑');
-      editBtn.type = 'button';
-      editBtn.addEventListener('click', () => editQueueCard(card));
-      actions.appendChild(editBtn);
+      actions.appendChild(queueActionButton('pencil', '编辑', () => editQueueCard(card)));
     }
-    const delBtn = make('button', 'secondary queue-btn', '删除');
-    delBtn.type = 'button';
-    delBtn.addEventListener('click', () => deleteQueueCard(card));
-    actions.appendChild(delBtn);
+    actions.appendChild(queueActionButton('trash', '删除', () => deleteQueueCard(card), { danger: true }));
     li.appendChild(actions);
     els.queueList.appendChild(li);
   });
+  updateJumpLatestButton();
+  if (state.followBottom && state.view === 'session') scrollTurnsToBottom();
 }
 
 function enqueueFollowUp(session, text) {
@@ -2972,8 +3318,8 @@ function createUserMessageEl(text, { label = '你', appendedSeq = null, time = n
   meta.appendChild(make('span', 'turn-user-label', label));
   if (appendedSeq !== null) {
     meta.appendChild(make('span', 'turn-user-seq', `追加 #${appendedSeq}`));
-    if (time) meta.appendChild(make('span', 'turn-user-time', formatTimeOfDay(time)));
   }
+  if (time) meta.appendChild(make('span', 'turn-user-time', formatShortTime(time)));
   if (status) {
     meta.appendChild(make('span', `msg-status ${status}`, MESSAGE_STATUS_LABELS[status] ?? status));
   }
@@ -3109,22 +3455,31 @@ function createTurnView(turn, index) {
   title.appendChild(titleText);
   title.appendChild(statusEl);
   title.appendChild(durEl);
-  const rid = make('span', 'turn-run-id muted small', turn.runId);
   head.appendChild(title);
-  head.appendChild(rid);
   article.appendChild(head);
 
   // 1) user messages: goal first, delivered follow-ups appended after it.
   const messagesBox = make('div', 'turn-messages');
-  const goalMsg = createUserMessageEl(typeof turn.goal === 'string' ? turn.goal : '', { label: '你' });
+  const goalMsg = createUserMessageEl(typeof turn.goal === 'string' ? turn.goal : '', {
+    label: '你',
+    time: turn.createdAt || turn.startedAt || null,
+  });
   const goalTextEl = goalMsg.querySelector('.user-text');
   messagesBox.appendChild(goalMsg);
   article.appendChild(messagesBox);
 
-  // 2) final reply (finalText, Markdown, exactly one copy)
+  // 2) final reply (finalText, Markdown, exactly one copy) as flat document flow
   const finalBox = make('div', 'turn-final');
   finalBox.hidden = true;
-  finalBox.appendChild(make('h4', 'turn-section-label', '最终回复'));
+  const finalHead = make('div', 'final-head');
+  const finalAvatar = make('span', 'agent-avatar', 'C');
+  finalAvatar.setAttribute('aria-hidden', 'true');
+  const finalWho = make('span', 'final-who', agentName(state.currentSession?.agent));
+  const finalTime = make('span', 'final-time', '');
+  finalHead.appendChild(finalAvatar);
+  finalHead.appendChild(finalWho);
+  finalHead.appendChild(finalTime);
+  finalBox.appendChild(finalHead);
   const finalTextEl = make('div', 'turn-result-text md-body');
   finalBox.appendChild(finalTextEl);
   article.appendChild(finalBox);
@@ -3135,10 +3490,13 @@ function createTurnView(turn, index) {
   summaryRow.setAttribute('aria-expanded', 'false');
   const summaryStatus = make('span', 'turn-summary-status', '');
   const summaryMeta = make('span', 'turn-summary-meta', '');
-  const summaryToggleText = make('span', 'turn-summary-toggle', '');
+  const summaryToggleWrap = make('span', 'turn-summary-toggle');
+  const summaryToggleText = make('span', 'turn-summary-toggle-label', '');
+  summaryToggleWrap.appendChild(summaryToggleText);
+  summaryToggleWrap.appendChild(icon('chevron-right', 'icon-sm summary-chevron'));
   summaryRow.appendChild(summaryStatus);
   summaryRow.appendChild(summaryMeta);
-  summaryRow.appendChild(summaryToggleText);
+  summaryRow.appendChild(summaryToggleWrap);
   article.appendChild(summaryRow);
 
   // error explanation is never folded
@@ -3156,8 +3514,11 @@ function createTurnView(turn, index) {
   // folded process: thinking / tool calls (paired) / commands / intermediate text
   const processPanel = make('div', 'turn-process');
   processPanel.hidden = true;
+  const processMeta = make('div', 'turn-process-meta');
+  processMeta.textContent = `运行记录 ${turn.runId}`;
   const timeline = make('ol', 'turn-timeline timeline');
   const empty = make('p', 'turn-timeline-empty muted small', '等待 agent 输出…');
+  processPanel.appendChild(processMeta);
   processPanel.appendChild(timeline);
   processPanel.appendChild(empty);
   article.appendChild(processPanel);
@@ -3170,7 +3531,7 @@ function createTurnView(turn, index) {
 
   const diffDetails = make('details', 'turn-diff-box');
   diffDetails.hidden = true;
-  const diffSummary = make('summary', 'turn-extra-summary', '文件改动');
+  const diffSummary = make('summary', 'turn-extra-summary', '本轮改动');
   diffDetails.appendChild(diffSummary);
   const diffNote = make('p', 'sub-note', '');
   diffNote.hidden = true;
@@ -3195,6 +3556,9 @@ function createTurnView(turn, index) {
     messagesBox,
     goalTextEl,
     finalBox,
+    finalAvatar,
+    finalWho,
+    finalTime,
     finalTextEl,
     summaryRow,
     summaryStatus,
@@ -3204,6 +3568,7 @@ function createTurnView(turn, index) {
     techDetails,
     techDetailText,
     processPanel,
+    processMeta,
     timeline,
     timelineEmpty: empty,
     outside,
@@ -3264,24 +3629,25 @@ function renderTurnSummaryRow(view) {
   let durText;
   if (view.finalized && view.summary) {
     const st = view.summary.status;
-    statusText = st === 'cancelled' ? '已中断' : STATUS_LABELS[st] ?? '未完成';
+    statusText = STATUS_LABELS[st] ?? '未完成';
     tone = statusTone(st);
-    durText = `用时 ${formatDuration(view.summary.durationMs)}`;
+    durText = `工作了 ${formatWorkDuration(view.summary.durationMs)}`;
   } else {
     statusText = '运行中';
     tone = 'running';
     const base = view.startedAtMs ?? Date.now();
-    durText = `已用时 ${formatClock(Date.now() - base)}`;
+    durText = `工作了 ${formatClock(Date.now() - base)}`;
   }
   view.summaryStatus.textContent = statusText;
   view.summaryStatus.className = `turn-summary-status ${tone}`;
-  view.summaryMeta.textContent = [durText, `${s.commands} 条命令`, `${s.files} 个文件改动`].join(' · ');
-  view.summaryToggleText.textContent = `${view.expanded ? '收起过程' : '查看过程'}（${s.steps} 步 · ${s.commands} 条命令 · ${s.files} 个文件变更）`;
+  view.summaryMeta.textContent = [durText, `改动 ${s.files} 个文件`, `命令 ${s.commands} 条`].join(' · ');
+  view.summaryToggleText.textContent = `${view.expanded ? '收起过程' : '查看过程'} (${s.steps} 步 · ${s.commands} 条命令)`;
   view.summaryRow.setAttribute('aria-expanded', String(view.expanded));
   if (view.summary) {
     const a = view.summary.agent ?? {};
-    const exit = view.summary.exitCode !== null && view.summary.exitCode !== undefined ? view.summary.exitCode : '—';
-    view.summaryRow.title = `agent：${agentName(a.id)}${a.version ? ` ${a.version}` : ''} · 权限档：${permissionLabel(a.id, a.permission)} · exit code：${exit}`;
+    view.summaryRow.title = `agent：${agentName(a.id)}${a.version ? ` ${a.version}` : ''} · 权限：${humanPermissionLabel(a.id, a.permission)}`;
+    const exit = view.summary.exitCode !== null && view.summary.exitCode !== undefined ? ` · exit ${view.summary.exitCode}` : '';
+    if (view.processMeta) view.processMeta.textContent = `运行记录 ${view.runId}${exit}`;
   } else {
     view.summaryRow.title = '';
   }
@@ -3466,16 +3832,16 @@ function workRunSentence(view, steps) {
     }
   }
   const parts = [];
-  if (counts.read) parts.push(`读取 ${counts.read} 个文件`);
-  if (counts.edit) parts.push(`修改 ${counts.edit} 个文件`);
-  if (counts.search) parts.push(`搜索 ${counts.search} 次`);
-  if (counts.command) parts.push(`运行 ${counts.command} 条命令`);
-  if (counts.tool) parts.push(`调用 ${counts.tool} 个工具`);
+  if (counts.read) parts.push(`读了 ${counts.read} 个文件`);
+  if (counts.edit) parts.push(`改了 ${counts.edit} 个文件`);
+  if (counts.search) parts.push(`搜了 ${counts.search} 次`);
+  if (counts.command) parts.push(`跑了 ${counts.command} 条命令`);
+  if (counts.tool) parts.push(`调用了 ${counts.tool} 个工具`);
   if (counts.think) parts.push(`思考 ${counts.think} 次`);
   if (counts.failed) parts.push(`失败 ${counts.failed} 次`);
   if (counts.interrupted) parts.push(`中断 ${counts.interrupted} 步`);
   if (!parts.length) parts.push(`${steps.length} 步`);
-  return parts.join('、');
+  return parts.join(' · ');
 }
 
 function buildStepContent(view, step, tag = 'div') {
@@ -3484,7 +3850,7 @@ function buildStepContent(view, step, tag = 'div') {
     if (view.finalized && sameReplyText(step.text, finalText)) {
       const node = make(tag, 'tl-item message dup');
       const content = make('div', 'tl-content');
-      content.appendChild(make('div', 'tl-dup-final', '最终回复（已在上方显示）'));
+      content.appendChild(make('div', 'tl-dup-final', '与上方最终回复相同，已合并显示'));
       node.appendChild(content);
       return node;
     }
@@ -3519,7 +3885,9 @@ function buildStepContent(view, step, tag = 'div') {
     cmdEl.title = step.command || step.inputSummary || '';
     head.appendChild(cmdEl);
     if (typeof step.exitCode === 'number') {
-      head.appendChild(make('span', `chip ${step.exitCode === 0 ? 'ok' : 'err'}`, `退出码 ${step.exitCode}`));
+      const exitChip = make('span', `chip ${step.exitCode === 0 ? 'ok' : 'err'}`, step.exitCode === 0 ? '成功' : '失败');
+      exitChip.title = `exit ${step.exitCode}`;
+      head.appendChild(exitChip);
     } else if (step.status === 'pending') {
       head.appendChild(make('span', 'chip', '进行中'));
     } else if (step.ok === false || step.status === 'error') {
@@ -3533,17 +3901,23 @@ function buildStepContent(view, step, tag = 'div') {
       const limit = 1200;
       const isLong = output.length > limit;
       const shown = expanded || !isLong ? output : output.slice(0, limit);
-      content.appendChild(make('pre', 'command-output', shown + (isLong && !expanded ? '\n…' : '')));
+      const outWrap = make('div', 'command-output-wrap');
+      const outBar = make('div', 'command-output-bar');
+      outBar.appendChild(make('span', 'command-output-label', '输出'));
+      outBar.appendChild(makeCopyButton(() => output, { label: '复制输出' }));
+      outWrap.appendChild(outBar);
+      outWrap.appendChild(make('pre', 'command-output', shown + (isLong && !expanded ? '\n…' : '')));
       if (isLong) {
-        const btn = make('button', 'inline-action output-toggle', expanded ? '收起输出' : '展开全部输出');
+        const btn = make('button', 'ghost sm output-toggle', expanded ? '收起输出' : '展开全部输出');
         btn.type = 'button';
         btn.addEventListener('click', () => {
           if (view.expandedOutputs.has(outKey)) view.expandedOutputs.delete(outKey);
           else view.expandedOutputs.add(outKey);
           renderProcess(view);
         });
-        content.appendChild(btn);
+        outWrap.appendChild(btn);
       }
+      content.appendChild(outWrap);
     }
     if (step.truncated && step.truncated.omittedBytes > 0) {
       content.appendChild(make('p', 'trunc-note', truncNoteFromOmitted(step.truncated.omittedBytes)));
@@ -3593,17 +3967,18 @@ function buildStepContent(view, step, tag = 'div') {
     const node = make(tag, 'tl-item warn');
     const content = make('div', 'tl-content');
     const line = make('div', 'tl-line');
+    const cleaned = String(step.summary || '').replace(/^approval:\s*/i, '').trim();
     line.appendChild(
       make(
         'span',
         'tl-text',
-        step.type === 'question' ? `agent 提问：${step.summary || '（无内容）'}` : `请求审批：${step.summary || '（无说明）'}`,
+        step.type === 'question' ? `agent 提问：${cleaned || '（无内容）'}` : `agent 请求审批：${cleaned || '（无说明）'}`,
       ),
     );
     content.appendChild(line);
     const details = make('details', 'tl-details');
     bindDetailsOpen(view, details, `approval:${step.id}`);
-    details.appendChild(make('summary', 'tl-summary', '查看详情'));
+    details.appendChild(make('summary', 'tl-summary', '查看原始记录'));
     let text = '';
     try {
       text = JSON.stringify(step.detail ?? {}, null, 2);
@@ -3725,6 +4100,10 @@ function renderTurnResult(view, summary) {
   // runs carry SDK error diagnostics in finalText — show those via the reason
   // line / process area instead of labelling them as a reply.
   const finalText = typeof summary.finalText === 'string' ? summary.finalText : '';
+  const who = agentName(summary.agent?.id);
+  if (view.finalWho) view.finalWho.textContent = who;
+  if (view.finalAvatar) view.finalAvatar.textContent = (who.match(/[A-Za-z\u4e00-\u9fff]/)?.[0] || 'A').toUpperCase();
+  if (view.finalTime) view.finalTime.textContent = formatShortTime(summary.endedAt || summary.startedAt || summary.queuedAt);
   if (summary.status === 'succeeded' && finalText.trim() !== '') {
     view.finalBox.hidden = false;
     setMarkdown(view.finalTextEl, finalText);
@@ -3758,22 +4137,23 @@ function renderTurnExtras(view, summary) {
 
   // diff rollup: collapsed by default; per-file unified diff / non-git manifest on expand
   const wc = summary.workspaceChanged;
-  if (wc) {
+  const changedFiles = Array.isArray(wc?.files) ? wc.files : [];
+  if (wc && changedFiles.length > 0) {
     view.diffDetails.hidden = false;
-    view.diffSummary.textContent = `文件改动（${Array.isArray(wc.files) ? wc.files.length : 0} 个）`;
     if (!view.diffInit) {
       view.diffDetails.open = false;
       view.diffInit = true;
     }
     const patch = state.sessionPatches.get(view.runId);
     const patchText = patch && patch.status === 'ok' ? patch.text : null;
-    renderDiffFilesInto({
+    const stats = renderDiffFilesInto({
       listEl: view.diffList,
       titleEl: null,
       noteEl: view.diffNote,
       summary,
       patchText,
     });
+    updateTurnDiffSummary(view, wc, stats);
     if (patchText === null) {
       if (patch && (patch.status === 'missing' || patch.status === 'error')) {
         view.diffNote.hidden = false;
@@ -3788,6 +4168,7 @@ function renderTurnExtras(view, summary) {
     view.diffDetails.hidden = true;
   }
 
+  if (els.sessionExportBtn) els.sessionExportBtn.hidden = !latestExportableView();
   if (state.view === 'session' && state.followBottom) scrollTurnsToBottom();
 
   // actions
@@ -3796,18 +4177,33 @@ function renderTurnExtras(view, summary) {
   view.actions.hidden = true;
   view.actionNote.hidden = true;
   if (terminal) {
-    if (wc) {
-      const exportBtn = make('button', 'secondary small-btn', '导出 patch');
+    if (wc && changedFiles.length > 0) {
+      const exportBtn = make('button', 'secondary sm');
       exportBtn.type = 'button';
+      exportBtn.appendChild(icon('download', 'icon-sm'));
+      exportBtn.appendChild(make('span', 'btn-label', '导出 patch'));
       exportBtn.addEventListener('click', () => exportTurnPatch(view, summary));
-      const copyBtn = make('button', 'secondary small-btn', '复制 patch');
+      const copyBtn = make('button', 'secondary sm');
       copyBtn.type = 'button';
-      copyBtn.addEventListener('click', () => copyTurnPatch(view));
+      copyBtn.appendChild(icon('copy', 'icon-sm'));
+      copyBtn.appendChild(make('span', 'copy-label', '复制 patch'));
+      copyBtn.addEventListener('click', () => copyTurnPatch(view, copyBtn));
       view.actions.appendChild(exportBtn);
       view.actions.appendChild(copyBtn);
       view.actions.hidden = false;
     }
   }
+}
+
+function updateTurnDiffSummary(view, wc, stats) {
+  if (!view.diffSummary) return;
+  const count = Array.isArray(wc?.files) ? wc.files.length : 0;
+  const parts = [make('span', 'diff-summary-label', '本轮改动'), make('span', 'diff-summary-count', `${count} 个文件`)];
+  if (stats && (stats.added > 0 || stats.removed > 0)) {
+    parts.push(make('span', 'diff-summary-add', `+${stats.added}`));
+    parts.push(make('span', 'diff-summary-del', `−${stats.removed}`));
+  }
+  view.diffSummary.replaceChildren(...parts);
 }
 
 function reconcileQueueFromSummary(summary, view) {
@@ -3892,7 +4288,7 @@ function finalizeTurnView(view, summary, { live = false } = {}) {
     }
     reconcileQueueFromSummary(summary, view);
     els.sessionStopBtn.disabled = false;
-    els.sessionStopBtn.textContent = '停止';
+    setBtnLabel(els.sessionStopBtn, '停止');
     renderSessionHeader();
     scheduleSidebarRefresh(true);
   } else {
@@ -3925,7 +4321,7 @@ async function exportTurnPatch(view, summary) {
   triggerDownload(patch.text, `baton-${view.runId}.patch`);
 }
 
-async function copyTurnPatch(view) {
+async function copyTurnPatch(view, btn = null) {
   let patch = state.sessionPatches.get(view.runId);
   if (!patch || patch.status !== 'ok') {
     const result = await requestPatch(view.runId);
@@ -3935,9 +4331,11 @@ async function copyTurnPatch(view) {
   if (!patch || patch.status !== 'ok') {
     view.actionNote.textContent = '没有可复制的 patch 内容。';
     view.actionNote.hidden = false;
+    if (btn) flashCopied(btn, false, '复制 patch');
     return;
   }
   const copied = await copyToClipboard(patch.text);
+  if (btn) flashCopied(btn, copied, '复制 patch');
   view.actionNote.textContent = copied ? 'patch 内容已复制到剪贴板。' : '复制失败，请改用「导出 patch」下载。';
   view.actionNote.hidden = false;
 }
@@ -4074,8 +4472,12 @@ async function openSession(sessionId, { liveRunId = null } = {}) {
   saveSession(sessionId);
   renderProjectTree();
   setBackTarget('project');
-  els.sessionTitleInput.value = '载入中…';
+  els.sessionTitleText.textContent = '载入中…';
+  els.sessionTitleText.title = '';
+  els.sessionTitleText.hidden = false;
+  els.sessionTitleInput.value = '';
   els.sessionTitleInput.readOnly = true;
+  els.sessionTitleInput.hidden = true;
   els.sessionTitleEdit.hidden = true;
   els.sessionTitleSave.hidden = true;
   els.sessionTitleCancel.hidden = true;
@@ -4084,12 +4486,15 @@ async function openSession(sessionId, { liveRunId = null } = {}) {
   els.sessionStatus.textContent = '载入中';
   els.sessionStatus.className = 'status';
   els.sessionTurnCount.textContent = '';
+  if (els.sessionAgentLabel) els.sessionAgentLabel.textContent = '';
+  if (els.sessionUpdated) els.sessionUpdated.textContent = '';
   els.sessionStopBtn.hidden = true;
+  if (els.sessionRunningBar) els.sessionRunningBar.hidden = true;
+  if (els.sessionExportBtn) els.sessionExportBtn.hidden = true;
   els.turnError.hidden = true;
   els.turnError.textContent = '';
   els.turnGoal.value = '';
-  els.sessionTurns.replaceChildren();
-  els.sessionTurns.appendChild(make('p', 'muted small', '正在读取会话…'));
+  els.sessionTurns.replaceChildren(makeSkeletonBlock(3));
   els.jumpLatestBtn.hidden = true;
   state.followBottom = true;
   loadExpandedTurns(sessionId);
@@ -4103,9 +4508,17 @@ async function openSession(sessionId, { liveRunId = null } = {}) {
   const data = await getJson(`/api/sessions/${encodeURIComponent(sessionId)}`);
   if (token !== state.sessionToken || state.selectedSessionId !== sessionId) return;
   if (!data || !Array.isArray(data.turns)) {
-    els.sessionTitleInput.value = '找不到这个会话';
+    els.sessionTitleText.textContent = '找不到这个会话';
     els.sessionMeta.textContent = '会话记录可能被删除，或本地服务的数据目录换过了。';
-    els.sessionTurns.replaceChildren(make('p', 'muted small', '找不到这个会话。下一步：返回项目重新选择。'));
+    els.sessionTurns.replaceChildren(
+      makeStateBlock({
+        kind: 'error',
+        iconName: 'alert-triangle',
+        title: '找不到这个会话',
+        text: '会话记录可能被删除，或本地服务的数据目录换过了。下一步：返回项目重新选择。',
+        action: { label: '返回项目', onClick: backFromSession, primary: false, icon: 'arrow-left' },
+      }),
+    );
     return;
   }
 
@@ -4121,7 +4534,14 @@ async function openSession(sessionId, { liveRunId = null } = {}) {
 
   els.sessionTurns.replaceChildren();
   if (data.turns.length === 0) {
-    els.sessionTurns.appendChild(make('p', 'muted small', '这个会话还没有轮次。'));
+    els.sessionTurns.appendChild(
+      makeStateBlock({
+        kind: 'empty',
+        iconName: 'message-square',
+        title: '这个会话还没有轮次',
+        text: '在下面写一句话，让 agent 开始这一轮。',
+      }),
+    );
   }
   let activeStarted = false;
   for (let i = 0; i < data.turns.length; i += 1) {
@@ -4133,7 +4553,7 @@ async function openSession(sessionId, { liveRunId = null } = {}) {
     if (isActiveTurn || (liveRunId && turn.runId === liveRunId && !turn.status.match(/succeeded|failed|cancelled|incomplete/))) {
       view.active = true;
       activeStarted = true;
-      if (view.durEl.textContent === '耗时 —' || view.durEl.textContent === '') view.durEl.textContent = '正在运行…';
+      if (view.durEl.textContent === '' || view.durEl.textContent.startsWith('工作了')) view.durEl.textContent = '正在运行…';
       connectTurnSse(view, token);
     } else {
       loadTurnReplay(view, token);
@@ -4153,6 +4573,7 @@ async function openSession(sessionId, { liveRunId = null } = {}) {
   scrollTurnsToBottom(true);
   els.jumpLatestBtn.hidden = true;
   updateSessionComposerState();
+  updateActiveTurnDuration();
   refreshAfterSessionOpen(sessionId);
 }
 
@@ -4197,7 +4618,10 @@ function backFromSession() {
 function startTitleEdit() {
   if (!state.currentSession) return;
   state.editingTitle = true;
+  els.sessionTitleInput.value = state.currentSession.title || '';
   els.sessionTitleInput.readOnly = false;
+  els.sessionTitleInput.hidden = false;
+  els.sessionTitleText.hidden = true;
   els.sessionTitleEdit.hidden = true;
   els.sessionTitleSave.hidden = false;
   els.sessionTitleCancel.hidden = false;
@@ -4215,6 +4639,9 @@ function cancelTitleEdit() {
   state.editingTitle = false;
   els.sessionTitleInput.value = state.currentSession.title || '';
   els.sessionTitleInput.readOnly = true;
+  els.sessionTitleInput.hidden = true;
+  els.sessionTitleText.hidden = false;
+  els.sessionTitleText.textContent = state.currentSession.title || '未命名会话';
   els.sessionTitleEdit.hidden = false;
   els.sessionTitleSave.hidden = true;
   els.sessionTitleCancel.hidden = true;
@@ -4271,16 +4698,16 @@ async function stopSessionRun() {
   // Stop pauses auto-sending: undelivered tray cards stay in the tray as 已暂停.
   pauseQueue();
   els.sessionStopBtn.disabled = true;
-  els.sessionStopBtn.textContent = '正在停止…';
+  setBtnLabel(els.sessionStopBtn, '正在停止…');
   const result = await apiJson(`/api/runs/${encodeURIComponent(runId)}/cancel`, { method: 'POST', body: {} });
   els.sessionStopBtn.disabled = false;
-  els.sessionStopBtn.textContent = '停止';
+  setBtnLabel(els.sessionStopBtn, '停止');
   if (result.status === 0) {
     setTurnError('没能连上本地服务，停止失败。下一步：确认 BATON 还开着后重试。');
     return;
   }
   if (result.status === 202) {
-    els.sessionStopBtn.textContent = '正在停止…';
+    setBtnLabel(els.sessionStopBtn, '正在停止…');
     els.sessionStatus.textContent = '正在停止…';
     return;
   }
@@ -4313,10 +4740,10 @@ function setTurnError(message, action = null) {
     els.turnError.hidden = true;
     return;
   }
-  els.turnError.appendChild(document.createTextNode(message));
+  els.turnError.appendChild(icon('alert-triangle', 'icon-sm'));
+  els.turnError.appendChild(make('span', 'error-text', message));
   if (action && typeof action.onClick === 'function') {
-    els.turnError.appendChild(document.createTextNode(' '));
-    const btn = make('button', 'inline-action', action.label);
+    const btn = make('button', 'secondary sm inline-action', action.label);
     btn.type = 'button';
     btn.addEventListener('click', action.onClick);
     els.turnError.appendChild(btn);
@@ -4415,7 +4842,7 @@ async function startNewTurnForSession(session, goal, { resumePaused = true } = {
   view.durEl.textContent = '正在运行…';
   state.turnViews.set(runId, view);
   els.sessionStopBtn.disabled = false;
-  els.sessionStopBtn.textContent = '停止';
+  setBtnLabel(els.sessionStopBtn, '停止');
   els.sessionTurns.appendChild(view.article);
   state.followBottom = true;
   scrollTurnsToBottom(true);
@@ -4478,6 +4905,51 @@ async function submitTurn(event) {
   }
 }
 
+async function exportSessionPatch() {
+  const view = latestExportableView();
+  if (!view || !view.summary) return;
+  const btn = els.sessionExportBtn;
+  let patch = state.sessionPatches.get(view.runId);
+  if (!patch || patch.status !== 'ok') {
+    const result = await requestPatch(view.runId);
+    patch = result.ok ? { status: 'ok', text: result.text } : { status: result.status, text: null };
+    state.sessionPatches.set(view.runId, patch);
+    if (state.currentSession && state.turnViews.get(view.runId) === view) renderTurnExtras(view, view.summary);
+  }
+  if (!patch || patch.status !== 'ok') {
+    view.actionNote.textContent = '没有可导出的 patch 文件。';
+    view.actionNote.hidden = false;
+    flashCopied(btn, false, '导出 patch');
+    return;
+  }
+  const record = await recordAction(view.runId, 'export_patch');
+  view.actionNote.textContent = record.ok
+    ? 'patch 已导出，并记录到操作记录。'
+    : 'patch 已导出，但操作记录没有写入：' + actionErrorText(record);
+  view.actionNote.hidden = false;
+  triggerDownload(patch.text, `baton-${view.runId}.patch`);
+  flashCopied(btn, true, '导出 patch');
+}
+
+function autoGrowTextarea(el, min = 44, max = 200) {
+  if (!el) return;
+  el.style.height = 'auto';
+  const next = Math.min(max, Math.max(min, el.scrollHeight));
+  el.style.height = `${next}px`;
+}
+
+function flashIconButton(btn, ok) {
+  if (!btn) return;
+  const use = btn.querySelector('use');
+  if (use) use.setAttribute('href', ok ? '#i-check' : '#i-x');
+  btn.classList.toggle('is-copied', ok);
+  if (btn._copyTimer) clearTimeout(btn._copyTimer);
+  btn._copyTimer = setTimeout(() => {
+    if (use) use.setAttribute('href', '#i-copy');
+    btn.classList.remove('is-copied');
+  }, 1500);
+}
+
 /* ---------- wiring ---------- */
 
 function wire() {
@@ -4518,6 +4990,7 @@ function wire() {
   els.turnForm.addEventListener('submit', submitTurn);
   els.turnGoal.addEventListener('input', () => {
     if (!els.turnError.hidden) setTurnError('');
+    autoGrowTextarea(els.turnGoal, 44, 160);
   });
   els.turnGoal.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter' || e.shiftKey) return;
@@ -4536,12 +5009,40 @@ function wire() {
 
   els.queueResumeBtn.addEventListener('click', () => resumeQueue());
   els.queueClearBtn.addEventListener('click', () => clearQueue());
+  if (els.queueToggleBtn) {
+    els.queueToggleBtn.addEventListener('click', () => {
+      const q = currentQueue();
+      if (!q) return;
+      q.expanded = !q.expanded;
+      renderQueueTray();
+    });
+  }
+  if (els.sessionExportBtn) els.sessionExportBtn.addEventListener('click', exportSessionPatch);
+  if (els.projectPathCopy) {
+    els.projectPathCopy.addEventListener('click', async () => {
+      const project = currentProject();
+      if (!project) return;
+      const ok = await copyToClipboard(project.dir || '');
+      flashIconButton(els.projectPathCopy, ok);
+    });
+  }
+  if (els.sessionMore) {
+    document.addEventListener('click', (event) => {
+      if (!els.sessionMore.open) return;
+      if (event.target instanceof Node && els.sessionMore.contains(event.target)) return;
+      els.sessionMore.open = false;
+    });
+  }
 
-  els.sessionTurns.addEventListener('scroll', () => {
-    if (state.view !== 'session') return;
-    state.followBottom = nearBottom(els.sessionTurns);
-    updateJumpLatestButton();
-  });
+  window.addEventListener(
+    'scroll',
+    () => {
+      if (state.view !== 'session') return;
+      state.followBottom = nearBottom();
+      updateJumpLatestButton();
+    },
+    { passive: true },
+  );
   els.jumpLatestBtn.addEventListener('click', () => {
     state.followBottom = true;
     scrollTurnsToBottom(true);
@@ -4564,10 +5065,19 @@ function wire() {
     clearFormError();
   });
 
-  // Markdown copy buttons (delegated, works for live + replayed content).
+  // Markdown copy + wrap buttons (delegated, works for live + replayed content).
   document.addEventListener('click', async (event) => {
     const target = event.target;
     if (!(target instanceof Element)) return;
+    const wrapBtn = target.closest('[data-md-wrap]');
+    if (wrapBtn) {
+      const block = wrapBtn.closest('.md-code-block');
+      if (!block) return;
+      const on = block.classList.toggle('is-wrapped');
+      wrapBtn.setAttribute('aria-pressed', String(on));
+      wrapBtn.classList.toggle('is-active', on);
+      return;
+    }
     const btn = target.closest('[data-md-copy]');
     if (!btn) return;
     const block = btn.closest('.md-code-block');
@@ -4575,11 +5085,7 @@ function wire() {
     if (!codeEl) return;
     const text = codeEl.textContent ?? '';
     const ok = await copyToClipboard(text);
-    const previous = btn.textContent;
-    btn.textContent = ok ? '✓ 已复制' : '复制失败';
-    setTimeout(() => {
-      btn.textContent = previous || '复制';
-    }, 1500);
+    flashCopied(btn, ok, '复制');
   });
 }
 
@@ -4643,6 +5149,14 @@ async function pickInitialProject() {
 
 async function init() {
   wire();
+  // Light boot skeleton in the sidebar while projects/sessions load.
+  if (els.projectList) {
+    for (let i = 0; i < 5; i += 1) {
+      const sk = make('li', 'skeleton-item');
+      sk.appendChild(make('div', 'skeleton skeleton-line'));
+      els.projectList.appendChild(sk);
+    }
+  }
   await Promise.all([loadAgents(), loadProjects()]);
   await loadUnassigned({ showView: false });
   startSidebarPolling();
