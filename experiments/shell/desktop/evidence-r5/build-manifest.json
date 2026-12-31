@@ -1,0 +1,41 @@
+{
+  "productName": "LOOM",
+  "version": "0.1.0",
+  "identifier": "com.loom.desktop",
+  "builtAt": "2026-12-31T04:30:28.963Z",
+  "buildStartedAt": "2026-12-31T04:29:35.278Z",
+  "buildCommand": "node scripts/build-desktop.mjs --clean",
+  "buildDurationSecs": 53.6,
+  "tauriBuildSecs": 45,
+  "git": {
+    "commit": "16b08fc771073d6bb0ae98e1b371ce1413a0bb44",
+    "branch": "feat/round5-portable-rebuild",
+    "dirty": true,
+    "dirtyFiles": 2,
+    "subject": "merge: R5-01 portable rebuild provenance + R5-02 Codex MCP stderr noise filter (worker -> feature)"
+  },
+  "nodeVersion": "24.22.3",
+  "portableDir": "D:\\workspace\\orca-workspace\\loom\\loom-r5-build\\desktop\\dist-portable\\LOOM",
+  "parts": {
+    "exe": 9531392,
+    "app": 48623435,
+    "node": 94105203,
+    "total": 152633568
+  },
+  "fileCount": 9158,
+  "treeSha256": "df426558c522128efc6402e28d1e384381111c8ee8eb9907293d019ba9067091",
+  "sha256": {
+    "LOOM.exe": "8d405aff16c80192bf904d8fbf60daebdcf1fa9522915634127c90c1a0bd82cb",
+    "LOOM.ico": "718e540b2627d44dfcc7a9538b8f51aaa66afb719a723d1f74f77d7aa2314fc6",
+    "app/bin/loom.js": "8e6033c7b4f0f12abc083dcba7f56ac3a73bb7287df59d6ecc5823c065227051",
+    "app/package.json": "7ff60d4c3c99361fe19c5bf9f760adf4b8243f3fa5d8d6ae7ec24da29974caf3",
+    "app/package-lock.json": "ec60bff5100b09d1b38918a79148a67b4ede366235c9747bda199531453b5d8e",
+    "app/src/agents/codex.js": "e67742e6e3eafe82ee2ad1d49acd8fc879b4ce36a3e1c3350b129b167c7542ea",
+    "app/src/agents/claude-code.js": "4b629cfaf7cd98ef261537012d73751233b1ec45b441c05bc6ca5ddd125c4c2d",
+    "app/src/web/public/index.html": "597bc150c35b5eeffac3de14582c4e908b1b84623168a7abf9bd6b8c327e82e6",
+    "app/src/web/public/app.js": "4f9f2380e86808e95c40f77538975cbf10252502f1d192b7c51271b74ef5587d",
+    "node/node.exe": "86fc4785327db5f5c7558dc6156c543b433c313e813a222e088086222ab4afa6",
+    "node/LICENSE": "ed34dd8e3f0a78dbaf00d0444ce8e285b015b765379c2e17880455f70370f8e9"
+  },
+  "manifestFile": "SHA256SUMS.txt"
+}

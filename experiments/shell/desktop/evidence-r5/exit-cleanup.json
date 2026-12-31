@@ -1,0 +1,48 @@
+{
+  "checkedAt": "2026-12-31T04:33:37.029Z",
+  "trackedPids": [
+    {
+      "pid": 38492,
+      "image": null,
+      "alive": false
+    },
+    {
+      "pid": 6436,
+      "image": null,
+      "alive": false
+    },
+    {
+      "pid": 2284,
+      "image": null,
+      "alive": false
+    },
+    {
+      "pid": 17308,
+      "image": null,
+      "alive": false
+    },
+    {
+      "pid": 34492,
+      "image": null,
+      "alive": false
+    },
+    {
+      "pid": 37452,
+      "image": null,
+      "alive": false
+    }
+  ],
+  "sidecarAliveAfter": false,
+  "pidFileExistsAfter": false,
+  "close": {
+    "graceful": true,
+    "forced": false,
+    "exitCode": 0,
+    "exitMs": 239,
+    "sidecarAliveAfter": false,
+    "pidFileExistsAfter": false
+  },
+  "scopedFilter": "tracked pids (exe, sidecar, codex observed) + cmdline contains dataDir/fixtureDir",
+  "scopedLeftovers": [],
+  "tasklistAfter": "--- PID 38492 ---\n��Ϣ: û�����е�����ƥ��ָ����׼��\n--- PID 6436 ---\n��Ϣ: û�����е�����ƥ��ָ����׼��\n--- PID 2284 ---\n��Ϣ: û�����е�����ƥ��ָ����׼��\n--- PID 17308 ---\n��Ϣ: û�����е�����ƥ��ָ����׼��\n--- PID 34492 ---\n��Ϣ: û�����е�����ƥ��ָ����׼��\n--- PID 37452 ---\n��Ϣ: û�����е�����ƥ��ָ����׼��"
+}

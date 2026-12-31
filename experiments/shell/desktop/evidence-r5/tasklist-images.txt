@@ -1,0 +1,4 @@
+=== tasklist /FI "IMAGENAME eq LOOM.exe" ===
+��Ϣ: û�����е�����ƥ��ָ����׼��
+=== tasklist /FI "IMAGENAME eq codex.exe" ===
+��Ϣ: û�����е�����ƥ��ָ����׼��
