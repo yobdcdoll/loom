@@ -52,3 +52,10 @@
 - 设置页不含 agent 配置 / 快捷键 / 通知 / 账号 / 语言 / 检查更新（按 `docs/ui-craft.md` §4⑧ 延后）；「打开文件夹」在真实 Windows 上会调用 `explorer.exe`（曾有实测，本轮自动化测试用注入的 opener，避免截图时弹出资源管理器）。
 - 截图里的模型列表来自本机 provider 实际 `supportedModels()`（41 项，含 routing group 与别名），未写死型号。
 - `experiments/shell/round4/work/` 为本地运行数据（已 gitignore），不在仓库证据里。
+
+## 5. 后续 QA 小修（并入 folder-picker 分支，2026-12-31）
+
+- **R4-02 旧 `baton.themeMode=light` 迁移**：`app.js` 的 `migrateLegacyBatonStorage()` 返回一次性迁移值，`loadSettings()` → `migrateLegacyThemeToServer()` 在首次加载时 `PATCH /api/settings { theme: legacyMode }` 并写入 `localStorage['loom.legacyThemeMigrated']='1'`；此后旧 key 不再覆盖手动设置。实测：干净数据目录 + 仅 `baton.themeMode=light` → 首屏 `data-theme=light`、`settings.json` 落盘 `theme: light`；随后手动点「深色」并刷新 → 保持深色（`loom.legacyThemeMigrated=1`，server `theme: dark`）。静态断言见 `test/ui-static.test.js`。
+- **R4-03 子代理限制文案**：展开子代理行（`.subagent-body` 顶部）新增一行 `.subagent-note`：`子代理是一次性任务：不能直接向子代理发消息或单独恢复；可继续当前会话让主代理再派发。`（CSS `--text-muted` 12px）。静态断言见 `test/ui-static.test.js`。
+- **R4-04 分隔符对比度**：`.crumb-sep`、`.dot-sep`、`.turn-summary-sep`、`.final-time::before` 的 `·`/`/` 从 `--text-disabled` 改为 `--text-muted`（深 `#858992` / 浅 `#5C6370`）。比值记录在 `contrast.json` 的 `separators`：深色 4.65–5.58:1，浅色 5.54–6.05:1（均 ≥ 4.5:1；此前浅 1.79 / 深 2.5）。静态断言见 `test/ui-static.test.js`。
+- **R4-01 添加项目目录选择器**：见 `experiments/shell/folder-picker/README.md`（本文档 `after/02-add-project-dialog-1280.png` 为第四轮旧态，新弹窗截图以 `folder-picker/` 为准）。

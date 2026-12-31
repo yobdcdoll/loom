@@ -550,21 +550,47 @@
             <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"></use></svg>
           </button>
         </div>
-        <p class="modal-sub">选一个本地代码目录或粘贴路径。只在这个目录里工作。</p>
-        <label class="field small">
-          <span>本地目录路径</span>
+        <p class="modal-sub">选择本机的项目文件夹，只在这个目录里工作。</p>
+        <div class="pick-folder-row">
+          <button id="pick-folder-btn" type="button" class="primary pick-folder-btn">
+            <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-folder-open"></use></svg>
+            <span class="btn-label">选择文件夹…</span>
+          </button>
+        </div>
+        <div class="picked-path-row">
           <input
             id="new-project-dir"
+            class="picked-path-input"
             type="text"
-            placeholder="例如 C:\Users\你\loom-trial\py-slugify"
-            autocomplete="off"
-            spellcheck="false"
+            readonly
+            placeholder="尚未选择文件夹"
+            aria-label="已选文件夹路径"
+            title=""
           />
-        </label>
+          <button id="new-project-dir-copy" type="button" class="icon-btn sm" aria-label="复制路径" title="复制路径" disabled>
+            <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-copy"></use></svg>
+          </button>
+        </div>
         <label class="field small">
           <span>名称（可选）</span>
           <input id="new-project-name" type="text" placeholder="例如 my-project" autocomplete="off" />
         </label>
+        <details id="manual-path-details" class="manual-path">
+          <summary>手动输入路径</summary>
+          <div class="manual-path-body">
+            <label class="field small">
+              <span>本地目录路径</span>
+              <input
+                id="manual-project-dir"
+                type="text"
+                placeholder="例如 C:\Users\你\loom-trial\py-slugify"
+                autocomplete="off"
+                spellcheck="false"
+              />
+            </label>
+            <p class="manual-path-hint">输入完整路径后点「添加项目」。</p>
+          </div>
+        </details>
         <p id="add-project-error" class="error modal-error" role="alert" hidden></p>
         <div class="modal-actions">
           <button id="add-project-cancel" type="button" class="secondary">取消</button>
