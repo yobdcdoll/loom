@@ -57,6 +57,7 @@ node experiments/shell/desktop/measure.mjs --phase stale --out-dir evidence-r5
 | `idle-memory.json` | 60 s 空载私有工作集/私有提交/CPU |
 | `exit-cleanup.json`、`task-exit-cleanup.txt`、`tasklist-images.txt` | Codex 任务后退出清理；Claude 任务后清理；LOOM.exe/codex.exe tasklist |
 | `portable-relocation.json`、`08-portable-relocated.png` | 含空格/中文路径启动 + 单实例 |
+| `final-smoke.json`、`13-final-native-folder-dialog.png`、`14-final-agents-claude-codex.png` | **最终交付构建**（`de9c2b6`，exe `88a1a74a…`）冒烟：原生文件夹窗口（取消/选择回填）+ Agent 列表 Claude Code & Codex 可用 + 退出清理（不调用模型） |
 
 ## 旧证据索引（`evidence/`，R5 之前历史，仅供参考）
 

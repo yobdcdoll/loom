@@ -66,17 +66,16 @@ node scripts/build-desktop.mjs --installer   # 可选，后续：构建 NSIS 安
 |---|---|
 | 构建命令 | `node scripts/build-desktop.mjs --clean`（冷） / `node scripts/build-desktop.mjs`（热） |
 | 重建时 main HEAD | `cfc6792`（`merge: root AGENTS.md / CLAUDE.md short workflow rules`） |
-| 构建源码 commit | `16b08fc771073d6bb0ae98e1b371ce1413a0bb44`（feature 分支合并 R5 worker `7cedfda` 后的 HEAD；含 Codex、folder picker、R5-02） |
-| 构建开始 / 完成（UTC） | 2026-12-31T04:29:35.278Z / 2026-12-31T04:30:28.963Z（本地 12:29:35 / 12:30:28 +08:00） |
-| 构建耗时 | 冷构建 53.6 s；随后无改动热构建 21.5 s |
+| 冷构建源码 commit | `16b08fc771073d6bb0ae98e1b371ce1413a0bb44`（feature 分支合并 R5 worker `7cedfda` 后的 HEAD；含 Codex、folder picker、R5-02）；冷构建 53.6 s（04:29:35Z → 04:30:28Z），`LOOM.exe` sha256 `8d405aff…` |
+| 最终交付构建 commit | `de9c2b6788f1fcb9b00e9611d270931c9a18424a`（feature 合并 docs+evidence 后，**dirty=false**）；热构建 20.5 s（04:37:41Z → 04:38:02Z），`LOOM.exe` sha256 `88a1a74a85a5b4c806fa0905f6882f6e50ebfc6c5d4a8e33f39704d06f643f87`，`treeSha256` `aa3b25c7e9e2ab24878cea986abd6117be84b5eca8ef46738ff38de97732b07a` |
 | 便携目录体积 | 152,633,568 B（145.6 MB）；LOOM.exe 9,531,392 B + app 48,623,435 B + node 94,105,203 B |
 | 文件数 | 9,158（SHA256SUMS.txt 覆盖除自身外全部文件） |
 
-**关键文件 SHA-256（交付目录实测；app/node 文件跨重建字节一致）**：
+**关键文件 SHA-256（交付目录实测；app/node 内容跨重建逐字节一致）**：
 
 | 文件 | SHA-256 |
 |---|---|
-| `LOOM.exe`（交付构建，见 `evidence-r5/build-manifest.json` 与目录内 `SHA256SUMS.txt`） | 随重建变化（Tauri/Rust 链接时间戳），以目录内 `README.txt`/`SHA256SUMS.txt` 为准；实测构建记录：冷构建 `8d405aff16c80192bf904d8fbf60daebdcf1fa9522915634127c90c1a0bd82cb` |
+| `LOOM.exe`（交付构建 `de9c2b6`） | `88a1a74a85a5b4c806fa0905f6882f6e50ebfc6c5d4a8e33f39704d06f643f87`（重建会变：Tauri/Rust 链接时间戳；交付包以目录内 `README.txt`/`SHA256SUMS.txt` 为准） |
 | `app/bin/loom.js` | `8e6033c7b4f0f12abc083dcba7f56ac3a73bb7287df59d6ecc5823c065227051` |
 | `app/src/agents/codex.js` | `e67742e6e3eafe82ee2ad1d49acd8fc879b4ce36a3e1c3350b129b167c7542ea` |
 | `app/src/agents/claude-code.js` | `4b629cfaf7cd98ef261537012d73751233b1ec45b441c05bc6ca5ddd125c4c2d` |
@@ -125,21 +124,21 @@ node scripts/build-desktop.mjs --installer   # 可选，后续：构建 NSIS 安
 ## 4. 实测数据（R5 新包，对照 `docs/experience.md` 预算）
 
 机器：Windows 11 Home China 10.0.26300、Ryzen 7 9800X3D（16 逻辑核）、32 GB、WebView2 159.0.4402.78、Node v24.22.3、Claude Code 2.1.357、Codex CLI 0.179.0。
-被测包：R5 重建包 `desktop/dist-portable/LOOM/`（源码 commit `16b08fc`；冷构建 `LOOM.exe` sha256 `8d405aff…`；app/node 文件哈希见 §1.3）。所有测量用 `LOOM_DESKTOP_DATA_DIR` 隔离数据目录。证据目录 `experiments/shell/desktop/evidence-r5/`。
+被测包：R5 重建包 `desktop/dist-portable/LOOM/`。冷启动在**最终交付构建**（`de9c2b6`，exe `88a1a74a…`，dirty=false）上实测；空载 / Claude 任务 / Codex 任务在新包冷构建（`16b08fc`，exe `8d405aff…`）上实测，其 `app/` 与 `node/` 文件与最终交付构建**逐字节一致**（SHA-256 相同，仅 exe 链接时间戳不同）。所有测量用 `LOOM_DESKTOP_DATA_DIR` 隔离数据目录。证据目录 `experiments/shell/desktop/evidence-r5/`。
 
-### 4.1 冷启动（20 次，R5 新包实测）
+### 4.1 冷启动（20 次，最终交付构建实测）
 
 口径：启动 `LOOM.exe`（最小环境 + CDP 端口）→ ① `readyMs` = 壳在 WebView2 `PageLoadEvent::Finished` 写下的 `readyEpochMs` 减 harness spawn 时间；② `interactiveMs` = CDP 确认页面 `complete` 且首屏可交互元素已可见；每次关闭窗口并确认 sidecar 退出、pid 文件删除（20/20 `cleanupOk=true`）。
 
 | 口径 | n | min | median | mean | P90 | max |
 |---|---|---|---|---|---|---|
-| `readyMs` | 20 | 525 ms | **540.5 ms** | 569.7 ms | **551.6 ms** | 1104 ms |
-| `interactiveMs` | 20 | 879 ms | **902.5 ms** | 934.4 ms | **925.9 ms** | 1466 ms |
-| sidecar 就绪（spawn → `/api/health`） | 20 | 295 ms | **307 ms** | 327 ms | 309 ms | 720 ms |
+| `readyMs` | 20 | 531 ms | **536 ms** | 572.4 ms | **567.8 ms** | 1180 ms |
+| `interactiveMs` | 20 | 883 ms | **900 ms** | 939.7 ms | **984.7 ms** | 1543 ms |
+| sidecar 就绪（spawn → `/api/health`） | 20 | 304 ms | **306.5 ms** | 328.4 ms | 308.1 ms | 746 ms |
 
-- 预算（≤ **1.5 s**，中位数与 P90）：**达标**（ready 中位 540.5 / P90 551.6 ms；首屏可交互 902.5 / 925.9 ms）。
-- 第 1 次启动为首次运行/Defender 扫描（ready 1104 ms、interactive 1466 ms），其余 19 次 ready 525–557 ms；20 次全部 `cleanupOk=true`。逐次记录见 `evidence-r5/cold-start.json`。
-- 说明：R5 开发过程中另跑过一轮（同源码早期构建）出现 4/20 次系统后台争用尖峰（interactive P90 1640 ms），随后干净重跑得到上表；上表为最终 R5 包结果。
+- 预算（≤ **1.5 s**，中位数与 P90）：**达标**（ready 中位 536 / P90 567.8 ms；首屏可交互 900 / 984.7 ms）。
+- 第 1 次启动为首次运行/Defender 扫描（ready 1180 ms、interactive 1543 ms），其余 19 次 ready 531–584 ms；20 次全部 `cleanupOk=true`。逐次记录见 `evidence-r5/cold-start.json`。
+- 说明：R5 开发中同源码冷构建（`16b08fc`）也跑过 20 次（ready 中位 540.5 / P90 551.6 ms，interactive 902.5 / 925.9 ms），数值一致。
 - 首屏截图 `evidence-r5/01-app-ready.png`。
 
 ### 4.2 空载内存与 CPU（60 s，R5 新包实测；5 分钟为旧构建扩展参考）
@@ -170,7 +169,7 @@ CDP 驱动真实 UI（`evidence-r5/02-project-added.png` → `03-new-session-goa
 
 - **Claude 任务后**（`evidence-r5/task-exit-cleanup.txt`、`real-task.json`）：关闭窗口 261 ms 退出（exit 0）；追踪的 3 个 PID（壳、sidecar、claude）`tasklist` 均不存在；按数据目录/项目目录定向扫描 0 条残留；pid 文件删除。
 - **Codex 任务后**（`evidence-r5/exit-cleanup.json`、`task-exit-cleanup.txt`、`tasklist-images.txt`）：关闭窗口 239 ms 退出（exit 0）；追踪的 6 个 PID（壳、sidecar、任务期间采样到的 4 个 codex 相关进程）`tasklist` 均不存在；定向扫描 0 条残留；`LOOM.exe`/`codex.exe` 无运行实例。
-- 20 次冷启动全部 `cleanupOk=true`（sidecar 退出、pid 文件删除）；relocation 运行后同样清理干净。
+- 20 次冷启动全部 `cleanupOk=true`（sidecar 退出、pid 文件删除）；relocation 运行后同样清理干净；最终交付构建冒烟（`final-smoke.json`）关闭后壳/sidecar 退出、pid 文件删除、0 残留。
 - 口径说明：本机同时运行用户/Orca 的其它会话与进程，残留判断按本次桌面运行追踪的 PID 以及命令行含本次隔离数据目录/项目目录的进程，不误杀其它会话。
 
 ### 4.5 R5 功能验收：Codex UI + 原生文件夹选择 + 真实 Codex 任务（R5 新包实测）
@@ -192,6 +191,8 @@ CDP 驱动真实 UI（`evidence-r5/02-project-added.png` → `03-new-session-goa
 
 说明：真实 Codex 调用共 2 次（开发构建验证 1 次 + 最终源码构建 1 次，均成功；按「尽量 ≤2」控制）。首次运行耗时 27.3 s（含初始化/命令路径），最终构建本次 9.0 s。
 
+**最终交付构建冒烟**（`evidence-r5/final-smoke.json`，不调用模型）：在交付 exe（`88a1a74a…`）上启动 → 添加项目弹窗 → 真实原生「选择文件夹」窗口（`13-final-native-folder-dialog.png`）取消无报错、选择 fixture 回填 → 添加项目成功 → 新建会话 Agent 列表显示 **Claude Code + Codex 均可用**（`14-final-agents-claude-codex.png`）→ 关闭后壳/sidecar 退出、pid 文件删除、无残留；`checks` 全 true。
+
 **峰值内存（Codex 任务，同一进程树口径）**：18 个样本，界面进程树（此时含 Codex 子进程，`measure.mjs` 的 `splitAgent` 仅单独拆分 claude.exe 子树）私有工作集峰值 **228.9 MB** / 私有提交 567.6 MB。
 
 ### 4.6 其他健壮性（沿用旧构建证据，壳逻辑未变）
@@ -206,7 +207,7 @@ CDP 驱动真实 UI（`evidence-r5/02-project-added.png` → `03-new-session-goa
 | 项 | 结果 | 证据 |
 |---|---|---|
 | a) 干净构建一次成功 + 溯源 | **PASS**：`node scripts/build-desktop.mjs --clean` 53.6 s 成功；自动生成 `SHA256SUMS.txt`（9,158 文件）、README 溯源段、`build-manifest.json`；源码 commit `16b08fc`（基于 main `cfc6792`） | `evidence-r5/build-timing.txt`、`build-manifest.json`、便携目录 `SHA256SUMS.txt` |
-| b) 启动 exe 看到 LOOM UI（含 Codex + 选择文件夹 UI） | **PASS**：新包 UI 出现；Agent 选择列出 Claude Code + Codex；添加项目弹窗含「选择文件夹…」；便携目录可 relocation 启动 | `evidence-r5/01-app-ready.png`、`07-agents-claude-codex.png`、`01-add-project-modal.png`、`portable-relocation.json` |
+| b) 启动 exe 看到 LOOM UI（含 Codex + 选择文件夹 UI） | **PASS**：新包 UI 出现；Agent 选择列出 Claude Code + Codex；添加项目弹窗含「选择文件夹…」；最终交付 exe 冒烟复验通过；便携目录可 relocation 启动 | `evidence-r5/01-app-ready.png`、`07-agents-claude-codex.png`、`14-final-agents-claude-codex.png`、`01-add-project-modal.png`、`final-smoke.json`、`portable-relocation.json` |
 | c) 原生文件夹选择（真实弹窗/取消/回填） | **PASS**：真实系统「选择文件夹」窗口弹出；取消返回 null 不报错；选择 fixture 回填并成功添加项目 | `03-native-folder-dialog.png`、`04-after-cancel.png`、`05-picked-path-filled.png`、`r5-ui.json` |
 | d) 桌面内真实 Claude Code 小任务 + diff + 导出 patch | **PASS**：18.1 s succeeded；diff `slugify.py` +7 −1；导出下载 patch 504 B 与 API 一致 | `evidence-r5/02..06-*.png`、`real-task.json`、`real-task.patch` |
 | e) 桌面内真实 Codex 小任务 + 流式时间线 + diff | **PASS**：9.0 s succeeded；时间线可见；diff `codex-note.txt` +1；patch 135 B；MCP 噪声过滤且诊断落盘 | `evidence-r5/10..12-*.png`、`codex-task.patch`、`r5-ui.json` |
