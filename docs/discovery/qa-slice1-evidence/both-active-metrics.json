@@ -1,0 +1,169 @@
+{
+  "times": {
+    "codexActiveMs": 117,
+    "codexDomMs": 129,
+    "bothActiveMs": 92,
+    "bothDomMs": 107
+  },
+  "initialDom": {
+    "hidden": true,
+    "rows": 0
+  },
+  "initialActive": [],
+  "codexStart": {
+    "status": 201,
+    "body": {
+      "runId": "run_20261231070629_925a12ca",
+      "turnIndex": 3,
+      "sessionId": "ses_20261231070457_449d032c",
+      "model": null
+    },
+    "t": 114
+  },
+  "codexDom": {
+    "n": 1,
+    "badge": "1",
+    "hidden": false,
+    "rows": [
+      {
+        "runId": "run_20261231070629_925a12ca",
+        "text": "Create a file named running-codex.txt in the current directory containing exact…\n0:00\nTrial Node Cart\n·\nCodex · Default\n·\nStarting agent…"
+      }
+    ]
+  },
+  "claudeStart": {
+    "status": 201,
+    "body": {
+      "runId": "run_20261231070629_5c962829",
+      "turnIndex": 3,
+      "sessionId": "ses_20261231070509_4c17dafc",
+      "model": null
+    },
+    "t": 91
+  },
+  "bothActiveSnapshot": [
+    {
+      "runId": "run_20261231070629_925a12ca",
+      "projectId": "prj_1798700686559_e78d551e",
+      "projectName": "Trial Node Cart",
+      "sessionId": "ses_20261231070457_449d032c",
+      "sessionTitle": "Create a file named running-codex.txt in the current directory containing exact…",
+      "agentId": "codex",
+      "agentDisplayName": "Codex",
+      "model": null,
+      "startedAt": "2026-12-31T07:06:29.748Z",
+      "lastActivity": {
+        "kind": "starting",
+        "summary": "Starting agent…",
+        "ts": "2026-12-31T07:06:29.749Z"
+      }
+    },
+    {
+      "runId": "run_20261231070629_5c962829",
+      "projectId": "prj_1798700686566_24d12fa5",
+      "projectName": "Trial Py Slugify",
+      "sessionId": "ses_20261231070509_4c17dafc",
+      "sessionTitle": "Create a file named running-claude.txt in the current directory containing exac…",
+      "agentId": "claude-code",
+      "agentDisplayName": "Claude Code",
+      "model": null,
+      "startedAt": "2026-12-31T07:06:29.864Z",
+      "lastActivity": {
+        "kind": "starting",
+        "summary": "Starting agent…",
+        "ts": "2026-12-31T07:06:29.864Z"
+      }
+    }
+  ],
+  "bothDom": {
+    "hidden": false,
+    "badge": "2",
+    "aria": "Running, 2 sessions",
+    "rowCount": 2,
+    "rows": [
+      {
+        "runId": "run_20261231070629_925a12ca",
+        "sessionId": "ses_20261231070457_449d032c",
+        "projectId": "prj_1798700686559_e78d551e",
+        "text": "Create a file named running-codex.txt in the current directory containing exact…\n0:00\nTrial Node Cart\n·\nCodex · Default\n·\nStarting agent…",
+        "title": "Create a file named running-codex.txt in the current directory containing exact…",
+        "titleTooltip": "Create a file named running-codex.txt in the current directory containing exact…",
+        "elapsed": "0:00",
+        "meta": "Trial Node Cart\n·\nCodex · Default\n·\nStarting agent…",
+        "activity": "Starting agent…",
+        "rect": {
+          "x": 10,
+          "y": 78,
+          "w": 251,
+          "h": 40
+        },
+        "focusable": true
+      },
+      {
+        "runId": "run_20261231070629_5c962829",
+        "sessionId": "ses_20261231070509_4c17dafc",
+        "projectId": "prj_1798700686566_24d12fa5",
+        "text": "Create a file named running-claude.txt in the current directory containing exac…\n0:00\nTrial Py Slugify\n·\nClaude Code · Default\n·\nStarting agent…",
+        "title": "Create a file named running-claude.txt in the current directory containing exac…",
+        "titleTooltip": "Create a file named running-claude.txt in the current directory containing exac…",
+        "elapsed": "0:00",
+        "meta": "Trial Py Slugify\n·\nClaude Code · Default\n·\nStarting agent…",
+        "activity": "Starting agent…",
+        "rect": {
+          "x": 10,
+          "y": 118,
+          "w": 251,
+          "h": 40
+        },
+        "focusable": true
+      }
+    ],
+    "section": {
+      "x": 8,
+      "y": 54,
+      "w": 255,
+      "h": 111,
+      "scrollH": 110,
+      "clientH": 110
+    },
+    "sidebar": {
+      "w": 272
+    },
+    "overflowX": false
+  },
+  "collapsedDom": {
+    "runningHidden": false,
+    "rowCount": 2,
+    "badge": "2",
+    "expanded": [
+      "true",
+      "false"
+    ]
+  },
+  "tick": {
+    "s1": [
+      {
+        "id": "run_20261231070629_925a12ca",
+        "el": "0:00",
+        "act": "Connecting to agent…"
+      },
+      {
+        "id": "run_20261231070629_5c962829",
+        "el": "0:00",
+        "act": "Connecting to agent…"
+      }
+    ],
+    "s2": [
+      {
+        "id": "run_20261231070629_925a12ca",
+        "el": "0:02",
+        "act": "Connecting to agent…"
+      },
+      {
+        "id": "run_20261231070629_5c962829",
+        "el": "0:01",
+        "act": "Connecting to agent…"
+      }
+    ]
+  }
+}
