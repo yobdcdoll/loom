@@ -1,0 +1,539 @@
+{
+  "files": {
+    "defaultCount": 20,
+    "defaultPaths": [
+      ".gitignore",
+      "bad-utf8.bin",
+      "big-over.txt",
+      "binary-nul.bin",
+      "claude-transcript.txt",
+      "crlf-bom.txt",
+      "exact-1m.txt",
+      "image.png",
+      "keep.log",
+      "preview-test.md",
+      "README.md",
+      "slugify.py",
+      "sub/.gitignore",
+      "sub/deep/docs/a.txt",
+      "sub/deep/keep.log",
+      "sub/nested-keep.log",
+      "sub/nested.txt",
+      "sub/root-only.txt",
+      "temp10",
+      "tests/test_slugify.py"
+    ],
+    "ignoredCount": 31,
+    "ignoredPaths": [
+      "cache.tmp",
+      "docs/readme.md",
+      "docs/sub-guide.txt",
+      "ignored-secret.env",
+      "other.log",
+      "root-only.txt",
+      "secret/keep.txt",
+      "sub/deep/cache.tmp",
+      "sub/local-only.txt",
+      "sub/temp1",
+      "temp1"
+    ],
+    "keptPaths": [
+      ".gitignore",
+      "bad-utf8.bin",
+      "big-over.txt",
+      "binary-nul.bin",
+      "claude-transcript.txt",
+      "crlf-bom.txt",
+      "exact-1m.txt",
+      "image.png",
+      "keep.log",
+      "preview-test.md",
+      "README.md",
+      "slugify.py",
+      "sub/.gitignore",
+      "sub/deep/docs/a.txt",
+      "sub/deep/keep.log",
+      "sub/nested-keep.log",
+      "sub/nested.txt",
+      "sub/root-only.txt",
+      "temp10",
+      "tests/test_slugify.py"
+    ],
+    "gitGroundTruthTotal": 31,
+    "mismatches": [],
+    "changedStillAnnotated": true
+  },
+  "fileMatrix": [
+    {
+      "path": "ignored-secret.env",
+      "gitIgnored": true,
+      "default": {
+        "status": 403,
+        "code": "IGNORED_FILE",
+        "leaksContent": false
+      },
+      "ignored1": {
+        "status": 200,
+        "contentPreview": "SECRET_CONTENT_DO_NOT_LEAK\n"
+      }
+    },
+    {
+      "path": "other.log",
+      "gitIgnored": true,
+      "default": {
+        "status": 403,
+        "code": "IGNORED_FILE",
+        "leaksContent": false
+      },
+      "ignored1": {
+        "status": 200,
+        "contentPreview": "other log\n"
+      }
+    },
+    {
+      "path": "root-only.txt",
+      "gitIgnored": true,
+      "default": {
+        "status": 403,
+        "code": "IGNORED_FILE",
+        "leaksContent": false
+      },
+      "ignored1": {
+        "status": 200,
+        "contentPreview": "root only\n"
+      }
+    },
+    {
+      "path": "build/out.txt",
+      "gitIgnored": true,
+      "default": {
+        "status": 403,
+        "code": "IGNORED_FILE",
+        "leaksContent": false
+      },
+      "ignored1": {
+        "status": 200,
+        "contentPreview": "build out\n"
+      }
+    },
+    {
+      "path": "secret/keep.txt",
+      "gitIgnored": true,
+      "default": {
+        "status": 403,
+        "code": "IGNORED_FILE",
+        "leaksContent": false
+      },
+      "ignored1": {
+        "status": 200,
+        "contentPreview": "secret keep\n"
+      }
+    },
+    {
+      "path": "cache.tmp",
+      "gitIgnored": true,
+      "default": {
+        "status": 403,
+        "code": "IGNORED_FILE",
+        "leaksContent": false
+      },
+      "ignored1": {
+        "status": 200,
+        "contentPreview": "cache root\n"
+      }
+    },
+    {
+      "path": "sub/deep/cache.tmp",
+      "gitIgnored": true,
+      "default": {
+        "status": 403,
+        "code": "IGNORED_FILE",
+        "leaksContent": false
+      },
+      "ignored1": {
+        "status": 200,
+        "contentPreview": "cache deep\n"
+      }
+    },
+    {
+      "path": "temp1",
+      "gitIgnored": true,
+      "default": {
+        "status": 403,
+        "code": "IGNORED_FILE",
+        "leaksContent": false
+      },
+      "ignored1": {
+        "status": 200,
+        "contentPreview": "temp1\n"
+      }
+    },
+    {
+      "path": "docs/readme.md",
+      "gitIgnored": true,
+      "default": {
+        "status": 403,
+        "code": "IGNORED_FILE",
+        "leaksContent": false
+      },
+      "ignored1": {
+        "status": 200,
+        "contentPreview": "doc a\n"
+      }
+    },
+    {
+      "path": "docs/sub-guide.txt",
+      "gitIgnored": true,
+      "default": {
+        "status": 403,
+        "code": "IGNORED_FILE",
+        "leaksContent": false
+      },
+      "ignored1": {
+        "status": 200,
+        "contentPreview": "doc b\n"
+      }
+    },
+    {
+      "path": "sub/local-only.txt",
+      "gitIgnored": true,
+      "default": {
+        "status": 403,
+        "code": "IGNORED_FILE",
+        "leaksContent": false
+      },
+      "ignored1": {
+        "status": 200,
+        "contentPreview": "nested local\n"
+      }
+    },
+    {
+      "path": "sub/temp1",
+      "gitIgnored": true,
+      "default": {
+        "status": 403,
+        "code": "IGNORED_FILE",
+        "leaksContent": false
+      },
+      "ignored1": {
+        "status": 200,
+        "contentPreview": "temp in sub\n"
+      }
+    },
+    {
+      "path": "sub/build/x.txt",
+      "gitIgnored": true,
+      "default": {
+        "status": 403,
+        "code": "IGNORED_FILE",
+        "leaksContent": false
+      },
+      "ignored1": {
+        "status": 200,
+        "contentPreview": "nested build\n"
+      }
+    },
+    {
+      "path": "keep.log",
+      "gitIgnored": false,
+      "default": {
+        "status": 200,
+        "contentPreview": "keep log\n"
+      },
+      "ignored1": {
+        "status": 200
+      }
+    },
+    {
+      "path": "sub/root-only.txt",
+      "gitIgnored": false,
+      "default": {
+        "status": 200,
+        "contentPreview": "sub root-only\n"
+      },
+      "ignored1": {
+        "status": 200
+      }
+    },
+    {
+      "path": "sub/nested-keep.log",
+      "gitIgnored": false,
+      "default": {
+        "status": 200,
+        "contentPreview": "nested keep log\n"
+      },
+      "ignored1": {
+        "status": 200
+      }
+    },
+    {
+      "path": "sub/deep/keep.log",
+      "gitIgnored": false,
+      "default": {
+        "status": 200,
+        "contentPreview": "deep keep log\n"
+      },
+      "ignored1": {
+        "status": 200
+      }
+    },
+    {
+      "path": "temp10",
+      "gitIgnored": false,
+      "default": {
+        "status": 200,
+        "contentPreview": "temp10\n"
+      },
+      "ignored1": {
+        "status": 200
+      }
+    },
+    {
+      "path": "sub/deep/docs/a.txt",
+      "gitIgnored": false,
+      "default": {
+        "status": 200,
+        "contentPreview": "nested docs\n"
+      },
+      "ignored1": {
+        "status": 200
+      }
+    },
+    {
+      "path": "README.md",
+      "gitIgnored": false,
+      "default": {
+        "status": 200,
+        "contentPreview": "# Task: implement `s"
+      },
+      "ignored1": {
+        "status": 200
+      }
+    }
+  ],
+  "security": [
+    {
+      "name": "traversal ../README",
+      "status": 400,
+      "code": "INVALID_PATH",
+      "bytes": 83,
+      "leaks": false
+    },
+    {
+      "name": "traversal ..%2f",
+      "status": 400,
+      "code": "INVALID_PATH",
+      "bytes": 83,
+      "leaks": false
+    },
+    {
+      "name": "traversal ..\\",
+      "status": 400,
+      "code": "INVALID_PATH",
+      "bytes": 83,
+      "leaks": false
+    },
+    {
+      "name": "encoded %2e%2e",
+      "status": 400,
+      "code": "INVALID_PATH",
+      "bytes": 83,
+      "leaks": false
+    },
+    {
+      "name": "absolute C:",
+      "status": 400,
+      "code": "INVALID_PATH",
+      "bytes": 62,
+      "leaks": false
+    },
+    {
+      "name": "absolute C:/",
+      "status": 400,
+      "code": "INVALID_PATH",
+      "bytes": 62,
+      "leaks": false
+    },
+    {
+      "name": "UNC",
+      "status": 400,
+      "code": "INVALID_PATH",
+      "bytes": 65,
+      "leaks": false
+    },
+    {
+      "name": "missing path",
+      "status": 400,
+      "code": "INVALID_PATH",
+      "bytes": 58,
+      "leaks": false
+    },
+    {
+      "name": "NUL",
+      "status": 400,
+      "code": "INVALID_PATH",
+      "bytes": 72,
+      "leaks": false
+    },
+    {
+      "name": "directory build",
+      "status": 400,
+      "code": "IS_DIRECTORY",
+      "bytes": 86,
+      "leaks": false
+    },
+    {
+      "name": "directory sub",
+      "status": 400,
+      "code": "IS_DIRECTORY",
+      "bytes": 84,
+      "leaks": false
+    },
+    {
+      "name": "symlink escape link-out/win.ini",
+      "status": 403,
+      "code": "OUTSIDE_PROJECT",
+      "bytes": 84,
+      "leaks": false
+    },
+    {
+      "name": "over 1MiB big-over.txt",
+      "status": 413,
+      "code": "FILE_TOO_LARGE",
+      "bytes": 134,
+      "leaks": false
+    },
+    {
+      "name": "exact 1MiB exact-1m.txt",
+      "status": 200,
+      "code": null,
+      "bytes": 1048706,
+      "leaks": false
+    },
+    {
+      "name": "binary binary-nul.bin",
+      "status": 415,
+      "code": "BINARY_FILE",
+      "bytes": 102,
+      "leaks": false
+    },
+    {
+      "name": "binary bad-utf8.bin",
+      "status": 415,
+      "code": "BINARY_FILE",
+      "bytes": 100,
+      "leaks": false
+    },
+    {
+      "name": "binary binary-nul.bin ignored=1",
+      "status": 415,
+      "code": "BINARY_FILE",
+      "bytes": 102,
+      "leaks": false
+    },
+    {
+      "name": "binary bad-utf8.bin ignored=1",
+      "status": 415,
+      "code": "BINARY_FILE",
+      "bytes": 100,
+      "leaks": false
+    }
+  ],
+  "invalidIgnored": [
+    {
+      "q": "ignored=2",
+      "file": {
+        "status": 400,
+        "code": "INVALID_IGNORED"
+      },
+      "files": {
+        "status": 400,
+        "code": "INVALID_IGNORED"
+      }
+    },
+    {
+      "q": "ignored=yes",
+      "file": {
+        "status": 400,
+        "code": "INVALID_IGNORED"
+      },
+      "files": {
+        "status": 400,
+        "code": "INVALID_IGNORED"
+      }
+    },
+    {
+      "q": "ignored=",
+      "file": {
+        "status": 400,
+        "code": "INVALID_IGNORED"
+      },
+      "files": {
+        "status": 400,
+        "code": "INVALID_IGNORED"
+      }
+    },
+    {
+      "q": "ignored=01",
+      "file": {
+        "status": 400,
+        "code": "INVALID_IGNORED"
+      },
+      "files": {
+        "status": 400,
+        "code": "INVALID_IGNORED"
+      }
+    },
+    {
+      "q": "ignored=-1",
+      "file": {
+        "status": 400,
+        "code": "INVALID_IGNORED"
+      },
+      "files": {
+        "status": 400,
+        "code": "INVALID_IGNORED"
+      }
+    },
+    {
+      "q": "ignored=true",
+      "file": {
+        "status": 400,
+        "code": "INVALID_IGNORED"
+      },
+      "files": {
+        "status": 400,
+        "code": "INVALID_IGNORED"
+      }
+    }
+  ],
+  "errors": {
+    "unknownSessionFiles": {
+      "status": 404,
+      "code": "SESSION_NOT_FOUND"
+    },
+    "unknownSessionFile": {
+      "status": 404,
+      "code": "SESSION_NOT_FOUND"
+    },
+    "postFiles": {
+      "status": 405,
+      "code": "METHOD_NOT_ALLOWED"
+    }
+  },
+  "previewSanity": {
+    "imagePng": {
+      "status": 415,
+      "code": "BINARY_FILE"
+    },
+    "readme": {
+      "status": 200,
+      "encoding": "utf-8",
+      "lineCount": 25
+    },
+    "previewMd": {
+      "status": 200,
+      "encoding": "utf-8"
+    }
+  }
+}

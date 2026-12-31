@@ -1,0 +1,70 @@
+{
+  "note": "Values measured live in agent-browser (session qa-s4r) against clean export of main 532d962 (0.0.19, contains PR #32 F4 fixes + PR #33 lock hardening) on port 39490 with real data dir qa-loom-slice2-data/data and extended gitignore fixtures in trial/py-slugify, 2026-12-31.",
+  "f4_01": {
+    "binary_nul": {
+      "click": ".rp-file-item[data-path=\"binary-nul.bin\"]",
+      "activeTab": "Preview",
+      "fileRequests": ["/api/sessions/ses_20261231073906_b4608e7e/file?path=binary-nul.bin"],
+      "requestCountOver3s": 1,
+      "skeletons": 0,
+      "placeholderShown": true,
+      "placeholderText": "Preview not available / Binary/image preview is not available in this version. (4 B) / binary-nul.bin",
+      "consoleErrors": [],
+      "windowErrors": [],
+      "buttonsInPanel": ["Copy path"],
+      "retryOrReloadButtonPresent": false
+    },
+    "bad_utf8": {
+      "requestCountOver3_5s": 1,
+      "skeletons": 0,
+      "placeholderShown": true,
+      "placeholderText": "Preview not available / Binary/image preview is not available in this version. (4 B) / bad-utf8.bin",
+      "consoleErrors": [],
+      "windowErrors": []
+    },
+    "reclickCachedPlaceholder": { "newFileRequests": 0, "placeholderStays": true },
+    "inFlightDedupe": { "rapidClicks": 4, "file": "preview-test.md", "requests": 1, "rendered": true },
+    "readyFileReload": { "button": "Reload file", "clickRequests": 1 },
+    "cachedReclick": "placeholder cached across Files->Preview navigation; no refetch",
+    "retryGap": "415 placeholder branch returns before the viewer controls, so no Reload file / Retry action is rendered for placeholder (only Copy path); docs/architecture/right-panel.md says 'Only an explicit Reload file (icon) or Retry action passes force: true' and the retest brief expects Retry; ready files do show Reload file."
+  },
+  "f4_02": {
+    "defaultFiles": { "checkbox": false, "items": 20, "ignoredSecretShown": false, "buildOutShown": false },
+    "showIgnoredOn": {
+      "checkbox": true,
+      "items": 31,
+      "ignoredItems": 11,
+      "ignoredPaths": ["cache.tmp", "docs/readme.md", "docs/sub-guide.txt", "ignored-secret.env", "other.log", "root-only.txt", "secret/keep.txt", "sub/deep/cache.tmp", "sub/local-only.txt", "sub/temp1", "temp1"],
+      "badgeText": "ignored",
+      "request": "/api/sessions/ses_20261231073906_b4608e7e/files?ignored=1"
+    },
+    "ignoredPreviewWithToggleOn": {
+      "request": "/api/sessions/ses_20261231073906_b4608e7e/file?path=ignored-secret.env&ignored=1",
+      "shown": true
+    },
+    "ignoredPathWithToggleOffViaOpenByPath": {
+      "request": "/api/sessions/ses_20261231073906_b4608e7e/file?path=ignored-secret.env",
+      "responseStatus": 403,
+      "errorTitle": "Ignored file",
+      "copy": "This file is ignored by .gitignore. Turn on \"Show ignored (.gitignore)\" in Files to preview it.",
+      "action": "Show ignored and reload",
+      "contentLeakInDom": false
+    },
+    "showIgnoredAndReloadAction": {
+      "requestsAfterClick": ["/api/sessions/ses_20261231073906_b4608e7e/file?path=ignored-secret.env&ignored=1"],
+      "shown": true,
+      "checkboxTurnedOn": true,
+      "errors": []
+    },
+    "toggleOff": { "items": 20, "ignoredSecretShown": false },
+    "persistenceAfterReload": { "panelOpen": true, "activeTab": "Files", "showIgnoredChecked": true, "items": 31 },
+    "gitignoreGroundTruth": "31 paths checked against git check-ignore -q in the fixture repo: 0 mismatches for default list, ignored=1 list, and ignored flags"
+  },
+  "resizeClamp": {
+    "1440x900_width480_drag": { "panelW": 480, "centerW": 640, "overflow": false, "stored": 480 },
+    "1280x800_afterResize": { "panelW": 480, "panelX": 800, "centerW": 480, "ariaNow": "480", "stored": 480, "docScrollW": 1280, "docClientW": 1280, "pageOverflow": false, "composerW": 432, "mode": "inline" },
+    "960x640_afterResize": { "panelW": 360, "panelX": 600, "centerW": 280, "ariaNow": "360", "stored": 480, "docScrollW": 960, "docClientW": 960, "pageOverflow": false, "composerW": 248, "mode": "inline" },
+    "640x800_afterResize": { "panelCls": "right-panel is-drawer", "position": "fixed", "panelW": 420, "panelX": 220, "centerW": 592, "pageOverflow": false, "composerW": 568, "mode": "drawer" },
+    "backTo1280x800": { "panelW": 480, "panelX": 800, "centerW": 480, "stored": 480, "pageOverflow": false }
+  }
+}
