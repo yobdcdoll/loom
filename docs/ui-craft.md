@@ -20,7 +20,7 @@
 - **输入区（借 T3）**：大圆角 16 深色 composer（min-h 68、padding 16 18 10），短占位 + 底部工具行左右分布：左 = agent chip + 模型选择器（随 agent 变）+ 权限；右 = 圆形发送 / 开始按钮；底部留白克制。
 - **字体**：无衬线正文 + 等宽代码；字号不大（正文 15、meta 12–13、标题 16–18 semibold），层级靠字重与明度拉开；图标细线统一 16px；动效少而短。
 
-**亮暗取舍**：**v0 只发深色默认**（老板 + 两家参照的观感 + 近单色最能压住默认组件感 + 深色与代码/diff 同域）；**亮色并入 v0.1**（token 已按语义命名可直接映射），v0 不发半套亮色。qa 二次走查给的亮色数值已换算为下表深色 token（见 §2.3）。
+**亮暗取舍（2026-12-31 更新）**：**默认深色**（老板 + 两家参照的观感 + 近单色最能压住默认组件感 + 深色与代码/diff 同域）；**同时提供一套完整亮色 token（§2.2）并支持「跟随系统 / 深色 / 浅色」**（设置 → 外观，默认 深色；选「跟随系统」时按系统 `prefers-color-scheme` 切换）。两套共用同一语义 token，只换值。
 
 ---
 
@@ -115,9 +115,29 @@
 
 规则：**画面里琥珀（accent）像素占比 < 2%**；语义色只用在 6px 状态点、pill、结果行状态字、错误 banner、diff 行；**不再整卡刷红/刷绿、不再左竖条绿色框**；失败卡只用 2px 左 `--danger` 边；选中用 `--bg-selected` 圆角填充；主按钮永远是中性亮面。
 
-### 2.2 亮色（v0.1，仅登记不实现）
+### 2.2 亮色 token（与深色同一套语义，随主题切换）
 
-同一套语义 token 映射：`--bg-app #F4F5F6`、`--bg-sidebar #FAFAFA`、`--bg-surface #FFFFFF`、`--bg-surface-2 #F6F7F8`、`--bg-raised #FFFFFF`、`--border #E4E6EA`、`--text #17191C`、`--text-2 #4B5563`、`--text-muted #6B7280`、`--accent #B06A2C`、`--btn-primary-bg #1D1F23`、`--btn-primary-text #FFFFFF`、diff add `#EAF5EE` / del `#FBEDEA`。结构不变，只换值。
+```css
+:root[data-theme="light"] {
+  --bg-app: #F4F5F6; --bg-sidebar: #FAFAFA; --bg-surface: #FFFFFF; --bg-surface-2: #F6F7F8;
+  --bg-raised: #FFFFFF; --bg-hover: #F1F2F4; --bg-active: #E9EBEF; --bg-selected: #E9F3F0;
+  --border: #E4E6EA; --border-strong: #D2D5DB; --border-subtle: #EFF0F3;
+  --text: #17191C; --text-2: #4B5563; --text-muted: #6B7280; --text-placeholder: #8A919C; --text-disabled: #B5BAC3;
+  --accent: #B06A2C; --accent-hover: #965A24; --accent-soft: rgba(176,106,44,.12); --accent-border: rgba(176,106,44,.34); --accent-text: #8A5322;
+  --btn-primary-bg: #1D1F23; --btn-primary-hover: #111214; --btn-primary-active: #2B2E34; --btn-primary-text: #FFFFFF;
+  --success: #1F7A4D; --success-bg: #E7F4EC; --success-border: #B7DCC6; --success-text: #1C6B45;
+  --warn: #9A620E; --warn-bg: #FBF1E3; --warn-border: #EBD1A8; --warn-text: #8A5A12;
+  --danger: #B4422F; --danger-bg: #FBEDEA; --danger-border: #EFC7BF; --danger-text: #A33D2C;
+  --stopped: #6B655E; --stopped-bg: #F0EEEA; --stopped-border: #DDD9D1; --stopped-text: #6B655E;
+  --diff-add-bg: #EAF5EE; --diff-add-text: #1F6B45; --diff-del-bg: #FBEDEA; --diff-del-text: #A33D2C;
+  --diff-hunk-bg: #F4F3EF; --diff-gutter-text: #8B857D;
+  --shadow-xs: 0 1px 2px rgba(28,25,23,.05); --shadow-sm: 0 1px 2px rgba(28,25,23,.05), 0 2px 6px rgba(28,25,23,.04);
+  --shadow-md: 0 2px 4px rgba(28,25,23,.05), 0 10px 28px rgba(28,25,23,.10);
+  --focus-ring: 0 0 0 2px var(--bg-app), 0 0 0 4px rgba(176,106,44,.55);
+}
+```
+
+**主题切换（2026-12-31 老板要求）**：`html[data-theme="dark|light"]`；设置 → 外观三选一：**跟随系统（按 `prefers-color-scheme` 实时切换）/ 深色 / 浅色**；**默认 = 深色**（不是跟随系统）；选择持久化到本地；切换即时生效无闪烁（启动时在首帧前定好主题）；亮色下 §0 的「近单色 + 单一琥珀 + 中性亮面主按钮变深色亮面」原则不变，对比度同样达标（正文 ≥ 4.5:1）。
 
 ### 2.3 qa 二次走查亮色数值 → 深色 token 对照
 
@@ -158,28 +178,39 @@
 - **删除**任何开发说明（`%USERPROFILE%\.baton-trial…` 等）；无视觉重心之外的装饰。
 - 加载：44 圆骨架 + 60%/40% 两条骨架。
 
-### ①b 新建会话页（老板 2026-12-30 反馈：高级区要简洁、模型随 agent 变、输入要大气）
+### ①b 新建会话页（2026-12-31 老板：composer 锚定页面底部，类似 Orca / T3；上方为内容区）
 
-- **首屏主体 = 一个大输入框**（与 composer 同一控件，见 ④）：宽 760 居中，垂直光学位置略高于中心（标题块下 24px）；大圆角 16、最小高 **68**、auto-grow 到 200、padding `16 18 10`、15/24 文字、短占位「要完成什么？说结果，不用说步骤。」；下方 12px 三个示例 chips（高 28、radius 8）。
-- **底部工具行**（composer 内，高 36，左右分布）：左 = agent chip + **模型选择器**（`模型名 ▾`，T3 式，随所选 agent 变，见 ④）+ 权限摘要；右 = 圆形发送钮改成 **「开始」按钮**（md 32、中性亮面、icon 16）——同一个控件位置：新建会话页主按钮是「开始」，会话页是圆形发送。
+- **布局（上下两段）**：上部内容区（手风琴/可滚动、留白充足）— 居中 760 列：顶部小字项目名 `12/18 --text-muted`、下方 20/28 600 「新会话」或一句轻提示（可选，不堆说明）；中部放 **3 个示例 chips**（高 28、radius 8，`--bg-surface-2` + 1px `--border`）靠内容区中下位置；其余留空。**下部 composer 锚定主区底部**（sticky bottom 0，底距 24px，宽 760 居中，同 ④ 控件）——占位「要完成什么？说结果，不用说步骤。」；**不再垂直居中悬空**。
+- composer 为空时**所有配置收在底部工具行 + 摘要行**：底部工具行（高 36，左右分布）左 = agent chip + **模型选择器**（`模型名 ▾`，T3 式，随所选 agent 变，见 ④）+ 权限摘要；右 = **「开始」按钮**（md 32、中性亮面、icon 16）。**一行紧凑摘要**（composer 外下方 8px，12/18 `--text-muted` 居中）：`Claude Code · 可改文件并运行命令 · 默认模型 ›`。
 - **不再默认展开「高级（agent 与权限）」大卡**；不出现平铺的 agent 大卡、权限大卡（三个选项卡）、说明段落。
-- **一行紧凑摘要**（在工具行下方或 chips 下方 12px，12/18 `--text-muted`）：`Claude Code · 可改文件并运行命令 · 默认模型 ›`——点击展开**紧凑浮层面板**（宽 340、`--bg-raised`、1px `--border`、radius 12、`--shadow-md`、padding 8）：
+- **摘要 / agent chip 点开紧凑浮层**（宽 340、`--bg-raised`、1px `--border`、radius 12、`--shadow-md`、padding 8，向上弹出紧贴 composer 底缘）：
   - 第 1 段 `Agent`：行高 32–36，左 20 图标 + 名称 13/20 + 状态 12/18 `--text-muted`（如 `可用`）；选中行右侧 16px `✓`（`--accent`），**选中态 = `--bg-selected` 圆角填充，不用琥珀大块**；未安装置灰 + 一句「未检测到，请先安装并登录」。
   - 第 2 段 `权限`：行高 32–36 单选：`只读查看` / `可改文件并运行命令`（默认，一句说明 12/18 `--text-muted`：改代码、跑命令） / `完全访问（谨慎）`——**完全访问收在「风险」折叠里**（点击才展开，展开后一行 `--warn-text` 12/18 风险说明「不弹审批，Bash 可触达项目目录之外」），默认不露出。
   - 底部一行 11/16 `--text-muted`：「模型在本页底部输入框里选；切换 agent 会重置模型列表。」
   - 切换 agent：模型选择器列表立即换成该 agent 可用模型并回到该 agent 默认模型；已选模型若不在新列表 → 回到默认。切换权限不重置模型。
-- 摘要行随选择实时更新（`Claude Code · 可改文件并运行命令 · Opus 5.5 ›`）；首屏只有：标题（小，12/18 `--text-muted` 项目名）、大输入框、示例 chips、摘要行、开始按钮。
+- 摘要行随选择实时更新（`Claude Code · 可改文件并运行命令 · Opus 5.5 ›`）；底部固定区（composer + 摘要行）占主区下方约 1/3，上方内容区不被遮挡；小视口（640×427 宽）下内容区可滚、composer 始终可见。
 
 ### ② 左栏「项目 → 会话」树（Orca 式）
 
 - 宽 **272**（240–280 内可拖，可收起为 56 仅图标）；底 `--bg-sidebar`；右 1px `--border`；padding 12 8。
-- 品牌行高 36：20px 圆角 5 品牌点（`--accent` 底 + 两条白竖条）+ `BATON` 14.5/20 600；右 ghost 28「添加项目」（icon 16，tooltip；或 Secondary sm 文案）。
+- 品牌行高 36：20px 圆角 5 品牌点（`--accent` 底 + 两条白竖条）+ `BATON` 14.5/20 600；右 Secondary sm「添加项目」（icon 16 + 文字；点击**打开「添加项目」对话框**，见 ②b，不再内联输入）；最右 ghost 28 gear「设置」（tooltip，打开设置，见 ⑧）。
 - 分组标题：11/16 600 `--text-muted` + `letter-spacing: .06em`（「项目」）；上 12 下 4；左 8。
 - 项目行高 32（padding 0 8，gap 6，radius 6）：chevron 16 `--text-muted` + folder 16 + 名称 13.5/20 500 截断（tooltip 全名）；hover `--bg-hover`，右侧显「新会话」按钮（icon+文字 sm，或带 tooltip 的图标按钮）+ ⋯；选中 `--bg-selected`，名称 `--text`。
 - **会话卡**（高 52，padding `6 8 6 28`，两行，radius 6）：第 1 行 = 6px 状态点 + 标题 13.5/20 500 亮色截断（hover tooltip 全名；未查看的已结束 600）；第 2 行 = 11.5/16 `--text-muted` mono-ish：`5 轮 · 11:55`（时间/计数），靠左缩进到标题；当前会话 = `--bg-selected` 圆角填充 + 左 2px `--accent` 细条（y 8–44，radius 1）；hover `--bg-hover`。
 - 状态点：运行中 = 6px 描边环 `--accent` 900ms 旋转；失败 `--danger`；已停止 `--stopped`；已完成 `--success`。
 - 菜单（右键 / ⋯）：宽 224、`--bg-raised`、1px `--border`、radius 12、`--shadow-md`、padding 4；项高 32、padding 0 8、radius 6、13/20、icon 16 `--text-muted`、右侧快捷键 11/16 `--text-muted`；hover `--bg-hover`；危险项 `--danger-text`；分隔线 1px `--border-subtle`。
 - 列表滚动条 6px `#2E3137`；> 50 条虚拟化；无项目空态：左栏顶部保留品牌行 + 下方 64 高虚线框「添加项目」（1px dashed `--border-strong`，radius 8，13/20 `--text-muted`）。
+
+### ②b 「添加项目」对话框（2026-12-31 老板：点开用对话框）
+
+- 触发：左栏品牌行「添加项目」、无项目空态主按钮、项目行菜单「添加项目」——一律打开**模态对话框**（不再内联输入 / 不再直接弹系统目录选择即完事）。
+- 规格：宽 480、`--bg-raised`、1px `--border`、radius 12、`--shadow-md`；遮罩 `rgba(0,0,0,.55)`（亮色主题 `rgba(28,25,23,.35)`）；内边距 20；Esc 关闭 = 取消；焦点进入路径输入框；Tab 在框内循环（focus trap）。
+- 内容（自上而下，间距 12）：
+  1. 标题 16/24 600「添加项目」+ 右上 ghost 24 关闭 ×；副标题 13/20 `--text-muted`：「选一个本地代码目录或粘贴路径。只在这个目录里工作。」
+  2. 路径输入（h36、radius 8、1px `--border`、focus 边框 `--accent` + focus ring；占位 `例如 D:\work\my-project`；mono 13/21 或 15/24 等宽？用 body-sm 13/20 普通字体，路径长时横向滚动）+ 右侧 Secondary sm「选择目录…」（调用系统目录选择，回填路径）。
+  3. 一行错误位（默认空；出错时 12/18 `--danger-text` + 16 alert 图标）：`找不到这个目录，检查路径是否正确` / `这个目录读不了，检查权限` / `这个项目已经添加过了` / `路径不能为空`。
+  4. 底行（右对齐，gap 8）：Secondary「取消」+ Primary「添加项目」（提交中 200ms 后才转 spinner，文案「添加中…」禁用）。
+- 成功：对话框关闭 → 左栏出现项目行并自动展开、选中，焦点回主区。
 
 ### ③ 会话页（Orca 主区 + T3 会话元素）
 
@@ -238,8 +269,19 @@
 - 单一线性 SVG 集：`stroke="currentColor"`、`stroke-width="1.5"`、round cap/join、`fill="none"`；**禁止实心图标与 emoji**（状态点、品牌点、圆形发送按钮的箭头除外）。
 - 颜色：默认 `currentColor`；弱化 `--text-muted`；hover/选中 `--text`；危险 `--danger-text`。
 - 对齐：图标与 13/20 文本垂直居中偏 0.5px，图标与文字 gap 6（按钮内）/ 8（菜单）；图标按钮点击区 ≥ 28×28。
-- 必备图标：plus、send（线形箭头）、stop（圆角方块）、back、chevron-{down,right,left,up}、folder、folder-open、message-square、copy、check、x、alert-triangle、info、download、pencil、trash、more-horizontal、rotate-ccw、clock、file、diff、wrap-text、arrow-down、loader-ring（CSS）。
+- 必备图标：plus、send（线形箭头）、stop（圆角方块）、back、chevron-{down,right,left,up}、folder、folder-open、message-square、copy、check、x、alert-triangle、info、download、pencil、trash、more-horizontal、rotate-ccw、clock、file、diff、wrap-text、arrow-down、loader-ring（CSS）、gear、sun、moon、monitor、search、external-link。
 - 品牌点：20×20 圆角 5，`--accent` 实心 + 两条 2×10 白色圆角竖条（baton 接力棒意象）；不用紫色四点。
+
+### ⑧ 设置页（最小范围，2026-12-31 老板：以后可能会有设置页）
+
+- 入口：左栏品牌行 ghost 28 gear「设置」；会话页「⋯」菜单里也有「设置」。形态：**模态面板**（宽 560、`--bg-raised`、1px `--border`、radius 12、`--shadow-md`；头高 48：标题 15/22 600「设置」+ 右侧 ghost 24 关闭 ×；内容 padding 16 20；分块间距 20；每块标题 12/18 600 `--text-muted` + 行高 40，左标签 13/20 `--text`、右控件）。
+- **v0 必须（四块）**：
+  1. **外观 · 主题**：三选一 segmented（跟随系统 / 深色 / 浅色），**默认深色**；即时生效；选「跟随系统」时跟 `prefers-color-scheme`。一行说明 12/18 muted：`跟随系统会在系统切换深/浅色时自动切换`。
+  2. **默认 · 默认 agent 与默认模型**：新建会话预选的 agent 下拉（Claude Code / Codex / DSH，未检测到置灰注明）+ 该 agent 的默认模型下拉（随默认 agent 变，切 agent 重置——与 composer 模型选择器同一语义）；一行说明：`新会话用这套默认值，可在输入框底部临时改。`
+  3. **数据 · 数据目录**：显示留档 / 配置所在目录（mono 13 路径，中间截断 + ghost 复制）+ Secondary sm「打开目录」（系统文件管理器打开）；v0 不提供更改目录。
+  4. **关于**：`BATON <版本号>`；开源许可入口（含 Geist / Geist Mono 的 OFL.txt）；不做检查更新。
+- **v0 不做 / 延后**：各 agent 配置（Codex / DSH 接入后再扩：可执行路径、默认权限、环境变量）、模型参数（温度 / 思考档位）、快捷键自定义、通知开关、账号 / 登录、语言切换、数据导出 / 清理、更改数据目录、检查更新。
+- 交互：所有设置即时保存、无「保存」按钮；每行控件 hover / focus 可见；Esc 关闭并回焦点到触发处。
 
 ---
 
@@ -292,6 +334,10 @@
 12. **新建会话页简洁**：首屏**不出现平铺的 agent / 权限大卡**（选择题卡、说明段落、版本号列表都不得平铺）；主题 = 大输入框（宽 760、min-h ≥ 68、radius 16）+ 示例 chips + **一行摘要**（`agent · 权限 · 模型 ›`）+ 开始按钮；点摘要才弹紧凑浮层（宽 ≤ 340、行高 32–36、选中 `--bg-selected` + ✓ 不是琥珀大块）；「完全访问」默认收起在风险折叠里；全屏说明文字 ≤ 1 行。
 13. **模型选择器**：位于 composer 底部工具行左侧、与 agent chip 并排（`模型名 ▾`，16 chevron，不是字符）；**随所选 agent 变化**——切 agent 立即重置为该 agent 的可用模型列表并回到默认模型（脚本/走查：切 Claude Code→Codex→DSH，列表项随之变、不残留上一个 agent 的模型）；新建会话页与会话页使用同一控件；会话创建后记住模型，续聊与重开沿用（工具行显示同一模型名）；默认 = 该 agent 默认模型；无模型列表时显示只读「默认」。
 14. **Composer 是视觉主体**：新建会话页与会话页的输入框宽 760、空时高度 ≥ 68（不露出大块高级配置）、radius 16、padding 16 18 10、底部工具行 36 高左右分布（左 agent/模型/权限，右 发送/开始 圆钮或按钮）；输入框是首屏最大、最亮的表面块（面积 ≥ 空态块 / 列表块）。
+15. **新会话 composer 锚底**：新建会话页 composer **锚定主区底部**（底距 24px、sticky bottom 0、宽 760 居中），上方为内容区（项目名 + 示例 chips + 留白）；不再垂直居中悬空；小视口（640×427）内容可滚、composer 与摘要行始终可见；保留 agent chip + 模型选择器 + 摘要行 + 开始按钮。
+16. **添加项目对话框**：点「添加项目」弹模态对话框（宽 480、radius 12、`--shadow-md`、遮罩），含路径输入 +「选择目录…」+ 取消 / 添加项目；错误提示有三种（找不到目录 / 读不了 / 已添加过）且为 `--danger-text` 行内文案；Esc = 取消、焦点进入输入框、焦点圈在框内；**不再内联输入或直接弹系统目录选择即完成**；成功后关闭并展开新项目。
+17. **主题**：默认深色；设置 → 外观可选 跟随系统 / 深色 / 浅色；切到浅色后全部 token（§2.2）生效——画布 #F4F5F6、表面 #FFFFFF、文字 #17191C、主按钮深色亮面、正文对比 ≥ 4.5:1；「跟随系统」下改系统 `prefers-color-scheme` 即时切换；选择持久化；刷新无白闪；两套主题下同一截图检查无残留硬编码颜色。
+18. **设置页**：从左栏 gear 或会话「⋯ → 设置」可打开；最小四块 = 外观（主题）/ 默认（默认 agent + 默认模型，模型随 agent 变）/ 数据（数据目录路径 + 打开目录）/ 关于（版本 + 许可）；即时保存无保存按钮；不含 agent 配置、快捷键、通知、账号、语言、检查更新（列为延后）。
 
 ---
 
@@ -311,3 +357,7 @@
 - 新建会话页去平铺大卡，改「大输入框 + 示例 + 一行摘要（agent · 权限 · 模型 ›）+ 开始」；摘要点开紧凑浮层选 agent / 权限；完全访问收风险折叠（①b）。
 - 模型选择器放 composer 底部工具行、与 agent chip 并排，随 agent 变、切 agent 重置；新建页与会话页同一控件；会话记住模型、续聊沿用（④）。
 - composer 大圆角 16、min-h 68、padding 16 18 10、底部工具行高 36 左右分布（④）；验收见 §6 第 12–14 条。
+
+### 2026-12-31 老板第 4 轮试用反馈（已并入）
+
+- 新建会话页 composer **锚定页面底部**（①b，验收 §6-15）；添加项目改成**对话框**（②b，验收 §6-16）；亮色 token 补全 + 主题「跟随系统 / 深色 / 浅色」，默认深色（§2.2，验收 §6-17）；设置页最小四块与延后清单（⑧，验收 §6-18）。subagent 显示与直聊边界、桌面里程碑见 `docs/experience.md`。
