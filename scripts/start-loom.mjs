@@ -45,20 +45,20 @@ const LOOM_BIN = path.join(REPO_ROOT, 'bin', 'loom.js');
 const TRIAL_TASKS = [
   {
     name: 'py-slugify',
-    runtime: 'Python 3（标准库）',
-    goal: '实现 slugify.py 里的 slugify(text)，让 tests/ 里的测试全部通过。只改 slugify.py，不要修改测试，不要提交。',
+    runtime: 'Python 3 (standard library)',
+    goal: 'Implement slugify(text) in slugify.py so all tests in tests/ pass. Only edit slugify.py; do not modify the tests and do not commit.',
     manualTest: 'python -m unittest discover -s tests -v',
   },
   {
     name: 'node-cart',
-    runtime: 'Node.js（无依赖）',
-    goal: '实现 cart.js 里的 orderTotal(items, options)，让 node --test 全部通过。只改 cart.js，不要修改 test/ 或 package.json，不要提交。',
+    runtime: 'Node.js (no dependencies)',
+    goal: 'Implement orderTotal(items, options) in cart.js so node --test passes. Only edit cart.js; do not modify test/ or package.json and do not commit.',
     manualTest: 'node --test',
   },
   {
     name: 'py-duration',
-    runtime: 'Python 3（标准库）',
-    goal: '实现 duration.py 里的 parse_duration(text)，让 tests/ 里的测试全部通过。只改 duration.py，不要修改测试，不要提交。',
+    runtime: 'Python 3 (standard library)',
+    goal: 'Implement parse_duration(text) in duration.py so all tests in tests/ pass. Only edit duration.py; do not modify the tests and do not commit.',
     manualTest: 'python -m unittest discover -s tests -v',
   },
 ];
@@ -66,25 +66,25 @@ const TRIAL_TASKS = [
 function printHelp() {
   process.stdout.write(
     [
-      'LOOM（壳版）一键试用启动器',
+      'LOOM one-click trial launcher',
       '',
-      '用法：',
-      '  start-loom.cmd                    双击或命令行启动（默认端口 3717）',
-      '  start-loom.cmd --port 3800        指定起始端口',
-      '  start-loom.cmd --no-open          启动但不自动打开浏览器',
-      '  start-loom.cmd --prepare-only     只准备试用目录并打印样例，不启动服务',
-      '  start-loom.cmd --trial-dir <目录> 指定试用目录（默认 %USERPROFILE%\\loom-trial）',
+      'Usage:',
+      '  start-loom.cmd                    Start from the command line or by double-click (default port 3717)',
+      '  start-loom.cmd --port 3800        Set the starting port',
+      '  start-loom.cmd --no-open          Start without opening the browser automatically',
+      '  start-loom.cmd --prepare-only     Only prepare the trial directory and print samples; do not start the server',
+      '  start-loom.cmd --trial-dir <dir>  Set the trial directory (default %USERPROFILE%\\loom-trial)',
       '',
-      '配置：可选。优先读取 仓库根目录\\.env 和 %USERPROFILE%\\.loom\\.env，找不到则使用当前环境变量；',
-      '.env 已加入 .gitignore，启动器只显示读了哪些键，不打印值。',
-      'Claude Code 使用本机 claude.exe 自己的登录配置；如需自定义网关，可在 .env 写',
-      'ANTHROPIC_BASE_URL / ANTHROPIC_AUTH_TOKEN 或 ANTHROPIC_API_KEY / ANTHROPIC_MODEL，示例见仓库根目录 .env.example。',
+      'Configuration: optional. Reads .env at the repo root and %USERPROFILE%\\.loom\\.env first, falling back to the current environment;',
+      '.env is in .gitignore; the launcher only reports which keys were read and never prints values.',
+      'Claude Code uses the local claude.exe login configuration; to use a custom gateway, set in .env:',
+      'ANTHROPIC_BASE_URL / ANTHROPIC_AUTH_TOKEN or ANTHROPIC_API_KEY / ANTHROPIC_MODEL; see .env.example at the repo root.',
       '',
-      '说明：LOOM 是套在 Claude Code 外面的本地壳：左侧添加项目目录，新建一句话目标的任务，',
-      '实时看 Claude Code 的过程，结束后看每文件 diff 与它自己跑的命令/测试输出，导出 patch。',
-      'LOOM 不设步数/时间预算、不做独立验证；测试由 Claude Code 自己跑，壳展示它的输出。',
+      'About: LOOM is a local shell around Claude Code: add a project directory on the left, start a task with a one-line goal,',
+      'watch Claude Code work in real time, then review per-file diffs and the commands/tests it ran, and export a patch.',
+      'LOOM sets no step/time budget and does not run independent verification; Claude Code runs the tests and the shell shows its output.',
       '',
-      '停止：在启动窗口按 Ctrl+C，或直接关闭该窗口。',
+      'Stop: press Ctrl+C in the launcher window, or close the window.',
       '',
     ].join('\n'),
   );
@@ -110,7 +110,7 @@ function parseArgs(argv) {
       i += 1;
     } else if (a.startsWith('--data-dir=')) out.dataDir = path.resolve(a.slice('--data-dir='.length));
     else if (a.trim() !== '') {
-      process.stderr.write(`[LOOM] 未知参数：${a}（用 --help 查看用法）\n`);
+      process.stderr.write(`[LOOM] Unknown argument: ${a} (use --help for usage)\n`);
       out.help = true;
     }
   }
@@ -184,14 +184,14 @@ function tryGitBaseline(dir) {
     const run = (args) =>
       spawnSync('git', ['-C', dir, ...args], { encoding: 'utf8', windowsHide: true, timeout: 15000 });
     const probe = run(['--version']);
-    if (probe.error || probe.status !== 0) return { ok: false, reason: 'git 不可用' };
+    if (probe.error || probe.status !== 0) return { ok: false, reason: 'git is unavailable' };
     const init = run(['init']);
-    if (init.status !== 0) return { ok: false, reason: 'git init 失败' };
+    if (init.status !== 0) return { ok: false, reason: 'git init failed' };
     run(['config', 'core.autocrlf', 'false']);
     const add = run(['add', '-A']);
-    if (add.status !== 0) return { ok: false, reason: 'git add 失败' };
+    if (add.status !== 0) return { ok: false, reason: 'git add failed' };
     const commit = run(['-c', 'user.name=LOOM', '-c', 'user.email=loom@local', 'commit', '-m', 'baseline']);
-    if (commit.status !== 0) return { ok: false, reason: 'git commit 失败' };
+    if (commit.status !== 0) return { ok: false, reason: 'git commit failed' };
     return { ok: true };
   } catch (err) {
     return { ok: false, reason: err?.message ?? String(err) };
@@ -236,31 +236,31 @@ function prepareTrial(trialDir) {
     results.push({ ...task, dir: dstDir, copied, existed, git });
   }
   const lines = [
-    'LOOM（壳版）试用任务清单（由 start-loom 自动生成）',
+    'LOOM trial task list (generated by start-loom)',
     '',
-    '每个样例都在自己的副本目录里进行；原始 fixtures/ 不会被改动。',
-    '这些样例初始测试是失败的（故意的）：Claude Code 要改代码让它通过。',
+    'Each sample works in its own copy directory; the original fixtures/ is never modified.',
+    'These samples start with failing tests (on purpose): Claude Code needs to change the code to make them pass.',
     '',
-    '怎么用：',
-    '  1. 启动后在页面左侧点「＋ 添加项目」，填入下面任意一个目录路径（也可以用你自己任意本地小仓库）。',
-    '  2. 点「新建任务」，写一句目标（可复制下面现成的一句），agent 选 Claude Code，权限档用默认。',
-    '  3. 点「开始」：实时看 Claude Code 的过程；结束后看每文件 diff 和它自己跑的命令/测试输出。',
-    '  4. 需要的话点「停止」「导出 patch」「标记完成」；历史任务随时可以点开重看。',
+    'How to use:',
+    '  1. After starting, click "+ Add project" on the left and enter any directory path below (or any of your own local repos).',
+    '  2. Click "New session", write a one-line goal (copy one from below), keep agent Claude Code and the default permission.',
+    '  3. Click "Start": watch Claude Code work in real time, then review per-file diffs and the commands/tests it ran.',
+    '  4. Use "Stop", "Export patch", "Mark done" as needed; past tasks can be reopened at any time.',
     '',
-    '说明：LOOM 不设步数/时间预算、不做独立验证，测试由 Claude Code 自己跑，壳只展示它的输出。',
-    '页面里没有「验证命令」输入框，也没有预算/计划卡。',
+    'Note: LOOM sets no step/time budget and does not run independent verification; Claude Code runs the tests and the shell only shows its output.',
+    'The page has no verify-command input, no budget, and no plan card.',
     '',
   ];
   for (const r of results) {
-    lines.push(`== ${r.name}（${r.runtime}）==`);
-    lines.push(`项目目录：${r.dir}`);
-    lines.push(`目标：${r.goal}`);
-    lines.push(`状态：${r.copied ? '本次已复制（初始测试失败，属于预期）' : '已存在，保留你的改动未覆盖'}`);
-    lines.push(`想自己手动跑测试（可选）：cd "${r.dir}" && ${r.manualTest}`);
+    lines.push(`== ${r.name} (${r.runtime}) ==`);
+    lines.push(`Project directory: ${r.dir}`);
+    lines.push(`Goal: ${r.goal}`);
+    lines.push(`Status: ${r.copied ? 'copied this time (failing initial tests are expected)' : 'already exists; your changes were kept and not overwritten'}`);
+    lines.push(`Run the tests manually if you want (optional): cd "${r.dir}" && ${r.manualTest}`);
     lines.push('');
   }
-  lines.push('重置：关闭 LOOM 后删除整个试用目录（默认 %USERPROFILE%\\loom-trial），再双击 start-loom.cmd 即可重新生成干净副本。');
-  lines.push('只清历史：关闭 LOOM 后删除试用目录下的 data 文件夹。');
+  lines.push('Reset: close LOOM, delete the whole trial directory (default %USERPROFILE%\\loom-trial), then double-click start-loom.cmd to regenerate clean copies.');
+  lines.push('Clear history only: close LOOM and delete the data folder under the trial directory.');
   lines.push('');
   try {
     fs.writeFileSync(path.join(trialDir, 'TRIAL-TASKS.txt'), lines.join('\n'), 'utf8');
@@ -340,9 +340,9 @@ function sleep(ms) {
 }
 
 function printTrialTasks(prepared) {
-  process.stdout.write('\n可以试这 3 个样例（在页面左侧点「＋ 添加项目」，填入目录；新建任务时复制目标）：\n');
+  process.stdout.write('\nTry these 3 samples (click "+ Add project" on the left, enter the directory, and copy the goal into a new session):\n');
   for (const r of prepared) {
-    process.stdout.write(`\n【${r.name} · ${r.runtime}】\n  项目目录：${r.dir}\n  目标：${r.goal}\n`);
+    process.stdout.write(`\n[${r.name} · ${r.runtime}]\n  Project directory: ${r.dir}\n  Goal: ${r.goal}\n`);
   }
 }
 
@@ -353,10 +353,10 @@ async function printAgentStatus(url) {
     const name = a.displayName || a.id;
     if (a.available) {
       const version = a.version ? ` ${a.version}` : '';
-      process.stdout.write(`agent：${name}${version}（可用）\n`);
+      process.stdout.write(`agent: ${name}${version} (available)\n`);
     } else {
-      process.stdout.write(`agent：${name}（不可用${a.reason ? `：${a.reason}` : ''}）\n`);
-      process.stdout.write('  下一步：确认本机已安装并登录 Claude Code（命令行能运行 claude），然后刷新页面。\n');
+      process.stdout.write(`agent: ${name} (unavailable${a.reason ? `: ${a.reason}` : ''})\n`);
+      process.stdout.write('  Next: make sure Claude Code is installed and signed in (the `claude` command works), then refresh the page.\n');
     }
   }
 }
@@ -369,9 +369,9 @@ async function main() {
   }
 
   process.stdout.write('==============================================\n');
-  process.stdout.write(' LOOM（壳版）本地试用启动器\n');
+  process.stdout.write(' LOOM local trial launcher\n');
   process.stdout.write('==============================================\n');
-  process.stdout.write(`Node：${process.version}（${process.execPath}）\n`);
+  process.stdout.write(`Node: ${process.version} (${process.execPath})\n`);
 
   const trialDir = resolveTrialDir(args.trialDir);
   const dataDir = args.dataDir ?? path.join(trialDir, 'data');
@@ -379,25 +379,25 @@ async function main() {
   // ---- 1) optional local config: .env preferred over process env ----
   const envInfo = loadLocalEnv();
   if (envInfo.loadedFiles.length > 0) {
-    process.stdout.write(`配置文件：${envInfo.loadedFiles.join(' , ')}\n`);
-    process.stdout.write(`已读取键（值不显示）：${maskKeyList([...envInfo.applied.keys()]) || '(无)'}\n`);
+    process.stdout.write(`Config files: ${envInfo.loadedFiles.join(' , ')}\n`);
+    process.stdout.write(`Keys read (values hidden): ${maskKeyList([...envInfo.applied.keys()]) || '(none)'}\n`);
   } else {
-    process.stdout.write('配置文件：未找到 .env（仓库根目录或 %USERPROFILE%\\.loom\\.env），将使用当前环境变量与 Claude Code 自身登录配置。\n');
+    process.stdout.write('Config files: no .env found (repo root or %USERPROFILE%\\.loom\\.env); using the current environment and Claude Code\'s own login configuration.\n');
   }
-  process.stdout.write('agent：Claude Code（本机 claude.exe；壳只负责包装、展示和留档，不直接调用模型服务）\n');
+  process.stdout.write('agent: Claude Code (local claude.exe; the shell only wraps, displays and archives, and never calls a model service directly)\n');
 
   // ---- 2) trial copies of the bundled fixtures ----
   const prepared = prepareTrial(trialDir);
-  process.stdout.write(`试用目录：${trialDir}\n`);
+  process.stdout.write(`Trial directory: ${trialDir}\n`);
   for (const r of prepared) {
     process.stdout.write(
-      `  - ${r.name}: ${r.copied ? '已复制干净副本' : '已存在（保留你的改动）'}${r.copied && r.git ? (r.git.ok ? '，已建 git 基线' : `，git 基线跳过（${r.git.reason}）`) : ''}\n`,
+      `  - ${r.name}: ${r.copied ? 'copied clean copy' : 'already exists (your changes kept)'}${r.copied && r.git ? (r.git.ok ? ', git baseline created' : `, git baseline skipped (${r.git.reason})`) : ''}\n`,
     );
   }
-  process.stdout.write(`任务清单：${path.join(trialDir, 'TRIAL-TASKS.txt')}\n`);
+  process.stdout.write(`Task list: ${path.join(trialDir, 'TRIAL-TASKS.txt')}\n`);
 
   if (args.prepareOnly) {
-    process.stdout.write('\n--prepare-only：只准备了试用目录，未启动服务。\n');
+    process.stdout.write('\n--prepare-only: trial directory prepared only; the server was not started.\n');
     printTrialTasks(prepared);
     return 0;
   }
@@ -408,9 +408,9 @@ async function main() {
     const existing = await probeHealth(preferredPort);
     if (existing) {
       const url = `http://127.0.0.1:${preferredPort}`;
-      process.stdout.write(`\n检测到端口 ${preferredPort} 上已经有一个 LOOM 在运行：${url}\n`);
+      process.stdout.write(`\nFound LOOM already running on port ${preferredPort}: ${url}\n`);
       if (!args.noOpen) openBrowser(url);
-      process.stdout.write('已为你打开页面（没有重复启动第二个服务）。\n');
+      process.stdout.write('Opened the page for you (did not start a second server).\n');
       return 0;
     }
     let freePort = null;
@@ -421,10 +421,10 @@ async function main() {
       }
     }
     if (freePort === null) {
-      process.stderr.write(`\n[LOOM] 端口 ${preferredPort} 被占用，且附近找不到空闲端口。请关闭占用端口的程序或用 --port 换一个端口。\n`);
+      process.stderr.write(`\n[LOOM] Port ${preferredPort} is in use and no free port was found nearby. Close the program using it or choose another port with --port.\n`);
       return 1;
     }
-    process.stdout.write(`\n提示：端口 ${preferredPort} 被其他程序占用，自动改用端口 ${freePort}。\n`);
+    process.stdout.write(`\nNote: port ${preferredPort} is in use by another program; switching to port ${freePort}.\n`);
   }
 
   let port = preferredPort;
@@ -439,7 +439,7 @@ async function main() {
   const url = `http://127.0.0.1:${port}`;
 
   // ---- 4) start the shell server and wait until it is ready ----
-  process.stdout.write(`\n正在启动 LOOM 壳服务（端口 ${port}）…\n`);
+  process.stdout.write(`\nStarting the LOOM shell server (port ${port})…\n`);
   const child = spawn(
     process.execPath,
     [LOOM_BIN, 'serve', '--port', String(port), '--data-dir', dataDir],
@@ -465,7 +465,7 @@ async function main() {
 
   if (!ready) {
     if (!exitInfo) {
-      process.stderr.write('\n[LOOM] 服务在 20 秒内没有就绪，已停止启动。\n');
+      process.stderr.write('\n[LOOM] The server did not become ready within 20 seconds; startup stopped.\n');
       try {
         child.kill();
       } catch {
@@ -473,33 +473,33 @@ async function main() {
       }
       return 1;
     }
-    process.stderr.write(`\n[LOOM] 服务启动失败（退出码 ${exitInfo.code ?? exitInfo.signal ?? '未知'}）。\n`);
-    process.stderr.write('处理：确认 Node.js 24+ 可用，并查看上面的报错信息；也可以先运行 start-loom.cmd --prepare-only 检查试用目录。\n');
+    process.stderr.write(`\n[LOOM] Server failed to start (exit code ${exitInfo.code ?? exitInfo.signal ?? 'unknown'}).\n`);
+    process.stderr.write('Fix: make sure Node.js 24+ is available and check the error above; you can also run start-loom.cmd --prepare-only to check the trial directory.\n');
     return 1;
   }
 
   process.stdout.write('\n==============================================\n');
-  process.stdout.write(` LOOM（壳版）已启动：${url}\n`);
+  process.stdout.write(` LOOM is running: ${url}\n`);
   process.stdout.write('==============================================\n');
-  process.stdout.write(`数据目录：${dataDir}（项目列表与历史任务保存在这里；重复启动不会丢数据）\n`);
+  process.stdout.write(`Data directory: ${dataDir} (projects and history live here; restarting does not lose data)\n`);
   await printAgentStatus(url);
 
-  process.stdout.write('\n怎么用：\n');
-  process.stdout.write('  1. 左侧点「＋ 添加项目」，填入一个本地目录路径（例如上面的样例目录）。\n');
-  process.stdout.write('  2. 点「新建任务」，写一句话目标，agent 选 Claude Code，权限档用默认，点「开始」。\n');
-  process.stdout.write('  3. 实时看时间线；结束后看每文件 diff 和 Claude Code 自己跑的命令/测试输出，可导出 patch。\n');
-  process.stdout.write('  说明：LOOM 不设步数/时间预算、不做独立验证；测试由 Claude Code 自己跑，壳只展示它的输出。\n');
+  process.stdout.write('\nHow to use:\n');
+  process.stdout.write('  1. Click "+ Add project" on the left and enter a local directory path (for example a sample directory above).\n');
+  process.stdout.write('  2. Click "New session", write a one-line goal, keep agent Claude Code and the default permission, then click "Start".\n');
+  process.stdout.write('  3. Watch the timeline live; afterwards review per-file diffs and the commands/tests Claude Code ran, and export a patch.\n');
+  process.stdout.write('  Note: LOOM sets no step/time budget and does not run independent verification; Claude Code runs the tests and the shell only shows its output.\n');
 
   printTrialTasks(prepared);
 
-  process.stdout.write('\n停止方式：在这个窗口按 Ctrl+C（或直接关闭这个窗口）。\n');
-  process.stdout.write('（关闭后历史任务仍保存在数据目录里，下次启动还能在左侧项目和历史列表里点开重看。）\n\n');
+  process.stdout.write('\nStop: press Ctrl+C in this window (or just close it).\n');
+  process.stdout.write('(After closing, history stays in the data directory; on the next start you can reopen it from the project and history lists on the left.)\n\n');
 
   if (!args.noOpen) {
     const opened = openBrowser(url);
-    process.stdout.write(opened ? `已在浏览器打开 ${url}\n` : `请手动在浏览器打开 ${url}\n`);
+    process.stdout.write(opened ? `Opened ${url} in your browser\n` : `Open ${url} in your browser manually\n`);
   } else {
-    process.stdout.write(`请手动在浏览器打开 ${url}\n`);
+    process.stdout.write(`Open ${url} in your browser manually\n`);
   }
 
   // ---- 5) stay attached; forward Ctrl+C / SIGTERM to the server ----
@@ -517,7 +517,7 @@ async function main() {
     process.once('SIGINT', stop);
     process.once('SIGTERM', stop);
     child.once('exit', (code, signal) => {
-      process.stdout.write(`\n[LOOM] 服务已停止（${code === null ? signal ?? '已关闭' : `退出码 ${code}`}）。\n`);
+      process.stdout.write(`\n[LOOM] Server stopped (${code === null ? signal ?? 'closed' : `exit code ${code}`}).\n`);
       resolve(code === null || typeof code !== 'number' ? 0 : code);
     });
   });
@@ -528,6 +528,6 @@ main()
     process.exitCode = typeof code === 'number' ? code : 0;
   })
   .catch((err) => {
-    process.stderr.write(`[LOOM] 启动器出错：${err?.message ?? String(err)}\n`);
+    process.stderr.write(`[LOOM] Launcher error: ${err?.message ?? String(err)}\n`);
     process.exitCode = 1;
   });

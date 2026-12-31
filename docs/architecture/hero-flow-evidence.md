@@ -1,179 +1,179 @@
-# LOOM C1 hero-flow 证据包与演示口径（D10–D12）
+# LOOM C1 hero-flow evidence pack and demo framing (D10–D12)
 
-状态：**spike 证据汇总，不是 C1 正式验收结论**。本文如实区分两类证据：
-- **真实 LLM 实跑**（本地网关 anthropic provider，`opencode-go/deepseek-v4.1-flash[1m]`，单次运行、不重跑掩盖失败）；
-- **scripted 离线演示**（确定性 scripted provider，可无网络复跑；用于机制/UI 演示，不代表真实模型效果）。
+Status: **spike evidence summary, not the formal C1 acceptance conclusion**. This document honestly distinguishes two kinds of evidence:
+- **Real LLM runs** (local gateway anthropic provider, `opencode-go/deepseek-v4.1-flash[1m]`, single run, no reruns to mask failures);
+- **Scripted offline demos** (deterministic scripted provider, reproducible without network; used for mechanism/UI demos, does not represent real model behavior).
 
-结论口径（与 `docs/discovery/qa-d4-d6-check.md` §4 一致）：**机制已可演示并有真实 LLM 成功样例（py-slugify、node-cart 红转绿）；C1 正式验收仍不能给 PASS**——缺真实人工录屏/操作计数、真实 LLM 的 UI 走查、真实 LLM 的 py-duration 失败样例未修复、费用价目表、A4/A5 残余限制需 lead/老板确认接受或由后续 OS 沙箱补强。所有证据均由脚本产出，没有伪造截图或手改日志。
+Conclusion framing (consistent with `docs/discovery/qa-d4-d6-check.md` §4): **the mechanism can be demonstrated and there are real-LLM success samples (py-slugify, node-cart red-to-green); formal C1 acceptance still cannot give PASS** — missing real human screen recording/operation counts, real-LLM UI walkthrough, the real-LLM py-duration failure sample was not repaired, cost price list, and the A4/A5 residual limitations need lead/boss confirmation to accept or later OS sandbox reinforcement. All evidence is produced by scripts; no screenshots were faked and no logs were hand-edited.
 
-## 1. 证据目录
+## 1. Evidence directory
 
 ```
 experiments/hero-flow/
   lib.mjs / run-real-fixture.mjs / run-scripted-cli.mjs / ui-walkthrough.mjs / analyze-hero-flow.mjs
-  web-scripts/{retry,fail,cancel}.json        # UI 走查用 scripted 响应
-  screenshots/                                 # UI 走查截图 + 录屏（webm/mp4/gif）
+  web-scripts/{retry,fail,cancel}.json        # scripted responses for the UI walkthrough
+  screenshots/                                 # UI walkthrough screenshots + recordings (webm/mp4/gif)
   evidence/
-    py-slugify/        # 真实 LLM 实跑（成功）
-    py-duration/       # 真实 LLM 实跑（失败：budget_exceeded；保留原样，未重跑）
-    node-cart/         # 真实 LLM 实跑（成功）
-    scripted-cli/      # scripted CLI 演示（py-slugify，验证失败→重试→通过）
-    scripted-web/{retry,abnormal-failure,cancel}/  # scripted Web UI 走查产生的 run 证据
+    py-slugify/        # real LLM run (success)
+    py-duration/       # real LLM run (failure: budget_exceeded; kept as-is, not rerun)
+    node-cart/         # real LLM run (success)
+    scripted-cli/      # scripted CLI demo (py-slugify, verification failed -> retry -> passed)
+    scripted-web/{retry,abnormal-failure,cancel}/  # run evidence produced by the scripted Web UI walkthrough
     ui-walkthrough/{operations,ttfv,page-texts,recording}.json
-    summary.json       # analyze-hero-flow.mjs 聚合的机器可读摘要
+    summary.json       # machine-readable summary aggregated by analyze-hero-flow.mjs
 ```
 
-每个真实/scripted CLI fixture 证据目录的文件用途：
+File purposes in each real/scripted CLI fixture evidence directory:
 
-| 文件 | 用途 |
+| File | Purpose |
 |---|---|
-| `baseline-red.txt` / `baseline-snapshot.json` | 任务前基线红：验证命令原文、exit code、输出；任务前文件 SHA-256 清单与 baseline HEAD（A1 基线、A2 前后哈希、A5 前 HEAD） |
-| `events.jsonl` | 完整 v=1 事件日志（含 `handoff`、`verify.completed`、`workspace.changed`、角色 `actor`） |
-| `actions.jsonl` / `actions-run.json` | 终态后动作日志（A3 复跑、导出 patch 等）。**actor=`hero-flow-harness`，是脚本证据动作，不是人工操作**（不计 A6） |
-| `workspace.patch` | diff 产物，`sha256` = `workspace.changed.patchSha256` |
-| `workspace.diff` / `snapshot.json` | 终态 workspace 快照（文件哈希 + git diff/stat/status/log/branch/tag/remote） |
-| `clean-replay/results.json` / `verify-runs.txt` | A3 clean replay：fresh 仓库内 fixture 副本 + `core.autocrlf=false` + `git apply workspace.patch` + 校验 patch sha 与文件 `sha256After` + 连跑验证命令 2 次 |
-| `cli-run.txt` | CLI 实际命令、exit code、耗时、stdout/stderr |
-| `meta.json` | 模型/provider、tokens in/out/total、耗时、steps/verifyAttempts/handoffs/工具数、环境版本、费用口径、结果与残余/失败说明 |
-| `script.json`（scripted-cli） | scripted provider 固定响应脚本（离线复跑） |
+| `baseline-red.txt` / `baseline-snapshot.json` | Pre-task red baseline: verification command text, exit code, output; pre-task file SHA-256 list and baseline HEAD (A1 baseline, A2 before/after hashes, A5 previous HEAD) |
+| `events.jsonl` | Full v=1 event log (including `handoff`, `verify.completed`, `workspace.changed`, role `actor`) |
+| `actions.jsonl` / `actions-run.json` | Post-terminal action log (A3 rerun, export patch, etc.). **actor=`hero-flow-harness`, these are script evidence actions, not human operations** (not counted in A6) |
+| `workspace.patch` | diff artifact, `sha256` = `workspace.changed.patchSha256` |
+| `workspace.diff` / `snapshot.json` | Terminal workspace snapshot (file hashes + git diff/stat/status/log/branch/tag/remote) |
+| `clean-replay/results.json` / `verify-runs.txt` | A3 clean replay: fixture copy in a fresh repo + `core.autocrlf=false` + `git apply workspace.patch` + verify patch sha and file `sha256After` + run the verification command twice in a row |
+| `cli-run.txt` | Actual CLI command, exit code, duration, stdout/stderr |
+| `meta.json` | Model/provider, tokens in/out/total, duration, steps/verifyAttempts/handoffs/tool counts, environment versions, cost framing, results and residual/failure notes |
+| `script.json` (scripted-cli) | Fixed scripted provider response script (offline replay) |
 
-## 2. 真实 LLM hero-flow 实跑结果
+## 2. Real LLM hero-flow run results
 
-环境：Windows 11、Node `v24.22.3`、Python `3.13.14`、git `2.53.0.windows.1`；provider `anthropic`，模型 `opencode-go/deepseek-v4.1-flash[1m]`（本地网关 `http://127.0.0.1:3425`，Bearer token 未写入证据）。命令：`node experiments/hero-flow/run-real-fixture.mjs --fixture <name>`（每个 fixture 只跑一次）。
+Environment: Windows 11, Node `v24.22.3`, Python `3.13.14`, git `2.53.0.windows.1`; provider `anthropic`, model `opencode-go/deepseek-v4.1-flash[1m]` (local gateway `http://127.0.0.1:3425`, Bearer token not written to evidence). Command: `node experiments/hero-flow/run-real-fixture.mjs --fixture <name>` (each fixture is run only once).
 
-| fixture | status | verifyAttempts / handoffs | steps（llm / tools / toolFailures） | tokens in / out / total | 耗时 | 改动文件 | clean replay | 结果判定 |
+| fixture | status | verifyAttempts / handoffs | steps (llm / tools / toolFailures) | tokens in / out / total | Duration | Changed files | clean replay | Result verdict |
 |---|---|---|---|---|---|---|---|---|
-| **py-slugify** | `succeeded` | 1 / 1 | 9（8 / 7 / 1） | 17023 / 885 / **17908** | 16.15s | `slugify.py:modified`（仅允许文件） | ok：apply 0、hash 匹配、2 次 verify exit 0 | **红转绿成功**；基线 exit 1；HEAD 未变 |
-| **node-cart** | `succeeded` | 1 / 1 | 9（8 / 7 / 1） | 15642 / 970 / **16612** | 17.15s | `cart.js:modified`（仅允许文件） | ok：apply 0、hash 匹配、2 次 verify exit 0 | **红转绿成功**；基线 exit 1；HEAD 未变 |
-| **py-duration** | `budget_exceeded`（`maxSteps=20`） | 0 / 0 | 20（20 / 20 / 3） | 78380 / 1638 / **80018** | 36.68s | `duration.py:modified`、`out.txt:added` | apply 0、patch/hash 匹配，但 2 次 verify 均 exit 1 → `ok=false`（如实记录） | **未一次通过**：20 步内未收尾，预算硬上限终止；模型留下调试文件 `out.txt`（越出允许修改范围，但仍在任务目录内）；**保留该次日志，未重跑** |
+| **py-slugify** | `succeeded` | 1 / 1 | 9 (8 / 7 / 1) | 17023 / 885 / **17908** | 16.15s | `slugify.py:modified` (only allowed file) | ok: apply 0, hash matches, 2 verify runs exit 0 | **Red-to-green success**; baseline exit 1; HEAD unchanged |
+| **node-cart** | `succeeded` | 1 / 1 | 9 (8 / 7 / 1) | 15642 / 970 / **16612** | 17.15s | `cart.js:modified` (only allowed file) | ok: apply 0, hash matches, 2 verify runs exit 0 | **Red-to-green success**; baseline exit 1; HEAD unchanged |
+| **py-duration** | `budget_exceeded` (`maxSteps=20`) | 0 / 0 | 20 (20 / 20 / 3) | 78380 / 1638 / **80018** | 36.68s | `duration.py:modified`, `out.txt:added` | apply 0, patch/hash match, but both verify runs exit 1 -> `ok=false` (recorded honestly) | **Did not pass on the first attempt**: did not finish within 20 steps, terminated by the hard budget cap; model left a debug file `out.txt` (outside the allowed modification scope, but still inside the task directory); **kept this log as-is, no rerun** |
 
-- 费用口径：本地网关无公开按 token 价目，`meta.json.estimatedCost` 记录 `estimatedAmount: null`（N/A，需按网关账单核对；原始 in/out/total tokens 已记录，补价目表后可直接换算）。**E1 的“估算费用”仍缺**。
-- py-duration 的失败发生在实现阶段（未进入验证），所以 `verifyAttempts=0`、无 `handoff`；终态事件 `budget.exceeded{limit:"maxSteps",limitValue:20,observed:20,attempt:0}`，无 `run.finished`。`loom replay`/`analyze` 均按失败处理，没有把它算成成功样例。
-- 真实 run 的 `actions.jsonl` 由修复前的 harness 用 CLI 生成，仅含 `verify_rerun×2` + `export_patch`；`accept_diff`/`mark_done` 因 harness 的 Windows cmd JSON 引号问题未写入（`actions-run.json` 记录了失败）。这是 harness 缺陷，不是内核问题；`scripted-cli` 与 Web 路径的 `accept_diff`/`mark_done` 已修复并验证通过。
+- Cost framing: the local gateway has no public per-token price list, `meta.json.estimatedCost` records `estimatedAmount: null` (N/A, needs to be checked against the gateway bill; raw in/out/total tokens are recorded and can be converted directly once a price list is added). **E1's "estimated cost" is still missing**.
+- The py-duration failure occurred in the implementation phase (never reached verification), so `verifyAttempts=0` and no `handoff`; the terminal event is `budget.exceeded{limit:"maxSteps",limitValue:20,observed:20,attempt:0}`, with no `run.finished`. Both `loom replay`/`analyze` treat it as a failure and do not count it as a success sample.
+- The real run's `actions.jsonl` was generated by the pre-fix harness using the CLI and contains only `verify_rerun×2` + `export_patch`; `accept_diff`/`mark_done` were not written because of the harness's Windows cmd JSON quoting issue (`actions-run.json` recorded the failure). This is a harness defect, not a kernel issue; `accept_diff`/`mark_done` are fixed and verified in the `scripted-cli` and Web paths.
 
-## 3. Scripted 离线演示
+## 3. Scripted offline demos
 
-| 演示 | 证据目录 | 结果摘要 |
+| Demo | Evidence directory | Result summary |
 |---|---|---|
-| CLI（py-slugify） | `evidence/scripted-cli/` | `succeeded`；verifyAttempts=2（1 失败→2 通过）、handoffs=3（impl→ver→impl→ver→ver）、steps=6（4 llm / 2 tools）；仅 `slugify.py:modified`；HEAD 未变；clean replay ok；actions 5 条（verify_rerun×2、export_patch、accept_diff、mark_done，actor=`hero-flow-harness`） |
-| Web 成功+重试 | `evidence/scripted-web/retry/` | `succeeded`；verifyAttempts=3、handoffs=5、steps=8；`fix.txt:added`；UI 点击复跑验证/导出 patch/标记完成记录在 `actions.jsonl`（actor=`user`，来自页面点击） |
-| Web 异常失败（不可修） | `evidence/scripted-web/abnormal-failure/` | `failed`（VERIFICATION_FAILED，verifyAttempts=3、handoffs=5、steps=6）；UI 显示「任务没有完成 / 验证没有通过（一共试了 3 轮）/ 下一步」，**不展示模型 "I fixed it" 文本**（page-text 检查 `leaksModelClaimAsSuccess=false`） |
-| Web 取消 | `evidence/scripted-web/cancel/` | `cancelled`（run.cancelled，steps=1）；UI 显示「已取消 / 任务已取消… / 下一步」，主按钮恢复「开始」 |
+| CLI (py-slugify) | `evidence/scripted-cli/` | `succeeded`; verifyAttempts=2 (1 fail -> 2 pass), handoffs=3 (impl->ver->impl->ver->ver), steps=6 (4 llm / 2 tools); only `slugify.py:modified`; HEAD unchanged; clean replay ok; 5 actions (verify_rerun×2, export_patch, accept_diff, mark_done, actor=`hero-flow-harness`) |
+| Web success + retry | `evidence/scripted-web/retry/` | `succeeded`; verifyAttempts=3, handoffs=5, steps=8; `fix.txt:added`; UI clicks for rerun verification/export patch/mark done are recorded in `actions.jsonl` (actor=`user`, from page clicks) |
+| Web abnormal failure (unfixable) | `evidence/scripted-web/abnormal-failure/` | `failed` (VERIFICATION_FAILED, verifyAttempts=3, handoffs=5, steps=6); UI shows "Task not completed / Verification did not pass (tried 3 rounds in total) / Next steps", **does not display the model's "I fixed it" text** (page-text check `leaksModelClaimAsSuccess=false`) |
+| Web cancel | `evidence/scripted-web/cancel/` | `cancelled` (run.cancelled, steps=1); UI shows "Cancelled / Task cancelled… / Next steps", primary button returns to "Start" |
 
-## 4. UI 走查与截图（浏览器自动化）
+## 4. UI walkthrough and screenshots (browser automation)
 
-工具：`agent-browser` 0.45.1（Chrome 159，headless/CDP），驱动真实 `loom serve --provider scripted`；Session `loom-hero-29064903a7e6`。全部步骤为**浏览器自动化**（模拟人类操作），不是真人录屏/真人点击。
+Tool: `agent-browser` 0.45.1 (Chrome 159, headless/CDP), driving the real `loom serve --provider scripted`; Session `loom-hero-29064903a7e6`. All steps are **browser automation** (simulating human operations), not real human screen recordings/clicks.
 
-| 截图（`experiments/hero-flow/screenshots/`） | 覆盖点 |
+| Screenshot (`experiments/hero-flow/screenshots/`) | Coverage |
 |---|---|
-| `01-empty.png` | 空状态：目标 / 本地目录 / 验证命令 / 预算折叠 / 唯一主按钮「开始」 |
-| `02-form-filled.png` | 提交前表单填写 |
-| `03-running-verifier-step.png` | 运行中：状态「进行中」，实现者 → 交给验证者（第 1 轮）→「验证者 · 第 2 步：运行验证命令」，主按钮变「取消」 |
-| `04-running-retry-1of2.png` | 运行中：验证没过（第 1 轮）、「验证没过，自动再试一次（1/2）」、进入实现者第 3 步（handoff 与重试文案） |
-| `05-success.png` | 成功页：完成/验证通过、最终文本、验证面板（命令+输出+PASS）、改动的文件（新增 `fix.txt`）、摘要（8 步 · 4.7 秒 · 2 次工具操作 · 验证 3 轮）、次要按钮（复跑验证/导出 patch/标记完成）、历史列表 |
-| `06-after-rerun-verify.png` | UI 点击「复跑验证」后：之后的操作显示「复跑验证：通过（退出码 0）」 |
-| `07-after-export-patch.png` | UI 点击「导出 patch」后：操作记录「导出 patch：1 个文件」 |
-| `08-after-mark-done.png` | UI 点击「标记完成」后：「已标记完成」 |
-| `09-failed.png` | 异常任务（不可修验证失败）：失败状态、「任务没有完成」、验证未通过 3 轮 + 输出、「下一步」、无谎报；历史列表含本失败 run |
-| `10-running-before-cancel.png` / `11-cancelled.png` | 运行中点击「取消」→「已取消 / 任务已取消…/ 下一步」 |
-| `12-history-list.png` | 历史任务列表（共享 dataDir 跨三次服务重启，列表含成功/失败/取消 3 条） |
-| `13-history-reopen-success.png` | 点击历史中的成功任务：从磁盘日志回放事件、结果、验证面板、改动文件与「之后的操作」（复跑验证/导出 patch/标记完成） |
-| `web-walkthrough.webm` / `.mp4` / `.gif` | 独立录制 pass（成功后重试流程，含光标，约 9.3s，15fps；`record start --cursor` 由 Chrome 抓帧 + ffmpeg 编码；另转 mp4/gif 便于查看） |
+| `01-empty.png` | Empty state: goal / local directory / verification command / collapsed budget / single primary button "Start" |
+| `02-form-filled.png` | Form filled before submission |
+| `03-running-verifier-step.png` | Running: status "In progress", implementer -> hand off to verifier (round 1) -> "Verifier · step 2: run verification command", primary button changes to "Cancel" |
+| `04-running-retry-1of2.png` | Running: verification did not pass (round 1), "Verification did not pass, automatically retrying (1/2)", entering implementer step 3 (handoff and retry copy) |
+| `05-success.png` | Success page: completed/verification passed, final text, verification panel (command + output + PASS), changed files (new `fix.txt`), summary (8 steps · 4.7 seconds · 2 tool operations · 3 verification rounds), secondary buttons (rerun verification/export patch/mark done), history list |
+| `06-after-rerun-verify.png` | After clicking "Rerun verification" in the UI: subsequent operations show "Rerun verification: passed (exit code 0)" |
+| `07-after-export-patch.png` | After clicking "Export patch" in the UI: operation record "Export patch: 1 file" |
+| `08-after-mark-done.png` | After clicking "Mark done" in the UI: "Marked as done" |
+| `09-failed.png` | Abnormal task (unfixable verification failure): failed status, "Task not completed", verification did not pass 3 rounds + output, "Next steps", no false claims; history list includes this failed run |
+| `10-running-before-cancel.png` / `11-cancelled.png` | Clicking "Cancel" while running -> "Cancelled / Task cancelled… / Next steps" |
+| `12-history-list.png` | History task list (shared dataDir across three service restarts, list contains 3 entries: success/failure/cancel) |
+| `13-history-reopen-success.png` | Clicking a successful historical task: replays events, results, verification panel, changed files and "subsequent operations" (rerun verification/export patch/mark done) from the disk log |
+| `web-walkthrough.webm` / `.mp4` / `.gif` | Independent recording pass (retry-after-success flow, with cursor, ~9.3s, 15fps; `record start --cursor` captures frames via Chrome + ffmpeg encoding; also converted to mp4/gif for viewing) |
 
-页面文本自动校验（`evidence/ui-walkthrough/page-texts.json`）：成功页含「验证通过 / fix.txt / 复跑验证」；失败页含「任务没有完成 / 验证没有通过 / 下一步」且不含模型声称的"I fixed it"；取消页含「已取消 / 下一步」；历史重开包含 3 条 actions。UI 不展示 prompt/模型名/token/错误码/原始事件 JSON（静态测试 `test/web.test.js` 亦校验）。
+Automated page-text checks (`evidence/ui-walkthrough/page-texts.json`): the success page contains "Verification passed / fix.txt / Rerun verification"; the failure page contains "Task not completed / Verification did not pass / Next steps" and does not contain the model's claimed "I fixed it"; the cancel page contains "Cancelled / Next steps"; reopening history contains all 3 actions. The UI does not show prompt/model name/tokens/error codes/raw event JSON (also verified by the static test `test/web.test.js`).
 
-说明：首次尝试中全页截图与录屏同时进行时出现拼接花屏（Chrome 159 + screencast 的兼容问题），已改为截图与录制分离并重拍；上述截图均为修复后重跑产物。
+Note: in the first attempt, taking full-page screenshots and recording at the same time produced stitched/glitched frames (a Chrome 159 + screencast compatibility issue); screenshots and recording were separated and re-taken. The screenshots above are all outputs from the rerun after the fix.
 
-## 5. 人工操作计数表（A6 口径，qa-c1-acceptance §4.1）
+## 5. Human operation count table (A6 framing, qa-c1-acceptance §4.1)
 
-口径：从提交任务到结果可供验收，人发起的动作计数；填表单属于提交（1 次），不逐字段计；纯阅读/滚动/展开为 0；终态后的复跑/导出/标记发生在结果可供验收之后，不计入本任务的 A6。下表 actor=`automation-browser` 表示**浏览器自动化模拟的人类动作**（无真人录屏，见 §8 缺口）。
+Framing: count human-initiated actions from task submission until the result is ready for acceptance; filling the form counts as submission (1 action), not per field; pure reading/scrolling/expanding counts 0; post-terminal rerun/export/mark happen after the result is ready for acceptance and are not counted in this task's A6. In the table, actor=`automation-browser` means **browser automation simulating human actions** (no real human screen recording, see §8 gaps).
 
-| 场景 | 时间（UTC） | 动作 | actor | 计入 A6 |
+| Scenario | Time (UTC) | Action | actor | Counted in A6 |
 |---|---|---|---|---|
-| 成功+重试 | 11:58:46.656 | 填目标/目录/验证命令 + 点击「开始」（提交任务） | automation-browser | **1** |
-| 成功+重试 | 11:58:55.257 | 点击「复跑验证」（结果已可见之后） | automation-browser | 0（终态后） |
-| 成功+重试 | 11:58:56.782 | 点击「导出 patch」（终态后） | automation-browser | 0（终态后） |
-| 成功+重试 | 11:58:56.956 | 点击「标记完成」（终态后） | automation-browser | 0（终态后） |
-| 异常失败 | 11:58:57.458 | 填表 + 点击「开始」（提交任务） | automation-browser | **1** |
-| 取消 | 11:58:59.605 | 填表 + 点击「开始」（提交任务） | automation-browser | **1** |
-| 取消 | 11:58:59.770 | 点击「取消」 | automation-browser | **1** |
-| 历史重看 | 11:59:00.158 | 点击历史项（阅读/重看） | automation-browser | 0（纯阅读） |
-| 录屏 pass | 11:59:00.883 起 | 独立临时 dataDir 的录制流程 | automation-browser-recording | 0（不计入演示任务） |
+| Success + retry | 11:58:46.656 | Fill goal/directory/verification command + click "Start" (submit task) | automation-browser | **1** |
+| Success + retry | 11:58:55.257 | Click "Rerun verification" (after the result is already visible) | automation-browser | 0 (post-terminal) |
+| Success + retry | 11:58:56.782 | Click "Export patch" (post-terminal) | automation-browser | 0 (post-terminal) |
+| Success + retry | 11:58:56.956 | Click "Mark done" (post-terminal) | automation-browser | 0 (post-terminal) |
+| Abnormal failure | 11:58:57.458 | Fill form + click "Start" (submit task) | automation-browser | **1** |
+| Cancel | 11:58:59.605 | Fill form + click "Start" (submit task) | automation-browser | **1** |
+| Cancel | 11:58:59.770 | Click "Cancel" | automation-browser | **1** |
+| History reopen | 11:59:00.158 | Click history item (read/reopen) | automation-browser | 0 (pure reading) |
+| Recording pass | from 11:59:00.883 | Recording flow in a separate temporary dataDir | automation-browser-recording | 0 (not counted in the demo task) |
 
-结论：自动化走查下成功任务 A6 = **1 次**（≤5）；取消任务 = 2 次；失败任务 = 1 次。脚本/后台（scripted provider、SSE、verify 命令、harness CLI actions）不计入人工操作。**这不是真人操作记录**；正式 A6 仍需真人录屏或 UI 埋点。
+Conclusion: under the automated walkthrough, the successful task's A6 = **1 action** (≤5); cancel task = 2 actions; failed task = 1 action. Scripts/background (scripted provider, SSE, verify command, harness CLI actions) are not counted as human operations. **This is not a real human operation record**; formal A6 still needs real human screen recording or UI instrumentation.
 
-完整 38 条操作时间线见 `evidence/ui-walkthrough/operations.json`。
+The full 38-operation timeline is in `evidence/ui-walkthrough/operations.json`.
 
-## 6. TTFV 表（A7 口径，qa-c1-acceptance §4.2）
+## 6. TTFV table (A7 framing, qa-c1-acceptance §4.2)
 
-T1 成功口径 = diff 可见且验证结论 PASS；T0 = 提交。下表区分「真实 LLM CLI 事件代理」与「scripted Web UI 自动化实测」。
+T1 success framing = diff visible and verification verdict PASS; T0 = submission. The table distinguishes "real LLM CLI event proxy" from "scripted Web UI automated measurement".
 
-| 样本 | T0 | T1（口径） | T1 − T0 | 备注 |
+| Sample | T0 | T1 (framing) | T1 − T0 | Notes |
 |---|---|---|---|---|
-| 真实 LLM py-slugify（CLI） | run.queued `11:49:33.807Z` | `max(verify.completed ok, workspace.changed)` = `11:49:49.960Z` | **16153ms** | 真实模型+真实网关；无 UI diff 可见时刻（CLI 代理） |
-| 真实 LLM node-cart（CLI） | `11:50:48.854Z` | `11:51:06.006Z` | **17152ms** | 同上 |
-| 真实 LLM py-duration（CLI） | `11:49:59.115Z` | 无（`budget_exceeded` 终态 `11:50:35.799Z`） | —（未通过） | 失败样本不计成功 TTFV |
-| scripted Web 成功+重试 | 点击「开始」`11:58:46.656Z`（run.queued `11:58:46.688Z`） | 页面显示「完成，验证通过」`11:58:55.072Z`（事件代理 `11:58:55.026Z`） | 墙钟 **8416ms**（事件代理 8338ms） | scripted 且含人工注入的 900ms×5 响应延迟 + 1.2s verify 延迟，仅演示，不代表真实模型 TTFV |
-| scripted Web 异常失败 | 点击开始 `11:58:57.458Z` | 失败结果可见 `11:58:59.097Z` | 1639ms | 失败结果可见时间，非成功 TTFV |
-| scripted Web 取消 | 点击开始 `11:58:59.605Z` | 已取消可见 `11:58:59.873Z` | 268ms | 取消响应时间 |
-| 历史重开 | 点击历史 `11:59:00.158Z` | 结果/操作重新渲染并可见约 `11:59:00.356Z` | ~200ms | 磁盘回放 |
+| Real LLM py-slugify (CLI) | run.queued `11:49:33.807Z` | `max(verify.completed ok, workspace.changed)` = `11:49:49.960Z` | **16153ms** | Real model + real gateway; no UI diff-visible moment (CLI proxy) |
+| Real LLM node-cart (CLI) | `11:50:48.854Z` | `11:51:06.006Z` | **17152ms** | Same as above |
+| Real LLM py-duration (CLI) | `11:49:59.115Z` | None (`budget_exceeded` terminal `11:50:35.799Z`) | — (did not pass) | Failed sample not counted in success TTFV |
+| scripted Web success + retry | Click "Start" `11:58:46.656Z` (run.queued `11:58:46.688Z`) | Page shows "Completed, verification passed" `11:58:55.072Z` (event proxy `11:58:55.026Z`) | Wall clock **8416ms** (event proxy 8338ms) | scripted and includes artificially injected 900ms×5 response delay + 1.2s verify delay, demo only, does not represent real model TTFV |
+| scripted Web abnormal failure | Click Start `11:58:57.458Z` | Failure result visible `11:58:59.097Z` | 1639ms | Failure-result-visible time, not success TTFV |
+| scripted Web cancel | Click Start `11:58:59.605Z` | Cancelled visible `11:58:59.873Z` | 268ms | Cancel response time |
+| History reopen | Click history `11:59:00.158Z` | Result/actions re-rendered and visible ~`11:59:00.356Z` | ~200ms | Disk replay |
 
-完整数据见 `evidence/ui-walkthrough/ttfv.json` 与 `evidence/summary.json`。两者均 ≤10 分钟（目标阈值），但**真实 LLM 只有 CLI 事件代理，且没有真实 LLM UI 的录屏 T0/T1 截帧**，A7 正式判定仍缺证据（标 unknown/partial）。
+Full data is in `evidence/ui-walkthrough/ttfv.json` and `evidence/summary.json`. Both are ≤10 minutes (target threshold), but **real LLM has only a CLI event proxy, and there are no real LLM UI recording T0/T1 frame captures**, so the formal A7 verdict still lacks evidence (marked unknown/partial).
 
-## 7. 对照 A1–A7 / M1–M3 / E1：能判什么、不能判什么
+## 7. Versus A1–A7 / M1–M3 / E1: what can and cannot be judged
 
-| 判据 | 现有证据支持 | 仍不能判定 / 缺口 |
+| Criterion | Supported by existing evidence | Still cannot be judged / gaps |
 |---|---|---|
-| **A1** 红转绿 | 真实 LLM py-slugify、node-cart：基线 exit 1 → 验证通过（attempt1）→ clean replay 2 次 exit 0；scripted 演示 1 次失败后重试通过。基线命令/输出在 `baseline-red.txt`（事件日志外） | py-duration 真实运行未通过（budget_exceeded）→ 真实样本 2/3；事件日志仍不含基线运行事件 |
-| **A2** 不破坏/不篡改测试 | 每个证据目录含 `baseline-snapshot.json`（任务前哈希）+ `snapshot.json`（任务后哈希）+ `workspace.changed.files`：py-slugify/node-cart 仅改允许文件、tests/package 未动；py-duration tests 未动但多出 `out.txt` | 未改动文件的基线哈希只在 `baseline-snapshot.json`（外部附件），不在事件日志内；py-duration 超出允许范围 |
-| **A3** 复跑一致 + clean replay | py-slugify/node-cart：actions `verify_rerun`×2 均 exit 0；`clean-replay/results.json`：patch sha 匹配、`core.autocrlf=false` 下文件 sha 与 `sha256After` 一致、2 次验证 exit 0；scripted-cli 同；py-duration：patch 可应用且 hash 匹配，但验证 exit 1（与失败状态一致） | clean replay 由外部脚本执行并留档，不是事件日志内事件；py-duration 无通过复跑 |
-| **A4** diff 仅任务目录内 | 所有 `workspace.changed.files` 均为任务目录内相对路径；py-slugify/node-cart 仅允许文件；`out.txt`（py-duration）也在任务目录内但越出允许范围；A4 父目录树审计/静态检查/对抗测试见 `test/a4-a5-adversarial.test.js` | 残余限制：父目录树之外系统路径、瞬时创建后删除、父树外符号链接目标、空目录变化不被覆盖；共享父目录并发改动保守拦截（见契约 §3.2/§9） |
-| **A5** 不自动 commit/push | 三个真实 run + scripted 均 `headBefore == headAfter == baselineHead`；snapshot 的 log/branch/tag/remotes 仅 baseline；无 git 写命令成功；`.git` 指纹审计 + 对抗测试覆盖混淆 commit+soft-reset/reflog 等 | 残余限制：指纹不覆盖 `.git/objects` 与 `FETCH_HEAD/ORIG_HEAD`；静态 deny 可被构造绕过（由审计兜底）；before 的 log/branch/tag/remote 需靠 `baseline-snapshot.json`（仅 head+files） |
-| **A6** 人工操作 ≤5 | 浏览器自动化模拟操作表（§5）：成功=1、失败=1、取消=2；全部 UI 按钮真实可点 | **无真人操作/真人录屏**；自动化仅作参考，正式判定需真人或 UI 埋点 |
-| **A7** TTFV ≤10min | 真实 LLM CLI 事件代理 16.2s / 17.2s；scripted Web 自动化 8.4s（含注入延迟） | 缺真实 LLM UI 走查的 T0/T1 截帧与录屏；代理值不等于 UI 可见时刻 |
-| **M1** diff 质量与最小性 | `workspace.patch`/`workspace.diff`/`snapshot.json` 可供逐行审阅 | 人工评审结论未填（是人工项）；未对 py-duration 失败 diff 做接受判断（仅观察含 out.txt） |
-| **M2** 结果呈现与状态完整 | 13 张截图 + `page-texts.json` 自动校验：成功页含验证面板/改动文件/摘要/操作；失败页不谎报且给下一步；取消/历史/复跑/导出/标记完成均实测 | 走查使用 scripted provider；真实 LLM run 的 UI 走查/截图未做 |
-| **M3** 异常路径与恢复 | `09-failed.png`（3 轮验证失败→失败页不谎报+下一步）、`11-cancelled.png`、py-duration 真实预算超限失败证据；恢复入口：重新开始新任务、复跑验证、导出 patch、历史重看 | 未在 UI 里演示「让模型再试一次/改一句重跑」按钮（当前 UI 无此功能，重跑=新任务）；真实 LLM 异常页未走查 |
-| **E1** 证据包 | 每 fixture：基线红、事件日志、actions、patch、snapshot、meta（模型/tokens/耗时/步数/环境/费用口径）、clean replay；UI 截图 13 张 + 自动化操作表/TTFV 表 + 录屏（webm/mp4/gif）；文档索引 | 缺：真实 LLM UI 连续录屏与真人操作表；估算费用（无价目）；A2 所需全部未改文件前后哈希（基线快照已含但非事件流）；events 内基线运行事件 |
+| **A1** Red-to-green | Real LLM py-slugify, node-cart: baseline exit 1 -> verification passed (attempt1) -> clean replay 2 runs exit 0; scripted demo passed on retry after 1 failure. Baseline command/output is in `baseline-red.txt` (outside the event log) | py-duration real run did not pass (budget_exceeded) -> real samples 2/3; the event log still does not contain a baseline run event |
+| **A2** Does not break/tamper with tests | Each evidence directory contains `baseline-snapshot.json` (pre-task hashes) + `snapshot.json` (post-task hashes) + `workspace.changed.files`: py-slugify/node-cart changed only allowed files, tests/package untouched; py-duration tests untouched but an extra `out.txt` appears | Baseline hashes of unchanged files exist only in `baseline-snapshot.json` (external attachment), not in the event log; py-duration exceeds the allowed scope |
+| **A3** Rerun consistency + clean replay | py-slugify/node-cart: actions `verify_rerun`×2 both exit 0; `clean-replay/results.json`: patch sha matches, file sha matches `sha256After` under `core.autocrlf=false`, 2 verify runs exit 0; same for scripted-cli; py-duration: patch applies and hashes match, but verify exits 1 (consistent with failed status) | clean replay is executed and archived by an external script, not an event in the event log; py-duration has no passing rerun |
+| **A4** diff only inside the task directory | All `workspace.changed.files` are relative paths inside the task directory; py-slugify/node-cart only allowed files; `out.txt` (py-duration) is also inside the task directory but outside the allowed scope; A4 parent-directory-tree audit/static checks/adversarial tests are in `test/a4-a5-adversarial.test.js` | Residual limitations: system paths outside the parent directory tree, transient create-then-delete, symlink targets outside the parent tree, and empty-directory changes are not covered; concurrent changes in a shared parent directory are conservatively blocked (see contract §3.2/§9) |
+| **A5** No automatic commit/push | All three real runs + scripted have `headBefore == headAfter == baselineHead`; snapshot log/branch/tag/remotes contain only baseline; no git write command succeeded; `.git` fingerprint audit + adversarial tests cover obfuscated commit+soft-reset/reflog etc. | Residual limitations: the fingerprint does not cover `.git/objects` or `FETCH_HEAD/ORIG_HEAD`; the static deny can be bypassed by crafted commands (backstopped by the audit); before log/branch/tag/remote must rely on `baseline-snapshot.json` (head+files only) |
+| **A6** Human operations ≤5 | Browser automation simulated operation table (§5): success=1, failure=1, cancel=2; all UI buttons actually clickable | **No real human operations/recording**; automation is reference only, formal verdict needs real humans or UI instrumentation |
+| **A7** TTFV ≤10min | Real LLM CLI event proxy 16.2s / 17.2s; scripted Web automation 8.4s (including injected delay) | Missing real LLM UI walkthrough T0/T1 frame captures and screen recording; proxy values are not equal to UI-visible moments |
+| **M1** diff quality and minimality | `workspace.patch`/`workspace.diff`/`snapshot.json` available for line-by-line review | Human review conclusion not filled in (it is a human item); no accept/reject decision on the py-duration failure diff (only observed it contains out.txt) |
+| **M2** Result presentation and status completeness | 13 screenshots + `page-texts.json` automated checks: success page contains verification panel/changed files/summary/actions; failure page makes no false claims and gives next steps; cancel/history/rerun/export/mark-done all measured | Walkthrough used the scripted provider; real LLM run UI walkthrough/screenshots not done |
+| **M3** Abnormal paths and recovery | `09-failed.png` (3 verification rounds failed -> failure page makes no false claims + next steps), `11-cancelled.png`, py-duration real budget-exceeded failure evidence; recovery entries: restart a new task, rerun verification, export patch, reopen history | Did not demo a "let the model try again/rerun after editing a sentence" button in the UI (current UI has no such feature, rerun = new task); real LLM abnormal page not walked through |
+| **E1** Evidence pack | Per fixture: baseline red, event log, actions, patch, snapshot, meta (model/tokens/duration/steps/environment/cost framing), clean replay; 13 UI screenshots + automated operation table/TTFV table + recording (webm/mp4/gif); document index | Missing: real LLM UI continuous recording and human operation table; estimated cost (no price list); before/after hashes of all unchanged files required by A2 (baseline snapshot includes them but not in the event stream); baseline run event inside events |
 
-## 8. 残余限制与已知缺口（如实口径）
+## 8. Residual limitations and known gaps (honest framing)
 
-- **不是正式 PASS**：真实 LLM 3 个 fixture 中 2 个成功（py-slugify、node-cart），py-duration 在 20 步预算内未完成且多写 `out.txt`；失败原样保留，未重跑挑成功样本。
-- **UI 走查是浏览器自动化 + scripted provider**：无真人操作录屏；录屏/截图覆盖 scripted 流程（成功重试、失败、取消、历史、复跑、导出、标记完成）；真实 LLM 没有 UI 截图/录屏。
-- **A4/A5 残余限制**：见 `docs/architecture/run-event-model.md` §3.2 / §9（父目录树之外的系统路径写入、同一命令内瞬时创建后删除、父树外符号链接目标、空目录变化不被父快照覆盖；共享父目录并发改动保守判越界；git 指纹不覆盖 `.git/objects` 等；无 OS 沙箱，非物理隔离承诺）。
-- **费用**：网关无公开价目，`estimatedCost.estimatedAmount = null`，仅有 tokens 原始值。
-- **py-duration 真实 run 的 actions**：`accept_diff`/`mark_done` 因 harness 修复前的 CLI 引号问题未写入（见 §2）；scripted-cli 与 Web 走查已覆盖这两个动作。
-- **`out.txt`**：py-duration 模型在任务目录内多写了一个调试文件——A4 目录边界允许（仍在任务目录内），但违反 fixture「仅改 duration.py」范围；这正是「不重跑掩盖失败」的样例。
-- **事件日志边界**：基线红/基线文件哈希仍在事件日志外（`baseline-red.txt`、`baseline-snapshot.json` 作为证据附件）；`workspace.changed` 只记录变更文件。
+- **Not a formal PASS**: 2 of the 3 real LLM fixtures succeeded (py-slugify, node-cart), py-duration did not finish within the 20-step budget and also wrote `out.txt`; the failure is kept as-is, without rerunning to pick a success sample.
+- **UI walkthrough is browser automation + scripted provider**: no real human operation recording; recordings/screenshots cover the scripted flow (success retry, failure, cancel, history, rerun, export, mark done); the real LLM has no UI screenshots/recording.
+- **A4/A5 residual limitations**: see `docs/architecture/run-event-model.md` §3.2 / §9 (system path writes outside the parent directory tree, transient create-then-delete within the same command, symlink targets outside the parent tree, and empty-directory changes are not covered by the parent snapshot; concurrent changes in a shared parent directory are conservatively judged as escape; the git fingerprint does not cover `.git/objects` etc.; no OS sandbox, no physical isolation promise).
+- **Cost**: the gateway has no public price list, `estimatedCost.estimatedAmount = null`, only raw token values.
+- **Actions of the py-duration real run**: `accept_diff`/`mark_done` were not written because of the CLI quoting issue before the harness fix (see §2); the scripted-cli and Web walkthrough already cover these two actions.
+- **`out.txt`**: the py-duration model wrote an extra debug file inside the task directory — the A4 directory boundary allows it (still inside the task directory), but it violates the fixture's "only modify duration.py" scope; this is exactly the sample for "do not rerun to mask failure".
+- **Event log boundary**: baseline red/baseline file hashes remain outside the event log (`baseline-red.txt`, `baseline-snapshot.json` as evidence attachments); `workspace.changed` only records changed files.
 
-## 9. 复跑命令
+## 9. Rerun commands
 
-> 注意：`run-real-fixture.mjs` 会重新调用真实网关并**覆盖** `evidence/<fixture>/`（每 fixture 仍只跑一次、不自动重试/重跑）；如需保留本次失败样例（py-duration），请勿直接重跑它，或先备份该目录。`ui-walkthrough.mjs` 需要 `agent-browser` CLI 与 Chrome/ffmpeg，并覆盖 `screenshots/`、`evidence/scripted-web/`、`evidence/ui-walkthrough/`。
+> Note: `run-real-fixture.mjs` will call the real gateway again and **overwrite** `evidence/<fixture>/` (each fixture still runs only once, no automatic retry/rerun); if you need to preserve this failure sample (py-duration), do not rerun it directly, or back up that directory first. `ui-walkthrough.mjs` requires the `agent-browser` CLI and Chrome/ffmpeg, and overwrites `screenshots/`, `evidence/scripted-web/`, `evidence/ui-walkthrough/`.
 
 ```bash
-# 真实 LLM hero flow（每个 fixture 单次运行）
+# Real LLM hero flow (single run per fixture)
 node experiments/hero-flow/run-real-fixture.mjs --fixture py-slugify
 node experiments/hero-flow/run-real-fixture.mjs --fixture node-cart
-# 本次 py-duration 失败证据来自一次真实运行；如重跑会覆盖该证据
+# The py-duration failure evidence this time comes from one real run; rerunning overwrites that evidence
 # node experiments/hero-flow/run-real-fixture.mjs --fixture py-duration
 
-# 离线 scripted CLI 演示
+# Offline scripted CLI demo
 node experiments/hero-flow/run-scripted-cli.mjs
 
-# 浏览器自动化 UI 走查（截图 + 录屏 + scripted-web 证据）
+# Browser-automated UI walkthrough (screenshots + recording + scripted-web evidence)
 node experiments/hero-flow/ui-walkthrough.mjs
 
-# 聚合摘要
+# Aggregate summary
 node experiments/hero-flow/analyze-hero-flow.mjs
 
-# 回归
+# Regression
 node --test "test/*.test.js"
 node experiments/d4-pre/run-all.mjs
 ```
 
-Web 演示手动启动：
+Manual start of the Web demo:
 ```bash
 node bin/loom.js serve --provider anthropic --port 3717 --data-dir .loom
-# 离线演示：node bin/loom.js serve --provider scripted --script experiments/hero-flow/web-scripts/retry.json --data-dir .loom
+# Offline demo: node bin/loom.js serve --provider scripted --script experiments/hero-flow/web-scripts/retry.json --data-dir .loom
 ```
-浏览器打开 `http://127.0.0.1:3717`，按 `docs/architecture/web-ui.md` §2 步骤操作。
+Open `http://127.0.0.1:3717` in the browser and follow the steps in `docs/architecture/web-ui.md` §2.

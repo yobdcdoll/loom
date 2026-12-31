@@ -37,8 +37,9 @@ import { fileURLToPath } from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..', '..', '..');
 const WORK = path.join(HERE, 'work');
-const EVIDENCE = path.join(HERE, 'evidence');
+const EVIDENCE = path.join(HERE, arg('out-dir', 'evidence'));
 const SCRIPTS = path.join(HERE, 'scripts');
+const DIALOG_PS1 = path.join(SCRIPTS, 'native-folder-dialog.ps1');
 const PID_FILE = path.join(os.tmpdir(), 'loom-desktop.pid');
 const PORTABLE_DIR = path.join(ROOT, 'desktop', 'dist-portable', 'LOOM');
 const PORTABLE_EXE = path.join(PORTABLE_DIR, 'LOOM.exe');
@@ -708,7 +709,9 @@ async function phaseTask() {
   })()`);
   await cdp.waitFor(`document.querySelector('#add-project-dialog').open`, { timeoutMs: 8000, label: 'add-project dialog open' });
   await cdp.eval(`(function(){
-    var input = document.querySelector('#new-project-dir');
+    var details = document.querySelector('#manual-path-details');
+    if (details) details.open = true;
+    var input = document.querySelector('#manual-project-dir') || document.querySelector('#new-project-dir');
     var setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
     setter.call(input, ${JSON.stringify(fixtureDir)});
     input.dispatchEvent(new Event('input', { bubbles: true }));
@@ -1166,7 +1169,407 @@ async function phaseEnv() {
   log(`defaultDataDirMatches=${result.defaultDataDir.matches} dotenvLoaded=${result.dotenv.loadedCount} secretLeaked=${result.dotenv.secretLeakedIntoLog}`);
 }
 
-const phases = { cold: phaseCold, idle: phaseIdle, task: phaseTask, error: phaseError, stale: phaseStale, relocate: phaseRelocate, env: phaseEnv };
+
+// ---------------------------------------------------------------------------
+// Phase: R5 acceptance on the rebuilt portable package (Codex + picker)
+// ---------------------------------------------------------------------------
+function dialogAction(action, { pid, path: targetPath = null, outFile = null, timeoutMs = 15000 } = {}) {
+  const args = ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', DIALOG_PS1, '-Action', action, '-TargetPid', String(pid)];
+  if (targetPath) args.push('-Path', targetPath);
+  if (outFile) args.push('-OutFile', outFile);
+  args.push('-TimeoutMs', String(timeoutMs));
+  const r = runCmd('powershell.exe', args, { timeout: timeoutMs + 20000 });
+  let json = null;
+  try {
+    json = JSON.parse(r.stdout.trim().split(/\r?\n/).filter(Boolean).pop());
+  } catch {
+    /* leave null */
+  }
+  return { status: r.status, json, stdout: r.stdout.slice(0, 400), stderr: r.stderr.slice(0, 400) };
+}
+
+async function phaseR5() {
+  const dataDir = path.join(WORK, 'r5-data');
+  rmFresh(dataDir);
+  const fixtureDir = copyFixture();
+  const readyFile = path.join(WORK, 'r5-ready.json');
+  const cdpPort = await freePort();
+  const outFile = path.join(WORK, 'r5-samples.jsonl');
+  const stopFile = path.join(WORK, 'r5.stop');
+  fs.rmSync(stopFile, { force: true });
+  const goal = '请新建文件 codex-note.txt，写入一行：hello from codex。只创建这个文件，不要修改其它文件，不要提交。';
+  log(`exe=${EXE}`);
+  log(`fixture=${fixtureDir}`);
+  procsample(); // warm WMI
+  const app = await launchApp({ dataDir, cdpPort, readyFile });
+  if (!app.ready?.ready) throw new Error(`app failed to start: ${JSON.stringify(app.ready)}`);
+  const exePid = app.ready.exePid;
+  const sidecarPid = app.ready.sidecarPid;
+  const port = app.ready.port;
+  log(`ready: exe=${exePid} sidecar=${sidecarPid} port=${port}`);
+  const cdp = await Cdp.attach(cdpPort, 12_000);
+  const screenshots = [];
+  const shot = async (name) => {
+    await cdp.screenshot(path.join(EVIDENCE, name));
+    screenshots.push(name);
+  };
+  const result = { measuredAt: new Date().toISOString(), exe: EXE, fixtureDir, goal, checks: {} };
+
+  try {
+    // ---- 1) Add project modal + native pick_directory (cancel then select) ----
+    await cdp.eval(`(function(){
+      var d = document.querySelector('#add-project-dialog');
+      if (!d.open) { var b = document.querySelector('#empty-add-project') || document.querySelector('#add-project-toggle'); if (b) b.click(); }
+      return d.open;
+    })()`);
+    await cdp.waitFor(`document.querySelector('#add-project-dialog').open`, { timeoutMs: 8000, label: 'add-project dialog open' });
+    const modalInfo = JSON.parse(await cdp.eval(`JSON.stringify({
+      pickBtnLabel: (document.querySelector('#pick-folder-btn .btn-label')||{}).textContent,
+      pickBtnDisabled: document.querySelector('#pick-folder-btn').disabled,
+      input: document.querySelector('#new-project-dir').value,
+      manualOpen: document.querySelector('#manual-path-details').open,
+      errorHidden: document.querySelector('#add-project-error').hidden
+    })`));
+    await shot('01-add-project-modal.png');
+
+    // 1a) Open native dialog, screenshot it, then cancel -> path stays empty, no error.
+    await cdp.eval(`document.querySelector('#pick-folder-btn').click()`);
+    await shot('02-modal-picker-waiting.png');
+    const dialogShot = path.join(EVIDENCE, '03-native-folder-dialog.png');
+    const dlgOpened = dialogAction('screenshot', { pid: exePid, outFile: dialogShot, timeoutMs: 12000 });
+    log(`native dialog (cancel round): ${JSON.stringify(dlgOpened.json)}`);
+    const cancelRes = dialogAction('cancel', { pid: exePid, timeoutMs: 8000 });
+    log(`native dialog cancel: ${JSON.stringify(cancelRes.json)}`);
+    await cdp.waitFor(`(function(){ var b=document.querySelector('#pick-folder-btn'); return b && !b.disabled && b.querySelector('.btn-label').textContent.trim()==='选择文件夹…'; })()`, { timeoutMs: 8000, label: 'picker idle after cancel' });
+    const afterCancel = JSON.parse(await cdp.eval(`JSON.stringify({
+      input: document.querySelector('#new-project-dir').value,
+      pickBtnLabel: document.querySelector('#pick-folder-btn .btn-label').textContent,
+      errorHidden: document.querySelector('#add-project-error').hidden,
+      dialogOpen: document.querySelector('#add-project-dialog').open
+    })`));
+    await shot('04-after-cancel.png');
+
+    // 1b) Open again, select fixture dir through the native dialog -> path filled.
+    await cdp.eval(`document.querySelector('#pick-folder-btn').click()`);
+    const selectRes = dialogAction('select', { pid: exePid, path: fixtureDir, timeoutMs: 12000 });
+    log(`native dialog select: ${JSON.stringify(selectRes.json)}`);
+    await cdp.waitFor(`document.querySelector('#new-project-dir').value === ${JSON.stringify(fixtureDir)}`, { timeoutMs: 10_000, label: 'picked path backfilled' });
+    const afterPick = JSON.parse(await cdp.eval(`JSON.stringify({
+      input: document.querySelector('#new-project-dir').value,
+      inputReadOnly: document.querySelector('#new-project-dir').readOnly,
+      copyDisabled: document.querySelector('#new-project-dir-copy').disabled,
+      errorHidden: document.querySelector('#add-project-error').hidden,
+      pickBtnLabel: document.querySelector('#pick-folder-btn .btn-label').textContent
+    })`));
+    await shot('05-picked-path-filled.png');
+
+    // 1c) Submit -> project added.
+    await cdp.eval(`document.querySelector('#add-project-submit').click()`);
+    await cdp.waitFor(
+      `(function(){ var d=document.querySelector('#add-project-dialog'); var v=document.querySelector('#view-project'); return !d.open && v && !v.hidden && document.querySelector('#overview-new-session-btn'); })()`,
+      { timeoutMs: 15_000, label: 'project added' },
+    );
+    await shot('06-project-added.png');
+    result.picker = {
+      modal: modalInfo,
+      nativeDialog: dlgOpened.json,
+      cancel: cancelRes.json,
+      afterCancel,
+      select: selectRes.json,
+      afterPick,
+      screenshot: path.relative(ROOT, dialogShot),
+    };
+
+    // ---- 2) New session agent selector: Claude Code + Codex ----
+    await cdp.eval(`document.querySelector('#overview-new-session-btn').click()`);
+    await cdp.waitFor(`(function(){ var v=document.querySelector('#view-new-session'); return v && !v.hidden && document.querySelector('#goal'); })()`, {
+      timeoutMs: 8000,
+      label: 'new-session view',
+    });
+    await cdp.waitFor(`document.querySelectorAll('#agent-list [data-agent-id]').length >= 1`, { timeoutMs: 20_000, label: 'agent list rendered' });
+    await cdp.waitFor(`(function(){ var b=document.querySelector('#primary-btn'); return b && !b.disabled; })()`, { timeoutMs: 20_000, label: 'primary button ready' });
+    await cdp.eval(`(function(){ var p=document.querySelector('#config-panel'); if (p.hidden) document.querySelector('#config-summary').click(); return !p.hidden; })()`);
+    await cdp.waitFor(`!document.querySelector('#config-panel').hidden`, { timeoutMs: 5000, label: 'config panel open' });
+    const agents = JSON.parse(await cdp.eval(`JSON.stringify([...document.querySelectorAll('#agent-list [data-agent-id]')].map(function(b){
+      return { id: b.dataset.agentId, text: b.innerText.replace(/\\s+/g,' ').trim(), checked: b.getAttribute('aria-checked'), disabled: b.disabled };
+    }))`));
+    log(`agents: ${JSON.stringify(agents)}`);
+    await shot('07-agents-claude-codex.png');
+
+    // Select Codex via real click.
+    await cdp.eval(`document.querySelector('#agent-list [data-agent-id="codex"]').click()`);
+    await cdp.waitFor(`(function(){ var b=document.querySelector('#agent-list [data-agent-id="codex"]'); return b && b.getAttribute('aria-checked')==='true'; })()`, { timeoutMs: 5000, label: 'codex selected' });
+    const codexConfig = JSON.parse(await cdp.eval(`JSON.stringify({
+      summary: document.querySelector('#config-summary-text').textContent,
+      selectedAgent: (document.querySelector('#agent-list [aria-checked="true"]')||{}).dataset?.agentId,
+      permissions: [...document.querySelectorAll('#permission-list [data-permission-id]')].map(function(b){ return { id: b.dataset.permissionId, text: b.innerText.replace(/\\s+/g,' ').trim(), selected: b.classList.contains('is-selected') }; }),
+      modelLabel: (document.querySelector('#model-select, #composer-model-label, #model-select-btn')||{}).innerText || null
+    })`));
+    await shot('08-agent-codex-selected.png');
+
+    // ---- 3) Real Codex task in the portable app (1 real call) ----
+    await cdp.eval(`(function(){
+      var ta = document.querySelector('#goal');
+      var setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set;
+      setter.call(ta, ${JSON.stringify(goal)});
+      ta.dispatchEvent(new Event('input', { bubbles: true }));
+      return ta.value.length;
+    })()`);
+    await shot('09-codex-goal.png');
+    const sampler = waitSamplerStop(stopFile, outFile, 500);
+    await sleep(300);
+    const clickAt = Date.now();
+    await cdp.eval(`document.querySelector('#primary-btn').click()`);
+    await cdp.waitFor(`(function(){ var v=document.querySelector('#view-session'); var c=document.querySelector('.turn-card'); return v && !v.hidden && c; })()`, {
+      timeoutMs: 20_000,
+      label: 'session view with turn-card',
+    });
+    const runId = await cdp.eval(`document.querySelector('.turn-card').dataset.runId`);
+    log(`codex run started: ${runId}`);
+    let runningShot = false;
+    let status = null;
+    let maxTimelineWhileRunning = 0;
+    let maxRunningText = '';
+    let sawRunning = false;
+    let lastInfo = null;
+    const runStart = Date.now();
+    while (Date.now() - runStart < 240_000) {
+      const info = await cdp.eval(`(function(){
+        var c = document.querySelector('.turn-card');
+        if (!c) return null;
+        var bar = document.querySelector('#session-running-bar');
+        return { status: c.dataset.status, running: !!(bar && !bar.hidden), timeline: document.querySelectorAll('.turn-timeline > li, .turn-timeline > *').length, text: (c.innerText || '').slice(0, 600) };
+      })()`);
+      if (info) {
+        lastInfo = info;
+        status = info.status;
+        if (info.status === 'running' || info.running) {
+          sawRunning = true;
+          if (info.timeline > maxTimelineWhileRunning) {
+            maxTimelineWhileRunning = info.timeline;
+            maxRunningText = info.text;
+          }
+          if (!runningShot && Date.now() - runStart > 2500) {
+            await shot('10-codex-running.png');
+            runningShot = true;
+          }
+        }
+        if (['succeeded', 'failed', 'cancelled'].includes(info.status)) break;
+      }
+      await sleep(400);
+    }
+    await sleep(1200);
+    await sampler.stop();
+    const runElapsedMs = Date.now() - runStart;
+    log(`codex run terminal status=${status} elapsed=${(runElapsedMs / 1000).toFixed(1)}s maxTimelineWhileRunning=${maxTimelineWhileRunning}`);
+    await shot('11-codex-completed.png');
+
+    // Expand process + diff card through real clicks.
+    const expand = await cdp.eval(`(function(){
+      var card = document.querySelector('.turn-card');
+      if (!card) return null;
+      var sum = card.querySelector('.turn-summary-row'); if (sum && sum.getAttribute('aria-expanded') !== 'true') sum.click();
+      var diff = card.querySelector('.turn-diff-box');
+      if (diff) {
+        diff.hidden = false;
+        var dsum = diff.querySelector('summary'); if (dsum) dsum.click();
+        if (!diff.open) diff.open = true;
+        var firstFile = diff.querySelector('details.diff-details');
+        if (firstFile) { firstFile.open = true; }
+      }
+      var proc = card.querySelector('details.turn-process, .turn-process, .turn-timeline');
+      if (proc && proc.tagName === 'DETAILS') proc.open = true;
+      return {
+        diffHidden: diff ? diff.hidden : null,
+        diffText: diff ? (diff.innerText || '').slice(0, 1500) : null,
+        timelineItems: document.querySelectorAll('.turn-timeline > li, .turn-timeline > *').length,
+        cardText: (card.innerText || '').slice(0, 1200)
+      };
+    })()`);
+    await sleep(500);
+    await shot('12-codex-diff.png');
+    log(`expand: diffTextLen=${expand?.diffText?.length} timelineItems=${expand?.timelineItems}`);
+
+    // Durable facts from run dir + API.
+    const runDir = path.join(dataDir, 'runs', runId);
+    const eventsRaw = fs.existsSync(path.join(runDir, 'events.jsonl')) ? fs.readFileSync(path.join(runDir, 'events.jsonl'), 'utf8') : '';
+    const events = eventsRaw.split(/\r?\n/).filter(Boolean).map((l) => JSON.parse(l));
+    const activities = events.filter((e) => e.type === 'agent.activity').map((e) => e.payload);
+    const kinds = {};
+    for (const a of activities) kinds[a.kind] = (kinds[a.kind] || 0) + 1;
+    const rawStderr = activities.filter((a) => a.kind === 'raw' && a.detail?.stream === 'stderr').map((a) => a.detail.text);
+    const mcpNoiseInTimeline = rawStderr.filter((t) => /codex_mcp_startup|codex_mcp::connection_manager|tool="turn_ended"/.test(t));
+    const artifactsDir = path.join(runDir, 'artifacts');
+    const artifactFiles = fs.existsSync(artifactsDir) ? fs.readdirSync(artifactsDir) : [];
+    const noiseLogPath = path.join(artifactsDir, 'stderr-mcp-noise.log');
+    const noiseLog = fs.existsSync(noiseLogPath) ? fs.readFileSync(noiseLogPath, 'utf8') : null;
+    const metaJson = fs.existsSync(path.join(runDir, 'meta.json')) ? JSON.parse(fs.readFileSync(path.join(runDir, 'meta.json'), 'utf8')) : null;
+    const patchText = await (await fetch(`http://127.0.0.1:${port}/api/runs/${runId}/patch`)).text();
+    const patchPath = path.join(EVIDENCE, 'codex-task.patch');
+    fs.writeFileSync(patchPath, patchText);
+    const notesFile = path.join(fixtureDir, 'codex-note.txt');
+    const createdFileContent = fs.existsSync(notesFile) ? fs.readFileSync(notesFile, 'utf8') : null;
+    let sessionDetail = null;
+    try {
+      const projects = await (await fetch(`http://127.0.0.1:${port}/api/projects`)).json();
+      const project = (projects.projects ?? []).find((p) => path.resolve(p.dir).toLowerCase() === path.resolve(fixtureDir).toLowerCase());
+      if (project) {
+        const list = await (await fetch(`http://127.0.0.1:${port}/api/projects/${project.id}/sessions`)).json();
+        const sess = (list.sessions ?? []).find((s) => (s.runIds ?? []).includes(runId) || s.latestRunId === runId || s.lastRunId === runId || s.runId === runId);
+        const sid = sess?.id ?? sess?.sessionId ?? list.sessions?.[0]?.id;
+        if (sid) sessionDetail = await (await fetch(`http://127.0.0.1:${port}/api/sessions/${sid}`)).json();
+      }
+    } catch (err) {
+      log(`session detail fetch failed: ${err.message}`);
+    }
+
+    // ---- 4) Process samples: codex pids + peak memory while task ran ----
+    const rawSampleLines = fs.readFileSync(outFile, 'utf8').split(/\r?\n/).filter(Boolean);
+    const roots = [exePid, sidecarPid];
+    const codexPids = new Set();
+    const agentSamples = [];
+    let peakUiWs = 0;
+    let peakUiCommit = 0;
+    let peakFullWs = 0;
+    for (const line of rawSampleLines) {
+      const o = JSON.parse(line);
+      const s = summarize(o.procs, roots);
+      for (const p of s.tree) {
+        const cmd = String(p.cmd ?? '').toLowerCase();
+        if (p.pid !== exePid && p.pid !== sidecarPid && (/codex/i.test(p.name ?? '') || cmd.includes('codex'))) codexPids.add(p.pid);
+      }
+      if (s.ui.wsPrivate > peakUiWs) {
+        peakUiWs = s.ui.wsPrivate;
+        peakUiCommit = s.ui.privateCommit;
+      }
+      if (s.full.wsPrivate > peakFullWs) peakFullWs = s.full.wsPrivate;
+      agentSamples.push({ relMs: o.t - clickAt, uiWsPrivateMB: MB(s.ui.wsPrivate), fullWsPrivateMB: MB(s.full.wsPrivate), agentNames: s.agent.breakdown.map((b) => `${b.name}x${b.count}`), names: s.tree.map((p) => `${p.name}:${p.pid}`).filter((x) => /codex/i.test(x)) });
+    }
+    log(`codex pids seen: ${JSON.stringify([...codexPids])}; peakUiWs=${MB(peakUiWs)}MB peakFullWs=${MB(peakFullWs)}MB samples=${agentSamples.length}`);
+
+    result.codexTask = {
+      runId,
+      status,
+      runElapsedMs,
+      runElapsedSec: Math.round(runElapsedMs / 100) / 10,
+      sawRunning,
+      maxTimelineWhileRunning,
+      maxRunningText,
+      lastInfo,
+      expand,
+      goal,
+      activityKinds: kinds,
+      rawStderrTexts: rawStderr,
+      mcpNoiseInTimeline,
+      artifactFiles,
+      noiseLogLines: noiseLog ? noiseLog.trim().split('\n') : null,
+      meta: metaJson
+        ? {
+            agent: metaJson.agent,
+            claudeSessionId: metaJson.claudeSessionId,
+            usage: metaJson.usage ?? null,
+            status: metaJson.status,
+          }
+        : null,
+      patch: {
+        bytes: Buffer.byteLength(patchText, 'utf8'),
+        savedAt: path.relative(ROOT, patchPath),
+        hasCodexNote: /codex-note\.txt/.test(patchText),
+        hasHelloLine: /hello from codex/.test(patchText),
+        text: patchText.slice(0, 1200),
+      },
+      createdFileContent,
+      sessionTurns: sessionDetail?.turns?.map((t) => ({ runId: t.runId, status: t.status, goal: t.goal })) ?? null,
+      codexPids: [...codexPids],
+      peakMemory: { uiWsPrivateMB: MB(peakUiWs), uiPrivateCommitMB: MB(peakUiCommit), fullWsPrivateMB: MB(peakFullWs), samples: agentSamples.length },
+    };
+
+    // ---- 5) Close & verify no residual shell / sidecar / claude / codex ----
+    const close = await closeApp(app);
+    await sleep(600);
+    const tracked = [...new Set([exePid, sidecarPid, ...codexPids])];
+    const trackedStatus = tracked.map((pid) => ({ pid, image: pidImage(pid), alive: pidAlive(pid) }));
+    const afterProcs = procsample();
+    const dataLower = dataDir.toLowerCase();
+    const fixtureLower = fixtureDir.toLowerCase();
+    const scopedLeftovers = afterProcs
+      .filter((p) => {
+        if (tracked.includes(p.pid)) return true;
+        const cmd = String(p.cmd ?? '').toLowerCase();
+        if (cmd.includes(dataLower) || cmd.includes(fixtureLower)) return true;
+        if (/^(codex|claude)\.exe$/i.test(p.name ?? '') && cmd.includes(fixtureLower)) return true;
+        return false;
+      })
+      .map((p) => ({ pid: p.pid, ppid: p.ppid, name: p.name, cmd: p.cmd }));
+    const tasklistAfter = tracked
+      .map((pid) => `--- PID ${pid} ---\n${runCmd('tasklist', ['/FI', `PID eq ${pid}`, '/FO', 'CSV', '/NH'], { timeout: 10_000 }).stdout.trim()}`)
+      .join('\n');
+    const cleanupEvidence = {
+      checkedAt: new Date().toISOString(),
+      trackedPids: trackedStatus,
+      sidecarAliveAfter: close.sidecarAliveAfter,
+      pidFileExistsAfter: close.pidFileExistsAfter,
+      close,
+      scopedFilter: 'tracked pids (exe, sidecar, codex observed) + cmdline contains dataDir/fixtureDir',
+      scopedLeftovers,
+      tasklistAfter,
+    };
+    fs.writeFileSync(path.join(EVIDENCE, 'exit-cleanup.json'), JSON.stringify(cleanupEvidence, null, 2));
+    fs.writeFileSync(path.join(EVIDENCE, 'task-exit-cleanup.txt'), `${JSON.stringify(cleanupEvidence, null, 2)}\n${tasklistAfter}\n`);
+    // Also tasklist the whole image names (informational; other user sessions may exist).
+    const tasklistImages = ['LOOM.exe', 'codex.exe'].map((img) => `=== tasklist /FI "IMAGENAME eq ${img}" ===\n${runCmd('tasklist', ['/FI', `IMAGENAME eq ${img}`, '/FO', 'CSV', '/NH'], { timeout: 10_000 }).stdout.trim()}`).join('\n');
+    fs.writeFileSync(path.join(EVIDENCE, 'tasklist-images.txt'), `${tasklistImages}\n`);
+    const cleanupOk = trackedStatus.every((t) => !t.alive) && !close.sidecarAliveAfter && !close.pidFileExistsAfter && scopedLeftovers.length === 0;
+
+    // ---- 6) Verdicts ----
+    const claudeOpt = agents.find((a) => a.id === 'claude-code' || /claude/i.test(a.text));
+    const codexOpt = agents.find((a) => a.id === 'codex' || /codex/i.test(a.text));
+    const checks = {
+      gitBaseHasCodexInUi: Boolean(codexOpt && !codexOpt.disabled),
+      claudeCodeAvailable: Boolean(claudeOpt && !claudeOpt.disabled),
+      bothAgentsListed: Boolean(claudeOpt && codexOpt),
+      codexSelectable: codexConfig.selectedAgent === 'codex' && /codex/i.test(codexConfig.summary || ''),
+      nativeDialogOpened: Boolean(dlgOpened.json?.ok && dlgOpened.json?.width > 0),
+      nativeDialogCancelledNull: Boolean(cancelRes.json?.ok && afterCancel.input === '' && afterCancel.errorHidden && afterCancel.dialogOpen),
+      nativeDialogPickedFixture: Boolean(selectRes.json?.ok && afterPick.input === fixtureDir && afterPick.errorHidden),
+      codexTaskSucceeded: status === 'succeeded',
+      codexTimelineStreamed: sawRunning && maxTimelineWhileRunning > 0,
+      codexDiffShown: Boolean(expand?.diffText && /codex-note\.txt/.test(expand.diffText)),
+      codexPatchReal: /codex-note\.txt/.test(patchText) && /hello from codex/.test(patchText),
+      codexFileWritten: typeof createdFileContent === 'string' && /hello from codex/.test(createdFileContent),
+      codexMcpNoiseFiltered: mcpNoiseInTimeline.length === 0,
+      codexMcpNoiseDiagnosticsSaved: Array.isArray(result.codexTask.noiseLogLines) && result.codexTask.noiseLogLines.length > 0,
+      cleanupOk,
+    };
+    result.checks = checks;
+    result.pass = Object.values(checks).every(Boolean);
+    result.agents = agents;
+    result.codexConfig = codexConfig;
+    result.cleanup = cleanupEvidence;
+    result.screenshots = screenshots;
+    result.close = close;
+    writeJson('r5-ui.json', result);
+    log(`checks: ${JSON.stringify(checks)}`);
+    log(`PASS=${result.pass}; wrote ${path.join(EVIDENCE, 'r5-ui.json')}`);
+    if (!result.pass) process.exitCode = 1;
+  } catch (err) {
+    try {
+      fs.writeFileSync(path.join(EVIDENCE, 'r5-error.json'), JSON.stringify({ error: String(err?.stack || err), screenshots }, null, 2));
+    } catch {
+      /* ignore */
+    }
+    try {
+      await closeApp(app);
+    } catch {
+      /* ignore */
+    }
+    throw err;
+  } finally {
+    cdp.close();
+  }
+}
+
+const phases = { cold: phaseCold, idle: phaseIdle, task: phaseTask, error: phaseError, stale: phaseStale, relocate: phaseRelocate, env: phaseEnv, r5: phaseR5 };
 if (!phases[PHASE]) {
   console.error(`unknown --phase ${PHASE} (expected: ${Object.keys(phases).join(' | ')})`);
   process.exit(2);

@@ -187,9 +187,9 @@ test('shell UI static assets: required S6 shell surfaces exist and retired verif
   }
 
   // Human-readable permission labels + danger-secondary stop buttons.
-  assert.ok(app.includes('可改文件并运行命令'));
-  assert.ok(app.includes('完全访问（谨慎）'));
-  assert.ok(app.includes('只读查看'));
+  assert.ok(app.includes('Edit files and run commands'));
+  assert.ok(app.includes('Full access (use with care)'));
+  assert.ok(app.includes('Read-only'));
   assert.ok(/id="session-stop-btn"[^>]*class="secondary sm danger"/.test(html), 'session stop is a danger secondary button');
   assert.ok(/id="stop-btn"[^>]*class="secondary sm danger"/.test(html), 'run stop is a danger secondary button');
   assert.ok(html.includes('id="session-title-text"'), 'session title is plain text, not an input box');
@@ -199,7 +199,7 @@ test('shell UI static assets: required S6 shell surfaces exist and retired verif
 
   // Markdown code block header: copy + wrap toggles.
   assert.ok(markdown.includes('data-md-wrap'));
-  assert.ok(markdown.includes('自动换行'));
+  assert.ok(markdown.includes('Wrap lines'));
   assert.ok(app.includes('data-md-wrap'));
 });
 
@@ -236,14 +236,14 @@ test('S7 shell UI: follow-up tray, folded turns, work runs, autoscroll + docs', 
     assert.ok(app.includes(`function ${fn}`) || app.includes(`async function ${fn}`), `app.js should define ${fn}`);
   }
   assert.ok(app.includes('/messages'), 'app.js should POST /api/runs/:id/messages while running');
-  assert.ok(app.includes('查看过程'), 'app.js should label the folded process toggle');
-  assert.ok(app.includes('已暂停'), 'tray should show paused state after Stop');
-  assert.ok(app.includes('排队中') && app.includes('已送达'), 'tray/message states queued/delivered');
-  assert.ok(app.includes('立即发送') && app.includes('恢复发送') && app.includes('编辑') && app.includes('删除') && app.includes('重试'));
-  assert.ok(app.includes('与上方最终回复相同，已合并显示'), 'process dedup marker (merged into final reply)');
+  assert.ok(app.includes('View process'), 'app.js should label the folded process toggle');
+  assert.ok(app.includes('Paused'), 'tray should show paused state after Stop');
+  assert.ok(app.includes('Queued') && app.includes('Delivered'), 'tray/message states queued/delivered');
+  assert.ok(app.includes('Send now') && app.includes('Resume sending') && app.includes('Edit') && app.includes('Delete') && app.includes('Retry'));
+  assert.ok(app.includes('Same as the final reply above; merged'), 'process dedup marker (merged into final reply)');
   assert.ok(app.includes('sessionStorage'), 'expanded turns remembered per session');
   assert.ok(/e\.shiftKey/.test(app) && /isComposing/.test(app) && /compositionstart/.test(app), 'Enter/Shift+Enter/IME handling');
-  assert.ok(html.includes('回到最新'), 'jump-to-latest button copy lives in index.html');
+  assert.ok(html.includes('Back to latest'), 'jump-to-latest button copy lives in index.html');
   assert.ok(app.includes('1500'), 'copy feedback lasts 1.5s');
 
   for (const cls of ['.queue-tray', '.queue-card', '.turn-summary-row', '.turn-process', '.work-run', '.jump-latest', '.tl-dup-final']) {
@@ -252,16 +252,16 @@ test('S7 shell UI: follow-up tray, folded turns, work runs, autoscroll + docs', 
   assert.ok(css.includes('200ms'), 'spinner shown only after 200ms');
 
   for (const phrase of [
-    '运行中追加',
-    '排队中',
-    '已送达',
-    '已取消',
-    '已暂停',
-    '查看过程',
-    '默认折叠',
-    '恢复发送',
-    '立即发送',
-    '跳到底部',
+    'append during run',
+    'Queued',
+    'Delivered',
+    'cancelled',
+    'Paused',
+    'View process',
+    'collapsed by default',
+    'Resume sending',
+    'Send now',
+    'Jump to bottom',
     'user.message',
   ]) {
     assert.ok(doc.includes(phrase), `boss-trial.md should mention "${phrase}"`);
@@ -286,10 +286,10 @@ test('B3 new-session page + model selector + composer static contract', () => {
   ]) {
     assert.ok(html.includes(`id="${id}"`), `index.html should contain id="${id}"`);
   }
-  assert.ok(html.includes('Claude Code · 可改文件并运行命令 · 默认模型'), 'default summary row copy');
-  assert.ok(html.includes('placeholder="要完成什么？"'), 'new-session composer placeholder is short');
-  assert.ok(html.includes('placeholder="继续说点什么…"'), 'session composer placeholder is short');
-  assert.ok(html.includes('高级 · 完全访问（谨慎）') || app.includes('高级 · 完全访问（谨慎）'), 'full-access lives in nested advanced');
+  assert.ok(html.includes('Claude Code · Edit files and run commands · Default model'), 'default summary row copy');
+  assert.ok(html.includes('placeholder="What do you want to accomplish?"'), 'new-session composer placeholder is short');
+  assert.ok(html.includes('placeholder="Say something more…"'), 'session composer placeholder is short');
+  assert.ok(html.includes('Advanced · Full access (use with care)') || app.includes('Advanced · Full access (use with care)'), 'full-access lives in nested advanced');
   assert.ok(!html.includes('高级（agent 与权限）'), 'flat advanced (agent + permission) card is gone');
   assert.ok(!html.includes('composer-advanced'), 'old <details> advanced block is gone');
   assert.ok(app.includes('config-summary'), 'app wires the compact summary row');
@@ -361,20 +361,20 @@ test('shell trial launcher + docs are for the multi-session shell build (serve, 
   assert.ok(envExample.includes('.gitignore'));
 
   for (const phrase of [
-    '添加项目',
-    '新建会话',
-    '默认权限档',
-    '导出 patch',
-    '未归属 / 旧原型',
-    '旧原型',
-    '已知限制',
-    '不设步数/时间预算',
-    '不做独立验证',
-    '多轮会话',
-    '继续这个会话',
-    '续聊',
+    'Add project',
+    'New session',
+    'default permission',
+    'export patch',
+    'Unassigned / legacy prototype',
+    'prototype',
+    'Known limitations',
+    'step/time budget',
+    'independent verification',
+    'multi-turn',
+    'Continue this session',
+    'continuation',
     'Markdown',
-    '左侧',
+    'left',
   ]) {
     assert.ok(doc.includes(phrase), `boss-trial.md should mention "${phrase}"`);
   }
@@ -411,10 +411,10 @@ test('round 4: bottom-anchored composer, add-project modal, subagent display, th
   }
   assert.ok(app.includes('showModal'), 'dialog opens with showModal()');
   assert.ok(app.includes('trapDialogFocus'), 'modal dialogs trap Tab focus inside');
-  assert.ok(app.includes('回到') || app.includes('focus()'), 'focus management present');
-  assert.ok(app.includes('找不到这个目录，检查路径是否正确'), 'human-readable missing-dir error');
-  assert.ok(app.includes('这个目录读不了，检查权限'), 'human-readable permission error');
-  assert.ok(app.includes('这个项目已经添加过了'), 'human-readable duplicate error');
+  assert.ok(app.includes('Back to project') || app.includes('focus()'), 'focus management present');
+  assert.ok(app.includes('This directory was not found; check the path'), 'human-readable missing-dir error');
+  assert.ok(app.includes('This directory cannot be read; check permissions'), 'human-readable permission error');
+  assert.ok(app.includes('This project has already been added'), 'human-readable duplicate error');
   assert.ok(css.includes('dialog.modal') && css.includes('dialog.modal::backdrop'), 'dialog + backdrop styling');
 
   // 3) Subagent display: nested process model + collapsed rows.
@@ -423,12 +423,12 @@ test('round 4: bottom-anchored composer, add-project modal, subagent display, th
   }
   assert.ok(app.includes('parentToolUseId'), 'frontend routes activities by parentToolUseId');
   assert.ok(app.includes("kind === 'subagent'"), 'frontend handles kind=subagent');
-  assert.ok(app.includes('子代理'), 'subagent label copy');
-  assert.ok(app.includes('子代理返回结果'), 'subagent result section');
+  assert.ok(app.includes('Subagent'), 'subagent label copy');
+  assert.ok(app.includes('Subagent result'), 'subagent result section');
   for (const cls of ['.subagent-step', '.subagent-summary', '.subagent-body', '.subagent-timeline']) {
     assert.ok(css.includes(cls), `styles.css should define ${cls}`);
   }
-  assert.ok(!/subagent[\s\S]{0,400}发送消息给子代理/.test(app), 'no fake chat-with-subagent UI');
+  assert.ok(!/subagent[\s\S]{0,400}send (?:a )?message to (?:the )?subagent/i.test(app), 'no fake chat-with-subagent UI');
 
   // 4) Theme: light token block + matchMedia logic + data-theme.
   assert.ok(css.includes(':root[data-theme="light"]'), 'light token block keyed by html[data-theme]');
@@ -452,7 +452,7 @@ test('round 4: bottom-anchored composer, add-project modal, subagent display, th
   for (const id of ['theme-options', 'settings-default-agent', 'settings-default-model', 'settings-data-dir', 'settings-copy-dir', 'settings-open-dir', 'settings-version', 'settings-close']) {
     assert.ok(html.includes(`id="${id}"`), `settings dialog should contain id="${id}"`);
   }
-  for (const text of ['外观 · 主题', '默认 · 默认 agent 与默认模型', '数据 · 数据目录', '关于', '跟随系统', '深色', '浅色', '打开文件夹', 'LOOM']) {
+  for (const text of ['Appearance · Theme', 'Defaults · Default agent and default model', 'Data · Data directory', 'About', 'System', 'Dark', 'Light', 'Open folder', 'LOOM']) {
     assert.ok(html.includes(text), `settings dialog should contain "${text}"`);
   }
   assert.ok(!/DSH/.test(html), 'UI must not mention DSH yet');
@@ -461,7 +461,7 @@ test('round 4: bottom-anchored composer, add-project modal, subagent display, th
   assert.ok(app.includes("agent.id === 'codex'"), 'agent selector renders Codex from /api/agents data');
   assert.ok(app.includes('agent.capabilities'), 'UI reads agent capability flags from /api/agents');
   assert.ok(app.includes('supportsFollowup'), 'UI reads supportsFollowup capability');
-  assert.ok(app.includes('暂不支持运行中追加，本轮结束后可继续聊天'), 'Codex mid-run append disabled copy');
+  assert.ok(app.includes('does not support appending messages while running; you can continue chatting after this turn ends'), 'Codex mid-run append disabled copy');
   assert.ok(!app.includes('即将支持'), 'no coming-soon placeholder for Codex');
   for (const fn of ['loadSettings', 'renderSettingsUi', 'openSettingsDialog', 'closeSettingsDialog', 'openDataDir', 'onDefaultAgentChange', 'onDefaultModelChange']) {
     assert.ok(app.includes(`function ${fn}`) || app.includes(`async function ${fn}`), `app.js should define ${fn}`);
@@ -473,8 +473,8 @@ test('round 4: bottom-anchored composer, add-project modal, subagent display, th
   assert.ok(app.includes('settings.defaultAgent') && app.includes('settings.defaultModel'), 'new session preselects default agent/model');
   assert.ok(css.includes('.settings-dialog') && css.includes('.segmented-item') && css.includes('.settings-select'));
 
-  // Docs updated with the round 4口径.
-  for (const phrase of ['第四轮', '对话框', '子代理', '跟随系统', '浅色', '设置', '数据目录', '不能向子代理发消息']) {
+  // Docs updated with the round 4 wording.
+  for (const phrase of ['Round 4', 'dialog', 'subagent', 'Follow system', 'Light', 'Settings', 'data directory', 'cannot send messages to a subagent']) {
     assert.ok(doc.includes(phrase), `boss-trial.md should mention "${phrase}"`);
   }
 });
@@ -487,7 +487,7 @@ test('folder picker UI + QA round-4 fixes (R4-02 theme migration, R4-03 subagent
 
   // 1) Add-project modal: system folder picker as the primary path, manual input folded away.
   assert.ok(html.includes('id="pick-folder-btn"'), 'primary pick-folder button exists');
-  assert.ok(html.includes('选择文件夹…'), 'pick button copy');
+  assert.ok(html.includes('Select folder…'), 'pick button copy');
   assert.ok(/id="pick-folder-btn"[^>]*class="primary/.test(html), 'pick button is a primary action');
   const dirInput = /<input[^>]*id="new-project-dir"[^>]*>/.exec(html);
   assert.ok(dirInput, 'path display input exists');
@@ -495,11 +495,11 @@ test('folder picker UI + QA round-4 fixes (R4-02 theme migration, R4-03 subagent
   assert.ok(html.includes('id="new-project-dir-copy"'), 'copy-path button exists');
   assert.ok(html.includes('<details id="manual-path-details"'), 'manual input is folded in a details block');
   assert.ok(!/<details id="manual-path-details"[^>]*\bopen\b/.test(html), 'manual input is collapsed by default');
-  assert.ok(html.includes('<summary>手动输入路径</summary>'), 'manual input summary copy');
+  assert.ok(html.includes('<summary>Enter path manually</summary>'), 'manual input summary copy');
   const manualInput = /<input[^>]*id="manual-project-dir"[^>]*>/.exec(html);
   assert.ok(manualInput, 'manual path input exists');
   assert.ok(!/\breadonly\b/.test(manualInput[0]), 'manual path input is editable');
-  assert.ok(html.includes('指向') || html.includes('选择本机的项目文件夹'), 'subtitle describes picking a folder');
+  assert.ok(html.includes('Choose a project folder on this machine'), 'subtitle describes picking a folder');
 
   for (const fn of ['pickProjectFolder', 'setAddProjectDir', 'resetAddProjectForm', 'pickProjectInitialDir']) {
     assert.ok(app.includes(`function ${fn}`) || app.includes(`async function ${fn}`), `app.js should define ${fn}`);
@@ -509,21 +509,21 @@ test('folder picker UI + QA round-4 fixes (R4-02 theme migration, R4-03 subagent
   assert.ok(app.includes("invoke('pick_directory'"), 'desktop branch invokes the native pick_directory command');
   assert.ok(app.includes('initialDir'), 'picker receives the current input as an initialDir hint');
   for (const phrase of [
-    '文件夹选择窗口已打开，请先完成或取消它',
-    '无法打开系统文件夹窗口，可改用手动输入',
-    '当前系统不支持系统文件夹选择窗口',
-    '超时未响应',
-    '还没有选择文件夹',
+    'A folder picker window is already open; finish or cancel it first',
+    'Could not open the system folder picker; enter the path manually',
+    'The system folder picker is not supported on this platform',
+    'timed out',
+    'No folder selected yet',
   ]) {
     assert.ok(app.includes(phrase), `app.js should surface "${phrase}" inline`);
   }
-  assert.ok(html.includes('选择本机的项目文件夹'), 'subtitle describes picking a folder');
+  assert.ok(html.includes('Choose a project folder on this machine'), 'subtitle describes picking a folder');
   for (const cls of ['.pick-folder-row', '.pick-folder-btn', '.picked-path-row', '.manual-path', '.manual-path > summary']) {
     assert.ok(css.includes(cls), `styles.css should define ${cls}`);
   }
   assert.ok(/\.pick-folder-btn\s*\{[^}]*height:\s*40px/.test(css), 'pick button is >= 32px tall');
   assert.ok(/\.manual-path > summary\s*\{[^}]*min-height:\s*32px/.test(css), 'manual summary target is >= 32px');
-  assert.ok(doc.includes('选择文件夹…') && doc.includes('手动输入路径'), 'boss-trial.md documents the new add-project flow');
+  assert.ok(doc.includes('Choose folder…') && doc.includes('Enter path manually'), 'boss-trial.md documents the new add-project flow');
 
   // 2) R4-02: legacy baton.themeMode=light is handed to the server settings once.
   assert.ok(app.includes("'baton.themeMode'") && app.includes('loom.legacyThemeMigrated'), 'one-time migration marker exists');
@@ -534,7 +534,7 @@ test('folder picker UI + QA round-4 fixes (R4-02 theme migration, R4-03 subagent
   assert.ok(/loomMode === null \|\| loomMode === oldMode/.test(app), 'manual LOOM theme choices are not overwritten');
 
   // 3) R4-03: subagent limitation is visible in the UI.
-  assert.ok(app.includes('不能直接向子代理发消息或单独恢复'), 'subagent limitation copy lives in the UI');
+  assert.ok(app.includes('you cannot message a subagent directly or resume it on its own'), 'subagent limitation copy lives in the UI');
   assert.ok(app.includes("'subagent-note'"), 'subagent note element is rendered');
   assert.ok(css.includes('.subagent-note'), 'subagent note has styling');
 

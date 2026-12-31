@@ -232,13 +232,13 @@ test('buildCodexArgs: fresh vs resume order, three permission tiers, optional mo
 
 test('permissionProfiles: honest labels/descriptions, sandbox flags; models default only', async () => {
   assert.deepEqual(Object.keys(codex.permissionProfiles), ['default', 'read-only', 'full-access']);
-  assert.equal(codex.permissionProfiles.default.label, 'Codex 沙箱：可写当前项目');
+  assert.equal(codex.permissionProfiles.default.label, 'Codex sandbox: write to current project');
   assert.equal(codex.permissionProfiles.default.isSandbox, true);
   assert.match(codex.permissionProfiles.default.description, /-s workspace-write/);
-  assert.match(codex.permissionProfiles.default.description, /由 Codex 提供/);
-  assert.equal(codex.permissionProfiles['read-only'].label, '只读沙箱');
+  assert.match(codex.permissionProfiles.default.description, /provided by Codex/);
+  assert.equal(codex.permissionProfiles['read-only'].label, 'Read-only sandbox');
   assert.equal(codex.permissionProfiles['read-only'].isSandbox, true);
-  assert.equal(codex.permissionProfiles['full-access'].label, '完全访问（跳过审批与沙箱）');
+  assert.equal(codex.permissionProfiles['full-access'].label, 'Full access (bypass approvals and sandbox)');
   assert.equal(codex.permissionProfiles['full-access'].isSandbox, false);
   assert.equal(codex.capabilities.supportsFollowup, false);
   assert.equal(codex.capabilities.supportsSubagents, false);
@@ -246,7 +246,7 @@ test('permissionProfiles: honest labels/descriptions, sandbox flags; models defa
 
   const models = await codex.listModels();
   assert.equal(models.source, 'fallback');
-  assert.deepEqual(models.models, [{ value: null, displayName: '默认（由 Codex 配置决定）', isDefault: true }]);
+  assert.deepEqual(models.models, [{ value: null, displayName: 'Default (determined by Codex config)', isDefault: true }]);
 });
 
 test('detect: resolves LOOM_CODEX_BIN fake script and reports version; missing entry reports unavailable', (t) => {
@@ -481,6 +481,55 @@ test('stderr handler: ignores stdin/approval warnings, keeps other lines capped 
   assert.equal(events[0].payload.detail.text, 'real error line');
   assert.equal(events[1].payload.detail.text, 'partial tail');
   assert.equal(events[0].payload.kind, 'raw');
+  assert.equal(h.stats().ignored, 3);
+});
+
+test('stderr handler: MCP startup/teardown noise suppressed from timeline, saved to artifact; real errors kept', (t) => {
+  const events = [];
+  const artifactsDir = path.join(tempRoot(t, 'loom-codex-noise-'), 'artifacts');
+  const h = codex.createStderrHandler({ onEvent: (e) => events.push(e), artifactsDir });
+  h.feed('2026-12-31T03:10:17.769961Z  WARN codex_mcp_startup: MCP server unavailable server_name="amap-maps" reason="initialization failed"\n');
+  h.feed('2026-12-31T03:11:01.597093Z ERROR codex_mcp::connection_manager: MCP tool call failed during startup server=node_repl tool="turn_ended"\n');
+  h.feed('2026-12-31T03:11:01.597166Z ERROR codex_mcp::connection_manager: MCP tool call failed during startup server=cua_repl (environment local) tool="turn_ended"\n');
+  // Genuine errors must NOT be swallowed: other tool, other module, plain text.
+  h.feed('2026-12-31T03:10:56.605203Z ERROR codex_app_server::bespoke_event_handling: client approval request failed\n');
+  h.feed('2026-12-31T03:10:56.656702Z ERROR codex_core::tools::router: error=exec_command failed: CreateProcess { message: "Rejected" }\n');
+  h.feed('2026-12-31T03:11:02.000000Z ERROR codex_mcp::connection_manager: MCP tool call failed during startup server=node_repl tool="shell"\n');
+  h.feed('codex: something broke\n');
+  h.flush();
+  const texts = events.map((e) => e.payload.detail.text);
+  assert.equal(texts.length, 4, `unexpected events: ${JSON.stringify(texts)}`);
+  assert.ok(texts.every((x) => !/codex_mcp_startup: MCP server unavailable|turn_ended/.test(x)));
+  assert.ok(texts.some((x) => /codex_app_server::bespoke_event_handling/.test(x)));
+  assert.ok(texts.some((x) => /codex_core::tools::router/.test(x)));
+  // An MCP error for a real tool ("shell") is not the benign turn_ended teardown — kept.
+  assert.ok(texts.some((x) => /tool="shell"/.test(x)));
+  assert.ok(texts.includes('codex: something broke'));
+  const stats = h.stats();
+  assert.equal(stats.mcpNoise, 3);
+  assert.equal(stats.emitted, 4);
+  assert.equal(stats.mcpNoiseArtifact, 'artifacts/stderr-mcp-noise.log');
+  const artifact = fs.readFileSync(path.join(artifactsDir, 'stderr-mcp-noise.log'), 'utf8');
+  const lines = artifact.trim().split('\n');
+  assert.equal(lines.length, 3);
+  assert.match(lines[0], /WARN codex_mcp_startup: MCP server unavailable/);
+  assert.match(lines[1], /tool="turn_ended"/);
+  assert.match(lines[2], /cua_repl/);
+});
+
+test('stderr handler: debug flag re-emits MCP noise as raw while still logging artifact', (t) => {
+  const events = [];
+  const artifactsDir = path.join(tempRoot(t, 'loom-codex-noise-debug-'), 'artifacts');
+  const h = codex.createStderrHandler({ onEvent: (e) => events.push(e), artifactsDir, debug: true });
+  const noise = '2026-12-31T03:10:17.769961Z  WARN codex_mcp_startup: MCP server unavailable server_name="amap-maps" reason="initialization failed"';
+  h.feed(`${noise}\n`);
+  h.flush();
+  assert.equal(events.length, 1);
+  assert.equal(events[0].payload.kind, 'raw');
+  assert.equal(events[0].payload.detail.stream, 'stderr');
+  assert.equal(events[0].payload.detail.text, noise);
+  assert.equal(h.stats().mcpNoise, 1);
+  assert.equal(fs.readFileSync(path.join(artifactsDir, 'stderr-mcp-noise.log'), 'utf8'), `${noise}\n`);
 });
 
 // ---------------------------------------------------------------------------
@@ -499,6 +548,11 @@ const resumeId = resumeIdx >= 0 ? args[resumeIdx + 1] : null;
 const thread = resumeId || 'thread-fake-001';
 emit({ type: 'thread.started', thread_id: thread });
 emit({ type: 'turn.started' });
+if (prompt.includes('mcp-noise')) {
+  process.stderr.write('2026-12-31T03:10:17.769961Z  WARN codex_mcp_startup: MCP server unavailable server_name="amap-maps" reason="initialization failed"\\n');
+  process.stderr.write('2026-12-31T03:11:01.597093Z ERROR codex_mcp::connection_manager: MCP tool call failed during startup server=node_repl tool="turn_ended"\\n');
+  process.stderr.write('2026-12-31T03:10:56.656702Z ERROR codex_core::tools::router: error=exec_command failed: fake boom\\n');
+}
 if (prompt.includes('slow')) {
   emit({ type: 'item.completed', item: { id: 'm0', type: 'agent_message', text: 'working slowly', phase: 'commentary' } });
   setInterval(() => {}, 1000);
@@ -627,6 +681,40 @@ test('runner E2E (fake codex): events v1, command/reasoning/message mapping, pat
   assert.equal(meta.agent.providerHandle.nativeSessionId, 'thread-fake-001');
   assert.equal(meta.agent.providerHandle.command, process.execPath);
   assert.equal(meta.usage.total_tokens, 14);
+});
+
+test('runner E2E (fake codex): MCP stderr noise kept out of events timeline, preserved in artifacts/stderr-mcp-noise.log', async (t) => {
+  const scriptPath = writeScript(t, FAKE_CODEX);
+  const run = async (env = {}) => {
+    const dir = makeTempDir(t, 'loom-codex-noise-dir-');
+    const dataDir = makeTempDir(t, 'loom-codex-noise-data-');
+    const adapter = makeCodexAdapter({ scriptPath, env });
+    return runTask({ goal: 'mcp-noise please', dir, dataDir, agentId: 'codex', adapter });
+  };
+  const result = await run();
+  assert.equal(result.summary.status, 'succeeded');
+  const stderrRaws = result.events.filter(
+    (e) => e.type === 'agent.activity' && e.payload.kind === 'raw' && e.payload.detail?.stream === 'stderr',
+  );
+  assert.equal(stderrRaws.length, 1, JSON.stringify(stderrRaws.map((e) => e.payload.detail.text)));
+  assert.match(stderrRaws[0].payload.detail.text, /ERROR codex_core::tools::router/);
+  const eventsText = fs.readFileSync(result.logPath, 'utf8');
+  assert.ok(!eventsText.includes('codex_mcp_startup'), 'MCP startup noise leaked into events.jsonl');
+  assert.ok(!eventsText.includes('tool=\\"turn_ended\\"') && !eventsText.includes('tool="turn_ended"'), 'turn_ended noise leaked into events.jsonl');
+  const noiseLog = fs.readFileSync(path.join(result.runDir, 'artifacts', 'stderr-mcp-noise.log'), 'utf8');
+  const noiseLines = noiseLog.trim().split('\n');
+  assert.equal(noiseLines.length, 2);
+  assert.match(noiseLines[0], /WARN codex_mcp_startup: MCP server unavailable/);
+  assert.match(noiseLines[1], /tool="turn_ended"/);
+
+  // Debug opt-in (LOOM_CODEX_DEBUG_STDERR=1) restores raw emission for diagnosis.
+  const dbg = await run({ LOOM_CODEX_DEBUG_STDERR: '1' });
+  assert.equal(dbg.summary.status, 'succeeded');
+  const dbgTexts = dbg.events
+    .filter((e) => e.type === 'agent.activity' && e.payload.kind === 'raw' && e.payload.detail?.stream === 'stderr')
+    .map((e) => e.payload.detail.text);
+  assert.equal(dbgTexts.length, 3, JSON.stringify(dbgTexts));
+  assert.ok(dbgTexts.some((x) => /codex_mcp_startup/.test(x)));
 });
 
 test('runner E2E (fake codex): oversized command output capped in events + artifacts; prompt/model/sandbox flags passed', async (t) => {
@@ -790,11 +878,11 @@ test('GET /api/agents: claude-code + codex with per-agent models, permissionProf
     displayName: 'Claude Code',
     capabilities: { streamJson: true, resume: true, usage: true, approvals: false, sdk: true },
     permissionProfiles: {
-      default: { id: 'default', label: '可改文件并运行命令', description: 'd', isSandbox: false },
-      'read-only': { id: 'read-only', label: '只读查看', description: 'r', isSandbox: false },
-      'full-access': { id: 'full-access', label: '完全访问（谨慎）', description: 'f', isSandbox: false },
+      default: { id: 'default', label: 'Edit files and run commands', description: 'd', isSandbox: false },
+      'read-only': { id: 'read-only', label: 'Read-only', description: 'r', isSandbox: false },
+      'full-access': { id: 'full-access', label: 'Full access (use with care)', description: 'f', isSandbox: false },
     },
-    models: [{ value: null, displayName: '默认模型', isDefault: true }],
+    models: [{ value: null, displayName: 'Default model', isDefault: true }],
     detect: () => ({ available: true, version: '2.1.0' }),
   };
   const codexAdapter = {
@@ -811,13 +899,13 @@ test('GET /api/agents: claude-code + codex with per-agent models, permissionProf
   assert.equal(cx.available, true);
   assert.equal(cx.version, '0.179.0');
   assert.deepEqual(cx.permissionProfiles.map((p) => p.id), ['default', 'read-only', 'full-access']);
-  assert.equal(cx.permissionProfiles[0].label, 'Codex 沙箱：可写当前项目');
+  assert.equal(cx.permissionProfiles[0].label, 'Codex sandbox: write to current project');
   assert.equal(cx.permissionProfiles[0].isSandbox, true);
-  assert.equal(cx.permissionProfiles[1].label, '只读沙箱');
+  assert.equal(cx.permissionProfiles[1].label, 'Read-only sandbox');
   assert.equal(cx.permissionProfiles[1].isSandbox, true);
-  assert.equal(cx.permissionProfiles[2].label, '完全访问（跳过审批与沙箱）');
+  assert.equal(cx.permissionProfiles[2].label, 'Full access (bypass approvals and sandbox)');
   assert.equal(cx.permissionProfiles[2].isSandbox, false);
-  assert.deepEqual(cx.models, [{ value: null, displayName: '默认（由 Codex 配置决定）', isDefault: true }]);
+  assert.deepEqual(cx.models, [{ value: null, displayName: 'Default (determined by Codex config)', isDefault: true }]);
   assert.equal(cx.defaultModel, null);
   assert.equal(cx.capabilities.supportsFollowup, false);
   assert.equal(cx.capabilities.supportsSubagents, false);
@@ -961,7 +1049,7 @@ test('Codex session: failed first turn -> no thread id -> 409 SESSION_NOT_RESUMA
   const msg = await api(base, `/api/runs/${slow.body.runId}/messages`, { method: 'POST', body: { text: 'add this' } });
   assert.equal(msg.status, 409);
   assert.equal(msg.body.code, 'FOLLOWUP_UNSUPPORTED');
-  assert.match(msg.body.error, /Codex 暂不支持运行中追加，本轮结束后可继续聊天/);
+  assert.match(msg.body.error, /Codex does not support appending messages while running; you can continue chatting after this turn ends/);
 
   // Cancel still kills the process tree and records run.cancelled.
   const cancel = await api(base, `/api/runs/${slow.body.runId}/cancel`, { method: 'POST' });

@@ -1,326 +1,326 @@
-# LOOM C1 体验规范与验收
+# LOOM C1 Experience Specification and Acceptance
 
-状态：v0（2026-12-29 起；2026-12-30 最终定调：本地桌面壳——一个会话 = 一个外部 agent，壳只包装 / 展示 / 留档；**同日修订：项目 → 多个会话（多轮对话线程）→ 每轮一次 agent 运行；左栏「项目 → 会话」可展开树；agent 输出 Markdown 渲染显示**；**2026-12-31 现状：第二个运行时 agent Codex 已接入，当前可见 agent = Claude Code + Codex；DSH 待接入**）  
-关联：`docs/prd.md`（取舍与范围）· `docs/problem.md`（问题）· `docs/metrics.md`（指标）
+Status: v0 (since 2026-12-29; final direction set 2026-12-30: local desktop shell — one session = one external agent; the shell only wraps / displays / archives; **revised the same day: project → multiple sessions (multi-turn conversation threads) → one agent run per turn; sidebar "Projects → Sessions" expandable tree; agent output rendered as Markdown**; **current state 2026-12-31: second runtime agent Codex is connected; currently visible agents = Claude Code + Codex; DSH pending**)  
+Related: `docs/prd.md` (trade-offs and scope) · `docs/problem.md` (problem) · `docs/metrics.md` (metrics)
 
-## 定位口径
+## Positioning
 
-- LOOM 是套在本机 coding agent 外面的**本地桌面壳 / 工作台**：左侧项目（工作区）→ 项目内**多个会话**（多轮对话线程）→ 每个会话绑定一个外部 agent（设计目标 Claude Code / Codex / DSH；**当前已接入 Claude Code + Codex**）→ 一句话开第一轮 → 会话底部输入框可**续聊**（resume 同一 agent 会话，上下文延续）→ 每轮实时展示 agent 过程、结束时展示本轮改动（每文件 diff）与 agent 自己的测试输出 → 会话留档、导出 patch。
-- **核心模型**：**项目（工作区）→ 多个会话（session）→ 每轮一次 agent 运行（turn / run）**。会话绑定一个 agent（要换 agent 就新建会话）；同一会话同一时间只跑一轮。
-- **运行中可追加对话（输入区 tray，不进时间线，仅支持追加的 agent）**：Claude Code 会话底部输入框在运行中保持可用；运行中发送的消息进入**输入框上方的队列 tray**（不直接进时间线）；只有真正离队发出（直送进当前轮，或本轮结束后作为下一轮发出）才在时间线里成为一条用户消息。**默认排队**；可切换「直送当前轮（steer）」，目标 agent 不支持时自动降级为排队并注明。状态：等待发送 / 发送中 / 已送达 / 发送失败 / 已撤回；停止本轮 → 队列暂停，未送达卡标「已返回 · 未发送」，可 Resume / Send now / 编辑 / 删除 / 重试。**Codex 会话运行中输入框/发送禁用**，如实提示「Codex 暂不支持运行中追加，本轮结束后可继续聊天」（后端 409 `FOLLOWUP_UNSUPPORTED`），本轮结束后可继续聊（resume 同一 `thread_id`）。
-- **默认视图克制**：**已结束的轮**默认只显示 最终输出（Markdown）→ 结果行（状态 · 耗时 · 改动文件数 · 命令数），点击结果行 /「查看过程」展开内部活动；**运行中的轮默认展开**当前过程（可点「收起过程」）；用户消息与错误始终不折叠；展开状态按会话记忆，重新打开历史会话默认折叠。**最终输出只出现一次**（流式预览与正式输出做空白归一包含匹配，相同则不重复显示）。
-- LOOM 不自研 agent / 实现者 LLM，不设步数 / 时间预算，不控重试，不做多 agent 协作编排；**不做通用聊天产品**（不换模型、无系统提示词设置、无会话分支 / 分叉 / 重生成 / 编辑已发消息、无多助手人格）。
-- **全部验证交给 agent 自测，壳只展示**：LOOM 不跑验证命令、不探测 verify、不显示"验证通过"；agent 的测试结果只作为 agent 输出展示和留档，并明确标注「agent 自报输出，非 LOOM 独立验证」。
-- **不设目录边界拦截 / 审计门**：改动范围靠外部 agent 自身的权限配置 + 事后 diff 观察（diff 文件清单如实展示，项目目录以外的改动如实标出）。LOOM 自身不 commit / push / 合并 / 部署，唯一出口导出 patch。
+- LOOM is a **local desktop shell / workbench** wrapped around a local coding agent: left sidebar projects (workspaces) → **multiple sessions** (multi-turn conversation threads) within a project → each session is bound to one external agent (design target: Claude Code / Codex / DSH; **currently connected: Claude Code + Codex**) → one sentence starts the first turn → the input box at the bottom of the session can **continue the conversation** (resume the same agent session, preserving context) → each turn shows agent activity in real time, and on completion shows the changes from that turn (per-file diff) and the agent's own test output → sessions are archived and patches can be exported.
+- **Core model**: **project (workspace) → multiple sessions → one agent run per turn (turn / run)**. A session is bound to one agent (create a new session to switch agents); one session runs only one turn at a time.
+- **Appending messages while running (composer tray, not in the timeline; only for agents that support follow-ups)**: the Composer at the bottom of a Claude Code session stays available during a run; messages sent while running enter the **queue tray above the composer** (not directly into the timeline); only when they actually leave the queue (sent directly into the current turn, or sent as the next turn after this turn ends) do they become a user message in the timeline. **Queueing is the default**; users can switch to "direct to current turn (steer)", and if the target agent does not support it, LOOM automatically falls back to queueing and says so. States: Waiting to send / Sending / Delivered / Send failed / Withdrawn; stopping the turn → the queue is paused, undelivered cards are marked "Returned · Not sent", and users can Resume / Send now / Edit / Delete / Retry. **In Codex sessions, the composer input/send is disabled while running**, with an honest notice: "Codex does not yet support appending while running; you can continue chatting after this turn ends" (backend 409 `FOLLOWUP_UNSUPPORTED`). After the turn ends, follow-ups work (resuming the same `thread_id`).
+- **Restrained default view**: **completed turns** show only the final output (Markdown) → result row (status · duration · changed file count · command count) by default; clicking the result row / "View process" expands internal activity; **running turns expand the current process by default** (with a "Collapse process" action); user messages and errors are never collapsed; expanded state is remembered per session, and reopening a historical session is collapsed by default. **The final output appears only once** (streamed preview and final output are compared after whitespace normalization and containment matching; if identical, it is not shown twice).
+- LOOM does not build its own agent / implementer LLM, sets no step / time budget, does not control retries, and does not orchestrate multi-agent collaboration; **it is not a general-purpose chat product** (no model switching, no system prompt settings, no session branching / forking / regeneration / editing sent messages, no multi-assistant personas).
+- **All verification is left to the agent's own self-testing; the shell only displays it**: LOOM does not run verification commands, does not detect verify, and does not show "verification passed"; the agent's test results are only displayed and archived as agent output, and explicitly labeled "agent-reported output, not independently verified by LOOM".
+- **No directory boundary blocking / audit gate**: change scope relies on the external agent's own permission configuration + post-hoc diff observation (the diff file list is shown as-is, and changes outside the project directory are marked as-is). LOOM itself does not commit / push / merge / deploy; the only exit is exporting a patch.
 
-## 目标形态：本地优先的高性能 desktop app
+## Target Form: Local-First, High-Performance Desktop App
 
-- 最终产品形态是 **desktop app**，不是网页：外部 agent 在本机项目目录里跑，代码只在本机读写。
-- v0 spike 可用网页 UI 验证「壳」循环；网页只是验证载体。桌面形态不扩功能范围，只增加性能与桌面体验原则。
-- **桌面版里程碑（2026-12-31 登记）**：桌面版（**Tauri 2 薄壳 + Node sidecar**，已 spike 实测）排在**本轮交互改动（新建会话锚底 composer、添加项目对话框、主题、设置页等）完成之后的下一个里程碑**；届时把同一套网页 UI 与交互原样搬进桌面壳，§桌面性能预算沿用。当前仍以网页 UI 验证循环。
+- The final product form is a **desktop app**, not a web page: the external agent runs in the local project directory, and code is only read and written locally.
+- For the v0 spike, a web UI can validate the "shell" loop; the web page is only a validation vehicle. The desktop form does not expand functional scope; it only adds performance and desktop experience principles.
+- **Desktop milestone (recorded 2026-12-31)**: the desktop version (**Tauri 2 thin shell + Node sidecar**, spike-tested) is scheduled for **the next milestone after this round of interaction changes (new session bottom-anchored composer, add-project dialog, themes, settings page, etc.) is complete**; at that point the same web UI and interactions will be moved into the desktop shell unchanged, and the §Desktop performance budget continues to apply. Currently, the web UI is still used to validate the loop.
 
-## 信息架构：轻工作台壳（项目 → 会话可展开树）
+## Information Architecture: Light Workbench Shell (Projects → Sessions Expandable Tree)
 
 ```
 ┌──────────────────────────┬──────────────────────────────────────────────┐
-│ 项目（可展开树）           │  项目 A                                      │
-│ ▾ 项目 A                  │  这个项目还没有会话。要让它做点什么？          │
-│    ├ 会话 · 修 slugify     │  会话 · 修 slugify   Codex   3 轮   2 分钟前   │
-│    │   3 轮 · 运行中       │  会话 · 合并 CSV     Claude Code 1 轮 已完成  │
-│    └ 会话 · 合并 CSV       │                                  [ 新建会话 ] │
-│       1 轮 · 已完成        │                                              │
-│ ▸ 项目 B                  │                                              │
-│ + 添加项目                 │                                              │
+│ Projects (expandable)     │  Project A                                   │
+│ ▾ Project A              │  This project has no sessions yet. What should it do? │
+│    ├ Session · Fix slugify │  Session · Fix slugify   Codex   3 turns   2 min ago │
+│    │   3 turns · Running  │  Session · Merge CSV     Claude Code 1 turn Completed │
+│    └ Session · Merge CSV  │                                  [ New session ] │
+│       1 turn · Completed  │                                              │
+│ ▸ Project B              │                                              │
+│ + Add project             │                                              │
 └──────────────────────────┴──────────────────────────────────────────────┘
 ```
 
-- **左栏「项目 → 会话」可展开树**（可收起）：
-  - **项目行** = chevron + 项目名 + 悬停出现「+」（新建会话）。可**展开 / 折叠**；展开显示该项目下的会话（标题 · 状态 · 轮数 · 相对时间）。
-  - **点击会话直接打开会话页**；当前会话高亮。
-  - **项目行右键 / ⋯ 菜单**：新建会话 · 重命名项目 · 从列表移除项目（只移除列表、不删磁盘文件，二次确认：「移除项目？只从列表移除，不会删除磁盘上的文件。」）。
-  - **会话行** = 标题（单行截断，悬停显示全称）+ 状态（运行中 spinner / 已完成 / 失败 / 已停止）+ 轮数 · 相对时间；悬停 / 右键菜单：导出 patch · 删除会话（确认：「删除会话只删除留档，不动项目文件。」）。
-  - **运行中的会话在项目内置顶**（spinner），结束后回到按最后活动时间倒序。
-  - **展开状态记忆**（重启 / 再次打开项目后保持上次的展开 / 折叠）；状态在树上**实时更新**；会话多时左栏**独立滚动**。
-  - 底部「添加项目」= 选一次本地目录，记住路径与默认 agent；重复选同一目录不重复建项目。
-- **无项目空状态**（全页一个主按钮）：文案「还没有项目。添加一个本地代码目录，我会记住它。」→ 主按钮「添加项目」。
-- **项目页**：项目内会话列表（时间倒序，运行中置顶：标题 · agent · 轮数 · 最近活动时间 · 最近一轮状态徽章）。
-  - 项目无会话：「这个项目还没有会话。说一件事，让 agent 开始干活。」+ 3 个示例目标；唯一主按钮「新建会话」。
-- **新建会话页（简洁 + composer 锚底，2026-12-31 更新）**：
-  - **布局**：composer **锚定主区底部**（sticky bottom 0、底距 24px、宽 760 居中，Orca / T3 式），上方为内容区（顶部小字项目名 + 3 个示例 chips + 留白；不再把输入框悬空放在页面中间）。
-  - 输入框仍是**大控件**（与会话页同一控件：宽 760、radius 16、min-h 68、padding 16 18 10；占位「要完成什么？说结果，不用说步骤。」）。
-  - 底部工具行（输入框内，左右分布）：左 = agent chip + **模型选择器**（`模型名 ▾`，随所选 agent 变，默认该 agent 默认模型）；右 = 「开始」按钮。
-  - **一行紧凑摘要**（composer 外下方 8px，12/18 `--text-muted` 居中）：`Claude Code · 可改文件并运行命令 · 默认模型 ›`；点击（或 agent chip）弹紧凑浮层切 agent / 权限（行高 32–36、选中右侧 ✓ + `--bg-selected` 圆角，不用琥珀大块；向上弹出紧贴 composer）；**完全访问收在风险折叠里**；未安装 / 未登录的 agent 置灰并注明「未检测到，请先安装并登录」；一句说明「模型在本页底部输入框里选；切换 agent 会重置模型列表。」
-  - **不再默认展开「高级（agent 与权限）」大卡**；首屏不出现平铺的 agent / 权限选项卡、说明段落。
-  - 不出现验证命令、步数 / 时间预算、计划卡；唯一主按钮：**开始**；小视口（640×427）内容区可滚、composer 与摘要行始终可见。
-- **会话页（多轮时间线，默认视图克制）**：
-  - 顶部：会话标题（首轮目标截断）+ agent 名 + 轮数 + 状态徽章 + 「导出 patch」（次按钮）。
-  - **每条用户消息永不折叠**。
-  - **已结束的轮**默认只显示：**最终输出（Markdown 渲染）→ 结果行**；点击结果行 /「查看过程」展开。
-    - 结果行文案（对齐 Orca 的 `Worked for / Failed after / Interrupted after` 口径）：`已完成 · 工作了 2 分 10 秒 · 改动 2 个文件 · 命令 6 条` / `失败 · 工作了 35 秒 · 改动 0 个文件 · 命令 2 条` / `已停止 · 工作了 40 秒 · 改动 1 个文件 · 命令 2 条`（命令数 = 本轮命令执行数）。
-  - **运行中的轮默认展开**实时过程（状态行 `运行中 · 第 2 轮 · 工作了 0:42` + 实时活动），可点「收起过程」。
-  - **「查看过程」**：折叠摘要按 work run 分类计数，如 `查看过程（读了 2 个文件 · 改了 1 个文件 · 跑了 1 条命令 · 工具调用 12 次，失败 1）`；连续工具调用 / 已结束的思考合并成一组（work run），组内默认折叠，单条展开看命令与输出（输出默认截断，按需展开全文）；thinking 折叠标题 `思考 · 4 段`；中间文本 Markdown、命令与输出等宽纯文本；**不重复包含最终输出**。展开状态按会话记忆；重新打开历史会话默认折叠。
-  - **本轮改动**（默认折叠的 diff 卡）：折叠行 = `本轮改动 · 3 个文件 +42 −17`，展开按文件 rollup——每文件卡片头部 = 动词 + 文件名 + `+N −M` + 复制路径，默认折叠，点开看该文件 diff（等宽纯文本）；无改动正文不渲染展开器。agent 自测输出原样等宽展示，标「agent 自报输出，非 LOOM 独立验证」；项目目录以外的改动如实标出。
-  - 每条用户消息与最终输出悬停可「复制消息」（复制原文 Markdown），点击后按钮内联变 ✓ 约 1.5 秒、不弹 toast；代码块右上「复制代码」+「自动换行」开关；查看过程里命令输出可「复制输出」。
-  - 会话页右侧有**「我的消息 (N)」**轻导航：列出本会话的用户消息，点击跳到对应轮。
-  - **输入框上方：队列 tray**（运行中或有排队消息时出现）：
-    - 默认发送方式：**排队**（本轮结束后按顺序逐条发出，一条一条发，前一条发出后才领下一条）；可在输入框旁切到「直送当前轮（steer）」（agent 不支持则降级为排队并提示「这个 agent 不支持直送，已排队」）。
-    - 每个排队卡显示状态：`等待发送` / `发送中…`（点击发送后 200 毫秒内不转 spinner，避免闪） / `已送达`（离队进时间线，作为用户消息）/ `发送失败 · 重试` / `已撤回`（即从 tray 移除）。
-    - 卡片操作：**发送现在**（单卡放行：能直送就进当前轮，否则按顺序先发这张）、**编辑**（回填输入框，不丢原草稿）、**删除**（撤回）、失败时 **重试**。
-    - 空闲时占位「继续说点什么…」；运行中占位「这一轮还在跑，可以接着说（默认排队，可切直送）」。
-  - 主按钮：始终是底部输入框旁的「发送」（空闲续聊 / 运行中追加），**发送钮为 32×32 圆形**（中性亮面底 + 箭头 16）；输入框底部工具行左侧 = agent chip + **模型选择器（`模型名 ▾`）+ 权限只读 chip**，右侧 = 排队 / 直送 segmented（运行中）+ `↵` 提示 + 圆形发送钮；**模型随 agent 变，会话记住所选模型、续聊与重开沿用**（换模型在底部选择器改，下一轮生效）；运行中状态条上有次按钮「停止」。
-  - Composer 视觉为主体：大圆角 16、min-h 68（空时）、padding 16 18 10；底部留白 156px、最后元素距 composer 顶 ≥ 24px。
-- **不做**：文件树、终端面板、编辑器、通用聊天产品的系统提示词 / 分支 / 重生成 / 会话内换 agent、计划卡 / 计划编辑、暂停、单步纠偏、团队共享。
+- **Sidebar "Projects → Sessions" expandable tree** (collapsible):
+  - **Project row** = chevron + project name + hover "+" (new session). Can **expand / collapse**; expanded shows the project's sessions (title · status · turn count · relative time).
+  - **Clicking a session opens the session page directly**; the current session is highlighted.
+  - **Project row right-click / ⋯ menu**: New session · Rename project · Remove project from list (removes from the list only, does not delete disk files; second confirmation: "Remove project? This only removes it from the list and will not delete files on disk.").
+  - **Session row** = title (single-line truncation, full name on hover) + status (running spinner / Completed / Failed / Stopped) + turn count · relative time; hover / right-click menu: Export patch · Delete session (confirmation: "Deleting a session only deletes the archive; project files are untouched.").
+  - **Running sessions are pinned to the top of the project** (spinner); after completion they return to reverse-chronological order by last activity.
+  - **Expanded state is remembered** (preserved across restart / reopening the project); status updates **in real time** in the tree; with many sessions, the sidebar **scrolls independently**.
+  - Bottom "Add project" = choose a local directory once and remember the path and default agent; choosing the same directory again does not create a duplicate project.
+- **No-project empty state** (one primary button on the whole page): copy "No projects yet. Add a local code directory and I'll remember it." → primary button "Add project".
+- **Project page**: list of sessions in the project (reverse chronological, running pinned to top: title · agent · turn count · last activity time · latest turn status badge).
+  - Project has no sessions: "This project has no sessions yet. Describe one task and let the agent get to work." + 3 example goals; the only primary button is "New session".
+- **New session page (simple + bottom-anchored composer, updated 2026-12-31)**:
+  - **Layout**: the composer is **anchored to the bottom of the main area** (sticky bottom 0, 24px from the bottom, 760 wide centered, Orca / T3 style), with the content area above (small project name at the top + 3 example chips + whitespace; the input box is no longer floating in the middle of the page).
+  - The input remains a **large control** (same control as on the session page: width 760, radius 16, min-h 68, padding 16 18 10; placeholder "What needs to be done? Describe the result, not the steps.").
+  - Bottom tool row (inside the input box, distributed left/right): left = agent chip + **model selector** (`Model name ▾`, changes with the selected agent, defaults to that agent's default model); right = "Start" button.
+  - **One-line compact summary** (8px below, outside the composer, 12/18 `--text-muted`, centered): `Claude Code · Can edit files and run commands · Default model ›`; clicking it (or the agent chip) opens a compact popover to switch agent / permissions (row height 32–36, selected item has a right-side ✓ + `--bg-selected` rounded fill, no large amber block; opens upward flush against the composer); **Full access is tucked into a collapsible risk section**; agents that are not installed / not signed in are grayed out and labeled "Not detected. Install and sign in first."; one note: "Choose the model in the input box at the bottom of this page; switching agents resets the model list."
+  - **No longer expands a large "Advanced (agent and permissions)" card by default**; the first screen does not show a flat agent / permission tab selector or explanatory paragraphs.
+  - No verification commands, step / time budgets, or plan cards; the only primary button is **Start**; in a small viewport (640×427) the content area scrolls while the composer and summary line remain visible.
+- **Session page (multi-turn timeline, restrained default view)**:
+  - Top: session title (truncated first-turn goal) + agent name + turn count + status badge + "Export patch" (secondary button).
+  - **Every user message is never collapsed**.
+  - **Completed turns** show only: **final output (Markdown rendered) → result row** by default; clicking the result row / "View process" expands it.
+    - Result row copy (aligned with Orca's `Worked for / Failed after / Interrupted after` phrasing): `Completed · Worked for 2m 10s · 2 files changed · 6 commands` / `Failed · Worked for 35s · 0 files changed · 2 commands` / `Stopped · Worked for 40s · 1 file changed · 2 commands` (command count = number of command executions in this turn).
+  - **Running turns expand the live process by default** (status line `Running · Turn 2 · Worked for 0:42` + live activity), with a "Collapse process" action.
+  - **"View process"**: the collapsed summary counts by work run category, e.g. `View process (read 2 files · changed 1 file · ran 1 command · 12 tool calls, 1 failed)`; consecutive tool calls / completed thinking are grouped into one work run, collapsed by default within the group, and each item expands to show command and output (output is truncated by default, expandable on demand); thinking collapsed title `Thinking · 4 sections`; intermediate text uses Markdown, commands and output use monospaced plain text; **does not include the final output again**. Expanded state is remembered per session; reopening a historical session is collapsed by default.
+  - **Changes in this turn** (collapsed diff card by default): collapsed row = `Changes in this turn · 3 files +42 −17`; expanding shows a per-file rollup — each file card header = verb + filename + `+N −M` + copy path, collapsed by default; click to view that file's diff (monospaced plain text); if there are no changes, no expander is rendered. Agent self-test output is shown as-is in monospace, labeled "agent-reported output, not independently verified by LOOM"; changes outside the project directory are marked as-is.
+  - Hovering over each user message and the final output offers "Copy message" (copies the original Markdown); after clicking, the button turns into ✓ inline for about 1.5 seconds, with no toast; code blocks have "Copy code" + "Wrap lines" toggle in the top-right corner; in View process, command output offers "Copy output".
+  - On the right of the session page there is a lightweight **"My messages (N)"** navigation: lists the user messages in this session; clicking jumps to the corresponding turn.
+  - **Above the input box: queue tray** (appears while running or when there are queued messages):
+    - Default send mode: **Queue** (after this turn ends, messages are sent one by one in order; the next is taken only after the previous is sent); next to the input box, users can switch to "Direct to current turn (steer)" (if the agent does not support it, fall back to queueing and show "This agent does not support direct send; queued instead").
+    - Each queued card shows a status: `Waiting to send` / `Sending…` (no spinner for 200 ms after clicking send, to avoid flicker) / `Delivered` (leaves the tray and enters the timeline as a user message) / `Send failed · Retry` / `Withdrawn` (removed from the tray).
+    - Card actions: **Send now** (release a single card: enter the current turn if direct send is possible, otherwise send this card first in order), **Edit** (refills the input box without losing the original draft), **Delete** (withdraw), and **Retry** on failure.
+    - Idle placeholder "Say something else…"; running placeholder "This turn is still running — you can keep typing (queued by default; switch to direct send if needed)".
+  - Primary button: always "Send" next to the bottom input box (idle follow-up / append while running); **the send button is 32×32 circular** (neutral bright surface + 16px arrow); the left side of the input box's bottom tool row = agent chip + **model selector (`Model name ▾`) + read-only permission chip**, the right side = Queue / Direct segmented control (while running) + `↵` hint + circular send button; **the model changes with the agent, and the session remembers the selected model and uses it for follow-ups and reopening** (change the model in the bottom selector; takes effect next turn); the running status bar has a secondary "Stop" button.
+  - Composer visual priority: large radius 16, min-h 68 (when empty), padding 16 18 10; 156px bottom padding; the last element is ≥ 24px from the top of the composer.
+- **Not doing**: file tree, terminal panel, editor, general-purpose chat product system prompts / branching / regeneration / switching agents mid-session, plan cards / plan editing, pause, single-step correction, team sharing.
 
-## Subagent 显示（实测结论，2026-12-31 builder 实测 Claude Code 2.1.357；Codex 不上报子代理）
+## Subagent Display (Measured Conclusion, 2026-12-31 builder measured Claude Code 2.1.357; Codex does not report subagents)
 
-- **实测结论（Claude Code）**：Claude Code 2.1.357 的子代理消息会进入输出流并带 `parent_tool_use_id` → LOOM 可据此**在时间线里显示 subagent 调用，并可点开嵌套展开它的过程 / 输出**（只读、mono 原样；默认折叠在「查看过程」里，不打断主时间线、不新开场外面板）。builder 本轮同步修解析器保留 `parent_tool_use_id`。
-- **Codex**：`codex exec --json` 不上报子代理事件（`capabilities.supportsSubagents:false`）→ Codex 会话不显示子代理嵌套，如实不伪造；现有 subagent 行只对 Claude 出现。
-- **协议不支持「与 subagent 直接对话」**：Claude Code 的 Agent 工具是**一次性子代理**——只把最终结果返回给主代理，没有寻址输入或单独恢复接口；因此 v0 不放「和 subagent 对话」的输入框，也不做壳侧 subagent 编排 / 跨 agent subagent。
-- **替代路径**：**主会话可正常续聊**；用户可在续聊里直接说，让主代理**再派一次** subagent（新的子代理调用，复用同一会话上下文）。
-- 若某 agent 不上报 subagent 事件：如实不显示，不伪造。
-- **文案**：查看过程折叠摘要 `子任务 2 个（进行中 1 · 已完成 1）`；展开组内 `Explore · 搜索 slugify 相关文件 · 已完成 · 8 秒`，点开可看该子代理的过程与输出；状态沿用 运行中 / 已完成 / 失败 / 已停止。
+- **Measured conclusion (Claude Code)**: subagent messages from Claude Code 2.1.357 enter the output stream with `parent_tool_use_id` → LOOM can use this to **show subagent calls in the timeline and click to expand their process / output inline** (read-only, monospaced as-is; collapsed inside "View process" by default, without interrupting the main timeline or opening an external panel). The builder also fixed the parser in this round to preserve `parent_tool_use_id`.
+- **Codex**: `codex exec --json` does not report subagent events (`capabilities.supportsSubagents:false`) → Codex sessions do not show subagent nesting; LOOM does not fabricate it; existing subagent rows only appear for Claude.
+- **The protocol does not support "talking directly to a subagent"**: Claude Code's Agent tool is a **one-shot subagent** — it only returns the final result to the main agent; there is no addressable input or separate resume interface. Therefore v0 does not provide a "chat with subagent" input box, nor shell-side subagent orchestration / cross-agent subagents.
+- **Alternative path**: **the main session can continue normally**; in a follow-up, the user can directly tell the main agent to **dispatch another** subagent (a new subagent call reusing the same session context).
+- If an agent does not report subagent events: do not display them and do not fabricate them.
+- **Copy**: View process collapsed summary `2 subtasks (1 running · 1 completed)`; inside the expanded group `Explore · Search files related to slugify · Completed · 8s`, clicking shows that subagent's process and output; status uses Running / Completed / Failed / Stopped.
 
-## 主题与设置页（2026-12-31 老板要求）
+## Theme and Settings Page (Owner request, 2026-12-31)
 
-- **主题**：默认**深色**；提供完整亮色（`docs/ui-craft.md` §2.2）；**设置 → 外观** 三选一：**跟随系统 / 深色 / 浅色**；跟随系统按 `prefers-color-scheme` 实时切换；切换即时生效、持久化、刷新无白闪；两套主题下对比度与 token 规则同样适用。
-- **设置页（最小范围）**：入口 = 左栏品牌行 gear「设置」/ 会话页「⋯ → 设置」；模态面板宽 560。**v0 四块**：
-  1. 外观 · 主题（跟随系统 / 深色 / 浅色，默认深色）；
-  2. 默认 · 默认 agent 与默认模型（模型随 agent 变、切 agent 重置；新建会话的默认值，可在输入框底部临时改）；
-  3. 数据 · 数据目录（显示路径 + 复制 + 「打开目录」；v0 不支持更改目录）；
-  4. 关于（版本号 + 开源许可，含 Geist / Geist Mono 的 OFL）。
-- **v0 不做 / 延后**：各 agent 配置（Codex 已接入但设置页仍不含 agent 配置；DSH 接入后再扩：可执行路径、默认权限、环境变量）、模型参数（温度 / 思考档位）、快捷键自定义、通知开关、账号 / 登录、语言、数据导出 / 清理、更改数据目录、检查更新。所有设置即时保存、无保存按钮；Esc 关闭。布局与组件规格见 `docs/ui-craft.md` ⑧。
+- **Theme**: dark by default; a complete light theme is provided (`docs/ui-craft.md` §2.2); **Settings → Appearance** has three choices: **Follow system / Dark / Light**; Follow system switches in real time according to `prefers-color-scheme`; switching takes effect immediately, persists, and there is no white flash on refresh; contrast and token rules apply to both themes.
+- **Settings page (minimal scope)**: entry points = sidebar brand row gear "Settings" / session page "⋯ → Settings"; modal panel width 560. **Four sections in v0**:
+  1. Appearance · Theme (Follow system / Dark / Light, default Dark);
+  2. Defaults · Default agent and default model (models change with agent; switching agent resets; defaults for new sessions, temporarily changeable at the bottom of the input box);
+  3. Data · Data directory (show path + copy + "Open directory"; changing the directory is not supported in v0);
+  4. About (version number + open-source licenses, including OFL for Geist / Geist Mono).
+- **Not in v0 / deferred**: per-agent configuration (Codex is connected, but the settings page still has no agent configuration; expand after DSH integration: executable path, default permissions, environment variables), model parameters (temperature / reasoning effort), custom shortcuts, notification toggle, account / login, language, data export / cleanup, changing the data directory, checking for updates. All settings save immediately with no Save button; Esc closes. Layout and component specs are in `docs/ui-craft.md` ⑧.
 
-## 文本渲染规则（2026-12-30 老板补充）
+## Text Rendering Rules (Owner addition, 2026-12-30)
 
-- **agent 输出的 Markdown 必须渲染后显示**（消息、最终摘要等）：标题、列表、表格、粗体 / 斜体、行内代码、代码块、链接、引用都要渲染；**不得露出原始标记**（如 `#`、`**`、`| --- |`）。
-- **用户消息**：按纯文本显示，**保留换行**，不解析 Markdown。
-- **diff / patch 与命令输出 / agent 自测输出**：保持**等宽纯文本**，不做 Markdown 渲染。
-- **安全**：agent 输出里的 HTML 一律转义，防注入（不执行脚本、不加载外部资源）。
-- **流式期间**：Markdown 增量渲染**不闪烁**（不整段重排 / 不闪回原始标记）；**历史回放与结束时渲染一致**（同一内容重开会话看到同样的渲染结果）。
-- 未闭合的代码块在流式期间按代码块显示，闭合后不高亮闪烁；长代码块横向滚动不撑破布局。
-- **默认折叠**：已结束的轮只留最终输出 + 结果行；内部活动（thinking / 工具调用 / 命令与输出 / 中间文本）折叠在「查看过程」里，展开后按上述规则渲染（中间文本 Markdown，命令与输出等宽纯文本），输出默认截断、按需展开全文；运行中的轮默认展开实时过程；展开状态按会话记忆，重新打开历史会话默认折叠。
-- **去重**：流式预览文本若与正式最终输出在空白归一后一致，则隐藏预览，不重复显示；最终输出只出现一次。
+- **Agent output Markdown must be rendered when displayed** (messages, final summary, etc.): headings, lists, tables, bold / italic, inline code, code blocks, links, and blockquotes must all render; **raw markers must not show through** (such as `#`, `**`, `| --- |`).
+- **User messages**: displayed as plain text, **preserving line breaks**, without parsing Markdown.
+- **Diff / patch and command output / agent self-test output**: remain **monospaced plain text**, with no Markdown rendering.
+- **Security**: all HTML in agent output is escaped to prevent injection (no script execution, no external resource loading).
+- **During streaming**: incremental Markdown rendering **does not flicker** (no full-paragraph reflow / no flashing back to raw markers); **historical replay and end-of-turn rendering are consistent** (reopening a session shows the same rendered result for the same content).
+- Unclosed code blocks display as code blocks while streaming; when closed there is no highlight flicker; long code blocks scroll horizontally without breaking the layout.
+- **Collapsed by default**: completed turns keep only the final output + result row; internal activity (thinking / tool calls / commands and output / intermediate text) is collapsed inside "View process", and when expanded follows the rules above (intermediate text Markdown; commands and output monospaced plain text), output truncated by default and expandable in full on demand; running turns expand the live process by default; expanded state is remembered per session, and reopening a historical session is collapsed by default.
+- **Deduplication**: if the streamed preview text matches the final output after whitespace normalization, hide the preview and do not display it twice; the final output appears only once.
 
-## 交互细节（对齐 Orca 聊天 UI 规范 2026-12-30）
+## Interaction Details (Aligned with Orca Chat UI Spec, 2026-12-30)
 
-- **队列消息（tray）**：输入框上方 tray，不进时间线；只有离队发出（直送进当前轮，或本轮结束后按顺序逐条发出，前一条发出才领下一条）才在时间线里成为用户消息。五态：`等待发送`（queued）/ `发送中…`（sending，点击后 200 毫秒内不转 spinner）/ `已送达`（delivered，离队进时间线）/ `发送失败 · 重试`（failed，保留卡不丢）/ `已撤回`（cancelled，移出 tray）。**停止** → 队列暂停，未送达卡标「已返回 · 未发送」（returned），tray 头部显示 `队列已暂停 · N 条未发送` + `全部继续` / `全部清除`；每卡 `发送现在` / `编辑`（回填输入框，不丢原草稿）/ `删除` / 失败时 `重试`。点 `全部继续` 或发一条新消息后，队列按原顺序继续发送。默认**排队**，可在输入框旁切「直送当前轮（steer）」（agent 不支持则降级为排队并提示「这个 agent 不支持直送，已排队」）。
-- **左栏持久化与状态点**：持久化项目的展开 / 折叠、最后选中的会话（重启后回到它）；状态点优先级（项目行汇总点取最高）：**失败（红点）> 运行中（spinner）> 已停止（灰点）> 已完成（绿点 / 勾）**；未查看的已结束会话标题**加粗** + 时间，打开后取消加粗；新建入口固定在左栏 header（「＋ 添加项目」/ 项目行「＋」新建会话），新建完成若项目处于折叠则**自动展开**并定位新会话；长标题仅真截断时悬停 tooltip（完整标题 + 项目 + agent + 状态）；会话 > 50 条时虚拟化；空态给 CTA。
-- **自动滚动**：只有视口贴底（距底 ≤ 4px）才跟随新输出；用户上滚立即脱离跟随；滚回距底 4px 内自动恢复；程序滚动不算用户操作。脱离时浮出按钮 `↓ 回到最新`（有新输出时 `↓ 回到最新 · 新内容`）；发送消息后回到最新。
-- **键盘与输入法**：`Enter` 发送、`Shift+Enter` 换行；**输入法 composing 期间按 Enter 不提交**；运行中 `Ctrl/⌘+Enter` 切换当前消息的发送方式（排队 ↔ 直送）。`⌘/Ctrl+N` 新建会话；`⌘/Ctrl+.` 停止当前轮（有弹层先关弹层）；`⌘/Ctrl+Shift+E` 导出 patch。左栏 `↑/↓` 移动、`←/→` 折叠 / 展开项目、`Enter` 打开会话、`Shift+F10` 打开菜单。
-- **复制**：`复制消息` / `复制代码` / `复制输出` / diff 头复制路径，点击后按钮内联变 ✓ 约 1.5 秒、不弹 toast。
-- **pending 与重试提示**：点击发送 / 停止等按钮后 200 毫秒内不转 spinner（避免闪烁）；agent 上报限流 / 重试时，在运行中过程里如实显示一行 `限流中 · 12 秒后重试（1/3）`（LOOM 不发起重试，只展示 agent 自己的行为）。
-- **不采纳**：壳侧审批 / 提问卡（v0 权限在新建会话前由 agent 配置决定；若 agent 输出等待确认，在状态行与查看过程里如实显示，不提供壳侧批准按钮）；分支 / 回溯 / 回复 / 引用 / 行内评论 / 命令面板 / 自定义快捷键 / prompt 召回 / 附件（均 v0 不做）。
+- **Queued messages (tray)**: tray above the input box, not in the timeline; only when they leave the queue (direct to current turn, or sent one by one in order after this turn ends, next only after the previous is sent) do they become user messages in the timeline. Five states: `Waiting to send` (queued) / `Sending…` (sending; no spinner for 200 ms after clicking) / `Delivered` (delivered; leaves the tray and enters the timeline) / `Send failed · Retry` (failed; card retained, not lost) / `Withdrawn` (cancelled; removed from tray). **Stop** → the queue is paused, undelivered cards are marked "Returned · Not sent" (returned), and the tray header shows `Queue paused · N not sent` + `Resume all` / `Clear all`; each card has `Send now` / `Edit` (refills the input box without losing the original draft) / `Delete` / `Retry` on failure. Clicking `Resume all` or sending a new message continues sending the queue in its original order. **Queue** is the default; users can switch to "direct to current turn (steer)" next to the input box (if the agent does not support it, fall back to queueing and show "This agent does not support direct send; queued instead").
+- **Sidebar persistence and status dots**: persist project expanded / collapsed state and the last selected session (return to it after restart); status dot priority (project row summary dot takes the highest): **Failed (red dot) > Running (spinner) > Stopped (gray dot) > Completed (green dot / check)**; unviewed completed session titles are **bold** + time, and unbold when opened; the new-item entry is fixed in the sidebar header ("+ Add project" / project row "+" for new session); after creation, if the project is collapsed, **expand it automatically** and locate the new session; tooltip on hover only when a long title is actually truncated (full title + project + agent + status); virtualize when sessions > 50; empty state provides a CTA.
+- **Auto-scroll**: only follow new output when the viewport is at the bottom (≤ 4px from bottom); scrolling up immediately detaches follow mode; scrolling back within 4px of the bottom automatically reattaches; programmatic scrolling is not counted as user action. When detached, a button appears: `↓ Jump to latest` (when there is new output: `↓ Jump to latest · New content`); sending a message returns to the latest.
+- **Keyboard and IME**: `Enter` sends, `Shift+Enter` inserts a newline; **pressing Enter while the IME is composing does not submit**; while running, `Ctrl/⌘+Enter` toggles the current message's send mode (Queue ↔ Direct). `⌘/Ctrl+N` new session; `⌘/Ctrl+.` stops the current turn (close an open popover first); `⌘/Ctrl+Shift+E` export patch. In the sidebar, `↑/↓` moves, `←/→` collapses / expands a project, `Enter` opens a session, `Shift+F10` opens the menu.
+- **Copy**: `Copy message` / `Copy code` / `Copy output` / copy path in the diff header; after clicking, the button turns into ✓ inline for about 1.5 seconds, with no toast.
+- **Pending and retry hints**: after clicking send / stop and similar buttons, no spinner for 200 ms (to avoid flicker); when the agent reports rate limiting / retries, show one honest line in the running process: `Rate limited · retrying in 12s (1/3)` (LOOM does not initiate retries; it only displays the agent's own behavior).
+- **Not adopted**: shell-side approval / question cards (in v0, permissions are determined by agent configuration before the new session; if agent output awaits confirmation, show it as-is in the status line and View process, with no shell-side approve button); branching / backtracking / reply / quote / inline comments / command palette / custom shortcuts / prompt recall / attachments (none in v0).
 
-## 主线（hero flow）
+## Hero Flow
 
-打开 →（首次）添加项目（选一次本地目录）→ 项目内新建会话（一句话目标 + 选外部 agent）→ 第 1 轮跑起来、实时看 agent 过程 → 轮结束看本轮 diff 与 agent 自测输出 → 底部输入框续聊（第 2、3… 轮，同一 agent、上下文延续）→ 会话导出 patch / 留档回看。
+Open → (first time) add a project (choose a local directory once) → create a session in the project (one-sentence goal + choose external agent) → turn 1 starts, watch agent activity in real time → at turn end view this turn's diff and the agent's self-test output → continue in the bottom input box (turns 2, 3…, same agent, preserving context) → export patch / reopen the archive.
 
-### J1 打开
+### J1 Open
 
-- **有项目**：左栏「项目 → 会话」树（展开状态记忆）+ 主区展示当前项目会话列表。
-- **无项目**（首次）：「选一个本地代码目录，我会记住它。」唯一主按钮「添加项目」。
-- 示例目标（项目无会话 / 新建会话空状态可一键套用）：
-  - 修好这个失败的测试
-  - 写个脚本，把这几个 CSV 按日期合并
-  - 给这个工具加上导出功能，现有测试要全绿
+- **Has projects**: sidebar "Projects → Sessions" tree (expanded state remembered) + main area shows the current project's session list.
+- **No projects** (first time): "Choose a local code directory and I'll remember it." The only primary button is "Add project".
+- Example goals (can be applied with one click in the project with no sessions / new session empty state):
+  - Fix this failing test
+  - Write a script to merge these CSVs by date
+  - Add export support to this tool, with all existing tests green
 
-### J2 添加项目（仅首次 / 加新项目 / 再加一个）
+### J2 Add Project (first time only / adding a new project / adding another)
 
-- 点「添加项目」→ **模态对话框**（不再内联输入或直接弹系统目录选择）：标题「添加项目」+ 路径输入框（占位 `例如 D:\work\my-project`）+「选择目录…」（系统目录选择，回填路径）+ 取消 / 添加项目；选框内可输入 / 粘贴路径，Enter 确认，Esc 取消。
-- 错误就地一行 `--danger-text` + alert 图标：`找不到这个目录，检查路径是否正确` / `这个目录读不了，检查权限` / `这个项目已经添加过了` / `路径不能为空`。
-- 成功：对话框关闭 → 识别项目名、记住默认 agent → 左栏新增项目行并自动展开、选中，焦点回主区。文案：「已添加项目。下次打开不用再选目录。」
+- Click "Add project" → **modal dialog** (no more inline input or immediate system directory picker): title "Add project" + path input (placeholder `e.g. D:\work\my-project`) + "Choose folder…" (system directory picker, fills the path) + Cancel / Add project; the input accepts typing / pasting a path, Enter confirms, Esc cancels.
+- Errors appear inline on one line in `--danger-text` + alert icon: `Could not find this directory; check the path` / `This directory cannot be read; check permissions` / `This project has already been added` / `Path cannot be empty`.
+- Success: dialog closes → project name detected, default agent remembered → new project row appears in the sidebar, expands and is selected automatically, focus returns to the main area. Copy: "Project added. You won't need to choose the directory again next time."
 
-### J3 新建会话
+### J3 New Session
 
-- 项目无会话：「这个项目还没有会话。说一件事，让 agent 开始干活。」+ 3 个示例目标；唯一主按钮「新建会话」。
-- 新建会话页：**composer 锚定页面底部**（宽 760 居中、底距 24px）；上方内容区是项目名小字 + 示例 chips（点 chip 填入目标）；输入框底部工具行（左 agent chip + 模型选择器，右「开始」）；下方一行摘要 `Claude Code · 可改文件并运行命令 · 默认模型 ›`；没有验证命令、步数、时间、计划卡。
-- 主按钮：**开始**（点后进入会话页，启动第 1 轮）。
+- Project has no sessions: "This project has no sessions yet. Describe one task and let the agent get to work." + 3 example goals; the only primary button is "New session".
+- New session page: **composer anchored at the bottom of the page** (760 wide centered, 24px from the bottom); the content area above has the small project name + example chips (clicking a chip fills the goal); the bottom tool row inside the input box (left: agent chip + model selector; right: "Start"); below it one summary line `Claude Code · Can edit files and run commands · Default model ›`; no verification commands, step counts, time limits, or plan cards.
+- Primary button: **Start** (clicking enters the session page and starts turn 1).
 
-### J4 运行中（第 N 轮）
+### J4 Running (Turn N)
 
-- **运行中默认展开**当前轮的实时过程：状态行 `运行中 · 第 1 轮 · 工作了 0:42` + 实时活动（thinking / 工具调用 / 命令与输出 / 中间文本；连续工具与思考合成 work run，默认折叠，可点开看；可点「收起过程」）。
-- **底部输入框保持可用**：可以继续打字并发送——消息进入**输入框上方 tray**（不进时间线），默认标 `等待发送`；切了直送且 agent 支持时标 `发送中…` → `已送达` 直接进入当前轮；否则在本轮结束后自动作为下一轮发出（`已送达` 后进时间线）。排队卡可 `发送现在` / `编辑` / `删除`。
-- 状态条上的次按钮：**停止**。点停止后 ≤ 3 秒终止本轮 agent 进程，该轮状态变「已停止」，已产生输出与改动保留，会话仍可续聊或导出；**队列暂停**：未送达的卡标「已返回 · 未发送」，tray 头部显示 `队列已暂停 · N 条未发送` + `全部继续` / `全部清除`（不自动发送、不丢）。
-- 至少 5 个高频操作有快捷键（见上）；不显示「最多 X 步 / 最多 X 秒」；没有 LOOM 的预算、停滞检测、重试控制。
-- 切走 / 最小化不中断（桌面）；轮结束 / 失败 / 停止时在窗口不在前台时发系统通知。
+- **Running turns expand the current turn's live process by default**: status line `Running · Turn 1 · Worked for 0:42` + live activity (thinking / tool calls / commands and output / intermediate text; consecutive tool calls and thinking are merged into work runs, collapsed by default and clickable to expand; "Collapse process" available).
+- **The bottom input box stays available**: you can keep typing and sending — messages enter the **tray above the input box** (not the timeline), marked `Waiting to send` by default; if Direct is selected and the agent supports it, it shows `Sending…` → `Delivered` and enters the current turn directly; otherwise it is automatically sent as the next turn after this turn ends (entering the timeline on `Delivered`). Queued cards support `Send now` / `Edit` / `Delete`.
+- Secondary button on the status bar: **Stop**. Stopping terminates the agent process for this turn in ≤ 3 seconds; the turn status becomes "Stopped"; output and changes already produced are retained; the session can still continue or be exported; **the queue is paused**: undelivered cards are marked "Returned · Not sent", and the tray header shows `Queue paused · N not sent` + `Resume all` / `Clear all` (never auto-sends, never drops).
+- At least 5 frequent actions have keyboard shortcuts (see above); no "up to X steps / up to X seconds" is shown; no LOOM budget, stall detection, or retry control.
+- Switching away / minimizing does not interrupt (desktop); a system notification is sent on turn completion / failure / stop when the window is not in the foreground.
 
-### J5 轮结束
+### J5 Turn End
 
-- **已结束的轮默认折叠**为：**最终输出（Markdown 渲染）→ 结果行** `已完成 · 工作了 2 分 10 秒 · 改动 2 个文件 · 命令 6 条`（失败 / 已停止同理，见结果行文案）。点击结果行 /「查看过程」展开内部活动；展开状态按会话记忆，重新打开历史会话默认折叠。
-- 状态只用 **已完成 / 失败 / 已停止**（没有「验证通过 / 验证未通过」这类 LOOM 结论）；**错误解释不折叠**（失败时直接显示失败原因一行）。
-- 「查看过程」展开后：work run 分类计数摘要 + 各组默认折叠；输出默认截断、按需展开全文；**最终输出只出现一次**（查看过程不重复包含最终输出；流式预览与正式输出空白归一相同则隐藏预览）。
-- **本轮改动**（默认折叠的 diff 卡）：`本轮改动 · 3 个文件 +42 −17` → 展开按文件 rollup，每文件卡片头 = 动词 + 文件名 + `+N −M` + 复制路径，默认折叠点开看 diff；agent 自测输出原样等宽展示，标注「agent 自报输出，非 LOOM 独立验证」；项目目录以外的改动如实标出。
-- 底部输入框可用（占位「继续说点什么…」），主按钮「发送」；会话头部「导出 patch」可随时导出累计改动。
+- **Completed turns are collapsed by default** to: **final output (Markdown rendered) → result row** `Completed · Worked for 2m 10s · 2 files changed · 6 commands` (Failed / Stopped similarly, see result row copy). Clicking the result row / "View process" expands internal activity; expanded state is remembered per session, and reopening a historical session is collapsed by default.
+- States use only **Completed / Failed / Stopped** (no LOOM verdicts such as "verification passed / verification failed"); **error explanations are not collapsed** (on failure, show the failure reason on one line directly).
+- "View process" when expanded: work run category count summary + groups collapsed by default; output truncated by default and expandable in full on demand; **final output appears only once** (View process does not include the final output again; if the streamed preview and final output match after whitespace normalization, the preview is hidden).
+- **Changes in this turn** (collapsed diff card by default): `Changes in this turn · 3 files +42 −17` → expand to a per-file rollup; each file card header = verb + filename + `+N −M` + copy path, collapsed by default and click to view the diff; agent self-test output is shown as-is in monospace, labeled "agent-reported output, not independently verified by LOOM"; changes outside the project directory are marked as-is.
+- The bottom input box is available (placeholder "Say something else…"), primary button "Send"; "Export patch" in the session header can export cumulative changes at any time.
 
-### J6 续聊与运行中追加（第 2、3… 轮）
+### J6 Follow-up and Append While Running (Turns 2, 3…)
 
-- **空闲时**：在底部输入框接着写 → 点「发送」→ 同一会话新开一轮：状态行 `运行中 · 第 2 轮 · 工作了 0:00`，消息拼在时间线下方；**续聊 resume 同一个外部 agent 会话，上下文延续**；沿用同一 agent（要换 agent 就新建会话）。输入法 composing 中 Enter 不提交。
-- **运行中**：直接发消息 → 进 tray（默认 `等待发送`）；按顺序在本轮结束后逐条发出（`已送达` 后成为下一轮的用户消息）；切「直送当前轮」且 agent 支持时直接送入当前轮（`已送达`），不支持则降级排队。
-- 新一轮同样是默认视图（运行中展开、结束后折叠为 最终输出 + 结果行 + 查看过程折叠）。
-- **停止时队列**：不自动发送；未送达卡标「已返回 · 未发送」，tray 头部 `队列已暂停 · N 条未发送`，可 `全部继续`（Resume，按原顺序发送）/ `全部清除` / 单卡 `发送现在` / `编辑` / `删除` / 失败时 `重试`。发一条新消息也会让队列按顺序继续。
-- **续聊恢复失败**（agent 的会话记录找不到了 / 接不上）：「这个会话接不上了——agent 那边没有保留这段上下文。把刚才的话再发一次（由我新开一轮），或新建会话从头开始。」——不把失败伪装成正常续聊。
+- **When idle**: type in the bottom input box → click "Send" → a new turn starts in the same session: status line `Running · Turn 2 · Worked for 0:00`; the message is appended below the timeline; **follow-ups resume the same external agent session, preserving context**; the same agent is used (create a new session to switch agents). Pressing Enter while the IME is composing does not submit.
+- **While running**: send a message directly → enters the tray (`Waiting to send` by default); sent one by one in order after this turn ends (becoming the user message of the next turn after `Delivered`); if "Direct to current turn" is selected and the agent supports it, it is sent directly into the current turn (`Delivered`); otherwise it falls back to queueing.
+- New turns follow the same default view (expanded while running; collapsed after completion to final output + result row + collapsed View process).
+- **Queue on stop**: does not auto-send; undelivered cards are marked "Returned · Not sent", tray header `Queue paused · N not sent`; available actions: `Resume all` (Resume, sends in original order) / `Clear all` / per-card `Send now` / `Edit` / `Delete` / `Retry` on failure. Sending a new message also resumes the queue in order.
+- **Follow-up resume failure** (the agent's session record cannot be found / cannot be resumed): "This session cannot be resumed — the agent no longer has that context. Send the last message again (I'll start a new turn), or create a new session and start over." — do not disguise a failure as a normal follow-up.
 
-### J7 留档与导出
+### J7 Archive and Export
 
-- 左栏树 / 项目会话列表：标题 · agent · 轮数 · 时间 · 最近一轮状态徽章；重开会话看到与当时一致的每轮输出（含 Markdown 渲染）、diff、状态、耗时。
-- 「导出 patch」：导出该会话截至当前的累计改动（相对会话开始时）；LOOM 自身不 commit / push / 合并 / 部署。
-- 留档字段：会话（项目、标题/首轮目标、agent、轮数、创建与最后活动时间、累计 diff / patch）；每轮（events、meta：起止时间 / 耗时 / 状态 / agent 退出信息、完整 agent 输出、本轮改动清单与 diff）。
+- Sidebar tree / project session list: title · agent · turn count · time · latest turn status badge; reopening a session shows each turn's output (including Markdown rendering), diff, status, and duration as they were at the time.
+- "Export patch": export the session's cumulative changes up to now (relative to the start of the session); LOOM itself does not commit / push / merge / deploy.
+- Archive fields: session (project, title / first-turn goal, agent, turn count, created and last activity times, cumulative diff / patch); each turn (events, meta: start/end time / duration / status / agent exit information, complete agent output, changes list and diff for this turn).
 
-## 状态与关键文案（可直接抄用）
+## States and Key Copy (Ready to Use)
 
-| 状态 / 场景 | 用户看到什么 | 主操作 |
+| State / Scenario | What the user sees | Primary action |
 | --- | --- | --- |
-| 加载（启动 / 连接输出 / 续聊恢复中） | 「正在启动 Claude Code…」/「正在连接 agent 输出…」/「正在接着这个会话…」；超过 10 秒补一句「还在等 agent 响应」 | 停止 |
-| 空：无项目 | 「还没有项目。添加一个本地代码目录，我会记住它。」 | 添加项目 |
-| 空：项目无会话 | 「这个项目还没有会话。说一件事，让 agent 开始干活。」+ 示例目标 | 新建会话 |
-| 运行中 · 第 N 轮 | 状态行「运行中 · 第 N 轮 · 工作了 0:42」+ **实时过程默认展开**（可「收起过程」）；连续工具 / 思考合成 work run 默认折叠；底部输入框可用（占位「这一轮还在跑，可以接着说（默认排队，可切直送）」） | 发送；状态条次按钮：停止 |
-| 追加消息：等待发送（queued） | tray 卡「等待发送 · 第 N 轮后自动发」 | 发送现在 / 编辑 / 删除 |
-| 追加消息：发送中（sending） | 卡「发送中…」（点击后 200 毫秒内不转 spinner） | — |
-| 追加消息：已送达（delivered） | 卡离队进时间线、成为用户消息（直送：进入当前轮；排队：新一轮） | — |
-| 追加消息：发送失败（failed） | 卡「发送失败 · 点重试再发」（保留卡，不丢） | 重试 / 编辑 / 删除 |
-| 队列暂停（停止后，returned） | tray 头「队列已暂停 · N 条未发送」；未送达卡「已返回 · 未发送」 | 全部继续 / 全部清除 / 单卡 发送现在 / 编辑 / 删除 |
-| 已完成（已结束的轮默认折叠） | 最终输出（Markdown）→ 结果行「已完成 · 工作了 2 分 10 秒 · 改动 2 个文件 · 命令 6 条」；点结果行 /「查看过程」展开（`查看过程（读了 2 个文件 · 改了 1 个文件 · 跑了 1 条命令）` 按 work run 分类计数）；「本轮改动 · 3 个文件 +42 −17」默认折叠、按文件 rollup；agent 自测输出（标「agent 自报输出，非独立验证」）在展开里；底部输入框可用 | 发送（续聊）/ 导出 patch（次按钮） |
-| 失败（不折叠错误） | 「这一轮失败了。输出和已产生的改动都留在下面。可以接着说，或新建会话。」+ 最终输出（若有）/ 结果行「失败 · 工作了 35 秒 · 改动 0 个文件 · 命令 2 条」；退出码只在「查看过程 / 详情」里，默认界面不出现；底部输入框可用 | 发送（续聊）/ 导出 patch |
-| 已停止（不折叠错误） | 「已停止。本轮已产生的改动和输出都保留着。」结果行「已停止 · 工作了 40 秒 · 改动 1 个文件 · 命令 2 条」；有未送达队列时 tray 显示「队列已暂停 · N 条未发送」 | 全部继续 / 发送（续聊）/ 导出 patch |
-| 未知结束 | 「这一轮没有正常结束，原因不明。输出和已产生的改动都保留着，请先看「查看过程」确认它做到哪了；可以接着说，或新建会话。」状态=失败（不回退到已完成）；退出码只在查看过程 / 详情里 | 查看过程 / 发送（续聊）/ 新建会话 |
-| 续聊恢复失败 | 「这个会话接不上了——agent 那边没有保留这段上下文。把刚才的话再发一次（由我新开一轮），或新建会话从头开始。」 | 新开一轮 / 新建会话 |
-| agent 限流 / 重试（来自 agent 自报） | 运行中过程里一行「限流中 · 12 秒后重试（1/3）」（LOOM 不发起重试） | — |
-| 弱网 / 断线 | 「和 agent 的连接断了一下，正在重连；已收到的输出不会丢。」 | 重连 / 停止 |
-| 无权限：目录不可读 / 找不到 | 「这个目录现在读写不了，agent 没法在里面干活。换一个目录，或检查权限后再试。」/「这个目录找不到了。换一个目录，或把目录放回去再试。」 | 换目录 / 重试 |
-| 通知（桌面，窗口不在前台时） | 「轮完成：<会话标题> · 2 分 10 秒」/「失败：<会话标题>」/「已停止：<会话标题>」 | 点通知回到该会话 |
+| Loading (startup / connecting to output / resuming follow-up) | "Starting Claude Code…" / "Connecting to agent output…" / "Resuming this session…"; after 10 seconds add "Still waiting for the agent to respond" | Stop |
+| Empty: no projects | "No projects yet. Add a local code directory and I'll remember it." | Add project |
+| Empty: project has no sessions | "This project has no sessions yet. Describe one task and let the agent get to work." + example goals | New session |
+| Running · Turn N | Status line "Running · Turn N · Worked for 0:42" + **live process expanded by default** ("Collapse process" available); consecutive tool calls / thinking merged into work runs, collapsed by default; bottom input available (placeholder "This turn is still running — you can keep typing (queued by default; switch to direct send if needed)") | Send; secondary button on status bar: Stop |
+| Appended message: Waiting to send (queued) | Tray card "Waiting to send · will send after Turn N" | Send now / Edit / Delete |
+| Appended message: Sending (sending) | Card "Sending…" (no spinner for 200 ms after clicking) | — |
+| Appended message: Delivered (delivered) | Card leaves the tray and enters the timeline as a user message (Direct: enters current turn; Queue: new turn) | — |
+| Appended message: Send failed (failed) | Card "Send failed · click Retry to send again" (card retained, not lost) | Retry / Edit / Delete |
+| Queue paused (after stop, returned) | Tray header "Queue paused · N not sent"; undelivered card "Returned · Not sent" | Resume all / Clear all / per-card Send now / Edit / Delete |
+| Completed (completed turns collapsed by default) | Final output (Markdown) → result row "Completed · Worked for 2m 10s · 2 files changed · 6 commands"; click result row / "View process" to expand (`View process (read 2 files · changed 1 file · ran 1 command)` counted by work run category); "Changes in this turn · 3 files +42 −17" collapsed by default with per-file rollup; agent self-test output (labeled "agent-reported output, not independently verified") inside the expanded view; bottom input available | Send (follow-up) / Export patch (secondary) |
+| Failed (error not collapsed) | "This turn failed. The output and changes produced so far are kept below. You can keep typing, or create a new session." + final output (if any) / result row "Failed · Worked for 35s · 0 files changed · 2 commands"; exit code only in "View process / Details", not shown in the default UI; bottom input available | Send (follow-up) / Export patch |
+| Stopped (error not collapsed) | "Stopped. The changes and output produced in this turn are retained." Result row "Stopped · Worked for 40s · 1 file changed · 2 commands"; when there is an undelivered queue, tray shows "Queue paused · N not sent" | Resume all / Send (follow-up) / Export patch |
+| Unknown end | "This turn did not end normally for an unknown reason. The output and changes produced so far are kept; check "View process" to see how far it got. You can keep typing, or create a new session." Status = Failed (does not fall back to Completed); exit code only in View process / Details | View process / Send (follow-up) / New session |
+| Follow-up resume failed | "This session cannot be resumed — the agent no longer has that context. Send the last message again (I'll start a new turn), or create a new session and start over." | Start a new turn / New session |
+| Agent rate limit / retry (reported by the agent) | One line in the running process: "Rate limited · retrying in 12s (1/3)" (LOOM does not initiate retries) | — |
+| Poor network / disconnect | "The connection to the agent dropped briefly and is reconnecting; output already received will not be lost." | Reconnect / Stop |
+| No permission: directory unreadable / not found | "This directory cannot be read or written right now, so the agent cannot work in it. Choose another directory, or check permissions and try again." / "This directory cannot be found. Choose another directory, or put the directory back and try again." | Choose directory / Retry |
+| Notification (desktop, window not in foreground) | "Turn complete: <session title> · 2m 10s" / "Failed: <session title>" / "Stopped: <session title>" | Click the notification to return to the session |
 
-**状态词表（只用这些）**：`运行中（第 N 轮）` / `已完成` / `失败` / `已停止`；空状态 `无项目` / `项目无会话`；异常单列 `续聊恢复失败`。队列卡状态：`等待发送` / `发送中…` / `已送达` / `发送失败 · 重试` / `已撤回` / `已返回 · 未发送`。
+**Status vocabulary (use only these)**: `Running (Turn N)` / `Completed` / `Failed` / `Stopped`; empty states `No projects` / `Project has no sessions`; separate exception `Follow-up resume failed`. Queue card states: `Waiting to send` / `Sending…` / `Delivered` / `Send failed · Retry` / `Withdrawn` / `Returned · Not sent`.
 
-**禁止出现的旧词（默认界面）**：实现步、实现者、验证步、验证者、验证通过、验证未通过、独立验证（作为 LOOM 结论时）、复跑验证、验证面板、验证命令、独立验证通过率、验证覆盖率、自动重试、预算、步数上限、时间上限、停滞、软上限、默认 2 步、计划卡、改一下计划、改一句再跑、重跑这步、再跑一次、目录外拦截、越界即拦、多 agent 分工、双 LLM bot、一次性任务、不做多轮、无自由聊天输入框、输入框暂不可用、运行中不可发下一句、这一轮还在跑，结束后可以继续、run_id、run_2026、退出码、approval:（原始事件）、权限档、非 OS 沙箱、不弹审批、旧原型。
+**Deprecated terms that must not appear (default UI)**: implementation step, implementer, verification step, verifier, verification passed, verification failed, independent verification (as a LOOM verdict), re-run verification, verification panel, verification command, independent verification pass rate, verification coverage, automatic retry, budget, step limit, time limit, stall, soft limit, default 2 steps, plan card, edit the plan, change one line and rerun, rerun this step, run again, out-of-directory blocking, block on boundary crossing, multi-agent division of labor, dual-LLM bot, one-shot task, no multi-turn, no free-chat input box, input box temporarily unavailable, cannot send the next message while running, this turn is still running so you can continue after it ends, run_id, run_2026, exit code, approval: (raw event), permission profile, non-OS sandbox, no approval popup, old prototype.
 
-## 极简 UI 原则
+## Minimalist UI Principles
 
-1. **每个画面唯一主按钮 = 1**：无项目 →「添加项目」；项目无会话 →「新建会话」；新建会话页 →「开始」；会话页（运行中或空闲）→「发送」（续聊 / 追加对话）；「停止」（运行中状态条上的次按钮）与「导出 patch」（会话头部次按钮）不算主按钮；侧栏导航不算主操作。
-2. **默认即最优**：agent 记住上次 / 项目默认；模型默认 = 该 agent 的默认模型，底部工具行可改（切 agent 重置模型列表）；不设预算项、不问步数 / 时间 / 验证命令。
-3. **只露三件事**：给 agent 什么、它正在 / 做了什么、留下什么。默认只露最终输出；过程完整留档在「查看过程」里、可一键展开，展开后如实完整、不美化不隐藏；agent 自测输出明确标注非独立验证。
-4. **会话是线程，不是聊天框**：时间线只拼「用户消息 + 最终输出 + 结果行」；不做换模型 / 系统提示词 / 分支 / 重生成；运行中可追加对话——消息进输入区 tray，默认排队（本轮结束后逐条自动发），可切直送；不打断、不重排 agent 内部策略。
-5. **默认视图克制**：已结束的轮默认只显示 最终输出（Markdown）→ 结果行（状态 · 工作了 X · 改动文件数 · 命令数）；运行中的轮默认展开实时过程；用户消息与错误不折叠；「查看过程」按 work run 分类计数、内部组默认折叠；展开状态按会话记忆，历史会话默认折叠；最终输出只出现一次。
-6. **壳不添戏**：不加计划卡、不加步骤编排、不给"验证通过"之类的壳自己的结论；状态只用 运行中（第 N 轮）/ 已完成 / 失败 / 已停止。
-7. **对外动作必停一次**：LOOM 自身不 commit / push / 合并 / 部署；导出 patch 是唯一出口。
-8. **状态与文本呈现**：每一态都告诉用户"发生了什么 + 下一步点什么"，不出现错误码；agent 最终输出 / 消息 Markdown 渲染显示，用户消息纯文本保留换行，diff / patch / 命令输出等宽纯文本；HTML 转义防注入；流式不闪烁、回放一致。
-9. **轻壳不臃肿**：不加装饰、不做文件树；左栏只有「项目 → 会话」可展开树；动效只用于状态变化提示。
-10. **桌面性能就是体验**：冷启动、内存 / 资源占用、操作响应、输出流延迟、本地目录访问与快捷键都有可测预算（见下表）；agent 运行在后台继续、切走 / 最小化不中断、轮结束 / 失败 / 停止有系统通知；代码只在本机读写。
+1. **Exactly 1 primary button per screen**: no projects → "Add project"; project has no sessions → "New session"; new session page → "Start"; session page (running or idle) → "Send" (follow-up / append); "Stop" (secondary button on the running status bar) and "Export patch" (secondary button in the session header) are not primary buttons; sidebar navigation is not a primary action.
+2. **Defaults are optimal**: agents remember the last / project default; the default model = that agent's default model, changeable in the bottom tool row (switching agent resets the model list); no budget fields, no asking for steps / time / verification commands.
+3. **Show only three things**: what you give the agent, what it is doing / did, and what it leaves behind. By default show only the final output; the full process is archived in "View process" and expandable in one click, shown honestly and completely when expanded, without embellishment or hiding; agent self-test output is clearly labeled as not independently verified.
+4. **A session is a thread, not a chat box**: the timeline only combines "user message + final output + result row"; no model switching / system prompts / branching / regeneration; messages can be appended while running — they enter the composer tray, queued by default (sent automatically one by one after the turn ends), with an option for direct send; does not interrupt or reorder the agent's internal strategy.
+5. **Restrained default view**: completed turns show only final output (Markdown) → result row (status · worked for X · changed file count · command count) by default; running turns expand the live process by default; user messages and errors are not collapsed; "View process" counts by work run category with inner groups collapsed by default; expanded state is remembered per session, historical sessions collapsed by default; final output appears only once.
+6. **The shell does not add drama**: no plan cards, no step orchestration, no shell-generated verdicts such as "verification passed"; status uses only Running (Turn N) / Completed / Failed / Stopped.
+7. **External actions always stop for confirmation**: LOOM itself does not commit / push / merge / deploy; exporting a patch is the only exit.
+8. **Status and text presentation**: every state tells the user "what happened + what to click next", with no error codes; agent final output / messages render as Markdown, user messages remain plain text with line breaks preserved, diff / patch / command output remain monospaced plain text; HTML is escaped against injection; streaming does not flicker, and replay is consistent.
+9. **Light shell, not bloated**: no decoration, no file tree; the sidebar has only the "Projects → Sessions" expandable tree; motion is used only to signal state changes.
+10. **Desktop performance is experience**: cold start, memory / resource usage, interaction response, streaming latency, local directory access, and keyboard shortcuts all have measurable budgets (see table below); the agent keeps running in the background, switching away / minimizing does not interrupt, and turn completion / failure / stop triggers a system notification; code is only read and written locally.
 
-## 视觉基线（UI 精致化：第一轮 `docs/ui-polish.md`，第二轮 `docs/ui-craft.md` 优先）
+## Visual Baseline (UI Refinement: first round `docs/ui-polish.md`, second round `docs/ui-craft.md` takes precedence)
 
-本文件管「流程、文案与验收」；visual 以 `docs/ui-craft.md` 为最终口径（只改表现层，不改流程 / 功能 / 模型）。深色近单色默认：画布 #0B0C0E / 侧栏 #101113 / 表面 #15161A / 选中与浮层 #1E2024 / 发丝边 #222429，单一低饱和琥珀 `#D08A4B` 只做小标记，主按钮为中性亮面；自托管 Geist Sans + Geist Mono（SIL OFL 1.1，不走 CDN），中文回退系统字体；字阶 display 20/28 · title 18/26 · section 15/22 · body 15/24 · body-sm 13/20 · meta 12/18 · mono 13/21；左栏 272、内容列 760 居中、顶栏 56、按钮只 28/32、图标只 16/20（线性 stroke 1.5）；轮块为连续文档流（无白卡 / 无彩条），用户气泡右对齐、`工作了 X 秒 ›` 折叠行在回答上方、状态全局唯一（运行中 = 状态条；结束 = 结果行）、0 值省略；composer 深色大圆角 12 + 圆形发送钮，tray 限高 220 / 最多 2 卡 / 主操作图标 + ⋯ 菜单；内容列底部留白 156px，最后元素距 composer 顶 ≥ 24px；run_id / 退出码 / 原始命令 / 权限档长句不进默认界面；亮色并入 v0.1；第一轮 P0 的去调试残留与无开发词要求继续有效。
-- **验收**：按 `docs/ui-polish.md` P0-1…P0-12（去调试残留）+ `docs/ui-craft.md` §6 的 1–11 条判据（深色一致、琥珀 < 2%、字体落地、272/760 栅格、状态唯一、底栏不遮挡 ≥ 24px、卡片与圆角纪律、tray ≤ 2 卡、图标 16/20、四态与动效、12 状态 × 4 视口截图 + DOM 量尺 + 对比度 + 文案 grep）；视觉改动不得改变本文件 13 步走查清单的行为与文案（规范指定删改的说明句除外）。
+This document governs "flow, copy, and acceptance"; for visual details, `docs/ui-craft.md` is the final authority (visual layer only; no changes to flow / functionality / model). Dark, near-monochrome default: canvas #0B0C0E / sidebar #101113 / surface #15161A / selected and overlays #1E2024 / hairline border #222429; a single low-saturation amber `#D08A4B` only for small markers; primary buttons are neutral bright surfaces; self-hosted Geist Sans + Geist Mono (SIL OFL 1.1, not via CDN), Chinese falls back to system fonts; type scale display 20/28 · title 18/26 · section 15/22 · body 15/24 · body-sm 13/20 · meta 12/18 · mono 13/21; sidebar 272, content column 760 centered, top bar 56, buttons only 28/32, icons only 16/20 (line stroke 1.5); turn blocks form a continuous document flow (no white cards / no color bars), user bubbles right-aligned, `Worked for Xs ›` collapsed row above the answer, status appears globally only once (running = status bar; ended = result row), zero values omitted; composer dark large radius 12 + circular send button, tray max height 220 / at most 2 cards / primary action icon + ⋯ menu; content column bottom padding 156px, last element ≥ 24px from composer top; run_id / exit code / raw command / permission profile long sentences do not enter the default UI; light theme included in v0.1; first-round P0 requirements to remove debug leftovers and dev terms remain in effect.
+- **Acceptance**: according to `docs/ui-polish.md` P0-1…P0-12 (remove debug leftovers) + `docs/ui-craft.md` §6 criteria 1–11 (dark consistency, amber < 2%, fonts in place, 272/760 grid, status uniqueness, bottom bar does not overlap ≥ 24px, card and radius discipline, tray ≤ 2 cards, icons 16/20, four states and motion, 12 states × 4 viewports screenshots + DOM measurements + contrast + copy grep); visual changes must not alter the behavior or copy of the 13-step walkthrough checklist in this document (except explanatory sentences that the spec explicitly removes or changes).
 
-## 桌面性能原则与预算（建议值，待实测验证）
+## Desktop Performance Principles and Budgets (Suggested Values, Pending Measurement)
 
-| 项 | 体验要求 | 建议值（待验证） | 怎么测 |
+| Item | Experience requirement | Suggested value (pending verification) | How to measure |
 | --- | --- | --- | --- |
-| 冷启动 | 双击到可操作 | 冷启动 ≤ 1.5 秒；热启动（已常驻）≤ 0.5 秒 | 桌面壳重复启动 20 次取中位数与 P90 |
-| 空载内存 | 待机不占资源 | **进程树私有工作集**（私有工作集，按进程树求和、共享页不重复计）≤ 300 MB——**实测约 113 MB 达标**；私有提交约 189 MB 作补充说明；各进程 WorkingSet 直接相加的 442 MB 口径作废（口径与测法见下） | 无会话、窗口可见、静置 ≥ 5 分钟；逐 PID 取 `WorkingSetPrivate` 求和（PowerShell 示例见下）；取中位数与 P90 |
-| 任务内存峰值 | 跑会话不拖垮机器 | 单个会话进行中：界面进程树**私有工作集合计**峰值 ≤ 800 MB（外部 agent 进程另计） | 会话全程采样取峰值（待补测） |
-| CPU 空闲 | 无会话时不占 CPU | 无会话时 CPU 空闲 < 1%（参考实测：0.48% 单核 / 0.03% 整机） | 空载 60 秒 / 5 分钟平均 |
-| 操作响应 | 每次点击 / 按键立即有反馈 | 点击或按键 → 界面反馈 ≤ 100 毫秒；切换会话 / 打开历史会话 ≤ 200 毫秒（1000 条内） | 录制交互时间线 |
-| 输出流延迟 | agent 输出实时上屏 | agent 输出产生到界面显示：P50 ≤ 500 毫秒，P95 ≤ 2 秒；断线恢复后 2 秒内补齐漏掉的输出 | 埋点对比时间戳与渲染时间戳 |
-| 本地目录访问 | 目录直读、diff 秒开 | 选目录后 ≤ 1 秒开始读取；≤ 500 文件 / 1 万行的 diff 渲染 ≤ 300 毫秒，更大 diff 折叠 / 虚拟滚动不卡顿 | 用 500 文件 / 1 万行样本仓库测 |
-| 快捷键 | 核心操作不碰鼠标也能完成 | 至少 5 个高频操作有快捷键且符合平台习惯：添加项目、新建会话、发送、停止、导出 patch；全部可键盘到达 | 只用键盘完成一次标准会话 |
-| 后台运行与通知 | 切走 / 最小化不中断 agent 会话 | 最小化或切换窗口时外部 agent 继续跑；轮结束 / 失败 / 停止时发系统通知，点通知回到该会话 | 人工走查 |
-| 隐私边界 | 代码不离开本机 | LOOM 本身不上传项目代码；界面明示"只在本机读写这个目录" | 人工走查 + 网络抓包抽查 |
+| Cold start | Double-click to usable | Cold start ≤ 1.5s; warm start (already resident) ≤ 0.5s | Launch the desktop shell 20 times; take median and P90 |
+| Idle memory | Standby uses no resources | **Process tree private working set** (private working set, summed over the process tree; shared pages not double-counted) ≤ 300 MB — **measured about 113 MB, meets target**; private commit about 189 MB as supplementary note; the obsolete method of directly adding WorkingSet across processes gives 442 MB and is invalid (definition and measurement below) | No sessions, window visible, idle ≥ 5 minutes; sum `WorkingSetPrivate` per PID (PowerShell example below); take median and P90 |
+| Task memory peak | Running sessions does not bring down the machine | Single session in progress: UI process tree **private working set total** peak ≤ 800 MB (external agent process counted separately) | Sample throughout the session and take the peak (pending measurement) |
+| CPU idle | No CPU usage when there are no sessions | CPU idle < 1% with no sessions (reference measurement: 0.48% single core / 0.03% whole machine) | Average over 60 seconds / 5 minutes idle |
+| Interaction response | Every click / keypress gives immediate feedback | Click or keypress → UI feedback ≤ 100 ms; switch session / open historical session ≤ 200 ms (within 1000 items) | Record an interaction timeline |
+| Streaming latency | Agent output appears in real time | Agent output produced to UI displayed: P50 ≤ 500 ms, P95 ≤ 2s; after reconnect, missed output is filled within 2 seconds | Instrument and compare production timestamp with render timestamp |
+| Local directory access | Read directories directly, open diffs instantly | Start reading within ≤ 1s after choosing a directory; render diff of ≤ 500 files / 10k lines in ≤ 300 ms; larger diffs collapse / virtual-scroll without stutter | Test with a sample repo of 500 files / 10k lines |
+| Keyboard shortcuts | Core actions can be completed without a mouse | At least 5 frequent actions have shortcuts that follow platform conventions: Add project, New session, Send, Stop, Export patch; all reachable by keyboard | Complete a standard session using only the keyboard |
+| Background running and notifications | Switching away / minimizing does not interrupt the agent session | The external agent keeps running when minimized or when switching windows; turn completion / failure / stop sends a system notification; clicking the notification returns to the session | Manual walkthrough |
+| Privacy boundary | Code never leaves the machine | LOOM itself does not upload project code; the UI states "Reads and writes this directory locally only" | Manual walkthrough + network capture spot check |
 
-以上数值均为**建议值，待实测验证**；实测后在此更新。
+All values above are **suggested values pending measurement**; update this document after measurement.
 
-### 空载内存口径（与任务内存峰值共用；2026-12-31 老板拍板收口）
+### Idle Memory Definition (shared with task memory peak; finalized by owner 2026-12-31)
 
-- **口径（唯一判定）**：**进程树私有工作集**（private working set，`WorkingSetPrivate`，与 Windows 任务管理器「内存」列同类）——**按应用进程树求和、共享页不重复计**。**实测空载约 113 MB，300 MB 预算达标。**
-- **补充说明（不参与判定）**：私有提交（`PrivateMemorySize64`）约 189 MB，同时报告作对照。
-- **作废口径**：不再使用「各进程 WorkingSetSize / RSS 直接相加」（442 MB 那组数）——它把跨进程共享页重复计数；任何文档、截图、报告引用 442 MB 口径的结论一律作废（历史归档不改，以本条为准）。
-- **进程树范围**：壳 exe + WebView / 渲染进程 + 常驻辅助进程 + conhost 等；**不含外部 agent 进程**。
-- **怎么测（可复现）**：
-  1. 无会话运行、窗口可见、应用静置（空载 ≥ 5 分钟为先，60 秒为快速冒烟）；
-  2. 列出应用进程树全部 PID（`$pids`），逐 PID 取私有工作集并求和（PowerShell 示例）：
+- **Definition (sole criterion)**: **process tree private working set** (private working set, `WorkingSetPrivate`, same category as the Windows Task Manager "Memory" column) — **summed over the application process tree, shared pages not double-counted**. **Measured idle about 113 MB, meets the 300 MB budget.**
+- **Supplementary note (not part of the verdict)**: private commit (`PrivateMemorySize64`) about 189 MB, reported alongside for comparison.
+- **Obsolete definition**: no longer use "directly add WorkingSetSize / RSS across processes" (the 442 MB figure) — it double-counts shared pages across processes; any document, screenshot, or report conclusion citing the 442 MB definition is invalid (historical archives are not changed; this clause is authoritative).
+- **Process tree scope**: shell exe + WebView / renderer process + resident helper processes + conhost, etc.; **excludes external agent processes**.
+- **How to measure (reproducible)**:
+  1. Run with no sessions, window visible, application idle (≥ 5 minutes idle first; 60 seconds for a quick smoke check);
+  2. List all PIDs in the application process tree (`$pids`), fetch each PID's private working set, and sum (PowerShell example):
      ```powershell
      Get-CimInstance Win32_PerfFormattedData_PerfProc_Process | Where-Object { $_.IDProcess -in $pids } |
-       Measure-Object WorkingSetPrivate -Sum          # 判定值：进程树私有工作集合计（KB→MB）
-     (Get-Process -Id $pids).PrivateMemorySize64 | Measure-Object -Sum   # 补充：私有提交合计
+       Measure-Object WorkingSetPrivate -Sum          # Criterion: process tree private working set total (KB→MB)
+     (Get-Process -Id $pids).PrivateMemorySize64 | Measure-Object -Sum   # Supplementary: private commit total
      ```
-  3. 取中位数与 P90（至少 5 次采样或连续采样窗口）；报告注明采样窗口与 PID 清单；
-  4. 禁止把各进程 WorkingSet / RSS 之和填进「空载内存」。
-- **已测参考（2026-12-29，qa 独立实测，SPIKE 测量壳，60 秒空闲）**：进程树私有工作集合计 **113.3 MB**（300 MB 预算的 38%，**达标**）、私有提交合计 **188.9 MB**（63%，补充说明）；同次各进程 WorkingSetSize 直接相加 441.5 MB 仅作口径对照、**已作废不作判定**。
-- **仍待补测**：5 分钟空闲稳定值；真实会话执行中界面进程树私有工作集峰值（≤ 800 MB 预算）；热启动等其余项。
+  3. Take median and P90 (at least 5 samples or a continuous sampling window); report the sampling window and PID list;
+  4. Do not put the sum of per-process WorkingSet / RSS into "idle memory".
+- **Measured reference (2026-12-29, independent QA measurement on the SPIKE measurement shell, 60 seconds idle)**: process tree private working set total **113.3 MB** (38% of the 300 MB budget, **meets target**), private commit total **188.9 MB** (63%, supplementary note); the same run's direct sum of per-process WorkingSetSize was 441.5 MB, for definition comparison only, **invalid and not used for the verdict**.
+- **Still pending measurement**: stable value after 5 minutes idle; peak UI process tree private working set during a real session (≤ 800 MB budget); warm start and other items.
 
-## 老板试用版范围（2026-12-30 最终定调后更新，不等同 v0 验收）
+## Owner Trial Build Scope (updated after final direction 2026-12-30; not equivalent to v0 acceptance)
 
-老板试用版用于以真实小任务补 C1 证据（材料见 `docs/discovery/owner-trial-kit.md`，其中旧口径以本文件与 `docs/prd.md` 为准），**不构成本文件的 v0 验收通过**；缺失项如实标为已知缺口。
+The owner trial build is used to add C1 evidence with real small tasks (materials in `docs/discovery/owner-trial-kit.md`; where older definitions conflict, this document and `docs/prd.md` take precedence), and **does not constitute v0 acceptance for this document**; missing items are honestly marked as known gaps.
 
-- **必须有**：
-  - 轻工作台壳：左栏「项目 → 会话」可展开树（项目行可展开 / 折叠；展开显示会话标题 · 状态 · 轮数 / 时间；点击会话打开；项目行可新建会话；展开状态记忆；状态实时更新；会话多时滚动、标题截断）+ 无项目 / 项目无会话两种空状态各有文案与唯一主按钮；再次打开无需重选目录。
-  - 多会话与多轮：项目内多个会话；新建会话只问一句话目标 + 选外部 agent（默认已选可改）+ 主按钮「开始」；会话页底部输入框**始终可用**——空闲续聊（占位「继续说点什么…」），**运行中可追加对话**（消息进输入框上方 tray：`等待发送` → 自动按序 `已送达`；默认排队、可切直送；`发送现在` / `编辑` / `删除`；停止时队列暂停、未送达卡 `已返回 · 未发送` + `全部继续` / `全部清除`）；续聊 / 追加 resume 同一 agent 会话、上下文延续；随时「停止」。
-  - 会话时间线默认视图：**已结束的轮默认折叠为 最终输出（Markdown 渲染）+ 结果行（`已完成 · 工作了 X · 改动 N 个文件 · 命令 N 条`）**，点击结果行 /「查看过程」展开（work run 分类计数、命令输出默认截断按需展开、展开状态按会话记忆、重开默认折叠）；**运行中的轮默认展开**实时过程（可收起）；用户消息与错误不折叠；最终输出不重复（流式预览去重）；「本轮改动 · N 个文件 +X −Y」默认折叠、按文件 rollup；agent 输出的 Markdown 渲染后显示（不露原始标记），用户消息纯文本保留换行，diff / patch / 命令输出等宽纯文本，HTML 转义，流式不闪烁、回放一致。
-  - 每轮结束：状态（已完成 / 失败 / 已停止）+ 结果行 + 本轮改动（diff 卡默认折叠、按文件 rollup：文件头 +N −M、复制路径）+ agent 自测输出（明确标注「agent 自报输出，非独立验证」）+ 查看过程（work run 分类计数、内部默认折叠、命令输出截断按需展开）。
-  - 会话导出 patch（累计改动）+ 会话 / 每轮留档（events / meta / 输出 / diff / patch）可回看、可重新打开续聊。
-  - 界面底线：每个画面唯一主按钮 = 1、旧词（见「禁止出现的旧词」）0 处、错误不用错误码。
-- **可延后（不阻塞试用，记为已知缺口）**：模板一键套用；加载超 10 秒补句与无权限 / 断线 / 续聊恢复失败专用文案（若触发则记录）；全部桌面形态项（Tauri 壳、冷启动、内存、快捷键、后台运行通知、diff 折叠 / 虚拟滚动、1000 条会话历史）。
-- **不在 v0（试用不涉及，也不当作缺口）**：通用聊天能力（换模型 / 系统提示词 / 分支 / 重生成）、会话内换 agent、同一会话并行多轮、计划编辑、暂停、单步纠偏、文件树、团队共享、多 agent 协作 / 编排、外部 connector、非 code 场景、LOOM 独立验证 / 复跑验证 / 验证命令 / 自动重试 / 预算 / 停滞检测 / 目录拦截门。
+- **Required**:
+  - Light workbench shell: sidebar "Projects → Sessions" expandable tree (project rows expand / collapse; expanded shows session title · status · turn count / time; click a session to open; project row can create a new session; expanded state remembered; status updates in real time; sidebar scrolls with many sessions and truncates titles) + the two empty states (no projects / project has no sessions) each have copy and exactly one primary button; reopening does not require choosing the directory again.
+  - Multiple sessions and multiple turns: multiple sessions in a project; creating a session asks only for a one-sentence goal + external agent (default preselected and changeable) + primary button "Start"; the bottom input box on the session page is **always available** — idle follow-up (placeholder "Say something else…"), **append while running** (messages enter the tray above the input box: `Waiting to send` → sent in order and `Delivered`; Queue by default, switchable to Direct; `Send now` / `Edit` / `Delete`; on stop the queue pauses, undelivered cards `Returned · Not sent` + `Resume all` / `Clear all`); follow-up / append resumes the same agent session, preserving context; "Stop" at any time.
+  - Session timeline default view: **completed turns collapsed by default to final output (Markdown rendered) + result row (`Completed · Worked for X · N files changed · N commands`)**, clicking the result row / "View process" expands it (work run category counts, command output truncated by default and expandable on demand, expanded state remembered per session and collapsed by default on reopen); **running turns expand the live process by default** (collapsible); user messages and errors not collapsed; final output not duplicated (streamed preview deduplication); "Changes in this turn · N files +X −Y" collapsed by default with per-file rollup; agent Markdown rendered (no raw markers showing), user messages plain text with line breaks preserved, diff / patch / command output monospaced plain text, HTML escaped, streaming does not flicker, replay consistent.
+  - At the end of each turn: status (Completed / Failed / Stopped) + result row + changes in this turn (diff card collapsed by default, per-file rollup: file header +N −M, copy path) + agent self-test output (clearly labeled "agent-reported output, not independently verified") + View process (work run category counts, inner groups collapsed by default, command output truncated and expandable on demand).
+  - Session export patch (cumulative changes) + session / per-turn archive (events / meta / output / diff / patch) viewable and reopenable for follow-up.
+  - UI baseline: exactly 1 primary button per screen, 0 occurrences of deprecated terms (see "Deprecated terms that must not appear"), errors do not use error codes.
+- **Can be deferred (does not block the trial; recorded as known gaps)**: one-click template apply; loading > 10s addendum and dedicated copy for no permission / disconnect / follow-up resume failure (record if triggered); all desktop-form items (Tauri shell, cold start, memory, shortcuts, background notifications, diff collapsing / virtual scrolling, 1000-session history).
+- **Not in v0 (not part of the trial and not counted as gaps)**: general-purpose chat capabilities (model switching / system prompts / branching / regeneration), switching agents mid-session, parallel turns in one session, plan editing, pause, single-step correction, file tree, team sharing, multi-agent collaboration / orchestration, external connectors, non-code scenarios, LOOM independent verification / re-run verification / verification commands / automatic retry / budget / stall detection / directory blocking gate.
 
-## 旧 C1 证据缺口状态（2026-12-31 收口）
+## Old C1 Evidence Gap Status (closed 2026-12-31)
 
-- 原 C1 剩余证据缺口——**真人录屏、费用估算、py-duration 失败分析**——在壳化后标注为**「不再单独补」**：由**老板本人试用 + 现有实测数据**替代。
-- **py-duration 失败分析作废**：壳化后 LOOM 不设步数 / 时间预算（这些归 agent 与用户），该分析对应的预算场景已不存在。
-- 历史归档（`docs/discovery/`）保持原样不改，以本条为准。
+- The remaining original C1 evidence gaps — **human screen recording, cost estimate, py-duration failure analysis** — are marked **"not being filled separately"** after the shell direction: replaced by **the owner's own trial + existing measured data**.
+- **py-duration failure analysis is obsolete**: after switching to the shell, LOOM sets no step / time budget (those belong to the agent and the user), so the budget scenario for that analysis no longer exists.
+- Historical archives (`docs/discovery/`) remain unchanged; this clause is authoritative.
 
-## 体验验收项（QA 逐条判定）
+## Experience Acceptance Items (QA determines item by item)
 
-- [ ] **每会话用户手填字段数 = 0（除首轮一句话目标）**：新建会话页只有目标输入 + 一行摘要（agent · 权限 · 模型 ›）+ 开始；**首屏不出现平铺的 agent / 权限大卡**、说明段落；无验证命令、无步数 / 时间输入、无计划卡；已添加项目再次打开无需重选目录。
-- [ ] **模型选择器**：位于 composer 底部工具行左侧、与 agent chip 并排（`模型名 ▾`，16 chevron）；**随所选 agent 变**——切 Claude Code / Codex（DSH 待接入）时列表重置为该 agent 可用模型并回到默认模型；新建会话页与会话页同一控件；会话记住所选模型，续聊 / 重开沿用；无列表时显示只读「默认」；Codex 只有默认项「默认（由 Codex 配置决定）」。
-- [ ] **Composer 是视觉主体**：新建会话页与会话页输入框宽 760、radius 16、空时 min-h 68、padding 16 18 10；底部工具行高 36 左右分布（左 agent / 模型 / 权限，右 开始 / 圆形发送钮）；新建页不展开「高级」大卡，完全访问收在风险折叠里。
-- [ ] 新会话：点击 + 输入 ≤ 3 次（新建会话 + 开始 + 导出 / 标记接受，不含写目标）；首次含添加项目 ≤ 5 次；续聊轮 ≤ 2 次（聚焦输入框 + 发送，不含写消息）。
-- [ ] 每个画面主按钮数 = 1；界面中「禁止出现的旧词」0 处；不出现「最多 X 步 / 最多 X 秒」字样或输入；无「验证通过 / 验证未通过」等 LOOM 结论。
-- [ ] **左栏可展开树**：项目行可展开 / 折叠；展开显示其下会话（标题 · 状态点 · 轮数 · 时间）；点击会话打开会话页；项目行「＋」与右键菜单（新建会话 / 重命名项目 / 从列表移除项目 + 确认文案）；会话行菜单（导出 patch / 删除会话 + 确认文案）；展开 / 折叠与最后选中重启后保持；状态点优先级 失败 > 运行中 > 已停止 > 已完成；未查看的已结束会话标题加粗、打开后取消；新建会话后项目自动展开并定位；长标题仅截断时 tooltip；会话 > 50 虚拟化；会话多时左栏独立滚动。
-- [ ] 项目内可建多个会话，运行中会话置顶；会话历史可回看、重新打开后内容一致。
-- [ ] **Markdown 渲染**：agent 输出（消息 / 最终输出）的标题、列表、表格、粗斜体、行内代码、代码块、链接、引用均渲染显示，不露原始标记（`#`、`**`、`| --- |` 等）；用户消息纯文本保留换行；diff / patch / 命令输出等宽纯文本；HTML 被转义不执行；流式输出期间不闪烁、不闪回原始标记；重开会话历史渲染与结束时一致。
-- [ ] **队列 tray（运行中追加）**：输入框上方 tray，**排队消息不进时间线**；默认「排队」，可切「直送当前轮」（agent 不支持时降级为排队并提示「这个 agent 不支持直送，已排队」）；五态 + 已返回：`等待发送` / `发送中…`（点击后 200ms 内不转 spinner）/ `已送达`（离队进时间线成为用户消息）/ `发送失败 · 重试` / `已撤回` / `已返回 · 未发送`；卡操作 `发送现在` / `编辑`（不丢原草稿）/ `删除` / 失败 `重试`；串行发送：前一条发出才领下一条。
-- [ ] **停止与队列**：运行中点「停止」≤ 3 秒终止当前轮 agent 进程、保留本轮已产生的改动、该轮状态变「已停止」；队列**暂停**、未送达卡标「已返回 · 未发送」、tray 头显示 `队列已暂停 · N 条未发送` + `全部继续` / `全部清除`，不自动发送也不丢；点「全部继续」或发新消息后按原顺序继续发出。
-- [ ] 续聊：输入框始终可用，占位「继续说点什么…」（空闲）/「这一轮还在跑，可以接着说（默认排队，可切直送）」（运行中）；空闲发送后同一会话新开一轮且 resume 同一 agent 会话（上下文延续）；续聊恢复失败有诚实文案与下一步。
-- [ ] **时间线默认视图**：已结束的轮默认只显示 最终输出（Markdown）→ 结果行（`已完成 · 工作了 X · 改动 N 个文件 · 命令 N 条` / 失败 / 已停止）；**运行中的轮默认展开**实时过程（可收起）；用户消息与错误**不折叠**；「查看过程」按 work run 分类计数（如 `读了 2 个文件 · 改了 1 个文件 · 跑了 1 条命令 · 工具调用 12 次，失败 1`）、内部组默认折叠、命令输出默认截断按需展开；**最终输出只出现一次**（流式预览与正式输出空白归一相同则隐藏预览，查看过程不重复最终输出）；展开状态按会话记忆、重新打开历史会话默认折叠。
-- [ ] **diff 与 rollup**：每轮「本轮改动 · N 个文件 +X −Y」默认折叠；展开后按文件 rollup，每文件卡头 = 动词 + 文件名 + `+N −M` + 复制路径，默认折叠、点开看 unified diff（等宽纯文本）；无改动正文不渲染展开器；agent 自测输出标「agent 自报输出，非 LOOM 独立验证」；项目目录以外的改动如实标出。
-- [ ] 状态词只用 运行中（第 N 轮）/ 已完成 / 失败 / 已停止；失败 / 已停止 / 未知结束 / 续聊恢复失败都诚实交代发生了什么 + 下一步，不谎报；错误解释不折叠。
-- [ ] 键盘 / 输入法：`Enter` 发送、`Shift+Enter` 换行；**输入法 composing 时按 Enter 不提交**；运行中 `Ctrl/⌘+Enter` 切换当前消息 排队 ↔ 直送；`⌘/Ctrl+N` 新建会话、`⌘/Ctrl+.` 停止、`⌘/Ctrl+Shift+E` 导出 patch；左栏 `↑/↓/←/→/Enter/Shift+F10`。
-- [ ] 自动滚动：贴底（≤ 4px）才跟随新输出；上滚即脱离并浮出 `↓ 回到最新`（有新内容时 `↓ 回到最新 · 新内容`）；滚回距底 4px 内自动恢复；程序滚动不脱离；发送消息后回到最新。
-- [ ] 复制：每条用户消息与最终输出「复制消息」（原文 Markdown）；代码块「复制代码」+「自动换行」开关；查看过程命令输出「复制输出」；diff 头部复制路径；点击后按钮内联变 ✓ 约 1.5 秒、不弹 toast；会话页「我的消息 (N)」可跳到对应轮。
-- [ ] 通知：窗口不在前台时 轮完成 / 失败 / 停止 才发系统通知（「轮完成：<会话标题> · 2 分 10 秒」/「失败：<会话标题>」/「已停止：<会话标题>」），点击回到该会话；前台不发系统通知。
-- [ ] 留档完整：会话可回看、每轮 events / meta / 完整 agent 输出 / 本轮 diff / patch 齐备；「导出 patch」导出会话累计改动；LOOM 自身不执行 commit / push / 合并 / 部署。
-- [ ] 新建会话页无通用聊天设置（无系统提示词 / 分支 / 重生成）；模型选择仅在输入框底部（随 agent 变）；全应用无文件树。
-- [ ] **新会话 composer 锚底**：新建会话页 composer 锚定主区底部（sticky bottom 0、底距 24px、宽 760 居中），上方内容区含项目名 + 示例 chips；640×427 下内容可滚、composer 与摘要行始终可见。
-- [ ] **添加项目对话框**：点「添加项目」弹模态对话框（路径输入 +「选择目录…」+ 取消 / 添加项目）；错误提示三种（找不到 / 读不了 / 已添加过）为行内 `--danger-text` 文案；Esc 取消、焦点进输入框并框内循环；成功后关闭并自动展开新项目；无内联输入。
-- [ ] **主题**：默认深色；设置 → 外观可选 跟随系统 / 深色 / 浅色；切浅色后 §2.2 token 生效、正文对比 ≥ 4.5:1；跟随系统随 `prefers-color-scheme` 即时切换；选择持久化、刷新无白闪。
-- [ ] **设置页最小范围**：外观（主题）/ 默认（默认 agent + 默认模型，模型随 agent 变）/ 数据（目录路径 + 复制 + 打开目录）/ 关于（版本 + 许可）；即时保存无保存按钮；不含 agent 配置、快捷键、通知、账号、语言、检查更新（列为延后）。
-- [ ] **Subagent 显示（Claude Code 2.1.357 实测）**：查看过程里显示 `子任务 N 个（进行中 x · 已完成 y）`，展开见每个 subagent 标题 / 状态 / 耗时，点开可看其过程与输出；不出现壳侧「与 subagent 对话」输入框；主会话可正常续聊让主代理再派一次；未上报的 agent 如实不显示（Codex 不上报子代理 → 不显示子代理嵌套）。
-- [ ] 内测实测：首个有用会话时间（端到端与壳操作时长分开报告）、多轮会话占比、续聊成功率、运行中追加消息送达率达标，口径见 metrics.md。
+- [ ] **User-filled fields per session = 0 (except the one-sentence first-turn goal)**: the new session page has only the goal input + one summary line (agent · permissions · model ›) + Start; **the first screen has no flat agent / permission large cards** or explanatory paragraphs; no verification commands, step / time inputs, or plan cards; reopening an already added project does not require choosing the directory again.
+- [ ] **Model selector**: located on the left side of the composer's bottom tool row, next to the agent chip (`Model name ▾`, 16px chevron); **changes with the selected agent** — switching Claude Code / Codex (DSH pending) resets the list to that agent's available models and returns to the default model; same control on the new session page and the session page; the session remembers the selected model and uses it for follow-ups / reopening; when there is no model list, show read-only "Default"; Codex has only the default item "Default (decided by Codex configuration)".
+- [ ] **Composer is the visual focus**: input box on the new session page and the session page is width 760, radius 16, min-h 68 when empty, padding 16 18 10; the bottom tool row is 36 high with left/right distribution (left: agent / model / permissions, right: Start / circular send button); the new session page does not expand a large "Advanced" card, and Full access is tucked into a collapsible risk section.
+- [ ] New session: click + type ≤ 3 actions (New session + Start + Export / mark accepted, excluding typing the goal); first time including adding a project ≤ 5; follow-up turn ≤ 2 (focus input + Send, excluding typing the message).
+- [ ] Number of primary buttons per screen = 1; 0 occurrences of "deprecated terms that must not appear" in the UI; no "up to X steps / up to X seconds" text or inputs; no LOOM verdicts such as "verification passed / verification failed".
+- [ ] **Sidebar expandable tree**: project rows expand / collapse; expanded shows their sessions (title · status dot · turn count · time); clicking a session opens the session page; project row "+" and right-click menu (New session / Rename project / Remove project from list + confirmation copy); session row menu (Export patch / Delete session + confirmation copy); expanded / collapsed state and last selection persist across restart; status dot priority Failed > Running > Stopped > Completed; unviewed completed session titles are bold and unbold after opening; after creating a session the project expands automatically and locates it; tooltip only when a long title is truncated; virtualize when sessions > 50; sidebar scrolls independently with many sessions.
+- [ ] Multiple sessions can be created in a project; running sessions are pinned to the top; session history can be reviewed, and content is identical when reopened.
+- [ ] **Markdown rendering**: headings, lists, tables, bold/italic, inline code, code blocks, links, and blockquotes in agent output (messages / final output) all render, with no raw markers showing (`#`, `**`, `| --- |`, etc.); user messages are plain text with line breaks preserved; diff / patch / command output are monospaced plain text; HTML is escaped and not executed; streaming output does not flicker or flash back to raw markers; reopening a historical session renders the same as at turn end.
+- [ ] **Queue tray (append while running)**: tray above the input box, **queued messages do not enter the timeline**; default "Queue", switchable to "Direct to current turn" (if the agent does not support it, fall back to queueing and show "This agent does not support direct send; queued instead"); five states + returned: `Waiting to send` / `Sending…` (no spinner within 200 ms of clicking) / `Delivered` (leaves the tray and becomes a user message in the timeline) / `Send failed · Retry` / `Withdrawn` / `Returned · Not sent`; card actions `Send now` / `Edit` (does not lose original draft) / `Delete` / `Retry` on failure; serial sending: the next is taken only after the previous is sent.
+- [ ] **Stop and queue**: clicking "Stop" while running terminates the current turn's agent process in ≤ 3 seconds, retains changes already produced in this turn, and sets the turn status to "Stopped"; the queue is **paused**, undelivered cards are marked "Returned · Not sent", tray header shows `Queue paused · N not sent` + `Resume all` / `Clear all`, neither auto-sending nor dropping; clicking "Resume all" or sending a new message continues sending in the original order.
+- [ ] Follow-up: the input box is always available, placeholder "Say something else…" (idle) / "This turn is still running — you can keep typing (queued by default; switch to direct send if needed)" (running); sending while idle starts a new turn in the same session and resumes the same agent session (preserving context); follow-up resume failure has honest copy and next steps.
+- [ ] **Timeline default view**: completed turns show only final output (Markdown) → result row (`Completed · Worked for X · N files changed · N commands` / Failed / Stopped) by default; **running turns expand the live process by default** (collapsible); user messages and errors are **not collapsed**; "View process" counts by work run category (e.g. `read 2 files · changed 1 file · ran 1 command · 12 tool calls, 1 failed`), inner groups collapsed by default, command output truncated by default and expandable on demand; **final output appears only once** (if streamed preview and final output match after whitespace normalization, hide the preview; View process does not include the final output again); expanded state is remembered per session, and reopening a historical session is collapsed by default.
+- [ ] **Diff and rollup**: each turn's "Changes in this turn · N files +X −Y" is collapsed by default; expanding shows a per-file rollup, each file card header = verb + filename + `+N −M` + copy path, collapsed by default, click to view the unified diff (monospaced plain text); no expander is rendered when there are no changes; agent self-test output labeled "agent-reported output, not independently verified by LOOM"; changes outside the project directory marked as-is.
+- [ ] Status words use only Running (Turn N) / Completed / Failed / Stopped; Failed / Stopped / Unknown end / Follow-up resume failed all honestly explain what happened + next steps, without false claims; error explanations are not collapsed.
+- [ ] Keyboard / IME: `Enter` sends, `Shift+Enter` inserts a newline; **pressing Enter while the IME is composing does not submit**; while running, `Ctrl/⌘+Enter` toggles the current message between Queue ↔ Direct; `⌘/Ctrl+N` new session, `⌘/Ctrl+.` stop, `⌘/Ctrl+Shift+E` export patch; sidebar `↑/↓/←/→/Enter/Shift+F10`.
+- [ ] Auto-scroll: only follow new output when at the bottom (≤ 4px); scrolling up detaches and shows `↓ Jump to latest` (when there is new content, `↓ Jump to latest · New content`); scrolling back within 4px of the bottom reattaches automatically; programmatic scrolling does not detach; sending a message returns to the latest.
+- [ ] Copy: "Copy message" on each user message and the final output (original Markdown); "Copy code" + "Wrap lines" toggle on code blocks; "Copy output" on command output in View process; copy path in the diff header; after clicking, the button turns into ✓ inline for about 1.5 seconds, with no toast; "My messages (N)" on the session page jumps to the corresponding turn.
+- [ ] Notifications: system notifications are sent on turn complete / failed / stopped only when the window is not in the foreground ("Turn complete: <session title> · 2m 10s" / "Failed: <session title>" / "Stopped: <session title>"); clicking returns to the session; no system notification when in the foreground.
+- [ ] Complete archive: sessions can be reviewed; each turn has events / meta / complete agent output / this turn's diff / patch; "Export patch" exports the session's cumulative changes; LOOM itself does not commit / push / merge / deploy.
+- [ ] The new session page has no general chat settings (no system prompt / branching / regeneration); model selection is only at the bottom of the input box (changes with agent); no file tree anywhere in the application.
+- [ ] **New session composer anchored at bottom**: on the new session page, the composer is anchored to the bottom of the main area (sticky bottom 0, 24px from the bottom, 760 wide centered), and the content area above contains the project name + example chips; at 640×427 content scrolls and the composer and summary line remain visible.
+- [ ] **Add project dialog**: clicking "Add project" opens a modal dialog (path input + "Choose folder…" + Cancel / Add project); three error messages (not found / cannot read / already added) are inline `--danger-text` copy; Esc cancels, focus enters the input box and cycles inside; on success it closes and automatically expands the new project; no inline input.
+- [ ] **Theme**: dark by default; Settings → Appearance offers Follow system / Dark / Light; after switching to light, §2.2 tokens apply and body contrast ≥ 4.5:1; Follow system switches immediately with `prefers-color-scheme`; selection persists and refresh has no white flash.
+- [ ] **Minimal settings page scope**: Appearance (theme) / Defaults (default agent + default model, model changes with agent) / Data (directory path + copy + open directory) / About (version + licenses); saves immediately with no Save button; excludes agent configuration, shortcuts, notifications, account, language, and update checks (listed as deferred).
+- [ ] **Subagent display (Claude Code 2.1.357 measured)**: View process shows `N subtasks (x running · y completed)`; expanding shows each subagent's title / status / duration, and clicking shows its process and output; no shell-side "chat with subagent" input box; the main session can continue normally to let the main agent dispatch another subagent; agents that do not report it show nothing (Codex does not report subagents → no subagent nesting shown).
+- [ ] Internal trial measurements: time to first useful session (end-to-end and shell operation duration reported separately), share of multi-turn sessions, follow-up success rate, delivery rate of appended messages while running meet targets; definitions in metrics.md.
 
-### 走查清单（手动走查，QA / 老板试用按序走一遍）
+### Walkthrough Checklist (manual walkthrough; QA / owner trial goes through in order)
 
-1. **首次打开**：空态文案与唯一主按钮「添加项目」→ 选临时目录 → 项目出现并自动展开，默认 agent 记住。
-2. **新建会话**：只填一句话目标；确认无验证命令 / 步数 / 时间 / 计划卡；点「开始」。
-3. **运行中过程**：实时过程默认展开、work run 默认折叠可点开、可「收起过程」；输入框旁切 排队 ↔ 直送（不支持直送的 agent 应提示并降级）。
-4. **排队消息**：运行中发 2 条 → 出现在输入框上方 tray（`等待发送`），不进时间线；点「编辑」回填不丢草稿；删 1 条；本轮结束后按序离队成为用户消息（`已送达`），串行一条一条发。
-5. **停止与暂停队列**：新轮运行中发 1 条排队 → 点「停止」→ ≤ 3 秒状态已停止、改动保留、tray 显示 `队列已暂停 · 1 条未发送` 与 `已返回 · 未发送`；点「全部继续」→ 按原顺序发出。
-6. **已结束轮默认视图**：只看到 最终输出 + 结果行；点结果行展开「查看过程」（work run 分类计数、失败数另计、命令输出默认截断、按需展开全文）；重开会话后回到默认折叠、展开状态按会话记忆。
-7. **diff**：点「本轮改动 · N 个文件 +X −Y」→ 每文件卡头（+N −M、复制路径）默认折叠 → 点开看 diff；无改动轮不出现展开器。
-8. **复制**：复制消息 / 复制代码 / 复制输出 → 按钮 1.5 秒内变 ✓、无 toast；代码块「自动换行」可切；「我的消息 (N)」跳转。
-9. **键盘 / 输入法**：中文输入法打字按 Enter 只上屏候选不提交；Enter 发送、Shift+Enter 换行；`⌘/Ctrl+N`、`⌘/Ctrl+.`、`⌘/Ctrl+Shift+E`；左栏方向键、Enter、Shift+F10。
-10. **自动滚动**：上滚脱离并出现 `↓ 回到最新`；滚回底 4px 内恢复；发送消息后回到最新。
-11. **失败 / 未知 / 续聊失败**：错误不折叠、文案含发生了什么 + 下一步（**默认界面不出现退出码 / run_id / 原始 approval 命令**，只在查看过程 / 详情）；模拟异常退出看「未知结束」文案；模拟续聊恢复失败看文案与按钮。
-12. **左栏持久化与菜单**：重启后展开 / 折叠与最后选中保持；未查看已结束标题加粗；状态点优先级；长标题 tooltip；项目行 / 会话行菜单与确认文案（移除项目 / 删除会话都不动磁盘文件）。
-13. **留档与导出**：导出 patch（累计改动）；重开会话内容与结束时一致；LOOM 自身无 commit / push。
+1. **First open**: empty-state copy and the only primary button "Add project" → choose a temporary directory → project appears and expands automatically, default agent remembered.
+2. **New session**: type only a one-sentence goal; confirm there are no verification commands / step counts / time limits / plan cards; click "Start".
+3. **Running process**: live process expanded by default, work runs collapsed by default and expandable, "Collapse process" available; switch Queue ↔ Direct next to the input box (agents that do not support direct send should show a notice and fall back).
+4. **Queued messages**: send 2 messages while running → they appear in the tray above the input box (`Waiting to send`), not in the timeline; click "Edit" to refill without losing the draft; delete 1; after this turn ends they leave the queue in order and become user messages (`Delivered`), sent serially one at a time.
+5. **Stop and pause queue**: on a new running turn send 1 queued message → click "Stop" → within ≤ 3 seconds status is Stopped, changes retained, tray shows `Queue paused · 1 not sent` and `Returned · Not sent`; click "Resume all" → sent in original order.
+6. **Completed-turn default view**: see only final output + result row; click the result row to expand "View process" (work run category counts, failures counted separately, command output truncated by default and expandable in full on demand); reopening the session returns to collapsed by default, expanded state remembered per session.
+7. **Diff**: click "Changes in this turn · N files +X −Y" → each file card header (+N −M, copy path) collapsed by default → click to view the diff; no expander for turns without changes.
+8. **Copy**: copy message / copy code / copy output → button turns ✓ within 1.5 seconds, no toast; code block "Wrap lines" toggle works; "My messages (N)" navigates.
+9. **Keyboard / IME**: typing with a Chinese IME and pressing Enter only commits candidates, does not submit; Enter sends, Shift+Enter inserts a newline; `⌘/Ctrl+N`, `⌘/Ctrl+.`, `⌘/Ctrl+Shift+E`; sidebar arrow keys, Enter, Shift+F10.
+10. **Auto-scroll**: scrolling up detaches and shows `↓ Jump to latest`; scrolling back within 4px of the bottom reattaches; sending a message returns to the latest.
+11. **Failure / unknown / follow-up failure**: error is not collapsed, copy includes what happened + next steps (**default UI shows no exit code / run_id / raw approval command**, only View process / Details); simulate an abnormal exit to see the "Unknown end" copy; simulate a follow-up resume failure to see the copy and buttons.
+12. **Sidebar persistence and menus**: expanded / collapsed state and last selection persist across restart; unviewed completed titles are bold; status dot priority; long-title tooltip; project row / session row menus and confirmation copy (removing a project / deleting a session never touches disk files).
+13. **Archive and export**: export patch (cumulative changes); reopening a session shows the same content as at the end; LOOM itself does not commit / push.
 
-### 桌面形态验收项（待真实桌面壳可用后逐条判定；数值为建议值，实测后回填）
+### Desktop Form Acceptance Items (determine item by item once a real desktop shell is available; values are suggested and to be backfilled after measurement)
 
-- [ ] 冷启动 ≤ 1.5 秒、热启动 ≤ 0.5 秒（20 次中位数）。
-- [ ] 空载内存：应用进程树**私有工作集**（private working set，按进程树求和、共享页不重复计）≤ 300 MB——实测约 113 MB 达标；私有提交约 189 MB 仅作补充；不可用各进程 WorkingSet / RSS 直接相加（442 MB 口径已作废）；5 分钟稳定值待补测。
-- [ ] 任务内存峰值：单个会话进行中界面进程树私有工作集合计峰值 ≤ 800 MB（外部 agent 进程另计）；待补测。
-- [ ] 无会话 CPU 空闲 < 1%（参考实测 0.48% 单核 / 0.03% 整机）。
-- [ ] 点击 / 按键 → 界面反馈 ≤ 100 毫秒；切换会话 ≤ 200 毫秒。
-- [ ] agent 输出到界面显示 P50 ≤ 500 毫秒、P95 ≤ 2 秒；恢复后 2 秒内补齐漏掉输出。
-- [ ] 选目录后 ≤ 1 秒开始读取；500 文件 / 1 万行 diff ≤ 300 毫秒渲染。
-- [ ] 只用键盘可完成一次标准会话；核心操作均有符合平台习惯的快捷键。
-- [ ] 最小化 / 切走时 agent 会话继续跑，轮结束 / 失败 / 停止有系统通知并可点击回到会话。
-- [ ] 界面明示代码只在本机读写。
+- [ ] Cold start ≤ 1.5s, warm start ≤ 0.5s (median of 20 runs).
+- [ ] Idle memory: application process tree **private working set** (private working set, summed over the process tree, shared pages not double-counted) ≤ 300 MB — measured about 113 MB, meets target; private commit about 189 MB is supplementary only; do not directly add WorkingSet / RSS across processes (the 442 MB definition is obsolete); 5-minute stable value pending measurement.
+- [ ] Task memory peak: single session in progress UI process tree private working set total peak ≤ 800 MB (external agent process counted separately); pending measurement.
+- [ ] CPU idle < 1% with no sessions (reference measurement 0.48% single core / 0.03% whole machine).
+- [ ] Click / keypress → UI feedback ≤ 100 ms; switch session ≤ 200 ms.
+- [ ] Agent output to UI display P50 ≤ 500 ms, P95 ≤ 2s; missed output filled within 2 seconds after reconnecting.
+- [ ] Start reading within ≤ 1s after choosing a directory; 500 files / 10k lines diff ≤ 300 ms render.
+- [ ] Complete a standard session using only the keyboard; core actions all have shortcuts that follow platform conventions.
+- [ ] Agent sessions keep running when minimized / switched away; turn complete / failed / stopped sends a system notification that can be clicked to return to the session.
+- [ ] The UI explicitly states that code is only read and written locally.

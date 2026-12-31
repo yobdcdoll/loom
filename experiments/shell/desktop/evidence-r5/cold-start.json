@@ -1,0 +1,619 @@
+{
+  "measuredAt": "2026-12-31T04:38:42.015Z",
+  "exe": "D:\\workspace\\orca-workspace\\loom\\loom-r5-build\\desktop\\dist-portable\\LOOM\\LOOM.exe",
+  "runs": 20,
+  "budgetMs": 1500,
+  "summary": {
+    "readyMs": {
+      "n": 20,
+      "min": 531,
+      "max": 1180,
+      "mean": 572.4,
+      "median": 536,
+      "p90": 567.8,
+      "p95": 613.8
+    },
+    "interactiveMs": {
+      "n": 20,
+      "min": 883,
+      "max": 1543,
+      "mean": 939.7,
+      "median": 900,
+      "p90": 984.7,
+      "p95": 1035.7
+    },
+    "sidecarReadyMs": {
+      "n": 20,
+      "min": 304,
+      "max": 746,
+      "mean": 328.4,
+      "median": 306.5,
+      "p90": 308.1,
+      "p95": 330.9
+    },
+    "pass": true,
+    "allCleanupsOk": true
+  },
+  "records": [
+    {
+      "run": 1,
+      "readyMs": 1180,
+      "interactiveMs": 1543,
+      "shellSinceMainStartMs": 1061,
+      "sidecarReadyMs": 746,
+      "readySeenAfterSpawnMs": 1186,
+      "dom": {
+        "title": "LOOM",
+        "hasGoal": true,
+        "hasAdd": true,
+        "dialogOpen": false,
+        "readyState": "complete",
+        "viewport": [
+          1280,
+          800
+        ]
+      },
+      "cdpError": null,
+      "close": {
+        "graceful": true,
+        "forced": false,
+        "exitCode": 0,
+        "exitMs": 254,
+        "sidecarAliveAfter": false,
+        "pidFileExistsAfter": false
+      },
+      "ok": true
+    },
+    {
+      "run": 2,
+      "readyMs": 536,
+      "interactiveMs": 901,
+      "shellSinceMainStartMs": 527,
+      "sidecarReadyMs": 306,
+      "readySeenAfterSpawnMs": 545,
+      "dom": {
+        "title": "LOOM",
+        "hasGoal": true,
+        "hasAdd": true,
+        "dialogOpen": false,
+        "readyState": "complete",
+        "viewport": [
+          1280,
+          800
+        ]
+      },
+      "cdpError": null,
+      "close": {
+        "graceful": true,
+        "forced": false,
+        "exitCode": 0,
+        "exitMs": 249,
+        "sidecarAliveAfter": false,
+        "pidFileExistsAfter": false
+      },
+      "ok": true
+    },
+    {
+      "run": 3,
+      "readyMs": 533,
+      "interactiveMs": 902,
+      "shellSinceMainStartMs": 525,
+      "sidecarReadyMs": 305,
+      "readySeenAfterSpawnMs": 544,
+      "dom": {
+        "title": "LOOM",
+        "hasGoal": true,
+        "hasAdd": true,
+        "dialogOpen": false,
+        "readyState": "complete",
+        "viewport": [
+          1280,
+          800
+        ]
+      },
+      "cdpError": null,
+      "close": {
+        "graceful": true,
+        "forced": false,
+        "exitCode": 0,
+        "exitMs": 264,
+        "sidecarAliveAfter": false,
+        "pidFileExistsAfter": false
+      },
+      "ok": true
+    },
+    {
+      "run": 4,
+      "readyMs": 584,
+      "interactiveMs": 1009,
+      "shellSinceMainStartMs": 575,
+      "sidecarReadyMs": 308,
+      "readySeenAfterSpawnMs": 591,
+      "dom": {
+        "title": "LOOM",
+        "hasGoal": true,
+        "hasAdd": true,
+        "dialogOpen": false,
+        "readyState": "complete",
+        "viewport": [
+          1280,
+          800
+        ]
+      },
+      "cdpError": null,
+      "close": {
+        "graceful": true,
+        "forced": false,
+        "exitCode": 0,
+        "exitMs": 254,
+        "sidecarAliveAfter": false,
+        "pidFileExistsAfter": false
+      },
+      "ok": true
+    },
+    {
+      "run": 5,
+      "readyMs": 531,
+      "interactiveMs": 883,
+      "shellSinceMainStartMs": 523,
+      "sidecarReadyMs": 305,
+      "readySeenAfterSpawnMs": 542,
+      "dom": {
+        "title": "LOOM",
+        "hasGoal": true,
+        "hasAdd": true,
+        "dialogOpen": false,
+        "readyState": "complete",
+        "viewport": [
+          1280,
+          800
+        ]
+      },
+      "cdpError": null,
+      "close": {
+        "graceful": true,
+        "forced": false,
+        "exitCode": 0,
+        "exitMs": 249,
+        "sidecarAliveAfter": false,
+        "pidFileExistsAfter": false
+      },
+      "ok": true
+    },
+    {
+      "run": 6,
+      "readyMs": 533,
+      "interactiveMs": 897,
+      "shellSinceMainStartMs": 525,
+      "sidecarReadyMs": 306,
+      "readySeenAfterSpawnMs": 541,
+      "dom": {
+        "title": "LOOM",
+        "hasGoal": true,
+        "hasAdd": true,
+        "dialogOpen": false,
+        "readyState": "complete",
+        "viewport": [
+          1280,
+          800
+        ]
+      },
+      "cdpError": null,
+      "close": {
+        "graceful": true,
+        "forced": false,
+        "exitCode": 0,
+        "exitMs": 255,
+        "sidecarAliveAfter": false,
+        "pidFileExistsAfter": false
+      },
+      "ok": true
+    },
+    {
+      "run": 7,
+      "readyMs": 535,
+      "interactiveMs": 900,
+      "shellSinceMainStartMs": 527,
+      "sidecarReadyMs": 308,
+      "readySeenAfterSpawnMs": 545,
+      "dom": {
+        "title": "LOOM",
+        "hasGoal": true,
+        "hasAdd": true,
+        "dialogOpen": false,
+        "readyState": "complete",
+        "viewport": [
+          1280,
+          800
+        ]
+      },
+      "cdpError": null,
+      "close": {
+        "graceful": true,
+        "forced": false,
+        "exitCode": 0,
+        "exitMs": 235,
+        "sidecarAliveAfter": false,
+        "pidFileExistsAfter": false
+      },
+      "ok": true
+    },
+    {
+      "run": 8,
+      "readyMs": 536,
+      "interactiveMs": 892,
+      "shellSinceMainStartMs": 527,
+      "sidecarReadyMs": 306,
+      "readySeenAfterSpawnMs": 547,
+      "dom": {
+        "title": "LOOM",
+        "hasGoal": true,
+        "hasAdd": true,
+        "dialogOpen": false,
+        "readyState": "complete",
+        "viewport": [
+          1280,
+          800
+        ]
+      },
+      "cdpError": null,
+      "close": {
+        "graceful": true,
+        "forced": false,
+        "exitCode": 0,
+        "exitMs": 249,
+        "sidecarAliveAfter": false,
+        "pidFileExistsAfter": false
+      },
+      "ok": true
+    },
+    {
+      "run": 9,
+      "readyMs": 532,
+      "interactiveMs": 883,
+      "shellSinceMainStartMs": 524,
+      "sidecarReadyMs": 306,
+      "readySeenAfterSpawnMs": 544,
+      "dom": {
+        "title": "LOOM",
+        "hasGoal": true,
+        "hasAdd": true,
+        "dialogOpen": false,
+        "readyState": "complete",
+        "viewport": [
+          1280,
+          800
+        ]
+      },
+      "cdpError": null,
+      "close": {
+        "graceful": true,
+        "forced": false,
+        "exitCode": 0,
+        "exitMs": 259,
+        "sidecarAliveAfter": false,
+        "pidFileExistsAfter": false
+      },
+      "ok": true
+    },
+    {
+      "run": 10,
+      "readyMs": 566,
+      "interactiveMs": 982,
+      "shellSinceMainStartMs": 557,
+      "sidecarReadyMs": 305,
+      "readySeenAfterSpawnMs": 576,
+      "dom": {
+        "title": "LOOM",
+        "hasGoal": true,
+        "hasAdd": true,
+        "dialogOpen": false,
+        "readyState": "complete",
+        "viewport": [
+          1280,
+          800
+        ]
+      },
+      "cdpError": null,
+      "close": {
+        "graceful": true,
+        "forced": false,
+        "exitCode": 0,
+        "exitMs": 257,
+        "sidecarAliveAfter": false,
+        "pidFileExistsAfter": false
+      },
+      "ok": true
+    },
+    {
+      "run": 11,
+      "readyMs": 534,
+      "interactiveMs": 904,
+      "shellSinceMainStartMs": 526,
+      "sidecarReadyMs": 308,
+      "readySeenAfterSpawnMs": 545,
+      "dom": {
+        "title": "LOOM",
+        "hasGoal": true,
+        "hasAdd": true,
+        "dialogOpen": false,
+        "readyState": "complete",
+        "viewport": [
+          1280,
+          800
+        ]
+      },
+      "cdpError": null,
+      "close": {
+        "graceful": true,
+        "forced": false,
+        "exitCode": 0,
+        "exitMs": 244,
+        "sidecarAliveAfter": false,
+        "pidFileExistsAfter": false
+      },
+      "ok": true
+    },
+    {
+      "run": 12,
+      "readyMs": 535,
+      "interactiveMs": 900,
+      "shellSinceMainStartMs": 527,
+      "sidecarReadyMs": 307,
+      "readySeenAfterSpawnMs": 544,
+      "dom": {
+        "title": "LOOM",
+        "hasGoal": true,
+        "hasAdd": true,
+        "dialogOpen": false,
+        "readyState": "complete",
+        "viewport": [
+          1280,
+          800
+        ]
+      },
+      "cdpError": null,
+      "close": {
+        "graceful": true,
+        "forced": false,
+        "exitCode": 0,
+        "exitMs": 253,
+        "sidecarAliveAfter": false,
+        "pidFileExistsAfter": false
+      },
+      "ok": true
+    },
+    {
+      "run": 13,
+      "readyMs": 536,
+      "interactiveMs": 900,
+      "shellSinceMainStartMs": 528,
+      "sidecarReadyMs": 307,
+      "readySeenAfterSpawnMs": 544,
+      "dom": {
+        "title": "LOOM",
+        "hasGoal": true,
+        "hasAdd": true,
+        "dialogOpen": false,
+        "readyState": "complete",
+        "viewport": [
+          1280,
+          800
+        ]
+      },
+      "cdpError": null,
+      "close": {
+        "graceful": true,
+        "forced": false,
+        "exitCode": 0,
+        "exitMs": 249,
+        "sidecarAliveAfter": false,
+        "pidFileExistsAfter": false
+      },
+      "ok": true
+    },
+    {
+      "run": 14,
+      "readyMs": 549,
+      "interactiveMs": 900,
+      "shellSinceMainStartMs": 541,
+      "sidecarReadyMs": 304,
+      "readySeenAfterSpawnMs": 556,
+      "dom": {
+        "title": "LOOM",
+        "hasGoal": true,
+        "hasAdd": true,
+        "dialogOpen": false,
+        "readyState": "complete",
+        "viewport": [
+          1280,
+          800
+        ]
+      },
+      "cdpError": null,
+      "close": {
+        "graceful": true,
+        "forced": false,
+        "exitCode": 0,
+        "exitMs": 249,
+        "sidecarAliveAfter": false,
+        "pidFileExistsAfter": false
+      },
+      "ok": true
+    },
+    {
+      "run": 15,
+      "readyMs": 536,
+      "interactiveMs": 906,
+      "shellSinceMainStartMs": 529,
+      "sidecarReadyMs": 308,
+      "readySeenAfterSpawnMs": 547,
+      "dom": {
+        "title": "LOOM",
+        "hasGoal": true,
+        "hasAdd": true,
+        "dialogOpen": false,
+        "readyState": "complete",
+        "viewport": [
+          1280,
+          800
+        ]
+      },
+      "cdpError": null,
+      "close": {
+        "graceful": true,
+        "forced": false,
+        "exitCode": 0,
+        "exitMs": 254,
+        "sidecarAliveAfter": false,
+        "pidFileExistsAfter": false
+      },
+      "ok": true
+    },
+    {
+      "run": 16,
+      "readyMs": 547,
+      "interactiveMs": 896,
+      "shellSinceMainStartMs": 539,
+      "sidecarReadyMs": 305,
+      "readySeenAfterSpawnMs": 558,
+      "dom": {
+        "title": "LOOM",
+        "hasGoal": true,
+        "hasAdd": true,
+        "dialogOpen": false,
+        "readyState": "complete",
+        "viewport": [
+          1280,
+          800
+        ]
+      },
+      "cdpError": null,
+      "close": {
+        "graceful": true,
+        "forced": false,
+        "exitCode": 0,
+        "exitMs": 254,
+        "sidecarAliveAfter": false,
+        "pidFileExistsAfter": false
+      },
+      "ok": true
+    },
+    {
+      "run": 17,
+      "readyMs": 539,
+      "interactiveMs": 900,
+      "shellSinceMainStartMs": 531,
+      "sidecarReadyMs": 309,
+      "readySeenAfterSpawnMs": 544,
+      "dom": {
+        "title": "LOOM",
+        "hasGoal": true,
+        "hasAdd": true,
+        "dialogOpen": false,
+        "readyState": "complete",
+        "viewport": [
+          1280,
+          800
+        ]
+      },
+      "cdpError": null,
+      "close": {
+        "graceful": true,
+        "forced": false,
+        "exitCode": 0,
+        "exitMs": 248,
+        "sidecarAliveAfter": false,
+        "pidFileExistsAfter": false
+      },
+      "ok": true
+    },
+    {
+      "run": 18,
+      "readyMs": 536,
+      "interactiveMs": 901,
+      "shellSinceMainStartMs": 527,
+      "sidecarReadyMs": 308,
+      "readySeenAfterSpawnMs": 546,
+      "dom": {
+        "title": "LOOM",
+        "hasGoal": true,
+        "hasAdd": true,
+        "dialogOpen": false,
+        "readyState": "complete",
+        "viewport": [
+          1280,
+          800
+        ]
+      },
+      "cdpError": null,
+      "close": {
+        "graceful": true,
+        "forced": false,
+        "exitCode": 0,
+        "exitMs": 251,
+        "sidecarAliveAfter": false,
+        "pidFileExistsAfter": false
+      },
+      "ok": true
+    },
+    {
+      "run": 19,
+      "readyMs": 536,
+      "interactiveMs": 899,
+      "shellSinceMainStartMs": 528,
+      "sidecarReadyMs": 307,
+      "readySeenAfterSpawnMs": 541,
+      "dom": {
+        "title": "LOOM",
+        "hasGoal": true,
+        "hasAdd": true,
+        "dialogOpen": false,
+        "readyState": "complete",
+        "viewport": [
+          1280,
+          800
+        ]
+      },
+      "cdpError": null,
+      "close": {
+        "graceful": true,
+        "forced": false,
+        "exitCode": 0,
+        "exitMs": 247,
+        "sidecarAliveAfter": false,
+        "pidFileExistsAfter": false
+      },
+      "ok": true
+    },
+    {
+      "run": 20,
+      "readyMs": 533,
+      "interactiveMs": 895,
+      "shellSinceMainStartMs": 525,
+      "sidecarReadyMs": 304,
+      "readySeenAfterSpawnMs": 540,
+      "dom": {
+        "title": "LOOM",
+        "hasGoal": true,
+        "hasAdd": true,
+        "dialogOpen": false,
+        "readyState": "complete",
+        "viewport": [
+          1280,
+          800
+        ]
+      },
+      "cdpError": null,
+      "close": {
+        "graceful": true,
+        "forced": false,
+        "exitCode": 0,
+        "exitMs": 247,
+        "sidecarAliveAfter": false,
+        "pidFileExistsAfter": false
+      },
+      "ok": true
+    }
+  ]
+}

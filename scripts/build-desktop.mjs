@@ -29,6 +29,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
@@ -49,6 +50,45 @@ const CLEAN = argv.has('--clean');
 const BUILD_INSTALLER = argv.has('--installer');
 
 const log = (msg) => process.stdout.write(`[build-desktop] ${msg}\n`);
+
+// Build provenance (R5-01): record the exact source commit + time so the
+// portable package can be traced back to a clean tree.
+const BUILD_STARTED_AT = new Date();
+const BUILD_COMMAND = ['node', 'scripts/build-desktop.mjs', ...process.argv.slice(2)].join(' ');
+
+function gitOutput(args) {
+  const r = spawnSync('git', args, { cwd: REPO_ROOT, encoding: 'utf8' });
+  return r.status === 0 ? r.stdout.trim() : null;
+}
+
+function getGitInfo() {
+  const commit = gitOutput(['rev-parse', 'HEAD']);
+  const branch = gitOutput(['rev-parse', '--abbrev-ref', 'HEAD']);
+  const status = gitOutput(['status', '--porcelain']);
+  const subject = gitOutput(['log', '-1', '--pretty=%s']);
+  return {
+    commit,
+    branch,
+    dirty: status !== null ? status.length > 0 : null,
+    dirtyFiles: status ? status.split(/\r?\n/).length : null,
+    subject,
+  };
+}
+
+function sha256File(file) {
+  const hash = crypto.createHash('sha256');
+  hash.update(fs.readFileSync(file));
+  return hash.digest('hex');
+}
+
+function listFilesRel(dir, base = dir, out = []) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, entry.name);
+    if (entry.isDirectory()) listFilesRel(p, base, out);
+    else if (entry.isFile()) out.push(path.relative(base, p).split(path.sep).join('/'));
+  }
+  return out;
+}
 
 function fail(msg) {
   process.stderr.write(`[build-desktop] ERROR: ${msg}\n`);
@@ -263,19 +303,19 @@ function runTauriBuild() {
   fs.writeFileSync(
     path.join(PORTABLE_DIR, 'README.txt'),
     [
-      'LOOM 便携版（Windows x64）',
+      'LOOM portable (Windows x64)',
       '',
-      '启动：双击 LOOM.exe。无需安装。',
-      '环境：Windows 10/11 x64，且系统已安装 WebView2 Runtime（Win11 自带；Win10 如缺失请先安装 Microsoft Edge WebView2 Runtime）。',
-      '     本机需已安装并登录 Claude Code（LOOM 不内置模型，也不携带 claude.exe；不随包附 claude）。',
-      '数据目录：%USERPROFILE%\\.loom（运行日志 desktop.log、可选配置 .env、项目和会话留档）。',
-      '         .env 示例见 README.md；只读键值，不打印值。',
-      '随包：app/（LOOM 服务端与生产 node_modules，裁剪了可选平台包）',
-      '      node/（node.exe v' + process.versions.node + ' + LICENSE，MIT）',
-      '      LOOM.ico（快捷方式图标）。',
-      '卸载：直接删除整个 LOOM 文件夹；数据在 %USERPROFILE%\\.loom，按需自行删除。',
-      '单实例：再次双击会聚焦已打开窗口，不会再起第二个服务。',
-      '退出：关闭窗口会终止 node 及其子进程（taskkill /T /F）；残留进程会在下次启动时清理。',
+      'Start: double-click LOOM.exe. No installation required.',
+      'Requirements: Windows 10/11 x64 with the WebView2 Runtime installed (included in Win11; on Win10, install Microsoft Edge WebView2 Runtime if missing).',
+      '     Claude Code must be installed and signed in on this machine (LOOM bundles no model and does not ship claude.exe).',
+      'Data directory: %USERPROFILE%\\.loom (desktop.log, optional .env config, project and session archives).',
+      '         See README.md for a .env example; only key names are reported, never values.',
+      'Bundled: app/ (LOOM server and production node_modules, optional platform packages trimmed)',
+      '      node/ (node.exe v' + process.versions.node + ' + LICENSE, MIT)',
+      '      LOOM.ico (shortcut icon).',
+      'Uninstall: delete the whole LOOM folder; data lives in %USERPROFILE%\\.loom and can be removed separately.',
+      'Single instance: double-clicking again focuses the open window and does not start a second server.',
+      'Exit: closing the window terminates node and its child processes (taskkill /T /F); leftover processes are cleaned up on the next start.',
       '',
     ].join('\r\n'),
     'utf8',
@@ -289,15 +329,109 @@ function runTauriBuild() {
   log(
     `portable dir: ${PORTABLE_DIR} (${mb(parts.total)}: LOOM.exe ${mb(parts.exe)}, app ${mb(parts.app)}, node ${mb(parts.node)}) assembled in ${((Date.now() - p0) / 1000).toFixed(1)}s`,
   );
-  fs.writeFileSync(
-    path.join(PORTABLE_ROOT, 'build-manifest.json'),
-    JSON.stringify(
-      { productName: conf.productName, version: conf.version, identifier: conf.identifier, builtAt: new Date().toISOString(), portableDir: PORTABLE_DIR, parts, tauriBuildSecs: Number(secs) },
-      null,
-      2,
-    ),
-  );
-  return { secs, exe, installer: null, portable: PORTABLE_DIR, parts };
+  return { secs, exe, installer: null, portable: PORTABLE_DIR, parts, tauriTarget: path.join(TAURI_DIR, 'target') };
+}
+
+/**
+ * Write portable README.txt, SHA256SUMS.txt and build-manifest.json with full
+ * provenance: source commit, build command/time/duration, sizes and SHA-256 of
+ * every delivered file (plus a single tree digest).
+ */
+function finalizePortable({ secs, parts, tauriTarget, totalSecs, stage }) {
+  const conf = JSON.parse(fs.readFileSync(path.join(TAURI_DIR, 'tauri.conf.json'), 'utf8'));
+  const git = getGitInfo();
+  const finishedAt = new Date();
+  const sha256 = {};
+  for (const rel of [
+    'LOOM.exe',
+    'LOOM.ico',
+    'app/bin/loom.js',
+    'app/package.json',
+    'app/package-lock.json',
+    'app/src/agents/codex.js',
+    'app/src/agents/claude-code.js',
+    'app/src/web/public/index.html',
+    'app/src/web/public/app.js',
+    'node/node.exe',
+    'node/LICENSE',
+  ]) {
+    const p = path.join(PORTABLE_DIR, rel);
+    if (fs.existsSync(p)) sha256[rel] = sha256File(p);
+  }
+
+  const readme = [
+    'LOOM portable (Windows x64)',
+    '',
+    'Start: double-click LOOM.exe. No installation required.',
+    'Requirements: Windows 10/11 x64 with the WebView2 Runtime installed (included in Win11; on Win10, install Microsoft Edge WebView2 Runtime if missing).',
+    '     Claude Code and/or Codex CLI must be installed and signed in on this machine (LOOM bundles no model and does not ship claude.exe or codex; no agent is bundled).',
+    'Data directory: %USERPROFILE%\\.loom (desktop.log, optional .env config, project and session archives).',
+    '         See README.md for a .env example; only key names are reported, never values.',
+    'Bundled: app/ (LOOM server and production node_modules, optional platform packages trimmed)',
+    '      node/ (node.exe v' + process.versions.node + ' + LICENSE, MIT)',
+    '      LOOM.ico (shortcut icon).',
+    'Uninstall: delete the whole LOOM folder; data lives in %USERPROFILE%\\.loom and can be removed separately.',
+    'Single instance: double-clicking again focuses the open window and does not start a second server.',
+    'Exit: closing the window terminates node and its child processes (taskkill /T /F); leftover processes are cleaned up on the next start.',
+    '',
+    'Build provenance',
+    '  Build command: ' + BUILD_COMMAND,
+    '  Source commit: ' + (git.commit ?? '(unknown)') + ' (' + (git.branch ?? '?') + ')' + (git.dirty ? ' +dirty(' + git.dirtyFiles + ')' : ' clean'),
+    '  Commit subject: ' + (git.subject ?? ''),
+    '  Build started: ' + BUILD_STARTED_AT.toISOString() + ' (UTC) / ' + BUILD_STARTED_AT.toString(),
+    '  Build finished: ' + finishedAt.toISOString() + ' (UTC)',
+    '  Build duration: total ' + totalSecs.toFixed(1) + ' s (tauri ' + Number(secs).toFixed(1) + ' s, stage ' + (stage ?? '-') + ')',
+    '  Size: total ' + parts.total + ' B (' + mb(parts.total) + ') = LOOM.exe ' + parts.exe + ' B + app ' + parts.app + ' B + node ' + parts.node + ' B',
+    '  Key file SHA-256:',
+    ...Object.entries(sha256).map(([k, v]) => `    ${v}  ${k}`),
+    '  Full file list: SHA256SUMS.txt in this directory (lists every file except SHA256SUMS.txt itself and build-manifest.json).',
+    '  File count and tree digest: build-manifest.json in this directory (a copy is also written one level up).',
+    '',
+  ].join('\r\n');
+  fs.writeFileSync(path.join(PORTABLE_DIR, 'README.txt'), readme, 'utf8');
+
+  // Full SHA-256 manifest of the delivered directory (sorted, POSIX separators).
+  // Excludes the checksum file itself and build-manifest.json so the package is self-contained:
+  // build-manifest.json is written both inside the portable directory and one level up.
+  const SUMS_EXCLUDED = ['SHA256SUMS.txt', 'build-manifest.json'];
+  const relFiles = listFilesRel(PORTABLE_DIR)
+    .filter((rel) => !SUMS_EXCLUDED.includes(rel))
+    .sort();
+  const sums = [];
+  const fileHashes = {};
+  for (const rel of relFiles) {
+    const hash = sha256File(path.join(PORTABLE_DIR, rel));
+    fileHashes[rel] = hash;
+    sums.push(`${hash}  ${rel}`);
+  }
+  const sumsText = `${sums.join('\n')}\n`;
+  fs.writeFileSync(path.join(PORTABLE_DIR, 'SHA256SUMS.txt'), sumsText, 'utf8');
+  const treeSha256 = crypto.createHash('sha256').update(sumsText, 'utf8').digest('hex');
+
+  const manifest = {
+    productName: conf.productName,
+    version: conf.version,
+    identifier: conf.identifier,
+    builtAt: finishedAt.toISOString(),
+    buildStartedAt: BUILD_STARTED_AT.toISOString(),
+    buildCommand: BUILD_COMMAND,
+    buildDurationSecs: Number(totalSecs.toFixed(1)),
+    tauriBuildSecs: Number(Number(secs).toFixed(1)),
+    git,
+    nodeVersion: process.versions.node,
+    portableDir: PORTABLE_DIR,
+    parts,
+    fileCount: relFiles.length,
+    sumsExcluded: SUMS_EXCLUDED,
+    treeSha256,
+    sha256,
+    manifestFile: 'SHA256SUMS.txt',
+    manifestPath: 'build-manifest.json',
+  };
+  const manifestText = JSON.stringify(manifest, null, 2);
+  fs.writeFileSync(path.join(PORTABLE_DIR, 'build-manifest.json'), manifestText);
+  fs.writeFileSync(path.join(PORTABLE_ROOT, 'build-manifest.json'), manifestText);
+  return { manifest, fileHashes };
 }
 
 async function main() {
@@ -308,14 +442,28 @@ async function main() {
     fs.rmSync(PORTABLE_ROOT, { recursive: true, force: true });
     fs.rmSync(path.join(TAURI_DIR, 'target'), { recursive: true, force: true });
   }
+  let stageInfo = null;
   if (!SKIP_STAGE) {
-    stageApp();
+    stageInfo = stageApp();
     await stageNode();
   }
+  let built = null;
   if (!SKIP_TAURI) {
-    runTauriBuild();
+    built = runTauriBuild();
   }
-  log(`total: ${((Date.now() - totalStart) / 1000).toFixed(1)}s`);
+  const totalSecs = (Date.now() - totalStart) / 1000;
+  if (built?.portable) {
+    const { manifest } = finalizePortable({
+      secs: built.secs,
+      parts: built.parts,
+      tauriTarget: built.tauriTarget,
+      totalSecs,
+      stage: stageInfo ? `${((stageInfo.totalBytes + 0) / (1024 * 1024)).toFixed(1)} MB app staged` : null,
+    });
+    log(`provenance: commit=${manifest.git.commit} branch=${manifest.git.branch} dirty=${manifest.git.dirty} treeSha256=${manifest.treeSha256}`);
+    log(`SHA256SUMS.txt (${manifest.fileCount} files) + README.txt provenance + build-manifest.json written to ${PORTABLE_DIR} and ${PORTABLE_ROOT}`);
+  }
+  log(`total: ${totalSecs.toFixed(1)}s`);
 }
 
 main().catch((err) => fail(err?.stack || String(err)));

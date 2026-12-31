@@ -1,54 +1,54 @@
-# LOOM 问题定义（C1 · 本地桌面壳）
+# LOOM problem definition (C1 · local desktop shell)
 
-状态：假设，未验证；内测 2 周后回填证据（2026-12-29 立项；**2026-12-30 老板最终定调：一期一个会话 = 一个外部 agent（Claude Code / Codex / DSH 之一），壳只负责包装、展示、留档；全部验证交 agent 自测、壳只展示**）  
-关联：`docs/prd.md`（取舍与范围）· `docs/experience.md`（体验）· `docs/metrics.md`（指标）
+Status: hypothesis, unvalidated; evidence to be filled after a 2-week internal trial (inception 2026-12-29; **final owner decision 2026-12-30: phase 1 is one session = one external agent (one of Claude Code / Codex / DSH); the shell is only responsible for wrapping, displaying, and archiving; all verification is left to the agent's own testing and the shell only displays it**)
+Related: `docs/prd.md` (trade-offs and scope) · `docs/experience.md` (experience) · `docs/metrics.md` (metrics)
 
-## 一句话问题
+## Problem in one sentence
 
-开发者 / 半技术使用者每周有几次小代码任务，已经把活交给本机 coding agent（Claude Code / Codex / DSH），但**没有一个地方把项目、agent、过程、改动与结果统一留住**：各家 agent 各有各的界面与记录，换个 agent 就换一套；终端输出翻起来费劲，改了什么要自己看，结果过期就散，重跑或横向对比得从头来。
+Developers / semi-technical users have several small code tasks each week and already hand the work to a local coding agent (Claude Code / Codex / DSH), but **there is no single place that keeps the project, agent, process, changes, and results together**: each agent has its own interface and records, so switching agents means switching everything; terminal output is tedious to scroll through, you have to read the changes yourself, results scatter once they go stale, and rerunning or comparing side by side means starting over.
 
-## 目标用户（C1 唯一主用户）
+## Target users (C1 sole primary user)
 
-- **谁**：开发者 + 半技术使用者（数据分析、运营技术岗、独立开发者、小团队全栈）。会写一点代码或用 AI 写代码，有本地工作目录，任务在 10-100 行量级、单目录、能被测试或运行结果判断。
-- **不是谁**：不碰代码的纯知识工作者；要做大型重构、多仓库、CI 流水线、完整 IDE 的团队；要无人值守自动提交 / 部署的人。
-- **画像三特征**：
-  1. 每周至少 2-3 次小代码任务；
-  2. 已用或想用至少一个本机 coding agent（Claude Code / Codex / DSH），会试第二个或在两个之间切换；
-  3. 自己选工具，不需要采购审批。
+- **Who**: developers + semi-technical users (data analysis, operations/tech roles, indie developers, small-team full-stack). They write some code or use AI to write code, have a local working directory, and their tasks are in the 10–100 line range, single-directory, and judgeable by tests or run results.
+- **Not who**: pure knowledge workers who don't touch code; teams doing large-scale refactors, multiple repositories, CI pipelines, or a full IDE; people who want unattended auto-commit / deploy.
+- **Three profile traits**:
+  1. At least 2–3 small code tasks per week;
+  2. Already using or wanting to use at least one local coding agent (Claude Code / Codex / DSH), and willing to try a second one or switch between two;
+  3. Choose their own tools, no procurement approval needed.
 
-## 场景与 Job
+## Scenarios and job
 
-**场景**：
+**Scenarios**:
 
-- a）仓库里有一个失败测试 / 报错：让一个本机 agent 修好；
-- b）写一个 10-50 行脚本处理一批本地文件（CSV 合并、重命名、格式清洗）；
-- c）给现有小工具加一个小功能。
+- a) a repository has a failing test / error: have a local agent fix it;
+- b) write a 10–50 line script to process a batch of local files (CSV merge, rename, format cleanup);
+- c) add a small feature to an existing small tool.
 
-**Job**：「我有一个小而明确的代码任务，我要在本机挑一个 agent 去干，能实时看到它在干什么，结束时一眼看到改了什么和它自己的测试输出，之后还能回看、导出 patch——而不是在几个终端 / 界面之间翻找、复制、记不清上次是哪个 agent 跑的。」
+**Job**: "I have a small, well-defined code task; I want to pick a local agent to do it, see in real time what it's doing, see at a glance what changed and its own test output when it finishes, and later review and export a patch — instead of rummaging between several terminals / interfaces, copying things around, or forgetting which agent ran it last time."
 
-**现在怎么做（现有替代）**：
+**How it's done now (existing alternatives)**:
 
-1. **直接用 agent 自带 CLI / IDE**（Claude Code / Codex / DSH）：执行强，但各家界面与记录割裂；同一个项目换一个 agent 就换一套历史；审改动要自己翻终端；导出 patch / 不自动提交靠自觉。
-2. **对话式 AI + 自己贴**（ChatGPT / Claude / Kimi 等）：拿到片段，自己贴进项目、装依赖、跑、报错再贴回去。
-3. **自己写**：最可控，但慢。
+1. **Use the agent's own CLI / IDE directly** (Claude Code / Codex / DSH): execution is strong, but each agent's interface and records are siloed; switching agents for the same project switches the whole history; reviewing changes means scrolling through the terminal yourself; exporting a patch / not auto-committing relies on self-discipline.
+2. **Conversational AI + paste it yourself** (ChatGPT / Claude / Kimi, etc.): get a snippet, paste it into the project yourself, install dependencies, run it, and paste errors back.
+3. **Write it yourself**: most controllable, but slow.
 
-**现有做法的损失（假设，待量化）**：跨 agent 切换、翻找改动、回忆上次用了哪个 agent、重跑对照，每次任务多花 10-20 分钟；历史留不住，结果过期即散。
+**Cost of current approaches (hypothesis, to be quantified)**: switching between agents, hunting for changes, recalling which agent was used last time, and rerunning to compare cost an extra 10–20 minutes per task; history doesn't stick around, and results scatter once stale.
 
-## 为什么现在做
+## Why now
 
-- coding agent 能力已经够用且会持续变强：壳不与 agent 竞争执行，只做各家不做或各做一套的事——跨 agent 统一入口、会话记录留档、diff 审阅、不自动提交与 patch 出口。
-- 多个本机 agent（Claude Code / Codex / DSH）并存，用户会按任务、价格、习惯挑一个，需要一个中立的统一入口与留档。
-- 本地优先 desktop app 可直接读写本机项目目录、在本机跑 agent，代码不离开本机。
+- Coding agent capability is already sufficient and will keep improving: the shell does not compete with agents on execution, it only does what the agents don't do or each does differently — a unified cross-agent entry point, session record archiving, diff review, no auto-commit, and patch export.
+- Multiple local agents (Claude Code / Codex / DSH) coexist, and users pick one by task, price, and habit, creating the need for a neutral unified entry point and archive.
+- A local-first desktop app can directly read/write local project directories and run agents locally, so code never leaves the machine.
 
-## 证据现状
+## Current state of evidence
 
-- **已确认（老板拍板，2026-12-30）**：一期「一个会话 = 一个外部 agent（Claude Code / Codex / DSH 之一），壳只包装、展示、留档」；全部验证交 agent 自测、壳只展示；LOOM 不自研 agent、不设步数 / 时间、不控重试。
-- **未验证假设**：
-  - H1：目标用户每周 ≥ 2 次小代码任务，且会用 / 愿意用至少 2 种本机 coding agent，或经常回看历史会话；
-  - H2：用户愿意在一个本地壳里管理项目、新建会话并选 agent 跑，而不是直接用 agent 原生界面；
-  - H3：「实时过程 + 每文件 diff + agent 自测输出 + 留档」比翻终端 / 聊天记录更容易审改动、找回结果；
-  - H4：会话被接受率 ≥ 70%、壳操作时长 ≤ 1 分钟、每任务手填字段数 = 0（除目标）可达。
-- **2-4 周内如何取证**（内测 5-8 人、每人 ≥ 3 个真实会话、至少 2 人用 ≥ 2 种 agent，见 metrics.md）：
-  - 会话前问："现在这事你怎么做、卡在哪"；会话后对照端到端时长、壳操作时长、人工操作数；
-  - 记录会话被接受率（按 agent 分列）、留档回看率、跨 agent 使用、用户自述"还不如直接用 agent 原生界面 / 终端"的比例；
-  - 第 2 周回访：还愿不愿意再用、第二个会话是哪一类（决定是否收窄到单一 agent / 单一任务类型）。
+- **Confirmed (owner decision, 2026-12-30)**: phase 1 is "one session = one external agent (one of Claude Code / Codex / DSH); the shell only wraps, displays, and archives"; all verification is left to the agent's own testing and the shell only displays it; LOOM does not build its own agent, does not set step / time budgets, and does not control retries.
+- **Unvalidated hypotheses**:
+  - H1: target users have ≥ 2 small code tasks per week and use / are willing to use at least 2 local coding agents, or frequently review past sessions;
+  - H2: users are willing to manage projects, create sessions, and pick an agent to run in a local shell instead of using the agent's native interface directly;
+  - H3: "real-time process + per-file diff + agent's own test output + archive" makes reviewing changes and recovering results easier than scrolling terminals / chat logs;
+  - H4: session acceptance rate ≥ 70%, shell operation time ≤ 1 minute, and manually filled fields per task = 0 (other than the goal) are achievable.
+- **How evidence will be gathered within 2–4 weeks** (5–8 internal trial users, ≥ 3 real sessions each, at least 2 users using ≥ 2 kinds of agents, see metrics.md):
+  - Before a session, ask: "How do you do this now, and where do you get stuck"; after a session, compare end-to-end duration, shell operation time, and manual operation count;
+  - Record session acceptance rate (broken down by agent), archive review rate, cross-agent usage, and the share of users who say "I'd be better off using the agent's native interface / terminal directly";
+  - Week-2 follow-up: are they still willing to use it again, and what kind of task is the second session (to decide whether to narrow to a single agent / single task type).

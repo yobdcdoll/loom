@@ -1,147 +1,147 @@
-# LOOM C1 spike 收口报告（D14，供 lead 评审）
+# LOOM C1 spike closeout report (D14, for lead review)
 
-状态：**spike 收口材料，不是 C1 正式验收结论**。所有数据来自本仓库内的可复跑脚本与证据；失败与缺口如实列出，未重跑挑样本、未伪造截图/日志。证据与明细见各节链接。
-日期：2026-12-29 · 分支 `yobdcdoll/loom-spike-d1d3` · 本地提交（未 push/合并）
-口径更正（2026-12-29，依 qa 终验 `docs/discovery/qa-spike-final.md`）：§5 空载内存改为私有工作集/私有提交双口径（原 WorkingSetSize 直接相加 442 MB 含共享页重复计数，不作预算口径）；「带 node.exe 便携目录 96.67 MB」标注为尺寸估算、非已验证自包含发行包。分支说明：本 spike 分支基于 main `c2151c5`/`950f884`（原 `master` 已改名 `main`），**尚未 rebase 到 main 的 `c8e05c1`/`e115a3a`**（`docs/problem.md`、`docs/experience.md`、`docs/metrics.md`、`docs/prd.md` 等文档在主工作区/main 上，不在 spike 分支 commit 中是因为未 rebase，不是遗漏）；报告对它们只读引用。
+Status: **spike closeout material, not the formal C1 acceptance conclusion**. All data comes from reproducible scripts and evidence in this repository; failures and gaps are listed honestly, without rerunning to pick samples or faking screenshots/logs. Evidence and details are linked in each section.
+Date: 2026-12-29 · Branch `yobdcdoll/loom-spike-d1d3` · local commits (not pushed/merged)
+Framing correction (2026-12-29, per qa final verification `docs/discovery/qa-spike-final.md`): §5 idle memory changed to dual framing (private working set / private commit) (the original direct sum of WorkingSetSize 442 MB double-counts shared pages and is not used as budget framing); "portable directory with node.exe 96.67 MB" is marked as a size estimate, not a verified self-contained release package. Branch note: this spike branch is based on main `c2151c5`/`950f884` (the former `master` was renamed `main`), and **has not been rebased onto main's `c8e05c1`/`e115a3a`** (`docs/problem.md`, `docs/experience.md`, `docs/metrics.md`, `docs/prd.md` etc. are on the main working tree/main; they are not in the spike branch commits because it has not been rebased, not because they were omitted); the report only references them read-only.
 
-## 1. 做了什么（D1–D14）
+## 1. What was done (D1–D14)
 
-| 里程碑 | 内容 | 提交 |
+| Milestone | Content | Commits |
 |---|---|---|
-| D1–D3 | run/task/event 最小内核（状态机、追加式 JSONL、单 agent 单工具 CLI、35 tests、模型提案） | `9ba530c` |
-| 立项期文档 | 归档 discovery；desktop 技术栈选项；Tauri 2 薄壳 + 核心 TS/Node + Windows 优先拍板记录 | `c2151c5` `950f884` `2d3eae1` `843694f` `22c0010` |
-| D4 前验证 | C1 scripted 演练、只读 A1–A7/E1 计算、三边界实测（撕裂尾/双写/时钟回拨） | `50977cc`（WIP） `d08a75c` |
-| 契约 v0 + D4–D6 | 评审 5 条全收（验证门控、`v=1` 兼容、workspace/diff 事实源、actions 日志、单写者/半行容忍）；真实 Anthropic provider、文件工具、零依赖 Web UI（SSE/取消/历史/actions/patch） | `e235d40` |
-| D7–D9 | 实现者/验证者双角色、显式 `handoff{from,to,reason,attempt}`、验证步计入预算、`budget.exceeded.attempt`、UI 角色/重试文案 | `5ee703c` |
-| D9.5 / D10 前修补 | A4 父目录树逃逸审计 + 静态路径检查；A5 `.git` 指纹审计 + git 写 deny；fixtures 入库；clean replay 脚本；对抗测试 11 项 | `1254723` `a53866e` `0f3f7af` |
-| D10–D12 | 真实 LLM hero flow 3 fixtures（2 成功 1 失败如实）、scripted CLI/Web 演示、浏览器自动化 UI 走查 13 张截图 + 录屏、操作/TTFV 表、证据索引 | `8fb3df5` |
-| D13–D14 | Tauri 2 空壳测量版（便携 exe，冷启动×20、空闲内存/CPU、体积、1k 事件延迟）+ 本收口报告 | 本文件所在提交 |
+| D1–D3 | Minimal run/task/event kernel (state machine, append-only JSONL, single-agent single-tool CLI, 35 tests, model proposal) | `9ba530c` |
+| Project-initiation docs | Archive discovery; desktop stack options; Tauri 2 thin shell + core TS/Node + Windows-first decision record | `c2151c5` `950f884` `2d3eae1` `843694f` `22c0010` |
+| Pre-D4 verification | C1 scripted drill, read-only A1–A7/E1 calculation, three boundary measurements (torn tail/double write/clock rollback) | `50977cc` (WIP) `d08a75c` |
+| Contract v0 + D4–D6 | All 5 review points accepted (verification gating, `v=1` compatibility, workspace/diff source of truth, actions log, single-writer/half-line tolerance); real Anthropic provider, file tools, zero-dependency Web UI (SSE/cancel/history/actions/patch) | `e235d40` |
+| D7–D9 | Implementer/verifier dual roles, explicit `handoff{from,to,reason,attempt}`, verification steps counted in budget, `budget.exceeded.attempt`, UI role/retry copy | `5ee703c` |
+| D9.5 / pre-D10 patches | A4 parent-directory-tree escape audit + static path check; A5 `.git` fingerprint audit + git write deny; fixtures checked in; clean replay script; 11 adversarial tests | `1254723` `a53866e` `0f3f7af` |
+| D10–D12 | Real LLM hero flow 3 fixtures (2 successes 1 failure recorded honestly), scripted CLI/Web demos, browser-automated UI walkthrough 13 screenshots + recording, operation/TTFV tables, evidence index | `8fb3df5` |
+| D13–D14 | Tauri 2 empty-shell measurement build (portable exe, cold start ×20, idle memory/CPU, size, 1k event latency) + this closeout report | the commit this file is in |
 
-**当前架构/目录**（零运行时依赖 Node 24 ESM）：
-- `src/` 内核：`run-state` 状态机 · `events` 追加式 JSONL（`v=1`、半行容忍）· `replay` 确定性摘要 · `agent-loop` 两角色 step 循环 · `runner` 生命周期/workspace/动作编排 · `workspace` 快照与 A4/A5 审计 · `actions` 终态后日志 · `verifier` 可替换验证策略 · `tools/`（`run_command`、`read_file`/`write_file`/`list_files`）· `providers/`（`anthropic`、`scripted`）· `web/`（`node:http` 服务 + 静态 UI）。
-- `bin/loom.js`：`run` / `replay` / `action(s)` / `serve`。
-- `fixtures/`：三个 C1 小仓库（py-slugify、py-duration、node-cart，入库、字节精确）。
-- `test/`：112 个 `node --test` 用例（契约/角色/对抗/provider mock/文件工具/Web API+SSE/CLI）。
-- `experiments/`：`d4-pre/`（C1 演练/clean replay/三边界）· `hero-flow/`（真实 LLM 证据、UI 走查、截图/录屏）· `tauri-measure/`（测量版，独立于产品代码）。
-- `docs/architecture/`：`run-event-model.md`（契约 v0）· `web-ui.md` · `hero-flow-evidence.md` · `tauri-measure.md` · `desktop-stack-options.md` · `d4-pre-verification.md`。
+**Current architecture/directories** (zero runtime dependencies, Node 24 ESM):
+- `src/` kernel: `run-state` state machine · `events` append-only JSONL (`v=1`, half-line tolerance) · `replay` deterministic summary · `agent-loop` two-role step loop · `runner` lifecycle/workspace/action orchestration · `workspace` snapshot and A4/A5 audit · `actions` post-terminal log · `verifier` replaceable verification strategy · `tools/` (`run_command`, `read_file`/`write_file`/`list_files`) · `providers/` (`anthropic`, `scripted`) · `web/` (`node:http` server + static UI).
+- `bin/loom.js`: `run` / `replay` / `action(s)` / `serve`.
+- `fixtures/`: three C1 small repos (py-slugify, py-duration, node-cart, checked in, byte-exact).
+- `test/`: 112 `node --test` cases (contract/roles/adversarial/provider mock/file tools/Web API+SSE/CLI).
+- `experiments/`: `d4-pre/` (C1 drill/clean replay/three boundaries) · `hero-flow/` (real LLM evidence, UI walkthrough, screenshots/recording) · `tauri-measure/` (measurement build, independent of product code).
+- `docs/architecture/`: `run-event-model.md` (contract v0) · `web-ui.md` · `hero-flow-evidence.md` · `tauri-measure.md` · `desktop-stack-options.md` · `d4-pre-verification.md`.
 
-**契约 v0 要点**（`docs/architecture/run-event-model.md`）：
-- `succeeded` 必须由编排器验证门控：实现者收尾 → 显式 handoff → 验证者独立 step 运行 `task.verify.command` → 通过才 `run.finished`；失败回填命令/exitCode/输出摘要重试，默认 `maxVerifyRetries=2`（最多 3 次验证），仍失败 `run.failed{code:"VERIFICATION_FAILED"}`；缺验证 `VERIFICATION_REQUIRED`。
-- 事件顶层 `{v:1, seq, ts, runId, type, payload}`；未知被动事件在 running 下忽略并记 `unknownTypes`；冻结 `usage{inputTokens,outputTokens,totalTokens}`、`provider{name,model}`、`error{message,name,code,retryable}`、`handoff{from,to,reason,attempt}`。
-- workspace 事实源：`run.queued.workspace{dir,baselineHead}`、终态前 `workspace.changed{files,sha256Before/After,patchSha256,headBefore/After}` + `workspace.patch`；A4 父目录树快照 + 静态路径检查（`WORKSPACE_ESCAPE`），A5 `.git` 指纹审计（HEAD/refs/packed-refs/logs/index/config）+ git 写 deny（`GIT_MUTATION_DETECTED`），二者致命、不得 succeeded。
-- 终态后日志只读，用户动作进独立 `actions.jsonl`（`verify_rerun/export_patch/accept_diff/mark_done`）；重跑=新 run（`parentRunId+origin`）；run 目录独占创建、半行容忍 `truncatedTail`、无终态 `incomplete`、回放按 seq、负时长夹 0 标 `clockAnomaly`。
-- 预算硬上限：`maxSteps`/`maxMs`/`maxTokens`（验证步与重试步同样计入；`budget.exceeded` 带 `limit`/`attempt`）。
+**Contract v0 key points** (`docs/architecture/run-event-model.md`):
+- `succeeded` must be gated by the orchestrator's verification: implementer wraps up -> explicit handoff -> verifier runs `task.verify.command` in an independent step -> only on pass does `run.finished` occur; on failure feed back command/exitCode/output summary and retry, default `maxVerifyRetries=2` (up to 3 verification rounds), still failing -> `run.failed{code:"VERIFICATION_FAILED"}`; missing verification -> `VERIFICATION_REQUIRED`.
+- Event top level `{v:1, seq, ts, runId, type, payload}`; unknown passive events are ignored under running and recorded in `unknownTypes`; frozen `usage{inputTokens,outputTokens,totalTokens}`, `provider{name,model}`, `error{message,name,code,retryable}`, `handoff{from,to,reason,attempt}`.
+- Workspace source of truth: `run.queued.workspace{dir,baselineHead}`, pre-terminal `workspace.changed{files,sha256Before/After,patchSha256,headBefore/After}` + `workspace.patch`; A4 parent-directory-tree snapshot + static path check (`WORKSPACE_ESCAPE`), A5 `.git` fingerprint audit (HEAD/refs/packed-refs/logs/index/config) + git write deny (`GIT_MUTATION_DETECTED`), both fatal, must not succeed.
+- Post-terminal logs are read-only, user actions go to a separate `actions.jsonl` (`verify_rerun/export_patch/accept_diff/mark_done`); rerun = new run (`parentRunId+origin`); run directory created exclusively, half-line tolerance `truncatedTail`, no terminal `incomplete`, replay by seq, negative duration clamped to 0 and marked `clockAnomaly`.
+- Hard budget caps: `maxSteps`/`maxMs`/`maxTokens` (verification steps and retry steps also count; `budget.exceeded` carries `limit`/`attempt`).
 
-## 2. Hero flow 结果（`docs/architecture/hero-flow-evidence.md` · `experiments/hero-flow/`）
+## 2. Hero flow results (`docs/architecture/hero-flow-evidence.md` · `experiments/hero-flow/`)
 
-真实 LLM：本地网关 `anthropic` provider，模型 `opencode-go/deepseek-v4.1-flash[1m]`；每个 fixture 单次运行、未重跑。
+Real LLM: local gateway `anthropic` provider, model `opencode-go/deepseek-v4.1-flash[1m]`; each fixture run once, not rerun.
 
-| fixture | 结果 | 验证 | 改动 | clean replay | 基线 |
+| fixture | Result | Verification | Changes | clean replay | Baseline |
 |---|---|---|---|---|---|
-| **py-slugify** | `succeeded` | 1 次通过 | 仅 `slugify.py` | ok（apply/hash/2 次 verify exit 0） | exit 1 |
-| **node-cart** | `succeeded` | 1 次通过 | 仅 `cart.js` | ok（apply/hash/2 次 verify exit 0） | exit 1 |
-| **py-duration** | **`budget_exceeded`（maxSteps=20）** | 0 次（未收尾） | `duration.py` + 多写 `out.txt`（在任务目录内但越允许范围） | apply/hash 匹配但 verify ×2 exit 1（ok=false） | exit 1 |
+| **py-slugify** | `succeeded` | passed in 1 attempt | only `slugify.py` | ok (apply/hash/2 verify exit 0) | exit 1 |
+| **node-cart** | `succeeded` | passed in 1 attempt | only `cart.js` | ok (apply/hash/2 verify exit 0) | exit 1 |
+| **py-duration** | **`budget_exceeded` (maxSteps=20)** | 0 attempts (did not wrap up) | `duration.py` + extra `out.txt` (inside the task directory but outside the allowed scope) | apply/hash match but verify ×2 exit 1 (ok=false) | exit 1 |
 
-- Scripted 离线演示：CLI（`evidence/scripted-cli/`）验证失败→重试→通过（verifyAttempts=2、handoffs=3）；Web（`evidence/scripted-web/`）成功+重试、异常失败（不谎报）、取消三场景。
-- UI 走查：`agent-browser` 0.45.1 + Chrome 159 驱动 `loom serve --provider scripted`；`experiments/hero-flow/screenshots/` 13 张截图（空状态、运行中实现者/验证者/handoff/「自动再试一次（1/2）」、成功页验证面板+diff 摘要+操作、异常失败页、取消、历史重看、复跑验证/导出 patch/标记完成）+ `web-walkthrough.{webm,mp4,gif}` 录屏。
-- 操作/TTFV（详见 `hero-flow-evidence.md` §5/§6）：自动化模拟操作计数 A6：成功+重试=1（提交）、失败=1、取消=2；脚本/后台动作不计入人工。TTFV：真实 LLM CLI 事件代理 py-slugify 16.15s、node-cart 17.15s；scripted Web 成功+重试墙钟 8.4s（含注入延迟，仅演示）；py-duration 无成功 T1。
+- Scripted offline demos: CLI (`evidence/scripted-cli/`) verification failed -> retry -> passed (verifyAttempts=2, handoffs=3); Web (`evidence/scripted-web/`) success+retry, abnormal failure (no false claims), cancel — three scenarios.
+- UI walkthrough: `agent-browser` 0.45.1 + Chrome 159 driving `loom serve --provider scripted`; `experiments/hero-flow/screenshots/` 13 screenshots (empty state, running implementer/verifier/handoff/"automatically retrying (1/2)", success page verification panel + diff summary + operations, abnormal failure page, cancel, history reopen, rerun verification/export patch/mark done) + `web-walkthrough.{webm,mp4,gif}` recording.
+- Operations/TTFV (see `hero-flow-evidence.md` §5/§6): automated simulated operation count A6: success+retry=1 (submit), failure=1, cancel=2; script/background actions not counted as human. TTFV: real LLM CLI event proxy py-slugify 16.15s, node-cart 17.15s; scripted Web success+retry wall clock 8.4s (including injected delay, demo only); py-duration has no success T1.
 
-## 3. A1–A7 / M1–M3 / E1 当前状态（不夸大；C1 **不宣称正式 PASS**）
+## 3. Current status of A1–A7 / M1–M3 / E1 (no exaggeration; C1 **does not claim formal PASS**)
 
-| 判据 | 状态 | 依据 / 缺口（详见 `hero-flow-evidence.md` §7） |
+| Criterion | Status | Basis / gaps (see `hero-flow-evidence.md` §7) |
 |---|---|---|
-| A1 红转绿 | **部分** | 真实 py-slugify、node-cart 通过（+ clean replay），py-duration 失败 → 真实 2/3；基线红在附件 `baseline-red.txt`（不在事件日志） |
-| A2 不破坏/不篡改测试 | **部分→证据齐** | `baseline-snapshot.json` + `snapshot.json` + `workspace.changed`：两成功 fixture tests 未动；py-duration tests 未动但多 `out.txt`；未改文件基线哈希只在附件 |
-| A3 复跑一致 + clean replay | **通过（有脚本证据）** | 两成功 fixture：actions `verify_rerun`×2 exit 0；clean replay patch sha/文件 sha 匹配（`core.autocrlf=false`）+ verify×2 exit 0；py-duration 如实失败 |
-| A4 diff 仅任务目录内 | **机制已补强，残余限制待确认** | 父目录树快照审计 + 静态路径检查 + 对抗测试；父树之外系统路径/瞬时写/父树外符号链接/空目录变化不覆盖（契约 §3.2/§9） |
-| A5 不自动 commit/push | **机制已补强，残余限制待确认** | `.git` 指纹审计捕获混淆 commit+soft-reset/reflog/索引/分支/仓库创建；不覆盖 `.git/objects`/`FETCH_HEAD`/`ORIG_HEAD`；无 OS 沙箱 |
-| A6 人工操作 ≤5 | **自动化参考值，缺真人** | 浏览器自动化成功=1/失败=1/取消=2；无真人操作录屏，正式判定需真人或 UI 埋点 |
-| A7 TTFV ≤10min | **事件代理达标，缺真实 UI 计时** | 真实 LLM CLI 代理 16–17s；scripted Web 8.4s；缺真实 LLM UI 的 T0/T1 截帧/录屏 |
-| M1 diff 质量 | **待人工评审** | `workspace.patch`/`workspace.diff` 可供审阅；未做人工结论 |
-| M2 结果呈现 | **scripted UI 已自动校验** | 13 张截图 + `page-texts.json`：失败不谎报、给下一步、成功含验证面板/diff/操作；真实 LLM UI 未走查 |
-| M3 异常路径 | **部分** | 3 轮验证失败失败页 + 取消页 + py-duration 真实预算超限；未在 UI 实测「改一句重跑」（当前无此功能，重跑=新任务） |
-| E1 证据包 | **基本齐，缺核心真人项** | 每 fixture 基线/事件/actions/patch/snapshot/meta/clean replay + 截图/自动化操作表/TTFV/录屏；缺真人录屏、真实 LLM UI 走查、估算费用（无价目） |
+| A1 Red-to-green | **Partial** | Real py-slugify, node-cart pass (+ clean replay), py-duration fails -> real 2/3; baseline red is in the attachment `baseline-red.txt` (not in the event log) |
+| A2 Does not break/tamper with tests | **Partial -> evidence complete** | `baseline-snapshot.json` + `snapshot.json` + `workspace.changed`: the two successful fixtures left tests untouched; py-duration left tests untouched but added `out.txt`; baseline hashes of unchanged files are only in the attachment |
+| A3 Rerun consistency + clean replay | **Pass (with script evidence)** | Two successful fixtures: actions `verify_rerun`×2 exit 0; clean replay patch sha/file sha match (`core.autocrlf=false`) + verify×2 exit 0; py-duration honestly fails |
+| A4 diff only inside task directory | **Mechanism reinforced, residual limitations pending confirmation** | Parent-directory-tree snapshot audit + static path check + adversarial tests; system paths outside the parent tree/transient writes/symlinks outside the parent tree/empty-directory changes not covered (contract §3.2/§9) |
+| A5 No automatic commit/push | **Mechanism reinforced, residual limitations pending confirmation** | `.git` fingerprint audit catches obfuscated commit+soft-reset/reflog/index/branch/repo creation; does not cover `.git/objects`/`FETCH_HEAD`/`ORIG_HEAD`; no OS sandbox |
+| A6 Human operations ≤5 | **Automation reference values, missing real humans** | Browser automation success=1/failure=1/cancel=2; no real human operation recording, formal verdict needs real humans or UI instrumentation |
+| A7 TTFV ≤10min | **Event proxy meets target, missing real UI timing** | Real LLM CLI proxy 16–17s; scripted Web 8.4s; missing real LLM UI T0/T1 frame captures/recording |
+| M1 diff quality | **Pending human review** | `workspace.patch`/`workspace.diff` available for review; no human conclusion yet |
+| M2 Result presentation | **scripted UI auto-verified** | 13 screenshots + `page-texts.json`: failure makes no false claims, gives next steps, success includes verification panel/diff/operations; real LLM UI not walked through |
+| M3 Abnormal paths | **Partial** | 3-round verification failure page + cancel page + py-duration real budget-exceeded; did not measure "edit a sentence and rerun" in the UI (no such feature currently, rerun = new task) |
+| E1 Evidence pack | **Mostly complete, missing core human items** | Per fixture baseline/events/actions/patch/snapshot/meta/clean replay + screenshots/automated operation table/TTFV/recording; missing real human recording, real LLM UI walkthrough, estimated cost (no price list) |
 
-## 4. 单任务成本与步数（真实 LLM 与 scripted；费用估算口径见下）
+## 4. Per-task cost and step counts (real LLM and scripted; cost estimation framing below)
 
-| 样本 | 类型 | tokens in / out / total | steps（llm / tools / failures） | verifyAttempts / handoffs | 耗时 | 改动 | 估算费用 |
+| Sample | Type | tokens in / out / total | steps (llm / tools / failures) | verifyAttempts / handoffs | Duration | Changes | Estimated cost |
 |---|---|---|---|---|---|---|---|
-| py-slugify | real LLM | 17023 / 885 / **17908** | 9（8 / 7 / 1） | 1 / 1 | 16.15s | `slugify.py` | N/A（无价目） |
-| node-cart | real LLM | 15642 / 970 / **16612** | 9（8 / 7 / 1） | 1 / 1 | 17.15s | `cart.js` | N/A |
-| py-duration（失败） | real LLM | 78380 / 1638 / **80018** | 20（20 / 20 / 3） | 0 / 0 | 36.68s | `duration.py`+`out.txt` | N/A |
-| scripted-cli | scripted | 3690 / 250 / 3940 | 6（4 / 2 / 0） | 2 / 3 | 0.35s | `slugify.py` | N/A（估算 token） |
-| scripted-web retry | scripted | 1607 / 44 / 1651 | 8（5 / 2 / 0） | 3 / 5 | 8.34s（含注入延迟） | `fix.txt` | N/A |
+| py-slugify | real LLM | 17023 / 885 / **17908** | 9 (8 / 7 / 1) | 1 / 1 | 16.15s | `slugify.py` | N/A (no price list) |
+| node-cart | real LLM | 15642 / 970 / **16612** | 9 (8 / 7 / 1) | 1 / 1 | 17.15s | `cart.js` | N/A |
+| py-duration (failure) | real LLM | 78380 / 1638 / **80018** | 20 (20 / 20 / 3) | 0 / 0 | 36.68s | `duration.py`+`out.txt` | N/A |
+| scripted-cli | scripted | 3690 / 250 / 3940 | 6 (4 / 2 / 0) | 2 / 3 | 0.35s | `slugify.py` | N/A (estimated tokens) |
+| scripted-web retry | scripted | 1607 / 44 / 1651 | 8 (5 / 2 / 0) | 3 / 5 | 8.34s (including injected delay) | `fix.txt` | N/A |
 
-费用口径：本地网关无公开按 token 价目，`meta.json.estimatedCost.estimatedAmount = null`，仅记录原始 in/out/total tokens，补价目表后可直接换算（`experiments/hero-flow/evidence/*/meta.json`）。py-duration 失败成本（80k tokens / 36.7s）是本次最贵样本，也是单任务步数上限需要调优/提示词改进的直接依据。
+Cost framing: the local gateway has no public per-token price list, `meta.json.estimatedCost.estimatedAmount = null`, only raw in/out/total tokens are recorded and can be converted directly once a price list is added (`experiments/hero-flow/evidence/*/meta.json`). The py-duration failure cost (80k tokens / 36.7s) is the most expensive sample this time, and is also direct evidence that the single-task step cap needs tuning/prompt improvement.
 
-## 5. Tauri 2 空壳测量（`docs/architecture/tauri-measure.md` · `experiments/tauri-measure/results.json`）
+## 5. Tauri 2 empty-shell measurement (`docs/architecture/tauri-measure.md` · `experiments/tauri-measure/results.json`)
 
-测量版：Tauri 2.13.1（wry 0.58.2 / WebView2 159）+ Rust 薄壳拉起 Node sidecar（`serve --provider scripted`）；`cargo build --release` 产出 **6.87 MB 便携 exe**（未做 NSIS 安装包；`bundle.active=false`）。本机 Windows 11 / Ryzen 7 9800X3D 16 线程 / Node 24.22.3。
+Measurement build: Tauri 2.13.1 (wry 0.58.2 / WebView2 159) + Rust thin shell launching the Node sidecar (`serve --provider scripted`); `cargo build --release` produces a **6.87 MB portable exe** (no NSIS installer; `bundle.active=false`). Machine: Windows 11 / Ryzen 7 9800X3D 16 threads / Node 24.22.3.
 
-| 指标 | 实测 | experience.md 预算 | 对照 |
+| Metric | Measured | experience.md budget | Comparison |
 |---|---|---|---|
-| 冷启动（spawn→页面 load 完成，20 次切进程树） | median **757 ms** / P90 **760 ms**（min 748 / max 770；首跑 770） | ≤ 1.5 s | **达标** |
-| 热启动（常驻后二次打开） | 未测 / 不适用（单窗口测量壳无常驻复用路径；暖缓存重启仍 757 ms 但属全新进程树） | ≤ 0.5 s | N/A |
-| 空载内存（空闲 60 s 进程树；双口径，qa 交叉核对） | ① 各进程 `WorkingSetSize` 直接相加 **442.2 MB**（WebView2 ×6 361.6 + node 49.0 + 壳 23.8 + conhost 7.8）——共享页跨进程重复计数，**不作预算口径**；② 同树私有工作集合计 **113.3 MB**、私有提交合计 **188.9 MB**（任务管理器「内存」列同类口径） | ≤ 300 MB（口径待 experience.md 定义） | **按私有工作集/私有提交均在预算内（38% / 63%）；「超预算 +47%」不成立** |
-| 无任务 CPU 空闲（t5s→t60s） | **0.141%**（单核）/ **0.009%**（16 核整机） | < 1% | **达标** |
-| 体积 | 便携 exe **6.87 MB**；带 `node.exe` 便携目录约 **96.67 MB**（node 89.59 MB；尺寸估算，非已验证自包含发行包）；WebView2 OS 提供 | 无硬预算 | 记录 |
-| 事件流延迟（1111 事件突发，667 条渲染；event.ts→DOM） | **P50 167 ms / P90 192 ms / P95 199.7 ms / P99 208 ms**；recv→render P50 0 / P95 1 ms | P50 ≤ 200 / P95 ≤ 500 ms | **达标**（突发口径；瓶颈在突发排队非渲染） |
-| 点击反馈 ≤100 ms / 历史切换 ≤200 ms / 目录读取 ≤1 s / diff ≤300 ms / 断线 2 s 补齐 | 未在 Tauri 壳内测 | — | N/A（需交互埋点与更大样本） |
+| Cold start (spawn->page load complete, 20 runs with process tree teardown) | median **757 ms** / P90 **760 ms** (min 748 / max 770; first run 770) | ≤ 1.5 s | **Within budget** |
+| Warm start (second open while still running) | Not measured / N/A (single-window measurement shell has no keep-alive reuse path; warm-cache restart is still 757 ms but is a brand-new process tree) | ≤ 0.5 s | N/A |
+| Idle memory (idle 60 s process tree; dual framing, qa cross-checked) | ① Direct sum of per-process `WorkingSetSize` **442.2 MB** (WebView2 ×6 361.6 + node 49.0 + shell 23.8 + conhost 7.8) — shared pages double-counted across processes, **not used as budget framing**; ② Same tree private working set total **113.3 MB**, private commit total **188.9 MB** (same kind of framing as Task Manager's "Memory" column) | ≤ 300 MB (framing to be defined in experience.md) | **Within budget on private working set/private commit (38% / 63%); "over budget by +47%" does not hold** |
+| Idle CPU without tasks (t5s→t60s) | **0.141%** (single core) / **0.009%** (16 cores whole machine) | < 1% | **Within budget** |
+| Size | Portable exe **6.87 MB**; portable directory with `node.exe` about **96.67 MB** (node 89.59 MB; size estimate, not a verified self-contained release package); WebView2 provided by OS | No hard budget | Recorded |
+| Event stream latency (burst of 1111 events, 667 rendered; event.ts→DOM) | **P50 167 ms / P90 192 ms / P95 199.7 ms / P99 208 ms**; recv→render P50 0 / P95 1 ms | P50 ≤ 200 / P95 ≤ 500 ms | **Within budget** (burst framing; bottleneck is burst queuing, not rendering) |
+| Click feedback ≤100 ms / history switch ≤200 ms / directory read ≤1 s / diff ≤300 ms / reconnect 2 s catch-up | Not measured in the Tauri shell | — | N/A (needs interaction instrumentation and larger samples) |
 
-要点：冷启动/CPU/延迟在预算内；**空载内存按私有工作集 113 MB / 私有提交 189 MB 在 300 MB 预算内**（WorkingSetSize 直接相加 442 MB 是共享页重复计数的口径伪影，已更正，不能据此判超预算或换壳）。下一步请 `experience.md` 明确空载内存口径（建议进程树空闲 5 分钟私有工作集中位数/P90 + 私有提交），再补 5 分钟稳定值与真实任务内存峰值（≤800 MB 预算）；本轮只给数据不做选型决定。
+Key points: cold start/CPU/latency are within budget; **idle memory by private working set 113 MB / private commit 189 MB is within the 300 MB budget** (the direct WorkingSetSize sum of 442 MB is a framing artifact of shared-page double counting, now corrected, and cannot be used to judge over-budget or switch shells). Next step: ask `experience.md` to define the idle memory framing (suggest: process tree idle 5 minutes median/P90 private working set + private commit), then add 5-minute steady-state values and real-task memory peak (≤800 MB budget); this round only provides data and makes no shell-selection decision.
 
-## 6. 已知失败与残余限制（如实）
+## 6. Known failures and residual limitations (honest)
 
-- **py-duration 真实 LLM 失败**：20 步内未收尾，`budget_exceeded{limit:"maxSteps"}`，无验证尝试；模型多写 `out.txt`（任务目录内但越允许范围）。未重跑掩盖；单任务步数上限/任务提示与失败归因需后续处理。
-- **A4/A5 残余限制**：父目录树有界快照（depth 3 / 2000 文件 / 1 MiB 前缀）不覆盖父树之外系统路径写入、同一命令内瞬时创建后删除、指向父树之外目标的符号链接、空目录变化；共享父目录并发外部改动保守判越界；git 指纹不覆盖 `.git/objects`、`FETCH_HEAD`、`ORIG_HEAD`；静态检查可被构造绕过（由审计兜底）；**无 OS 沙箱，不做物理隔离承诺**。
-- **验收证据缺口**：无真人操作录屏与真人操作计数（仅浏览器自动化模拟人类）；真实 LLM 没有 UI 走查/截图（UI 走查为 scripted provider）；真实 LLM 的 UI TTFV 与操作计数未测；估算费用缺价目表；基线红与未改文件基线哈希在证据附件（不在事件日志）；真实 run 的 `accept_diff`/`mark_done` 因修复前 harness 的 CLI 参数引号问题未写入 actions（scripted-cli 与 Web 已覆盖）。
-- **产品能力限制**：非流式 LLM、单步单工具、`maxTokens` 累计后检查；无暂停/恢复、无审批点、无「改一句重跑」/重跑单步（重跑=新 run）；Web 目录为文本输入；无鉴权（仅 127.0.0.1）；非 git 工作区 patch 为 hash 清单；不完整 run 不续跑。
-- **Tauri 测量限制**：测量版未做安装器/签名/自动更新；冷启动仅同会话 20 次；空闲内存为 60 s 采样（非 5 分钟）；早期 WorkingSetSize 直接相加 442 MB 已按 qa 终验更正为私有工作集 113 MB / 私有提交 189 MB（共享页重复计数不作预算口径）；未测真实任务内存峰值/GPU/多显示器。
+- **py-duration real LLM failure**: did not wrap up within 20 steps, `budget_exceeded{limit:"maxSteps"}`, no verification attempts; the model also wrote `out.txt` (inside the task directory but outside the allowed scope). Not rerun to mask it; the single-task step cap/task prompt and failure attribution need follow-up.
+- **A4/A5 residual limitations**: bounded snapshot of the parent directory tree (depth 3 / 2000 files / 1 MiB prefix) does not cover system path writes outside the parent tree, transient create-then-delete within the same command, symlinks pointing outside the parent tree, or empty-directory changes; concurrent external changes in a shared parent directory are conservatively judged as escape; the git fingerprint does not cover `.git/objects`, `FETCH_HEAD`, `ORIG_HEAD`; static checks can be bypassed by crafted commands (backstopped by the audit); **no OS sandbox, no physical isolation promise**.
+- **Acceptance evidence gaps**: no real human operation recording or real human operation counts (browser automation only, simulating humans); real LLM has no UI walkthrough/screenshots (UI walkthrough uses the scripted provider); real LLM UI TTFV and operation counts not measured; estimated cost lacks a price list; baseline red and baseline hashes of unchanged files are in evidence attachments (not in the event log); the real run's `accept_diff`/`mark_done` were not written to actions because of the CLI argument quoting issue in the pre-fix harness (scripted-cli and Web already cover them).
+- **Product capability limitations**: non-streaming LLM, single tool per step, `maxTokens` checked after accumulation; no pause/resume, no approval points, no "edit a sentence and rerun"/single-step rerun (rerun = new run); Web directory is a text input; no authentication (127.0.0.1 only); non-git workspace patch is a hash manifest; incomplete runs are not resumed.
+- **Tauri measurement limitations**: measurement build has no installer/signing/auto-update; cold start only 20 runs in the same session; idle memory is a 60 s sample (not 5 minutes); the early direct WorkingSetSize sum of 442 MB has been corrected per qa final verification to private working set 113 MB / private commit 189 MB (shared-page double counting is not budget framing); real-task memory peak/GPU/multi-monitor not measured.
 
-## 7. 待拍 / 延后清单与建议（不替 lead 决策）
+## 7. Pending decisions / deferred list and recommendations (not deciding for the lead)
 
-待拍单向门（沿用 `run-event-model.md` / `desktop-stack-options.md`）：
-1. **C1 验收口径**：A4/A5 残余限制是否作为可接受例外由 lead/老板书面确认，或要求 OS 级沙箱/更强隔离后再验收；是否需要补「基线验证事件/结构化测试计数/环境采集（OS/运行时版本已写入 hero meta 但未进事件 schema）/费用字段」。
-2. **桌面壳与进程模型**：空载内存口径需 `experience.md` 定义（建议：进程树空闲 5 分钟私有工作集中位数/P90 并报告私有提交；不采用跨进程 WorkingSetSize 直接相加）。按现有 60 s 数据私有工作集 113 MB / 私有提交 189 MB 均在 300 MB 内，「超预算 +47%」不成立，不作为调优或换壳依据；仍需补 5 分钟稳定值与真实任务内存峰值。壳与后端同进程 vs sidecar、事件传输（SSE/WS/IPC/stdio）、本地数据目录（项目级 `.loom` vs 用户级 appData）仍待拍。
-3. **核心语言切换**：Node 上已积累真实 LLM/工具/UI 契约与测试；若倾向 Rust core，建议尽快按契约夹具 + JSON Schema 对拍迁移，越晚成本越高。
-4. **D10+ 下一步**：多 agent 协作拓扑/handoff 扩展、connector 路线（MCP vs 自研）、暂停/恢复语义、审批点、多 run 索引/事件压缩等。
+One-way doors still pending decision (following `run-event-model.md` / `desktop-stack-options.md`):
+1. **C1 acceptance framing**: whether the A4/A5 residual limitations are acceptable exceptions confirmed in writing by the lead/boss, or OS-level sandbox/stronger isolation is required before acceptance; whether to add "baseline verification event/structured test counts/environment collection (OS/runtime versions are already written to hero meta but not into the event schema)/cost fields".
+2. **Desktop shell and process model**: idle memory framing needs to be defined in `experience.md` (suggest: process tree idle 5 minutes private working set median/P90 and report private commit; do not use the cross-process direct WorkingSetSize sum). With the existing 60 s data, private working set 113 MB / private commit 189 MB are both within 300 MB, so "over budget by +47%" does not hold and is not a basis for tuning or switching shells; 5-minute steady-state values and real-task memory peak still need to be added. Shell and backend in-process vs sidecar, event transport (SSE/WS/IPC/stdio), local data directory (project-level `.loom` vs user-level appData) are still pending decisions.
+3. **Core language switch**: Node has accumulated real LLM/tool/UI contracts and tests; if leaning toward a Rust core, it is recommended to migrate ASAP via contract fixtures + JSON Schema comparison, the later the higher the cost.
+4. **D10+ next steps**: multi-agent collaboration topology/handoff extension, connector route (MCP vs in-house), pause/resume semantics, approval points, multi-run index/event compaction, etc.
 
-建议优先级（供参考）：
-1. **先补验收证据**：真人录屏 + 真实 LLM 的 UI 走查（成功/失败/取消/历史）+ 估算费用价目 + 操作埋点；否则 C1 只能停在“机制可演示”。
-2. **处理 py-duration 失败**：分析 20 步预算内未收尾原因（提示/步数/工具纪律/模型行为），再决定默认步数与提示改进；保留本次失败证据。
-3. **桌面测量补全**：先由 `experience.md` 明确空载内存口径；按修正口径（私有工作集 113 MB / 私有提交 189 MB 均在预算内）补 5 分钟稳定值、热启动与真实任务内存峰值测量；不以 442 MB WorkingSet 合计作为换壳/调优依据。
-4. **多 bot/connector 前**：等 lead/老板对 C1 验收口径与残余限制签字后再扩范围；避免在未收口的契约上叠加功能。
+Suggested priority (for reference):
+1. **Fill acceptance evidence first**: real human recording + real LLM UI walkthrough (success/failure/cancel/history) + estimated cost price list + operation instrumentation; otherwise C1 can only stay at "mechanism demonstrable".
+2. **Address the py-duration failure**: analyze why it did not wrap up within the 20-step budget (prompt/step count/tool discipline/model behavior), then decide the default step count and prompt improvements; preserve this failure evidence.
+3. **Complete desktop measurements**: first define the idle memory framing in `experience.md`; under the corrected framing (private working set 113 MB / private commit 189 MB both within budget), add 5-minute steady-state values, warm start, and real-task memory peak measurements; do not use the 442 MB WorkingSet sum as a basis for shell switching/tuning.
+4. **Before multi-bot/connector**: wait for the lead/boss to sign off on the C1 acceptance framing and residual limitations before expanding scope; avoid layering features on an unclosed contract.
 
-## 8. 复跑命令汇总
+## 8. Summary of rerun commands
 
 ```bash
-# 回归
+# Regression
 node --test "test/*.test.js"                       # 112 tests
-node experiments/d4-pre/run-all.mjs                # C1 演练 + clean replay + A1-E1 分析 + 三边界
+node experiments/d4-pre/run-all.mjs                # C1 drill + clean replay + A1-E1 analysis + three boundaries
 
-# Hero flow 证据
-node experiments/hero-flow/run-scripted-cli.mjs    # 离线 scripted CLI 演示
-node experiments/hero-flow/run-real-fixture.mjs --fixture py-slugify   # 真实网关；覆盖对应 evidence
+# Hero flow evidence
+node experiments/hero-flow/run-scripted-cli.mjs    # offline scripted CLI demo
+node experiments/hero-flow/run-real-fixture.mjs --fixture py-slugify   # real gateway; overwrites the corresponding evidence
 node experiments/hero-flow/run-real-fixture.mjs --fixture node-cart
-# node experiments/hero-flow/run-real-fixture.mjs --fixture py-duration  # 本次失败证据勿直接重跑或先备份
-node experiments/hero-flow/ui-walkthrough.mjs      # 浏览器自动化 UI 走查 + 截图/录屏（需 agent-browser/Chrome/ffmpeg）
+# node experiments/hero-flow/run-real-fixture.mjs --fixture py-duration  # do not rerun this failure evidence directly, or back it up first
+node experiments/hero-flow/ui-walkthrough.mjs      # browser-automated UI walkthrough + screenshots/recording (needs agent-browser/Chrome/ffmpeg)
 node experiments/hero-flow/analyze-hero-flow.mjs
 
-# Tauri 测量版
+# Tauri measurement build
 export PATH="$HOME/.cargo/bin:$PATH"
 cd experiments/tauri-measure/src-tauri && cargo build --release && cd ..
 node experiments/tauri-measure/measure.mjs --phase all --runs 20 --idle-seconds 60
 
-# Web demo 手动启动
+# Web demo manual start
 node bin/loom.js serve --provider anthropic --port 3717 --data-dir .loom
 ```
 
-## 附录索引
+## Appendix index
 
-- 契约 v0：`docs/architecture/run-event-model.md`
-- Web UI 运行说明：`docs/architecture/web-ui.md`
-- D4 前验证报告：`docs/architecture/d4-pre-verification.md`
-- Hero flow 证据与 A1–A7/E1 对照：`docs/architecture/hero-flow-evidence.md`、`experiments/hero-flow/`
-- Tauri 测量：`docs/architecture/tauri-measure.md`、`experiments/tauri-measure/results.json`
-- 桌面技术栈选项：`docs/architecture/desktop-stack-options.md`
-- 体验/指标口径（单一事实源，主工作区/main 只读引用；原 master 已改名 main）：`docs/experience.md`、`docs/metrics.md`、`docs/discovery/qa-c1-acceptance.md`、`docs/discovery/qa-d4-d6-check.md`、`docs/discovery/qa-spike-final.md`。注：spike 分支尚未 rebase 到 main `c8e05c1`/`e115a3a`，上述 problem/experience/metrics/prd 文档不在 spike 分支 commit 中是因为未 rebase，不是遗漏。
+- Contract v0: `docs/architecture/run-event-model.md`
+- Web UI run instructions: `docs/architecture/web-ui.md`
+- Pre-D4 verification report: `docs/architecture/d4-pre-verification.md`
+- Hero flow evidence and A1–A7/E1 comparison: `docs/architecture/hero-flow-evidence.md`, `experiments/hero-flow/`
+- Tauri measurement: `docs/architecture/tauri-measure.md`, `experiments/tauri-measure/results.json`
+- Desktop stack options: `docs/architecture/desktop-stack-options.md`
+- Experience/metrics framing (single source of truth, read-only reference from the main working tree/main; the former master was renamed main): `docs/experience.md`, `docs/metrics.md`, `docs/discovery/qa-c1-acceptance.md`, `docs/discovery/qa-d4-d6-check.md`, `docs/discovery/qa-spike-final.md`. Note: the spike branch has not been rebased onto main `c8e05c1`/`e115a3a`; the problem/experience/metrics/prd documents above are not in the spike branch commits because it has not been rebased, not because they were omitted.

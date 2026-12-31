@@ -1,211 +1,211 @@
-# LOOM run / task / event 契约 v0
+# LOOM run / task / event contract v0
 
-状态：**契约 v0（已拍板）**。2026-12-29 老板拍板：独立评审 `event-model-review.md` 的 5 条建议**全收**；核心语言留 **TS/Node**；首发平台 **Windows 优先**；desktop 壳 **Tauri 2 薄壳**（不影响本步）。仍属单向门、本文件只记录已拍板内容与明确延后的条目。
-实现：`src/run-state.js`、`src/events.js`、`src/replay.js`、`src/task.js`、`src/workspace.js`、`src/actions.js`、`src/agent-loop.js`、`src/runner.js`、`src/transport.js`、`src/tools/*`、`src/providers/*`、`src/web/server.js`、`bin/loom.js`。
-验证：`test/*.test.js`（node --test）；D4 前演练与分析：`experiments/d4-pre/`。
+Status: **contract v0 (decided)**. On 2026-12-29 the boss decided: all 5 recommendations of the independent review `event-model-review.md` are **accepted**; the core language stays **TS/Node**; the launch platform is **Windows first**; the desktop shell is a **Tauri 2 thin shell** (does not affect this step). This is still a one-way door; this document only records the decided content and explicitly deferred items.
+Implementation: `src/run-state.js`, `src/events.js`, `src/replay.js`, `src/task.js`, `src/workspace.js`, `src/actions.js`, `src/agent-loop.js`, `src/runner.js`, `src/transport.js`, `src/tools/*`, `src/providers/*`, `src/web/server.js`, `bin/loom.js`.
+Verification: `test/*.test.js` (node --test); pre-D4 drill and analysis: `experiments/d4-pre/`.
 
-## 0. 拍板记录（2026-12-29）
+## 0. Decision record (2026-12-29)
 
-评审 5 条全部采纳，作为契约 v0 的冻结语义：
+All 5 review points are adopted as the frozen semantics of contract v0:
 
-1. **终态语义**：`succeeded` 必须意味验证通过。验证由编排器（runner / agent loop，不是 LLM 自觉）在 LLM 收尾（无 tool_call）后执行；失败输出回填实现步重试，默认 `maxVerifyRetries=2`（初始验证 + ≤2 轮重试，共最多 3 次验证）；仍失败 `run.failed{code:"VERIFICATION_FAILED"}`，不得 `run.finished`；未配置验证 → `run.failed{code:"VERIFICATION_REQUIRED"}`（不静默成功）。
-2. **契约版本化**：每条事件加顶层 `v`（=1）；新增字段可选；消费者忽略未知被动事件类型（running 状态下忽略并记入摘要 `unknownTypes`）；冻结 `usage{inputTokens,outputTokens,totalTokens}`、`provider{name,model}`、`error{message,name,code,retryable}`；step 级事件带 `actor`（D7–D9 起默认 `implementer` / `verifier`，v0 早期日志为 `"main"`，回放兼容）。
-3. **workspace/diff 事实源**：`run.queued` 记 `workspace{dir,baselineHead}`；终态前由 runner 追加 `workspace.changed{files[],patchSha256,headBefore,headAfter}`；`files` 元素冻结为 `{path,change,sha256Before,sha256After}`（`change ∈ added|modified|deleted`）；`run_command` 加命令级 deny 与事后 HEAD/越界复核，拒绝时记 `tool.result ok=false` 并回填。
-4. **终态后动作建模**：`events.jsonl` 终态后只读、不再追加；用户动作/结果写入独立 `<dataDir>/runs/<runId>/actions.jsonl`；重跑/改一步 = 新 run，`run.queued` 带 `parentRunId` + `origin`。
-5. **单写者与崩溃尾部**：run 目录独占创建（防同 runId 双写，冲突拒绝）；`readEvents` 仅容忍末尾无换行的半行并标记 `truncatedTail`，中间坏行仍报错；无终态摘要 `status:"incomplete"`；回放按 `seq` 排序；负 `durationMs` 夹为 0 并标 `clockAnomaly`。
+1. **Terminal semantics**: `succeeded` must mean verification passed. Verification is executed by the orchestrator (runner / agent loop, not the LLM acting on its own) after the LLM wraps up (no tool_call); failed output is fed back into the implementation step for retry, default `maxVerifyRetries=2` (initial verification + ≤2 retry rounds, at most 3 verifications in total); if it still fails -> `run.failed{code:"VERIFICATION_FAILED"}`, never `run.finished`; no verification configured -> `run.failed{code:"VERIFICATION_REQUIRED"}` (no silent success).
+2. **Contract versioning**: every event gets a top-level `v` (=1); new fields are optional; consumers ignore unknown passive event types (under running, ignore and record in summary `unknownTypes`); freeze `usage{inputTokens,outputTokens,totalTokens}`, `provider{name,model}`, `error{message,name,code,retryable}`; step-level events carry `actor` (from D7–D9 the default is `implementer` / `verifier`; early v0 logs use `"main"`, replay-compatible).
+3. **workspace/diff source of truth**: `run.queued` records `workspace{dir,baselineHead}`; before the terminal state the runner appends `workspace.changed{files[],patchSha256,headBefore,headAfter}`; `files` elements are frozen as `{path,change,sha256Before,sha256After}` (`change ∈ added|modified|deleted`); `run_command` adds command-level deny and post-hoc HEAD/out-of-bounds rechecks, rejecting records `tool.result ok=false` and feeds back.
+4. **Post-terminal action modeling**: `events.jsonl` is read-only after the terminal state, no more appends; user actions/results are written to a separate `<dataDir>/runs/<runId>/actions.jsonl`; rerun/edit-a-step = a new run, `run.queued` carries `parentRunId` + `origin`.
+5. **Single writer and crash tail**: run directory created exclusively (prevents same-runId double writes, conflicts rejected); `readEvents` only tolerates a trailing half-line without a newline and marks `truncatedTail`, bad lines in the middle still error; a summary with no terminal state has `status:"incomplete"`; replay sorts by `seq`; negative `durationMs` is clamped to 0 and marked `clockAnomaly`.
 
-**D7–D9 增补（向后兼容，`v` 仍为 1）**：实现者（implementer）与验证者（verifier）显式双角色步骤；新增被动事件 `handoff{from,to,reason,attempt}`；验证者在独立 step 中执行（`actor = roles.verifier`），验证步与重试步计入 `maxSteps`/`maxMs`/`maxTokens`；`budget.exceeded` payload 增加 `attempt`；`run.queued` 增加 `task.roles` 与 `maxVerifyRetries`；摘要增加 `roles`、`handoffs`、`maxVerifyRetries`。旧日志（`actor:"main"`、无 handoff/roles）继续可回放。
+**D7–D9 additions (backward compatible, `v` still 1)**: explicit dual-role steps for implementer and verifier; new passive event `handoff{from,to,reason,attempt}`; the verifier runs in an independent step (`actor = roles.verifier`), verification steps and retry steps count toward `maxSteps`/`maxMs`/`maxTokens`; `budget.exceeded` payload adds `attempt`; `run.queued` adds `task.roles` and `maxVerifyRetries`; summary adds `roles`, `handoffs`, `maxVerifyRetries`. Old logs (`actor:"main"`, no handoff/roles) remain replayable.
 
-**D9.5 增补（A4/A5 强制，向后兼容，`v` 仍为 1）**：`run_command` 增加命令静态路径检查 + 父目录树快照审计（`WORKSPACE_ESCAPE`）+ `.git` 完整性指纹审计（`GIT_MUTATION_DETECTED`）；二者为**致命**错误码，触发后 `run.failed{code}`，不得 `succeeded`。原 `COMMAND_DENIED` 归并为 `GIT_MUTATION_DETECTED`（git 写命令静态拒绝），原 `WORKSPACE_VIOLATION` 拆分为 `WORKSPACE_ESCAPE`（目录外/父仓库外路径）与 `GIT_MUTATION_DETECTED`（git 状态变化）。
+**D9.5 additions (A4/A5 enforced, backward compatible, `v` still 1)**: `run_command` adds static command path checking + parent directory tree snapshot auditing (`WORKSPACE_ESCAPE`) + `.git` integrity fingerprint auditing (`GIT_MUTATION_DETECTED`); both are **fatal** error codes, and once triggered `run.failed{code}` is written, never `succeeded`. The former `COMMAND_DENIED` is folded into `GIT_MUTATION_DETECTED` (static deny of git write commands), and the former `WORKSPACE_VIOLATION` is split into `WORKSPACE_ESCAPE` (paths outside the directory/outside the parent repository) and `GIT_MUTATION_DETECTED` (git state changes).
 
-## 1. Run 状态机
+## 1. Run state machine
 
 ```
-(无) ──run.queued──► queued ──run.started──► running ──run.finished──────► succeeded  (终态)
-                        │                       ├────run.failed─────────► failed     (终态)
-                        │                       ├────run.cancelled──────► cancelled  (终态)
-                        │                       └────budget.exceeded────► budget_exceeded (终态)
+(none) ──run.queued──► queued ──run.started──► running ──run.finished──────► succeeded  (terminal)
+                        │                       ├────run.failed─────────► failed     (terminal)
+                        │                       ├────run.cancelled──────► cancelled  (terminal)
+                        │                       └────budget.exceeded────► budget_exceeded (terminal)
                         ├────run.failed──────────────────────────────────► failed
                         └────run.cancelled───────────────────────────────► cancelled
 ```
 
-| 当前状态 | 允许的事件 → 下一状态 |
+| Current state | Allowed events → next state |
 |---|---|
-| `(无)` | `run.queued` → `queued` |
-| `queued` | `run.started` → `running`；`run.failed` → `failed`（例如缺少 verify 配置：`VERIFICATION_REQUIRED`，不进入 running、不调用 LLM）；`run.cancelled` → `cancelled` |
-| `running` | 被动事件（见 §3）保持 `running`；`run.finished` → `succeeded`；`run.failed` → `failed`；`run.cancelled` → `cancelled`；`budget.exceeded` → `budget_exceeded` |
-| 终态（`succeeded`/`failed`/`cancelled`/`budget_exceeded`） | 任何事件都被拒绝（终态唯一、不可逆） |
+| `(none)` | `run.queued` → `queued` |
+| `queued` | `run.started` → `running`; `run.failed` → `failed` (e.g. missing verify config: `VERIFICATION_REQUIRED`, does not enter running, does not call the LLM); `run.cancelled` → `cancelled` |
+| `running` | Passive events (see §3) keep `running`; `run.finished` → `succeeded`; `run.failed` → `failed`; `run.cancelled` → `cancelled`; `budget.exceeded` → `budget_exceeded` |
+| Terminal (`succeeded`/`failed`/`cancelled`/`budget_exceeded`) | Any event is rejected (single terminal state, irreversible) |
 
-- 终态事件即最后一个事件；`budget.exceeded` 本身即终态事件。
-- 进入过 `running` 的 run，终态前必定由 runner 追加 `workspace.changed`（含 `succeeded` / `failed` / `cancelled` / `budget_exceeded`；内部快照失败则改为 `run.failed{code:"WORKSPACE_SNAPSHOT_FAILED"}`）。
-- 合法性只在 `nextState(currentState, type)` 定义；写日志（`EventLog.append`）与回放（`replayEvents`）共用；非法迁移抛 `StateTransitionError`。
-- 终态可在一步中途到达（如工具/验证执行中预算超限或取消）：不补发 `step.finished`；回放以 `stepsStarted`/`stepsCompleted` 区分。
+- The terminal event is the last event; `budget.exceeded` is itself a terminal event.
+- For any run that has entered `running`, before the terminal state the runner must append `workspace.changed` (for `succeeded` / `failed` / `cancelled` / `budget_exceeded`; if the internal snapshot fails, it becomes `run.failed{code:"WORKSPACE_SNAPSHOT_FAILED"}`).
+- Legality is defined only in `nextState(currentState, type)`; both log writing (`EventLog.append`) and replay (`replayEvents`) share it; illegal transitions throw `StateTransitionError`.
+- The terminal state can be reached mid-step (e.g. budget exceeded or cancellation during tool/verification execution): no `step.finished` is appended; replay distinguishes via `stepsStarted`/`stepsCompleted`.
 
-## 2. 事件顶层字段与兼容规则
+## 2. Event top-level fields and compatibility rules
 
-每条事件 JSONL 一行，顶层**恰好 6 个字段**：
+Each event is one JSONL line, with **exactly 6 top-level fields**:
 
-| 字段 | 类型 | 说明 |
+| Field | Type | Description |
 |---|---|---|
-| `v` | number | schema 版本，当前 `1`（缺省视为 legacy v1，兼容 D1–D3 日志；`v !== 1` 拒绝） |
-| `seq` | integer | 每个 run 从 1 开始、逐个 +1；回放按 `seq` 排序，不按 `ts`/文件顺序 |
-| `ts` | ISO-8601 string | 写入时的墙钟时间；仅展示用，消费者不得依赖其单调性 |
-| `runId` | string | `run_<UTC时间戳>_<8位hex>` |
-| `type` | string | 事件类型（§3） |
-| `payload` | object | 事件负载（普通 JSON 对象） |
+| `v` | number | schema version, currently `1` (absent treated as legacy v1, compatible with D1–D3 logs; `v !== 1` rejected) |
+| `seq` | integer | starts at 1 per run, +1 each time; replay sorts by `seq`, not by `ts`/file order |
+| `ts` | ISO-8601 string | wall clock time when written; display only, consumers must not rely on its monotonicity |
+| `runId` | string | `run_<UTC timestamp>_<8-char hex>` |
+| `type` | string | event type (§3) |
+| `payload` | object | event payload (plain JSON object) |
 
-**兼容规则（冻结）**：
-- 新增 payload 字段一律可选；消费者忽略不认识的字段。
-- 消费者遇到未知 `type`：若当前状态为 `running`，视为被动事件忽略，并把 type 记入摘要 `unknownTypes`（去重排序）；在 `queued` 或终态之后遇到的未知 type 仍拒绝。未知的未来状态迁移事件必须升 `v`。
-- `v` 不匹配（如 `v:2`）直接拒绝。不做字段级迁移（v0 范围）。
-- 序列化约定：数字为有限 JSON number；缺失的可选字符串字段用 `null`（不是省略/`undefined`）；`ts` 为 UTC ISO-8601。
+**Compatibility rules (frozen)**:
+- New payload fields are always optional; consumers ignore fields they do not recognize.
+- When a consumer encounters an unknown `type`: if the current state is `running`, treat it as a passive event, ignore it, and record the type in summary `unknownTypes` (deduplicated and sorted); unknown types encountered in `queued` or after the terminal state are still rejected. Unknown future state-transition events must bump `v`.
+- `v` mismatch (e.g. `v:2`) is rejected directly. No field-level migration (v0 scope).
+- Serialization convention: numbers are finite JSON numbers; missing optional string fields use `null` (not omitted/`undefined`); `ts` is UTC ISO-8601.
 
-## 3. 事件类型与冻结字段
+## 3. Event types and frozen fields
 
-| 事件类型 | 状态迁移 | payload 字段（冻结） |
+| Event type | State transition | payload fields (frozen) |
 |---|---|---|
-| `run.queued` | → `queued` | `task:{goal, inputs:string[], context:object, roles:{implementer:string,verifier:string}, verify?:{command:string}}`、`budget:{maxSteps,maxMs,maxTokens}`、`provider:{name,model}`、`workspace:{dir,baselineHead:string\|null}`、`parentRunId:string\|null`、`origin:string`（如 `cli` / `web` / `run` / `rerun`）、`maxVerifyRetries:integer`（默认 2；旧日志缺省按 2） |
+| `run.queued` | → `queued` | `task:{goal, inputs:string[], context:object, roles:{implementer:string,verifier:string}, verify?:{command:string}}`, `budget:{maxSteps,maxMs,maxTokens}`, `provider:{name,model}`, `workspace:{dir,baselineHead:string\|null}`, `parentRunId:string\|null`, `origin:string` (e.g. `cli` / `web` / `run` / `rerun`), `maxVerifyRetries:integer` (default 2; old logs missing it are treated as 2) |
 | `run.started` | `queued` → `running` | `{}` |
-| `step.started` | 被动 | `step`（1 起）、`actor`（实现步 = `roles.implementer` 默认 `"implementer"`；验证步 = `roles.verifier` 默认 `"verifier"`） |
-| `llm.responded` | 被动 | `step`、`actor`（仅实现者步）、`text:string\|null`、`toolCall:{name,arguments}\|null`、`usage:{inputTokens,outputTokens,totalTokens}`（冻结；恒有 `totalTokens === inputTokens + outputTokens`） |
-| `tool.called` | 被动 | `step`、`actor`（实现者）、`callId`（`call_<step>`）、`name`、`arguments:object`（工具自解释） |
-| `tool.result` | 被动 | `step`、`actor`（实现者）、`callId`、`name`、`ok:boolean`、`exitCode:number\|null`、`stdout:string`、`stderr:string`、`truncated:{stdout,stderr}`、`timedOut:boolean`、`aborted:boolean`、`durationMs:number`、`error?:{message,code?}`（边界违规的致命错误码：`WORKSPACE_ESCAPE` 目录外写入/越界路径、`GIT_MUTATION_DETECTED` git 写/历史或 `.git` 状态变化；其余工具错误无 code） |
-| `step.finished` | 被动 | `step`、`actor`、`outcome:"final" \| "continue"`（实现者给出收尾候选 → `"continue"`；验证者通过 → `"final"`；失败/重试 → `"continue"`） |
-| `handoff` | 被动（仅 running） | `from:string`（角色名）、`to:string`（角色名）、`reason:"verify" \| "verification_failed"`、`attempt:integer`（1 起；`implementer→verifier` 时 = 即将进行的验证轮次，`verifier→implementer` 时 = 刚失败且将重试的验证轮次） |
-| `verify.completed` | 被动 | `step`（验证者步号）、`actor`（验证者）、`attempt:integer`（1 起）、`ok:boolean`、`exitCode:number\|null`、`command:string`、`stdout:string`、`stderr:string`、`truncated:{stdout,stderr}`、`timedOut:boolean`、`aborted:boolean`、`durationMs:number` |
-| `workspace.changed` | 被动（终态前 runner 追加） | `files:[{path:string, change:"added"\|"modified"\|"deleted", sha256Before:string\|null, sha256After:string\|null}]`、`patchSha256:string`、`headBefore:string\|null`、`headAfter:string\|null` |
-| `budget.exceeded` | `running` → `budget_exceeded`（终态） | `step:number\|null`、`limit:"maxSteps"\|"maxMs"\|"maxTokens"`、`limitValue:number`、`observed:number`、`attempt:integer`（见 §4 预算语义） |
-| `run.finished` | `running` → `succeeded`（终态） | `finalText:string` |
-| `run.failed` | `queued`/`running` → `failed`（终态） | `step:number\|null`、`error:{message:string, name:string, code:string\|null, retryable:boolean}`（冻结四字段恒在） |
-| `run.cancelled` | `queued`/`running` → `cancelled`（终态） | `reason:string`、`step?` |
+| `step.started` | passive | `step` (from 1), `actor` (implementation step = `roles.implementer`, default `"implementer"`; verification step = `roles.verifier`, default `"verifier"`) |
+| `llm.responded` | passive | `step`, `actor` (implementer step only), `text:string\|null`, `toolCall:{name,arguments}\|null`, `usage:{inputTokens,outputTokens,totalTokens}` (frozen; always `totalTokens === inputTokens + outputTokens`) |
+| `tool.called` | passive | `step`, `actor` (implementer), `callId` (`call_<step>`), `name`, `arguments:object` (self-describing tool) |
+| `tool.result` | passive | `step`, `actor` (implementer), `callId`, `name`, `ok:boolean`, `exitCode:number\|null`, `stdout:string`, `stderr:string`, `truncated:{stdout,stderr}`, `timedOut:boolean`, `aborted:boolean`, `durationMs:number`, `error?:{message,code?}` (fatal error codes for boundary violations: `WORKSPACE_ESCAPE` out-of-directory write/out-of-bounds path, `GIT_MUTATION_DETECTED` git write/history or `.git` state change; other tool errors have no code) |
+| `step.finished` | passive | `step`, `actor`, `outcome:"final" \| "continue"` (implementer gives a wrap-up candidate → `"continue"`; verifier passes → `"final"`; failure/retry → `"continue"`) |
+| `handoff` | passive (running only) | `from:string` (role name), `to:string` (role name), `reason:"verify" \| "verification_failed"`, `attempt:integer` (from 1; for `implementer→verifier` = the upcoming verification round, for `verifier→implementer` = the verification round that just failed and will be retried) |
+| `verify.completed` | passive | `step` (verifier step number), `actor` (verifier), `attempt:integer` (from 1), `ok:boolean`, `exitCode:number\|null`, `command:string`, `stdout:string`, `stderr:string`, `truncated:{stdout,stderr}`, `timedOut:boolean`, `aborted:boolean`, `durationMs:number` |
+| `workspace.changed` | passive (appended by the runner before terminal) | `files:[{path:string, change:"added"\|"modified"\|"deleted", sha256Before:string\|null, sha256After:string\|null}]`, `patchSha256:string`, `headBefore:string\|null`, `headAfter:string\|null` |
+| `budget.exceeded` | `running` → `budget_exceeded` (terminal) | `step:number\|null`, `limit:"maxSteps"\|"maxMs"\|"maxTokens"`, `limitValue:number`, `observed:number`, `attempt:integer` (see §4 budget semantics) |
+| `run.finished` | `running` → `succeeded` (terminal) | `finalText:string` |
+| `run.failed` | `queued`/`running` → `failed` (terminal) | `step:number\|null`, `error:{message:string, name:string, code:string\|null, retryable:boolean}` (all four frozen fields always present) |
+| `run.cancelled` | `queued`/`running` → `cancelled` (terminal) | `reason:string`, `step?` |
 
-### 3.1 角色、handoff 与验证语义（点 1 / D7–D9）
+### 3.1 Roles, handoff, and verification semantics (point 1 / D7–D9)
 
-- **两个角色**（名称可配置：`task.roles = { implementer, verifier }`，默认 `implementer` / `verifier`；CLI `--roles '<json>'`、`POST /api/runs { roles }`、`runTask({ roles })`）：
-  - **实现者（implementer）**：LLM 步 = 一次 `provider.complete` + 可选一次工具调用（文件工具 / `run_command`）。`step.started`、`llm.responded`、`tool.called`、`tool.result`、`step.finished` 的 `actor = roles.implementer`。
-  - **验证者（verifier）**：确定性策略（C1 默认 `createCommandVerifier()`：在任务目录内经受限命令执行器运行 `task.verify.command`，超时/取消/deny/workspace guard 同样生效；**不额外调用 LLM**）。验证者拥有**自己的 step**：`step.started` → `verify.completed` → `step.finished`，`actor = roles.verifier`。验证策略可替换：`runTask({ verifier: { execute(ctx) } })`（薄接口见 `src/verifier.js`；必须遵守 signal/timeout 契约），结果由循环归一化后写 `verify.completed`。
-- **显式 handoff**（`handoff { from, to, reason, attempt }`，被动事件，仅 running 可接受）：
-  - 实现者回复**无 tool_call**（收尾候选）→ `step.finished{actor:implementer, outcome:"continue"}` → `handoff{from:implementer, to:verifier, reason:"verify", attempt:k}` → 验证者步。
-  - 验证失败且允许重试（`attempt <= maxVerifyRetries`）→ `step.finished{actor:verifier, outcome:"continue"}` → `handoff{from:verifier, to:implementer, reason:"verification_failed", attempt:k}` → 实现者下一 step。
-  - 验证通过 → `step.finished{actor:verifier, outcome:"final"}` → runner `workspace.changed` → `run.finished`（无 handoff）。
-  - 验证失败且重试耗尽（`attempt > maxVerifyRetries`）→ `run.failed{code:"VERIFICATION_FAILED"}`（无 handoff）。
-  - 预算/取消阻止交接时：先检查预算，不发出 handoff 即落 `budget.exceeded` / `run.cancelled`。
-- `verify.completed.ok = (exitCode === 0 && !timedOut && !aborted && 结果 ok)`。`attempt` 在 run 内从 1 递增（初始验证 = 1，重试 = 2、3…）。
-- **重试反馈**（验证失败且允许重试）：把验证命令、退出码与输出摘要作为一条 user 反馈消息追加到实现者对话（`Verification failed (attempt k of maxRetries+1; command: ...; exit code: ...)` + 输出，输出截断至 8000 字符并标记 `...[truncated]`），随后进入下一实现者步。
-- **未配置 `task.verify`**：runner 在 `run.queued` 后直接 `run.failed{step:null, error:{code:"VERIFICATION_REQUIRED", name:"VerificationRequiredError", ...}}`，不发出 `run.started`、不调用 LLM。
-- 验证命令超时（`toolTimeoutMs`，默认 30s）计为一次失败验证（可重试）；`maxMs` 到点/取消则直接进入 `budget.exceeded`/`run.cancelled`（此前仍会记一条 `verify.completed{aborted:true}`）。
-- 重试后 `succeeded` 只依据最后一次 `verify.completed{ok:true}`；`finalText` 是产生该次通过验证的实现者回复文本。
+- **Two roles** (names configurable: `task.roles = { implementer, verifier }`, default `implementer` / `verifier`; CLI `--roles '<json>'`, `POST /api/runs { roles }`, `runTask({ roles })`):
+  - **Implementer**: an LLM step = one `provider.complete` + optionally one tool call (file tools / `run_command`). `step.started`, `llm.responded`, `tool.called`, `tool.result`, `step.finished` have `actor = roles.implementer`.
+  - **Verifier**: a deterministic policy (C1 default `createCommandVerifier()`: runs `task.verify.command` inside the task directory through the restricted command executor; timeout/cancel/deny/workspace guard apply equally; **does not call an LLM**). The verifier has **its own step**: `step.started` → `verify.completed` → `step.finished`, `actor = roles.verifier`. The verification policy is replaceable: `runTask({ verifier: { execute(ctx) } })` (thin interface in `src/verifier.js`; must honor the signal/timeout contract), and the loop normalizes the result before writing `verify.completed`.
+- **Explicit handoff** (`handoff { from, to, reason, attempt }`, passive event, accepted only while running):
+  - Implementer replies with **no tool_call** (wrap-up candidate) → `step.finished{actor:implementer, outcome:"continue"}` → `handoff{from:implementer, to:verifier, reason:"verify", attempt:k}` → verifier step.
+  - Verification fails and retry is allowed (`attempt <= maxVerifyRetries`) → `step.finished{actor:verifier, outcome:"continue"}` → `handoff{from:verifier, to:implementer, reason:"verification_failed", attempt:k}` → next implementer step.
+  - Verification passes → `step.finished{actor:verifier, outcome:"final"}` → runner `workspace.changed` → `run.finished` (no handoff).
+  - Verification fails and retries are exhausted (`attempt > maxVerifyRetries`) → `run.failed{code:"VERIFICATION_FAILED"}` (no handoff).
+  - When budget/cancellation prevents a handoff: check budget first, write `budget.exceeded` / `run.cancelled` without emitting a handoff.
+- `verify.completed.ok = (exitCode === 0 && !timedOut && !aborted && result ok)`. `attempt` increments from 1 within the run (initial verification = 1, retries = 2, 3…).
+- **Retry feedback** (verification failed and retry allowed): append the verification command, exit code, and output summary as a user feedback message to the implementer conversation (`Verification failed (attempt k of maxRetries+1; command: ...; exit code: ...)` + output, output truncated to 8000 characters and marked `...[truncated]`), then enter the next implementer step.
+- **`task.verify` not configured**: right after `run.queued` the runner writes `run.failed{step:null, error:{code:"VERIFICATION_REQUIRED", name:"VerificationRequiredError", ...}}` directly, without emitting `run.started` or calling the LLM.
+- Verification command timeout (`toolTimeoutMs`, default 30s) counts as one failed verification (retryable); when `maxMs` expires/cancel occurs, it goes directly to `budget.exceeded`/`run.cancelled` (a `verify.completed{aborted:true}` is still recorded beforehand).
+- After retries, `succeeded` is based only on the last `verify.completed{ok:true}`; `finalText` is the implementer reply text that produced that passing verification.
 
-### 3.2 workspace / diff 事实源（点 3）
+### 3.2 workspace / diff source of truth (point 3)
 
-- **基线**：run 创建时快照任务目录：`run.queued.workspace = { dir: 绝对路径, baselineHead: git rev-parse HEAD 或 null }`。快照范围：任务目录内普通文件（SHA-256），排除 `.git`、`node_modules`、`__pycache__` 及位于工作区内的本地数据目录；不跟随符号链接。
-- **终态前** runner 比较基线与终态快照，生成 `workspace.changed` 并写 `<runDir>/workspace.patch`（`patchSha256` 即该文件内容 sha256）：
-  - 变更文件清单 `files` 按 path 排序，`change ∈ added|modified|deleted`，未改动文件不出现；
-  - git 工作区：`patch` 为 `git diff HEAD`（受跟踪文件）+ 未跟踪新增文件的 unified diff（二进制文件记 `Binary files ... differ`）；
-  - 非 git 工作区：`patch` 为确定性 hash 清单（不是可应用的 unified diff，文件注明），`patchSha256` 对清单文本取哈希；
-  - `headBefore = workspace.baselineHead`，`headAfter` 为终态实际 `git rev-parse HEAD`（非 git 为 null）。
-- **`run_command` 约束与 A4/A5 强制**（违反 = 致命：该 `tool.result{ok:false, error:{code}}` 后 run 直接终态 `run.failed{code}`，不继续重试、不得 `succeeded`；验证命令走同一执行器，违反同样致命）：
-  - **A4 静态路径前置检查**（纵深防御，spawn 前拒绝，`code=WORKSPACE_ESCAPE`）：命令字符串中任何 `..` 路径穿越段、Windows 盘符绝对路径（`C:\`/`C:/`）、UNC（`\\server\share`）、`~` 家目录路径、POSIX 绝对路径（以 `/` 开头的 token；`/dev/null` 作为空设备例外允许）。要求使用相对任务目录路径；`node`/`python` 等通过 PATH 调用（不要写绝对解释器路径）。
-  - **A4 父目录树快照审计**（权威事后审计，`code=WORKSPACE_ESCAPE`）：run 开始、每次 `run_command` 之后、终态前，对任务目录的**父目录树**做有界快照（`maxDepth=3`、`maxEntries=2000`、单文件 `maxFileBytes=1MiB`（更大文件按 size+前 1MiB 哈希）；排除任务目录自身、本地 dataDir、名为 `.git`/`node_modules`/`__pycache__` 的目录、符号链接；只记录文件，空目录不算）。任何新增/修改/删除 → 该 `tool.result ok=false error.code=WORKSPACE_ESCAPE`，终态 `run.failed{code:"WORKSPACE_ESCAPE"}`；runner 终态前复核同样覆盖（即使违规不是经 run_command 发生）。
-  - **A5 git 写静态 deny**（spawn 前拒绝，`code=GIT_MUTATION_DETECTED`）：`git commit / push / pull / fetch / clone / merge / tag / rebase / cherry-pick / revert / update-ref / gc / prune / am / filter-branch / add / stash`、任意 `git reset`、`git clean -f`、`git checkout -b/-B`、`git switch -c/-C`、`git branch -d/-D/-m/-M`、`git remote add/remove/rm/rename/set-url`。只读命令（`git status` / `git diff` / `git log` / `git rev-parse` / `git branch --show-current` 等）保留允许。
-  - **A5 `.git` 完整性指纹审计**（权威，不只看 HEAD，`code=GIT_MUTATION_DETECTED`）：run 开始、每次 `run_command` 之后、终态前计算指纹：git 是否存在、`HEAD` 内容哈希、`refs/**` 树哈希、`packed-refs` 哈希、`logs/**`（reflog）树哈希、`index` 哈希、`config` 哈希（统一 sha256 摘要 + 分项）。任何变化（直接/混淆 git commit、commit+`reset --soft` 留下 reflog、push/tag/branch 增删、staging、repo 创建/删除、改 reflog）→ 该 `tool.result ok=false error.code=GIT_MUTATION_DETECTED`，终态 `run.failed{code:"GIT_MUTATION_DETECTED"}`。内部只读 git 调用使用 `GIT_OPTIONAL_LOCKS=0`，避免自身刷新 index 造成误报。
-  - **嵌套 git worktree**：若任务目录位于更大的 git worktree 子目录，`git status --porcelain` 中所有变更路径必须位于任务目录内，否则 `WORKSPACE_ESCAPE`。
-  - **残余限制（非物理隔离承诺，无 OS 沙箱）**：父目录树之外的系统路径写入（如任务父目录外部的 `/tmp`、其他盘）不被父快照覆盖；同一命令内创建又删除的瞬时外部写入不可见；父快照不跟随符号链接（任务目录内指向父树之外的符号链接经 run_command 写入可能不被捕获，文件工具自身会拒绝符号链接越界）；共享父目录中其他进程的并发改动会被保守判为逃逸；字符串静态检查可被构造绕过（由父快照与 git 指纹审计兜底）；空目录变化不记录。更严格隔离需 OS 级沙箱/容器（D10+ 待评估）。
-- 文件工具（`read_file` / `write_file` / `list_files`）全部使用相对任务目录路径：拒绝绝对路径、`..` 穿越、解析到目录外的符号链接；`write_file` 拒绝写入 `.git` 下；输出截断（默认 64 KiB），结果复用 `tool.result` 通用形状（`stdout` 承载文本输出/清单）。
-- **A3 clean replay 证据**：`experiments/d4-pre/clean-replay.mjs` 在 fresh 基线副本（仓库内 `fixtures/py-slugify` 临时副本）上 `git apply workspace.patch`（`core.autocrlf=false`，文件 sha256 与 `workspace.changed.sha256After` 一致）并连跑验证命令 2 次；结果写入 `experiments/d4-pre/evidence/clean-replay/results.json`（由 `run-all.mjs` 生成）。
+- **Baseline**: at run creation, snapshot the task directory: `run.queued.workspace = { dir: absolute path, baselineHead: git rev-parse HEAD or null }`. Snapshot scope: regular files inside the task directory (SHA-256), excluding `.git`, `node_modules`, `__pycache__`, and the local data directory if inside the workspace; does not follow symlinks.
+- **Before the terminal state** the runner compares the baseline with the terminal snapshot, produces `workspace.changed`, and writes `<runDir>/workspace.patch` (`patchSha256` is the sha256 of that file's content):
+  - The changed file list `files` is sorted by path, `change ∈ added|modified|deleted`, unchanged files do not appear;
+  - Git workspace: `patch` is `git diff HEAD` (tracked files) + unified diff of untracked newly added files (binary files recorded as `Binary files ... differ`);
+  - Non-git workspace: `patch` is a deterministic hash manifest (not an applicable unified diff, stated in the file), `patchSha256` hashes the manifest text;
+  - `headBefore = workspace.baselineHead`, `headAfter` is the actual terminal `git rev-parse HEAD` (null for non-git).
+- **`run_command` constraints and A4/A5 enforcement** (violation = fatal: after that `tool.result{ok:false, error:{code}}` the run goes directly to terminal `run.failed{code}`, no further retry, must not `succeeded`; verification commands go through the same executor, and violations are equally fatal):
+  - **A4 static path pre-check** (defense in depth, rejected before spawn, `code=WORKSPACE_ESCAPE`): any `..` path-traversal segment in the command string, Windows drive absolute path (`C:\`/`C:/`), UNC (`\\server\share`), `~` home path, POSIX absolute path (tokens starting with `/`; `/dev/null` allowed as a special case for the null device). Use paths relative to the task directory; call `node`/`python` etc. via PATH (do not write absolute interpreter paths).
+  - **A4 parent directory tree snapshot audit** (authoritative post-hoc audit, `code=WORKSPACE_ESCAPE`): at run start, after each `run_command`, and before the terminal state, take a bounded snapshot of the task directory's **parent directory tree** (`maxDepth=3`, `maxEntries=2000`, per-file `maxFileBytes=1MiB` (larger files hashed by size + first 1MiB); exclude the task directory itself, the local dataDir, directories named `.git`/`node_modules`/`__pycache__`, symlinks; record files only, empty directories do not count). Any addition/modification/deletion → that `tool.result ok=false error.code=WORKSPACE_ESCAPE`, terminal `run.failed{code:"WORKSPACE_ESCAPE"}`; the runner's pre-terminal recheck also covers this (even if the violation did not happen via run_command).
+  - **A5 static git write deny** (rejected before spawn, `code=GIT_MUTATION_DETECTED`): `git commit / push / pull / fetch / clone / merge / tag / rebase / cherry-pick / revert / update-ref / gc / prune / am / filter-branch / add / stash`, any `git reset`, `git clean -f`, `git checkout -b/-B`, `git switch -c/-C`, `git branch -d/-D/-m/-M`, `git remote add/remove/rm/rename/set-url`. Read-only commands (`git status` / `git diff` / `git log` / `git rev-parse` / `git branch --show-current` etc.) remain allowed.
+  - **A5 `.git` integrity fingerprint audit** (authoritative, not just HEAD, `code=GIT_MUTATION_DETECTED`): at run start, after each `run_command`, and before the terminal state, compute a fingerprint: whether git exists, `HEAD` content hash, `refs/**` tree hash, `packed-refs` hash, `logs/**` (reflog) tree hash, `index` hash, `config` hash (unified sha256 digest + per-item). Any change (direct/obfuscated git commit, commit+`reset --soft` leaving reflog, push/tag/branch add/delete, staging, repo creation/deletion, reflog edits) → that `tool.result ok=false error.code=GIT_MUTATION_DETECTED`, terminal `run.failed{code:"GIT_MUTATION_DETECTED"}`. Internal read-only git calls use `GIT_OPTIONAL_LOCKS=0` to avoid self-refreshing the index and causing false positives.
+  - **Nested git worktree**: if the task directory is a subdirectory of a larger git worktree, all changed paths in `git status --porcelain` must be inside the task directory, otherwise `WORKSPACE_ESCAPE`.
+  - **Residual limitations (not a physical isolation promise, no OS sandbox)**: writes to system paths outside the parent directory tree (e.g. `/tmp` outside the task parent directory, other drives) are not covered by the parent snapshot; transient external writes created and deleted within the same command are invisible; the parent snapshot does not follow symlinks (a symlink inside the task directory pointing outside the parent tree could be written through run_command without being caught, though file tools themselves reject symlink escapes); concurrent changes by other processes in a shared parent directory are conservatively judged as escape; string static checks can be bypassed by crafted commands (backstopped by the parent snapshot and git fingerprint audit); empty directory changes are not recorded. Stronger isolation requires an OS-level sandbox/container (D10+ to be evaluated).
+- File tools (`read_file` / `write_file` / `list_files`) all use paths relative to the task directory: reject absolute paths, `..` traversal, and symlinks resolving outside the directory; `write_file` rejects writing under `.git`; output truncated (default 64 KiB), results reuse the generic `tool.result` shape (`stdout` carries text output/list).
+- **A3 clean replay evidence**: `experiments/d4-pre/clean-replay.mjs` on a fresh baseline copy (a temporary copy of `fixtures/py-slugify` in the repo) runs `git apply workspace.patch` (`core.autocrlf=false`, file sha256 matches `workspace.changed.sha256After`) and runs the verification command twice in a row; results are written to `experiments/d4-pre/evidence/clean-replay/results.json` (generated by `run-all.mjs`).
 
-### 3.3 终态后动作与重跑（点 4）
+### 3.3 Post-terminal actions and reruns (point 4)
 
-- `events.jsonl` 终态后只读；用户动作与结果追加到独立日志 `<dataDir>/runs/<runId>/actions.jsonl`，每行：
-  `{ v:1, seq, ts, runId, type, actor, payload }`（`seq` 按 actions 文件从 1 递增；文件不存在视为空）。
-- 冻结 action 类型：`verify_rerun`（在任务目录内实际复跑该 run 的验证命令，记录 `{command, ok, exitCode, stdout, stderr, truncated, timedOut, durationMs}`）、`export_patch`（记录 `{patchFile:"workspace.patch", patchSha256, files:[{path,change}]}`）、`accept_diff`、`mark_done`（记录调用方 payload）。
-- action 只在 run 终态后接受（非终态/不存在/未知类型拒绝）；CLI：`loom action --run <id> --type <type> [--payload '<json>'] [--actor user]`、`loom actions --run <id>`；Web API：`GET/POST /api/runs/:id/actions`。
-- 重跑 / 改一步 = 新 run：`runTask({parentRunId, origin})` / CLI `--parent-run-id` / `--origin`；旧 run 日志永不修改。
+- `events.jsonl` is read-only after the terminal state; user actions and results are appended to a separate log `<dataDir>/runs/<runId>/actions.jsonl`, one line each:
+  `{ v:1, seq, ts, runId, type, actor, payload }` (`seq` increments from 1 within the actions file; a missing file is treated as empty).
+- Frozen action types: `verify_rerun` (actually re-run this run's verification command in the task directory, recording `{command, ok, exitCode, stdout, stderr, truncated, timedOut, durationMs}`), `export_patch` (records `{patchFile:"workspace.patch", patchSha256, files:[{path,change}]}`), `accept_diff`, `mark_done` (records the caller's payload).
+- Actions are accepted only after the run reaches a terminal state (non-terminal/nonexistent/unknown type rejected); CLI: `loom action --run <id> --type <type> [--payload '<json>'] [--actor user]`, `loom actions --run <id>`; Web API: `GET/POST /api/runs/:id/actions`.
+- Rerun / edit-a-step = new run: `runTask({parentRunId, origin})` / CLI `--parent-run-id` / `--origin`; old run logs are never modified.
 
-### 3.4 单写者与崩溃尾部（点 5）
+### 3.4 Single writer and crash tail (point 5)
 
-- run 目录 `runs/<runId>/` 用独占 `mkdir` 创建（不加 `recursive` 的已存在报错）；`events.jsonl` 以 `wx` 创建。同 `runId` 并发/重复创建直接拒绝（`err.code = "RUN_ID_CONFLICT"`）；`EventLog` 也拒绝以新实例打开已存在非空文件。
-- `readEvents(file)`：空行忽略；**末尾无换行的坏行**视为崩溃撕裂尾，丢弃并令返回数组 `truncatedTail = true`（非枚举属性）；中间坏行或带换行的坏行仍抛错；干净文件 `truncatedTail = false`。
-- 无终态事件（含崩溃残留/撕裂尾）的日志回放：`status: "incomplete"`，`lastState` 记录最后状态（`queued`/`running`），`stopReason: null`，`endedAt/durationMs: null`。
-- 回放按 `seq` 排序（文件乱序可在回放时纠正）；`seq` 必须连续 1..N，重复/缺口拒绝。
-- 墙钟回拨：`ts` 不保证单调；`durationMs = max(0, endedAt − startedAt)`，原始差为负时 `clockAnomaly: true`；事件逻辑顺序始终按 `seq`。
-- 已知限制：actions.jsonl 的 seq 由读取现有最大 seq +1 生成，多进程同时写同一 run 的 actions 无跨进程锁（spike 默认单用户/单写者）；事件本身无 fsync/原子 rename（依赖半行容忍）。
+- The run directory `runs/<runId>/` is created with an exclusive `mkdir` (no `recursive`; existing errors); `events.jsonl` is created with `wx`. Concurrent/repeated creation of the same `runId` is rejected directly (`err.code = "RUN_ID_CONFLICT"`); `EventLog` also refuses to open an existing non-empty file with a new instance.
+- `readEvents(file)`: empty lines ignored; a **bad line without a trailing newline** is treated as a crash-torn tail, discarded, and sets `truncatedTail = true` on the returned array (non-enumerable property); a bad line in the middle or a bad line with a newline still throws; a clean file has `truncatedTail = false`.
+- Replay of a log with no terminal event (including crash residue/torn tail): `status: "incomplete"`, `lastState` records the last state (`queued`/`running`), `stopReason: null`, `endedAt/durationMs: null`.
+- Replay sorts by `seq` (out-of-order files can be corrected at replay); `seq` must be consecutive 1..N, duplicates/gaps rejected.
+- Wall clock rollback: `ts` is not guaranteed monotonic; `durationMs = max(0, endedAt − startedAt)`, and when the raw difference is negative `clockAnomaly: true`; event logical order is always by `seq`.
+- Known limitations: the actions.jsonl seq is generated as the current max seq + 1; multiple processes writing actions to the same run concurrently have no cross-process lock (spike defaults to single-user/single-writer); events themselves have no fsync/atomic rename (relying on half-line tolerance).
 
-## 4. 不变量
+## 4. Invariants
 
-1. **追加式**：事件只追加不改写；`appendFileSync` 同步写；行序=写入序（回放仍按 seq）。
-2. **seq 单调连续**：从 1 起逐个 +1；写入与回放都校验。
-3. **终态唯一且不可逆**：每个 run 恰好一个终态事件且为最后一个事件；终态后拒绝任何事件。
-4. **预算硬上限**：
-   - `maxSteps`：开始任何一步（实现者步或验证者步）之前检查 `stepsStarted >= maxSteps` 即终止；验证步与每次重试（实现步+验证步）都计步；
-   - `maxMs`：从 run 开始计时，边界检查 + 定时器 `AbortSignal` 打断进行中的 LLM 调用、工具与验证命令（杀进程树）；验证阶段同样计时；
-   - `maxTokens`：每次 `llm.responded` 后按冻结 usage 累加，`tokensUsed > maxTokens` 立即终止（在执行工具/验证之前）。
-   - 超限立即落 `budget.exceeded` 并终止（不先跑完再判）；payload 的 `attempt` = 触发终止时相关的验证轮次：尚未进入任何验证的纯实现阶段为 0；验证轮 k 进行中/即将开始被阻止为 k（`implementer→verifier` 交接前被 `maxSteps`/`maxMs` 阻止时用即将开始的轮次 k）；验证轮 k 失败后无法开始下一实现步时为 k。
-   - 验证命令自身超时（`toolTimeoutMs`）不算预算超限，计为一次失败验证（可重试）；`maxMs` 到点打断验证命令则落 `budget.exceeded{limit:"maxMs", attempt:k}`。
-5. **可重放**：`replayEvents(events)` 是事件的纯函数（按 seq 排序后的顺序处理；不读墙钟/外部状态）；runner 的 live 摘要 = 回放落盘事件；live 摘要 === 回放摘要 由构造保证。
-6. **取消**：外部 `AbortSignal`（CLI SIGINT/SIGTERM、Web 取消接口、服务关闭）在 LLM/工具/验证等待中生效；先记已启动工具/验证的结果再落 `run.cancelled`。
-7. **终态语义**：`succeeded` ⇒ 存在 `verify.completed{ok:true}` 且其后无进一步步骤、且 `run.finished` 紧跟 `workspace.changed`；`VERIFICATION_FAILED` / `VERIFICATION_REQUIRED` 不得出现 `run.finished`。
+1. **Append-only**: events are only appended, never rewritten; `appendFileSync` writes synchronously; line order = write order (replay still follows seq).
+2. **seq monotonically consecutive**: from 1, +1 each time; validated on both write and replay.
+3. **Terminal state unique and irreversible**: each run has exactly one terminal event and it is the last event; any event after terminal is rejected.
+4. **Hard budget caps**:
+   - `maxSteps`: before starting any step (implementer step or verifier step), check `stepsStarted >= maxSteps` and terminate if so; verification steps and each retry (implementation step + verification step) both count steps;
+   - `maxMs`: timed from run start, boundary checks + timer `AbortSignal` interrupt the in-progress LLM call, tools, and verification command (kill the process tree); the verification phase is timed too;
+   - `maxTokens`: after each `llm.responded` accumulate per the frozen usage, `tokensUsed > maxTokens` terminates immediately (before executing tools/verification).
+   - Exceeding the limit immediately writes `budget.exceeded` and terminates (does not finish first then judge); the payload's `attempt` = the verification round relevant when termination is triggered: 0 during a pure implementation phase that has not entered any verification; k when verification round k is in progress/about to start and is blocked (when blocked by `maxSteps`/`maxMs` before the `implementer→verifier` handoff, use the upcoming round k); k when verification round k failed and the next implementation step cannot start.
+   - A verification command's own timeout (`toolTimeoutMs`) is not a budget overrun and counts as one failed verification (retryable); if `maxMs` expires and interrupts the verification command, write `budget.exceeded{limit:"maxMs", attempt:k}`.
+5. **Replayable**: `replayEvents(events)` is a pure function of the events (processed in seq-sorted order; does not read the wall clock/external state); the runner's live summary = replay of persisted events; live summary === replay summary is guaranteed by construction.
+6. **Cancellation**: an external `AbortSignal` (CLI SIGINT/SIGTERM, Web cancel API, server shutdown) takes effect while waiting for the LLM/tools/verification; first record the results of already-started tools/verification, then write `run.cancelled`.
+7. **Terminal semantics**: `succeeded` ⇒ there exists `verify.completed{ok:true}` with no further steps after it, and `run.finished` immediately follows `workspace.changed`; `VERIFICATION_FAILED` / `VERIFICATION_REQUIRED` must not have `run.finished`.
 
-## 5. 回放摘要（run summary）
+## 5. Replay summary (run summary)
 
-`replayEvents(events)` 返回：
+`replayEvents(events)` returns:
 
 `runId, status, lastState, goal, inputs, context, budget, provider{name,model}|null, verifyCommand, maxVerifyRetries, roles{implementer,verifier}, handoffs, parentRunId, origin, workspace{dir,baselineHead}|null, workspaceChanged{files,patchSha256,headBefore,headAfter}|null, stepsStarted, stepsCompleted, llmCalls, toolCalls, toolFailures, verifyAttempts, verified, inputTokens, outputTokens, tokensUsed, finalText, error{message,name,code,retryable}|null, stopReason, queuedAt, startedAt, endedAt, durationMs, clockAnomaly, unknownTypes[]`
 
-- `status`：终态名，或 `"incomplete"`（无终态）。
-- `verified`：最后一次 `verify.completed.ok`（无验证事件为 `null`）；`verifyAttempts` 为验证次数；`handoffs` 为 `handoff` 事件数；`roles` 来自 `run.queued.task.roles`（旧日志默认 implementer/verifier）；`maxVerifyRetries` 来自 `run.queued.maxVerifyRetries`（旧日志默认 2）。
-- `stepsStarted/stepsCompleted` 同时计入实现者步与验证者步。
-- `stopReason ∈ final | error | cancelled | maxSteps | maxMs | maxTokens | null`。
-- `tokensUsed = inputTokens + outputTokens`（累计冻结 usage）。
-- `durationMs = max(0, endedAt − startedAt)`；`clockAnomaly` 标记负差。
-- CLI：`loom replay --file events.jsonl [--json]` 输出同一结构；`loom run --json` 输出 `{runId, logPath, summary}`。
+- `status`: the terminal state name, or `"incomplete"` (no terminal state).
+- `verified`: the last `verify.completed.ok` (`null` when there is no verification event); `verifyAttempts` is the verification count; `handoffs` is the `handoff` event count; `roles` comes from `run.queued.task.roles` (old logs default to implementer/verifier); `maxVerifyRetries` comes from `run.queued.maxVerifyRetries` (old logs default to 2).
+- `stepsStarted/stepsCompleted` count both implementer and verifier steps.
+- `stopReason ∈ final | error | cancelled | maxSteps | maxMs | maxTokens | null`.
+- `tokensUsed = inputTokens + outputTokens` (accumulated frozen usage).
+- `durationMs = max(0, endedAt − startedAt)`; `clockAnomaly` marks a negative difference.
+- CLI: `loom replay --file events.jsonl [--json]` outputs the same structure; `loom run --json` outputs `{runId, logPath, summary}`.
 
-## 6. 场景无关的边界
+## 6. Scenario-agnostic boundaries
 
-- 核心 `task` 字段：`goal`、`inputs: string[]`、`context: object`、`roles: { implementer, verifier }`（角色名可配置）、`verify?: { command }`（通用"如何确认完成"命令）；`budget`；事件与摘要中**没有** `diff`/`patch`/`test` 等 code 结果字段——`files`/`sha256`/`patch` 是通用工作区事实，`verify.completed` 是通用确认结果，`handoff` 是通用交接事件。
-- 验证者角色是可替换策略（默认命令验证器，不额外调用 LLM）：接口 `{ execute({ command, task, toolContext, signal, timeoutMs, step, attempt }) -> { ok, exitCode, stdout, stderr, truncated, timedOut, aborted, durationMs, command?, error? } }`；核心不写死 C1 的测试逻辑。
-- 核心循环不解析工具结果语义；工具（`run_command`、`read_file`、`write_file`、`list_files`）与后续 connector 共用 `tool.result` 通用形状；工作区目录经 `toolContext.dir` 显式传入。
-- 薄接口：`LlmProvider`（`complete({messages,tools,signal}) → {text,toolCall,usage}`，provider 暴露 `{name, model}`）与 Tool（`name/description/parameters/execute(args, ctx)`）。真实 Anthropic provider（`src/providers/anthropic.js`）与 scripted provider 共用同一接口。
-- LLM 协议细节（Anthropic Messages API、非流式、单步单工具调用、超时/错误分类）属 provider 实现，不进入核心事件 schema。
+- Core `task` fields: `goal`, `inputs: string[]`, `context: object`, `roles: { implementer, verifier }` (role names configurable), `verify?: { command }` (generic "how to confirm completion" command); `budget`; the events and summary have **no** code-result fields such as `diff`/`patch`/`test` — `files`/`sha256`/`patch` are generic workspace facts, `verify.completed` is a generic confirmation result, `handoff` is a generic handoff event.
+- The verifier role is a replaceable policy (default command verifier, does not call an LLM): interface `{ execute({ command, task, toolContext, signal, timeoutMs, step, attempt }) -> { ok, exitCode, stdout, stderr, truncated, timedOut, aborted, durationMs, command?, error? } }`; the core does not hardcode C1's test logic.
+- The core loop does not parse tool result semantics; tools (`run_command`, `read_file`, `write_file`, `list_files`) and future connectors share the generic `tool.result` shape; the workspace directory is passed explicitly via `toolContext.dir`.
+- Thin interfaces: `LlmProvider` (`complete({messages,tools,signal}) → {text,toolCall,usage}`, provider exposes `{name, model}`) and Tool (`name/description/parameters/execute(args, ctx)`). The real Anthropic provider (`src/providers/anthropic.js`) and the scripted provider share the same interface.
+- LLM protocol details (Anthropic Messages API, non-streaming, single tool call per step, timeout/error classification) belong to the provider implementation and do not enter the core event schema.
 
-## 7. 传输薄接口（与核心解耦）
+## 7. Transport thin interface (decoupled from the core)
 
-- 核心仅通过 `transport.publish(event)`（可选 `finish(summary)` / `close()`）投影已落盘事件；`src/transport.js` 提供：`createCallbackTransport`、`createNdjsonStreamTransport`、SSE 帧辅助 `formatSseEvent` / `formatSseSummary` / `SSE_HEADERS`。
-- 已实现：CLI NDJSON（`--transport ndjson`，末行 `{stream:"summary",summary}`）；本地 Web UI 的 SSE（`GET /api/runs/:id/events`，`id: <seq>`，支持 `Last-Event-ID` / `?after=<seq>` 续传，终态后发送 `event: summary` 并结束；心跳 `: ping` 15s）。
-- 磁盘 `events.jsonl` 是唯一事实源；transport 只是实时投影，订阅者异常不影响落盘/循环。
+- The core only projects persisted events through `transport.publish(event)` (optional `finish(summary)` / `close()`); `src/transport.js` provides: `createCallbackTransport`, `createNdjsonStreamTransport`, SSE frame helpers `formatSseEvent` / `formatSseSummary` / `SSE_HEADERS`.
+- Implemented: CLI NDJSON (`--transport ndjson`, last line `{stream:"summary",summary}`); local Web UI SSE (`GET /api/runs/:id/events`, `id: <seq>`, supports `Last-Event-ID` / `?after=<seq>` resume, sends `event: summary` after terminal and ends; heartbeat `: ping` 15s).
+- The on-disk `events.jsonl` is the single source of truth; transport is only a real-time projection, and subscriber errors do not affect persistence/the loop.
 
-## 8. Desktop 嵌入假设与待拍板点
+## 8. Desktop embedding assumptions and pending decisions
 
-背景：最终产品为本地优先 desktop app；spike 保持「本地进程 + 可嵌入」：核心是纯 ESM 库，无浏览器/云假设；Web UI 只是事件流投影；HTTP 服务仅绑定 `127.0.0.1`。
+Background: the final product is a local-first desktop app; the spike keeps "local process + embeddable": the core is a pure ESM library with no browser/cloud assumptions; the Web UI is only an event-stream projection; the HTTP server binds only to `127.0.0.1`.
 
-| 待拍板点 | 当前可逆默认（spike 做法） | 说明 / 代价 |
+| Pending decision | Current reversible default (spike approach) | Notes / cost |
 |---|---|---|
-| 壳与后端：同进程 vs 子进程/sidecar | 核心为可 import 的库；CLI 与 Web 服务是本地进程；Web 服务可作为 sidecar 运行 | 同进程延迟低但生命周期/崩溃耦合；sidecar 隔离好但需 IPC/生命周期管理。**提案，待拍板** |
-| 事件传输：HTTP+SSE / stdio NDJSON / IPC / WebSocket | 已有 stdio NDJSON 与本地 HTTP+SSE（带 seq 游标续传）；传输层可替换 | SSE 单向适合投影；控制通道（取消/审批）目前走 HTTP POST；WebSocket/IPC 是否统一双向待定。**提案，待拍板** |
-| 本地数据目录 | 默认 `.loom/`（cwd 相对，gitignore），`--data-dir` 可改；run 目录含 `events.jsonl`、`workspace.patch`、可选 `actions.jsonl` | 项目级（便于随任务目录管理）vs 用户级 appData（贴合 desktop 历史）需定。**提案，待拍板** |
-| 对外 API 形态 | `runTask()` 进程内 async API + CLI + 本地 HTTP JSON/SSE（`src/web/server.js`） | 直接库调用 vs HTTP/IPC 服务层（Tauri/其他壳反向影响）。**提案，待拍板** |
-| 控制通道 | 进程内 `AbortSignal` + HTTP `POST /api/runs/:id/cancel` | 暂停/恢复、审批点未建模（见 §10）。**提案，待拍板** |
-| 安全边界 | 仅 127.0.0.1 + 目录/命令约束（非 OS 沙箱）；无认证 | desktop 壳内本地信任模型；若暴露非回环地址需另定鉴权。**提案，待拍板** |
+| Shell and backend: same process vs subprocess/sidecar | Core is an importable library; CLI and Web server are local processes; the Web server can run as a sidecar | Same process has low latency but coupled lifecycle/crash; sidecar isolates well but needs IPC/lifecycle management. **Proposal, pending decision** |
+| Event transport: HTTP+SSE / stdio NDJSON / IPC / WebSocket | Already have stdio NDJSON and local HTTP+SSE (with seq cursor resume); the transport layer is replaceable | SSE is one-way and suits projection; the control channel (cancel/approval) currently uses HTTP POST; whether WebSocket/IPC unifies bidirectional is pending. **Proposal, pending decision** |
+| Local data directory | Default `.loom/` (cwd-relative, gitignored), `--data-dir` configurable; the run directory contains `events.jsonl`, `workspace.patch`, optional `actions.jsonl` | Project-level (easy to manage alongside the task directory) vs user-level appData (fits desktop history) needs a decision. **Proposal, pending decision** |
+| External API shape | `runTask()` in-process async API + CLI + local HTTP JSON/SSE (`src/web/server.js`) | Direct library calls vs HTTP/IPC service layer (Tauri/other shells reverse-influence this). **Proposal, pending decision** |
+| Control channel | In-process `AbortSignal` + HTTP `POST /api/runs/:id/cancel` | Pause/resume and approval points are not modeled (see §10). **Proposal, pending decision** |
+| Security boundary | 127.0.0.1 only + directory/command constraints (not an OS sandbox); no authentication | Local trust model inside a desktop shell; if exposed on a non-loopback address, authentication must be defined separately. **Proposal, pending decision** |
 
-这些点与 `docs/architecture/desktop-stack-options.md` 的待拍单向门一致：runtime/SDK、核心语言（已拍板 TS/Node）、协作拓扑、connector 路线、desktop 壳选型（已拍板 Tauri 2 薄壳）、壳与后端进程模型与传输依赖壳/实测。
+These points are consistent with the pending one-way doors in `docs/architecture/desktop-stack-options.md`: runtime/SDK, core language (TS/Node decided), collaboration topology, connector route, desktop shell selection (Tauri 2 thin shell decided), shell-backend process model and transport depending on shell/measurement.
 
-## 9. 已知限制
+## 9. Known limitations
 
-- 真实 LLM 为**非流式**（UI 事件实时上屏但单步文本一次性返回）；单步只支持 1 个工具调用（模型返回多个时仅取第一个）；`maxTokens` 为累计检查，单次响应可越过阈值后才终止。
-- 验证仅支持单条命令（无基线运行事件；基线红仍需外部记录）；无结构化测试计数（输出文本解析）。
-- 工作区快照不含符号链接；非 git 工作区 patch 为 hash 清单而非 unified diff。
-- **A4/A5 边界为有界审计 + 静态纵深防御，不是 OS 沙箱/物理隔离**：父目录树快照有界（深度 3 / 2000 文件 / 1MiB 前缀），不覆盖父树之外的系统路径、瞬时创建后删除、符号链接指向父树之外、空目录变化；共享父目录的并发外部改动会被保守判为越界。git 指纹覆盖 HEAD/refs/packed-refs/logs(reflog)/index/config/存在性，不覆盖 `.git/objects` 内容哈希与其他元数据文件（`ORIG_HEAD`、`FETCH_HEAD` 等）；`git status` 等只读命令仍允许，静态 deny 可被构造命令绕过（由指纹审计兜底）。
-- 事件日志不支持崩溃后追加续跑（不完整 run 保持 `incomplete`，重跑=新 run）；无事件压缩/索引缓存；actions 日志无跨进程锁。
-- Web UI 目录输入为文本路径（未做系统目录选择器）；不展示原始事件 JSON/内部术语；单用户本地使用，无鉴权。
+- The real LLM is **non-streaming** (UI events appear in real time but single-step text is returned all at once); a step supports only 1 tool call (when the model returns multiple, only the first is taken); `maxTokens` is checked cumulatively, and a single response can cross the threshold before terminating.
+- Verification supports only a single command (no baseline run event; a red baseline still needs external recording); no structured test counts (output text parsing).
+- Workspace snapshots exclude symlinks; non-git workspace patch is a hash manifest rather than a unified diff.
+- **A4/A5 boundaries are bounded auditing + static defense in depth, not an OS sandbox/physical isolation**: the parent directory tree snapshot is bounded (depth 3 / 2000 files / 1MiB prefix) and does not cover system paths outside the parent tree, transient create-then-delete, symlinks pointing outside the parent tree, or empty-directory changes; concurrent external changes in a shared parent directory are conservatively judged as out-of-bounds. The git fingerprint covers HEAD/refs/packed-refs/logs(reflog)/index/config/existence, but not `.git/objects` content hashes or other metadata files (`ORIG_HEAD`, `FETCH_HEAD`, etc.); read-only commands such as `git status` are still allowed, and the static deny can be bypassed by crafted commands (backstopped by the fingerprint audit).
+- The event log does not support append-and-resume after a crash (incomplete runs stay `incomplete`, rerun = new run); no event compaction/index cache; the actions log has no cross-process lock.
+- The Web UI directory input is a text path (no system directory picker); raw event JSON/internal terms are not shown; single-user local use, no authentication.
 
-## 10. 可延后待办（本契约 v0 显式不做，需后续拍板/立项）
+## 10. Deferred TODOs (explicitly not done in this contract v0, need later decisions/initiatives)
 
-- 暂停 / 恢复语义（experience 验收含「随时暂停」，当前仅取消；恢复与断点续跑需新状态/事件，升契约版本）。
-- 多 bot 协作事件与拓扑（`handoff` 事件形态已在 D7–D9 定义：`{from,to,reason,attempt}`，当前用于实现者↔验证者两角色；多 bot 并行/黑板/跨厂商协议仍属单向门，未定）。
-- 审批点 / 确认门事件（对外写操作确认）。
-- 多 run 索引与摘要缓存（当前 Web 列表每次扫描 `runs/*/events.jsonl` 回放；1000 条内性能待实测）。
-- 事件压缩 / 快照检查点 / 流式 token delta（不进入 JSONL）。
-- 基线验证记录事件（`verify.baseline` 或 `run.queued` 引用）、结构化测试计数、环境信息采集（OS/运行时版本）、价格/费用字段。
-- actions 并发单写者、事件 fsync/原子写、多进程控制通道（WS/IPC）。
-- Rust 热点切换（保持 JSON 事件 + 裁决表 + golden fixtures/JSON Schema 对拍）；schema 注册表与语言中立测试夹具生成。
-- 多 bot 拓扑、connector 抽象层、并行 run 调度（并行建模为多 run + `parentRunId`）。
+- Pause / resume semantics (experience acceptance includes "pause anytime", currently only cancel; resume and checkpoint continuation need new states/events and a contract version bump).
+- Multi-bot collaboration events and topology (the `handoff` event shape is already defined in D7–D9: `{from,to,reason,attempt}`, currently used for the implementer↔verifier two roles; multi-bot parallel/blackboard/cross-vendor protocols are still one-way doors, undecided).
+- Approval point / confirmation gate events (confirmation of external write operations).
+- Multi-run index and summary cache (the current Web list scans and replays `runs/*/events.jsonl` each time; performance within 1000 entries is to be measured).
+- Event compaction / snapshot checkpoints / streaming token delta (not entering JSONL).
+- Baseline verification record event (`verify.baseline` or a `run.queued` reference), structured test counts, environment info collection (OS/runtime versions), price/cost fields.
+- actions concurrent single-writer, event fsync/atomic write, multi-process control channel (WS/IPC).
+- Rust hot-spot switch (keep JSON events + decision table + golden fixtures/JSON Schema comparison); schema registry and language-neutral test fixture generation.
+- Multi-bot topology, connector abstraction layer, parallel run scheduling (parallelism modeled as multiple runs + `parentRunId`).
