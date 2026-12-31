@@ -1,6 +1,6 @@
 # LOOM（壳版）试用步骤 — 多轮会话 + 运行中追加版
 
-状态：内部试用版（薄壳，ADR v4 一期 + S6 多轮会话 + S7 运行中追加/默认折叠 + 第二轮 UI 工艺化：深色近单色工作台 + 第三轮：新建会话页精简 / 模型选择器随 agent 变化 / 只读权限档 / 大气 composer）。LOOM 现在是一个套在本机 coding agent 外面的**本地壳**：左侧树形列出项目与项目下的会话 → 新建会话（大气 composer 写一句话目标 → 底部工具行选 agent、模型与权限，摘要行可点开改）→ 实时看这一轮过程（默认折叠，点开看完整过程）→ **运行中也能在底部输入框继续追加消息**（先进入输入框上方排队区，送达后进入时间线，由 Claude 在同一轮里接着处理）→ 不运行时在同一会话底部发下一轮（Claude Code 续聊，上下文延续）→ 每一轮都有分隔、最终回复、状态耗时行、每文件 diff、导出 patch → 停止（未送达的排队消息暂停留在排队区，可恢复发送/立即发送/编辑/删除/重试）→ 历史回看（从磁盘重放所有轮次，默认折叠）。**一个项目下可以有多个会话；一个会话可以持续多轮交流；运行中的一轮也可以继续追加对话。** 界面按 `docs/ui-craft.md`（第二轮 + 2026-12-30 追加 §4①b / §6 第 12–14 条）重做：深色近单色表面、低饱和琥珀小标记、中性亮面主按钮、自托管 Geist Sans/Mono、272px 左栏、760px 居中内容列（见第 13 节）；权限档新增「只读查看」，模型由所选 agent 的列表决定（见第 4、6、12 节）。
+状态：内部试用版（薄壳，ADR v4 一期 + S6 多轮会话 + S7 运行中追加/默认折叠 + 第二轮 UI 工艺化：深色近单色工作台 + 第三轮：新建会话页精简 / 模型选择器随 agent 变化 / 只读权限档 / 大气 composer + 第四轮：新建会话页 composer 锚定底部 / 添加项目对话框 / 子代理嵌套显示 / 主题三档（跟随系统 / 深色 / 浅色，默认深色）/ 设置页最小版）。LOOM 现在是一个套在本机 coding agent 外面的**本地壳**：左侧树形列出项目与项目下的会话 → 新建会话（大气 composer 锚定页面底部写一句话目标 → 底部工具行选 agent、模型与权限，摘要行可点开改）→ 实时看这一轮过程（默认折叠，点开看完整过程，子代理调用可点开看嵌套过程）→ **运行中也能在底部输入框继续追加消息**（先进入输入框上方排队区，送达后进入时间线，由 Claude 在同一轮里接着处理）→ 不运行时在同一会话底部发下一轮（Claude Code 续聊，上下文延续）→ 每一轮都有分隔、最终回复、状态耗时行、每文件 diff、导出 patch → 停止（未送达的排队消息暂停留在排队区，可恢复发送/立即发送/编辑/删除/重试）→ 历史回看（从磁盘重放所有轮次，默认折叠）→ 设置页（主题 / 默认 agent 与模型 / 数据目录 / 关于）。**一个项目下可以有多个会话；一个会话可以持续多轮交流；运行中的一轮也可以继续追加对话。** 界面按 `docs/ui-craft.md`（第二轮 + 2026-12-30 追加 §4①b / §6 第 12–14 条 + 2026-12-31 第四轮反馈 §2.2 / ①b / ②b / ⑧）重做（见第 13 节）；权限档新增「只读查看」，模型由所选 agent 的列表决定（见第 4、6、12 节）。
 
 **一句话口径**：LOOM 不设步数/时间预算、不做独立验证，测试由 Claude Code 自己跑，壳只展示它的输出；没有验证命令输入框、没有验证面板、没有「验证通过/未通过」结论、没有自动重试、没有 2 步计划卡。同一项目目录同一时刻只允许一个活跃 run（项目互斥保留）。
 
@@ -192,7 +192,7 @@
   - 文案 grep：默认折叠会话 / 项目 / 新会话 / 空态 innerText 中无 `run_id`、`run_2026`、`退出码`、`approval:`、`%USERPROFILE%`、`旧原型`、`权限档`、`非 OS 沙箱`、`diff --git`；默认界面无 0 值（无改动/0 条命令省略）；无旧亮色/靛蓝残留（`4F46E5|2563EB|EEF2FF` = 0）；CSS 除 `:root` 外 0 个裸 hex。
   - before/after 截图（1280 关键 13 态 + 1440/960/640 四态矩阵）在 `experiments/shell/ui-craft/{before,after}/`，对照与自评见 `experiments/shell/ui-craft/README.md`。
 - **未做 / 明确说明**：
-  - 亮色主题（v0.1）：按 `docs/ui-craft.md` §2.2 仅登记 token 映射，不实现、不提供切换。
+  - 亮色主题（v0.1）：第二轮仅登记 token 映射；**第四轮已实现完整亮色 token 与三档主题切换**（默认深色，见 13.2）。
   - composer 的「排队 / 直送」分段切换：S7 流程只有排队语义（未新增 steer），因此运行中只显示「追加消息先排队」状态 chip，占位写实为「这一轮还在跑，可以接着说（消息先排队）」，未宣称可切直送。
   - 左栏可拖拽调宽 / 收起为 56px 图标栏、项目与会话右键菜单、>50 条虚拟化：不在本轮范围（项目行已有「新会话」入口，会话详情在 ⋯ 菜单）。
   - 顶部「回到最新」按钮的「有新内容小圆点」：未做（按钮本身仅在脱离跟随时出现）。
@@ -218,3 +218,33 @@
   - 对比度（复用第二轮 token）：`--text-muted` 对 raised 4.65、surface 5.16；`--text-2` 对 raised 7.18；`--accent` 对 raised 5.76；warn 提示文字 6.65；占位 3.53（≥3）。
   - 截图：`01-new-session-default-{1280,1440,960,640}.png`、`02-config-panel-{1280,1440,960,640}.png`、`02b-config-panel-readonly-risk-1280.png`、`03-model-menu-{1280,1440,960,640}.png`、`04-session-composer-{1280,1440,960,640}.png`、`05-session-model-menu-1280.png`、`06-agent-switch-mock-1280.png`。
 - **未做 / 说明**：不新增参数调节（温度/思考档位）；不新增第二个真实 agent（双 agent 切换用本地 mock 验证）；不引入浏览器测试依赖（ui-static 仅静态断言 + 静态资产契约）；真实截图里模型名来自本机 provider 实际 `supportedModels()`（默认项显示 `Default (recommended)`，别名长名来自本机网关配置）。
+
+### 13.2 第四轮（底部 composer / 添加项目对话框 / 子代理嵌套显示 / 主题三档 / 设置页）
+
+状态：已完成 2026-12-31 老板第四轮试用反馈（`docs/ui-craft.md` §2.2、§4①b、§4②b、§4⑧、§6 第 15–18 条）；流程（每项目单活跃 run、多轮 resume、运行中排队追加、默认折叠过程/diff）不变。产品名已由 BATON 改为 **LOOM**（旧名仅在兼容回退 / 旧数据迁移里保留，见 13.2 末尾）。
+
+- **① 新建会话页：composer 锚定底部（同会话页风格）**
+  - 新建会话视图改为上下两段 flex 列：上方 `#new-session-scroll` 独立滚动（标题、目录行、3 个示例 chips），下方 `#new-session-dock` 固定在主区底部（`padding 8 0 12`，不遮挡内容、不与内容重叠），底部 dock 内放与会话页共用的 `.composer` 控件（`#new-session-composer`）：目标 textarea「要完成什么？」+ 底部工具行（左：agent chip `#new-agent-chip`、模型选择器 `#model-trigger-new`、权限 chip `#new-permission-chip`；右：`开始` 主按钮 `#primary-btn`）。
+  - 摘要行 `#config-summary`（`Claude Code · 可改文件并运行命令 · 默认模型 ›`）与配置浮层 `#config-panel` 仍在 dock 内；浮层改为**向上弹出**（`bottom: calc(100% + 6px)`，限高 `calc(100dvh - 140px)` 内部滚动），点摘要 / agent chip / 权限 chip 均可开关；Esc / 点外关闭。
+  - 桌面三视口 1280×800 / 960×640 / 1440×900（以及 125% / 150% 等效视口——视口 CSS 像素更小但布局相同）首屏可见：composer、开始按钮、摘要、示例 chips 都在首屏内，不遮挡、无横向滚动；窄屏（≤760）与矮屏（≤560）沿用既有断点收紧内边距。
+- **② 添加项目对话框（替代内联表单）**
+  - 左侧品牌行「添加项目」、无项目空态主按钮、项目行菜单入口统一打开原生 `<dialog id="add-project-dialog" class="modal add-project-dialog">`（`showModal()`，宽 480，`--bg-raised` + 1px `--border` + radius 12 + `--shadow-md`；遮罩深色 `rgba(0,0,0,.55)` / 亮色 `rgba(28,25,23,.35)`）。内联表单已删除。
+  - 内容：标题「添加项目」+ 关闭 ×；副标题「选一个本地代码目录或粘贴路径。只在这个目录里工作。」；路径输入（自动聚焦并选中）+ 可选名称；错误位 `#add-project-error`；底行「取消」+「添加项目」。
+  - 错误人话文案：`路径不能为空`、`找不到这个目录，检查路径是否正确`、`这个目录读不了，检查权限`、`这个路径不是文件夹，检查路径是否正确`、`这个项目已经添加过了`。Esc 或点遮罩 = 取消；关闭时焦点回到触发按钮（`close` 事件 → `onAddProjectClosed`）；Tab 在原生 dialog 内循环。
+  - 成功后关闭对话框 → 左侧树出现项目并自动展开、选中。
+- **③ 子代理（subagent）嵌套显示**
+  - SDK 归一化（`src/agents/claude-sdk.js`）：`Agent` / `Task` 工具调用发出 `agent.activity` 且 `kind: 'subagent'`，`detail` 保留 `description / prompt / subagentType / runInBackground / toolUseId`；所有活动事件带 `parentToolUseId`（来自 SDK 消息的 `parent_tool_use_id`，流式帧与 assistant 帧都取）与 `toolUseId`。
+  - 主时间线：子代理调用作为主过程里的一行可折叠行（`.subagent-step` / `.subagent-summary`：`子代理` + 描述 + 类型 badge + `N 步 · M 条命令` + 状态 chip 进行中 / 完成 / 出错）；点开在行内展示嵌套过程（`.subagent-body` > `.subagent-timeline`，子代理内部的工具调用 / 命令 / 消息 / 结果），以及「子代理返回结果」折叠块（`tool_result` 输出）。子代理内部活动不进入主线程步数 / 命令计数，主线程最终回复只取主线程文本。
+  - 历史回放与实时共用同一渲染器（`applyTurnEvent` → `addActivityStep`），重放事件里同样按 `parentToolUseId` 归入对应子代理行（支持多级嵌套查找），结果一致；`replay.js` 单独统计 `subagentCount` / `subagentActivityCount` / `subagentCommands`，`runner.js` 在 `meta.json` 写入 `subagentCount` / `subagentActivityCount`（有值时）。若事件先到（子代理内部活动早于 Agent 调用行），前端按 `toolUseId` 先建占位行、随后就地补全，不重复渲染。
+  - **限制（如实）**：协议上 Agent 工具是一次性子代理，只把最终结果返回给主代理，**不支持直接寻址输入或单独恢复**；因此 LOOM **不能向子代理发消息**、没有「和子代理对话」的输入框，也不能恢复某个子代理。要追加要求请在**主会话**续聊（主会话可正常续聊），让主代理再派一次新的子代理。若某个 agent 不上报子代理事件，如实不显示，不伪造。
+- **④ 主题三档（跟随系统 / 深色 / 浅色，默认深色）**
+  - `settings.json` 的 `theme`（`dark` | `light` | `system`，缺少文件时默认 **`dark`**）；`html[data-theme="dark|light"]` + `data-theme-mode`。亮色 token 完整落地在 `styles.css` 的 `:root[data-theme="light"]`（按 `docs/ui-craft.md` §2.2：画布 `#F4F5F6`、表面 `#FFFFFF`、文字 `#17191C`、主按钮深色亮面 `#1D1F23`、语义色与 diff token 成套；`--text-muted #5C6370` / `--text-placeholder #7A828F` 在 §2.2 基础上加深以保证对比度 ≥ 4.5:1），并附 `@media (prefers-color-scheme: light)` + `:root[data-theme="system"]` 的纯 CSS 回退。`--diff-gutter-text` 也调到 ≥ 4.5:1（深色 `#858992` / 亮色 `#5C6370`）。
+  - 「跟随系统」通过 `matchMedia('(prefers-color-scheme: light)')` 的 `change` 监听实时切换（`wireThemeMedia`）；深色 / 浅色为显式固定。首帧前由 `index.html` 内联脚本依据 `localStorage['loom.themeMode']`（兼容读取迁移前的 `baton.themeMode`）设置 `data-theme`，避免白闪；切换即时生效并 `PATCH /api/settings` 持久化，同时缓存到 localStorage。
+  - 对比度与色值记录见 `experiments/shell/round4/contrast.json`（正文 / 次级 / muted / accent / 语义文字在亮色各表面 ≥ 4.5:1，占位 ≥ 3:1）。
+- **⑤ 设置页（最小版）**
+  - 入口：左栏底部 gear「设置」按钮（`#settings-btn`）与会话页「⋯」详情菜单里的「设置」（`#session-settings-btn`）；形态为原生 `<dialog id="settings-dialog" class="modal settings-dialog">`（宽 560，头高 48，内容 padding 16 20，分块间距 20），Esc / 关闭 × / 点遮罩关闭，焦点回到触发处。
+  - 四块（v0 必须）：**外观 · 主题**（三选一 segmented：跟随系统 / 深色 / 浅色，默认深色，即时保存）；**默认 · 默认 agent 与默认模型**（下拉；模型列表随默认 agent 变，切换 agent 重置为该 agent 默认模型；新建会话预选这套默认值，可在 composer 底部临时改）；**数据 · 数据目录**（mono 显示数据目录 + 「复制」+「打开文件夹」按钮；`POST /api/settings/open-data-dir` 只打开服务端自己的 dataDir，忽略请求体里的任何路径）；**关于**（`LOOM v<package.json version>` + 开源许可入口 `Geist / Geist Mono（SIL OFL 1.1）` → `/OFL.txt`）。所有设置即时保存，没有「保存」按钮；不含 agent 配置、快捷键、通知、账号、语言、检查更新（列为延后）。
+  - 存储：`<dataDir>/settings.json`（`src/settings.js`）：`{ "version": 1, "theme": "dark", "defaultAgent": "claude-code", "defaultModel": null }`；缺失 = 默认值；损坏 / 版本不支持抛 `SETTINGS_STORE_CORRUPT`（不静默清空或覆盖）；写入为同目录临时文件 + fsync + rename 原子替换；校验主题枚举、非空 agent（且必须在已注册 agent 列表中）、`null` 或非空 ≤100 字符模型。
+  - API：`GET /api/settings` → `{ theme, defaultAgent, defaultModel, dataDir, version, defaults }`；`PATCH /api/settings` 接受 `{ theme?, defaultAgent?, defaultModel? }`，校验失败返回 **400** + `{ code: INVALID_THEME|INVALID_AGENT|INVALID_MODEL|INVALID_SETTINGS }`，存储损坏返回 **500** + `SETTINGS_STORE_CORRUPT`；未知设置路径或方法（如 `GET /api/settings/nope`、`POST /api/settings`）返回 **404** 且不写文件；`POST /api/settings/open-data-dir` 失败返回 500 `OPEN_FAILED`。
+- **命名与兼容（BATON → LOOM）**：第四轮改动已 rebase 到改名后的 main，全部按 LOOM 命名落地：新增设置存储为 `<dataDir>/settings.json`（不再新建 `.baton`）；环境变量沿用 `LOOM_CLAUDE_*`（旧 `BATON_CLAUDE_*` 回退）；主题缓存 `loom.themeMode` / `loom.theme`（一次性迁移旧 `baton.themeMode` / `baton.theme` 与 `baton.expanded*` / `baton.selected*`）；manifest 解析同时接受 `# LOOM` 与旧 `# BATON` 头；导出 / 临时前缀 `loom-`；图标 `#i-loom`；入口 `bin/loom.js`、`scripts/start-loom.mjs`、`start-loom.cmd/.ps1`。
+- **自检与证据**：见 `experiments/shell/round4/README.md`（before 在 `before/`、after 截图在 `after/`、量尺 `layout-metrics.json`、对比度 `contrast.json`）。

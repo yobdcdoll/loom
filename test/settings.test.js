@@ -64,6 +64,7 @@ async function api(base, pathname, { method = 'GET', body } = {}) {
 
 test('settings store: defaults when missing; atomic update; reads fresh; no temp files left', (t) => {
   const dataDir = makeTempDir(t, 'loom-settings-');
+  assert.equal(DEFAULT_SETTINGS.theme, 'dark', 'theme defaults to dark per docs/ui-craft.md §2.2');
   assert.deepEqual(getSettings(dataDir), { ...DEFAULT_SETTINGS });
   assert.equal(fs.existsSync(settingsFilePath(dataDir)), false);
 
@@ -155,22 +156,22 @@ test('settings API: GET shape (theme/defaults/dataDir/version); PATCH validates 
 
   const initial = await api(base, '/api/settings');
   assert.equal(initial.status, 200);
-  assert.equal(initial.body.theme, 'system');
+  assert.equal(initial.body.theme, 'dark');
   assert.equal(initial.body.defaultAgent, 'claude-code');
   assert.equal(initial.body.defaultModel, null);
   assert.equal(initial.body.dataDir, path.resolve(dataDir));
   assert.equal(initial.body.version, PKG_VERSION);
-  assert.deepEqual(initial.body.defaults, { theme: 'system', defaultAgent: 'claude-code', defaultModel: null });
+  assert.deepEqual(initial.body.defaults, { theme: 'dark', defaultAgent: 'claude-code', defaultModel: null });
 
   const patched = await api(base, '/api/settings', {
     method: 'PATCH',
-    body: { theme: 'dark', defaultModel: 'opus' },
+    body: { theme: 'light', defaultModel: 'opus' },
   });
   assert.equal(patched.status, 200);
-  assert.equal(patched.body.theme, 'dark');
+  assert.equal(patched.body.theme, 'light');
   assert.equal(patched.body.defaultModel, 'opus');
   assert.equal(patched.body.defaultAgent, 'claude-code');
-  assert.deepEqual(getSettings(dataDir), { theme: 'dark', defaultAgent: 'claude-code', defaultModel: 'opus' });
+  assert.deepEqual(getSettings(dataDir), { theme: 'light', defaultAgent: 'claude-code', defaultModel: 'opus' });
 
   // theme "system" and explicit null model are accepted.
   const second = await api(base, '/api/settings', {
@@ -226,6 +227,18 @@ test('settings API: open-data-dir opens only the server dataDir (body path ignor
   const res2 = await api(base2, '/api/settings/open-data-dir', { method: 'POST', body: {} });
   assert.equal(res2.status, 500);
   assert.equal(res2.body.code, 'OPEN_FAILED');
+});
+
+test('settings API: unknown settings routes / unsupported methods return 404 and do not write', async (t) => {
+  const dataDir = makeTempDir(t, 'loom-settings-404-');
+  const { base } = await startServer(t, { dataDir });
+  const unknown = await api(base, '/api/settings/nope');
+  assert.equal(unknown.status, 404);
+  const wrongMethod = await api(base, '/api/settings', { method: 'POST', body: { theme: 'light' } });
+  assert.equal(wrongMethod.status, 404);
+  const openWrongMethod = await api(base, '/api/settings/open-data-dir', { method: 'GET' });
+  assert.equal(openWrongMethod.status, 404);
+  assert.equal(fs.existsSync(settingsFilePath(dataDir)), false, 'rejected requests must not create settings.json');
 });
 
 test('settings API: corrupt file on disk gives 500 and GET/PATCH do not silently reset it', async (t) => {

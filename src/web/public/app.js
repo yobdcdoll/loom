@@ -231,6 +231,7 @@ const els = {
   sessionProjectName: $('session-project-name'),
   sessionCrumbTitle: $('session-crumb-title'),
   sessionCopyDirBtn: $('session-copy-dir-btn'),
+  sessionSettingsBtn: $('session-settings-btn'),
   sessionTitleText: $('session-title-text'),
   sessionTitleInput: $('session-title-input'),
   sessionTitleEdit: $('session-title-edit'),
@@ -369,6 +370,8 @@ const SAMPLE_GOALS = [
       ['loom.expandedProjects', 'baton.expandedProjects'],
       ['loom.selectedProject', 'baton.selectedProject'],
       ['loom.selectedSession', 'baton.selectedSession'],
+      ['loom.themeMode', 'baton.themeMode'],
+      ['loom.theme', 'baton.theme'],
     ];
     for (const [nextKey, oldKey] of localLegacy) {
       if (localStorage.getItem(nextKey) === null) {
@@ -446,7 +449,7 @@ const state = {
 
   // settings + theme
   settings: null,
-  themeMode: 'system',
+  themeMode: 'dark',
   themeMedia: null,
   settingsTrigger: null,
   addProjectTrigger: null,
@@ -805,7 +808,7 @@ function resolveTheme(mode) {
 
 function renderThemeOptions() {
   if (!els.themeOptions) return;
-  const current = THEME_MODES.includes(state.themeMode) ? state.themeMode : 'system';
+  const current = THEME_MODES.includes(state.themeMode) ? state.themeMode : 'dark';
   for (const btn of els.themeOptions.querySelectorAll('[data-theme-value]')) {
     const on = btn.dataset.themeValue === current;
     btn.classList.toggle('is-selected', on);
@@ -815,15 +818,15 @@ function renderThemeOptions() {
 }
 
 function applyTheme(mode, { cache = true } = {}) {
-  const clean = THEME_MODES.includes(mode) ? mode : 'system';
+  const clean = THEME_MODES.includes(mode) ? mode : 'dark';
   state.themeMode = clean;
   const resolved = resolveTheme(clean);
   document.documentElement.dataset.theme = resolved;
   document.documentElement.dataset.themeMode = clean;
   if (cache) {
     try {
-      localStorage.setItem('baton.themeMode', clean);
-      localStorage.setItem('baton.theme', resolved);
+      localStorage.setItem('loom.themeMode', clean);
+      localStorage.setItem('loom.theme', resolved);
     } catch {
       /* ignore */
     }
@@ -900,7 +903,7 @@ async function loadSettings() {
     state.settings = data;
     applyTheme(data.theme);
   } else {
-    applyTheme(state.themeMode || 'system');
+    applyTheme(state.themeMode || 'dark');
   }
   renderSettingsUi();
   return state.settings;
@@ -918,7 +921,7 @@ async function refreshSettings() {
 
 async function setThemeMode(value) {
   if (!THEME_MODES.includes(value)) return;
-  const prev = state.settings?.theme || state.themeMode || 'system';
+  const prev = state.settings?.theme || state.themeMode || 'dark';
   setSettingsError('');
   applyTheme(value);
   if (state.settings) state.settings.theme = value;
@@ -1225,6 +1228,26 @@ function scheduleSidebarRefresh(immediate = false) {
   };
   if (immediate) run();
   else setTimeout(run, 250);
+}
+
+function trapDialogFocus(dialog, event) {
+  if (!dialog || event.key !== 'Tab') return;
+  const focusables = [...dialog.querySelectorAll('button, input, select, textarea, a[href], [tabindex]:not([tabindex="-1"])')].filter(
+    (el) => !el.disabled && el.getAttribute('aria-hidden') !== 'true' && el.getClientRects().length > 0,
+  );
+  if (focusables.length === 0) return;
+  const first = focusables[0];
+  const last = focusables[focusables.length - 1];
+  const active = document.activeElement;
+  if (event.shiftKey) {
+    if (active === first || !dialog.contains(active)) {
+      event.preventDefault();
+      last.focus();
+    }
+  } else if (active === last || !dialog.contains(active)) {
+    event.preventDefault();
+    first.focus();
+  }
 }
 
 function openAddProjectDialog(trigger = null) {
@@ -4401,9 +4424,36 @@ function bindDetailsOpen(view, details, key) {
   });
 }
 
+function findSubagentStep(container, toolUseId) {
+  if (!container || !toolUseId) return null;
+  if (container.subagentByToolUseId instanceof Map) {
+    const found = container.subagentByToolUseId.get(toolUseId);
+    if (found) return found;
+  }
+  for (const step of Array.isArray(container.steps) ? container.steps : []) {
+    if (step && step.type === 'subagent') {
+      const nested = findSubagentStep(step, toolUseId);
+      if (nested) return nested;
+    }
+  }
+  return null;
+}
+
+function findSubagentOwner(container, toolUseId) {
+  if (!container || !toolUseId) return null;
+  if (container.subagentByToolUseId instanceof Map && container.subagentByToolUseId.has(toolUseId)) return container;
+  for (const step of Array.isArray(container.steps) ? container.steps : []) {
+    if (step && step.type === 'subagent') {
+      const nested = findSubagentOwner(step, toolUseId);
+      if (nested) return nested;
+    }
+  }
+  return null;
+}
+
 function ensureSubagentStep(view, toolUseId) {
   if (!(view.subagentByToolUseId instanceof Map)) view.subagentByToolUseId = new Map();
-  const found = view.subagentByToolUseId.get(toolUseId);
+  const found = findSubagentStep(view, toolUseId);
   if (found) return found;
   return addActivityStep(view, {
     kind: 'subagent',
@@ -4431,6 +4481,19 @@ function addActivityStep(target, p) {
         : typeof p.toolUseId === 'string' && p.toolUseId
           ? p.toolUseId
           : null;
+    // A nested activity may have arrived before the Agent/Task tool_use frame,
+    // creating a placeholder step via ensureSubagentStep(). Fill it in place
+    // instead of rendering a duplicate call row.
+    const existing =
+      toolUseId && target.subagentByToolUseId instanceof Map ? target.subagentByToolUseId.get(toolUseId) : null;
+    if (existing) {
+      if (typeof d.description === 'string' && d.description) existing.description = d.description;
+      if (typeof d.prompt === 'string' && d.prompt) existing.prompt = d.prompt;
+      if (typeof d.subagentType === 'string' && d.subagentType) existing.subagentType = d.subagentType;
+      if (d.runInBackground === true) existing.runInBackground = true;
+      if (typeof p.summary === 'string' && p.summary) existing.summary = p.summary;
+      return existing;
+    }
     const step = {
       ...base,
       type: 'subagent',
@@ -4937,7 +5000,8 @@ function applyTurnEvent(view, ev, { live = false } = {}) {
     if (parentToolUseId) {
       // Subagent internal activity: nested under its Agent call, never counted
       // as a main-thread step / command.
-      const target = ensureSubagentStep(view, parentToolUseId);
+      const owner = findSubagentOwner(view, parentToolUseId) || view;
+      const target = ensureSubagentStep(owner, parentToolUseId);
       addActivityStep(target, p);
     } else {
       view.stats.steps += 1;
@@ -5839,6 +5903,10 @@ function wire() {
     els.addProjectDialog.addEventListener('close', onAddProjectClosed);
   }
   els.addForm.addEventListener('submit', submitAddProject);
+  document.addEventListener('keydown', (event) => {
+    if (els.addProjectDialog?.open) trapDialogFocus(els.addProjectDialog, event);
+    else if (els.settingsDialog?.open) trapDialogFocus(els.settingsDialog, event);
+  });
   els.unassignedBtn.addEventListener('click', showUnassigned);
 
   if (els.settingsBtn) els.settingsBtn.addEventListener('click', () => openSettingsDialog(els.settingsBtn));
@@ -5978,6 +6046,12 @@ function wire() {
       const dir = state.currentSession ? sessionProjectDir(state.currentSession) : '';
       const ok = await copyToClipboard(dir || '');
       flashCopied(els.sessionCopyDirBtn, ok, '复制路径');
+    });
+  }
+  if (els.sessionSettingsBtn) {
+    els.sessionSettingsBtn.addEventListener('click', () => {
+      if (els.sessionMore) els.sessionMore.open = false;
+      openSettingsDialog(els.sessionSettingsBtn);
     });
   }
   if (els.sessionExportBtn) els.sessionExportBtn.addEventListener('click', exportSessionPatch);

@@ -1,13 +1,13 @@
 /**
  * LOOM app settings store (round 4): `<dataDir>/settings.json`
  *
- *   { "version": 1, "theme": "system"|"dark"|"light",
+ *   { "version": 1, "theme": "dark"|"light"|"system",
  *     "defaultAgent": "claude-code", "defaultModel": null|string }
  *
  * Contract (same spirit as projects.js / sessions.js):
  * - All functions are SYNCHRONOUS and read the file fresh on every call.
  * - A missing settings.json means the defaults:
- *     { theme: "system", defaultAgent: "claude-code", defaultModel: null }
+ *     { theme: "dark", defaultAgent: "claude-code", defaultModel: null }
  * - Invalid JSON / wrong shape throws SettingsStoreError SETTINGS_STORE_CORRUPT;
  *   it is never silently cleared or overwritten.
  * - Writes are atomic: a unique temp file in the same directory is fsynced and
@@ -24,7 +24,7 @@ export const SETTINGS_FILE_NAME = 'settings.json';
 export const SETTINGS_STORE_VERSION = 1;
 export const THEMES = Object.freeze(['system', 'dark', 'light']);
 export const DEFAULT_SETTINGS = Object.freeze({
-  theme: 'system',
+  theme: 'dark',
   defaultAgent: 'claude-code',
   defaultModel: null,
 });

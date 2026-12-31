@@ -410,6 +410,7 @@ test('round 4: bottom-anchored composer, add-project modal, subagent display, th
     assert.ok(app.includes(`function ${fn}`) || app.includes(`async function ${fn}`), `app.js should define ${fn}`);
   }
   assert.ok(app.includes('showModal'), 'dialog opens with showModal()');
+  assert.ok(app.includes('trapDialogFocus'), 'modal dialogs trap Tab focus inside');
   assert.ok(app.includes('回到') || app.includes('focus()'), 'focus management present');
   assert.ok(app.includes('找不到这个目录，检查路径是否正确'), 'human-readable missing-dir error');
   assert.ok(app.includes('这个目录读不了，检查权限'), 'human-readable permission error');
@@ -440,10 +441,14 @@ test('round 4: bottom-anchored composer, add-project modal, subagent display, th
   assert.ok(app.includes('matchMedia'), 'follows system color scheme');
   assert.ok(app.includes('addEventListener(\'change\'') || app.includes('addEventListener("change"'), 'listens for system theme changes');
   assert.ok(html.includes("dataset.theme"), 'pre-paint theme script sets data-theme before first paint');
+  assert.ok(html.includes("localStorage.getItem('loom.themeMode')") && html.includes("|| 'dark'"), 'pre-paint script defaults to dark and reads the LOOM key');
+  assert.ok(app.includes("localStorage.setItem('loom.themeMode'") && !app.includes("localStorage.setItem('baton."), 'theme cache uses LOOM keys (legacy baton.* only migrated)');
 
   // 5) Settings: sidebar gear entry + minimal dialog with exactly the four blocks.
   assert.ok(html.includes('id="settings-btn"') && html.includes('#i-gear'), 'sidebar settings gear button');
+  assert.ok(html.includes('id="session-settings-btn"'), 'session ⋯ menu also has a settings entry');
   assert.ok(html.includes('<dialog id="settings-dialog"'), 'settings dialog');
+  assert.ok(html.includes('/OFL.txt') && html.includes('SIL OFL 1.1'), 'about block links the font license');
   for (const id of ['theme-options', 'settings-default-agent', 'settings-default-model', 'settings-data-dir', 'settings-copy-dir', 'settings-open-dir', 'settings-version', 'settings-close']) {
     assert.ok(html.includes(`id="${id}"`), `settings dialog should contain id="${id}"`);
   }

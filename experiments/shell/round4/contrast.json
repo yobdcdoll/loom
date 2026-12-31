@@ -1,0 +1,568 @@
+{
+  "generatedAt": "2026-12-31T02:41:03.746Z",
+  "standard": "WCAG 2.x relative luminance contrast ratio; text pairs >= 4.5:1 (placeholder >= 3:1, documented)",
+  "dark": [
+    {
+      "fg": "--text",
+      "fgValue": "#ECEDEF",
+      "bg": "--bg-app",
+      "bgValue": "#0B0C0E",
+      "ratio": 16.7,
+      "meetsAA": true,
+      "meetsPlaceholder": true
+    },
+    {
+      "fg": "--text",
+      "fgValue": "#ECEDEF",
+      "bg": "--bg-sidebar",
+      "bgValue": "#101113",
+      "ratio": 16.13,
+      "meetsAA": true,
+      "meetsPlaceholder": true
+    },
+    {
+      "fg": "--text",
+      "fgValue": "#ECEDEF",
+      "bg": "--bg-surface",
+      "bgValue": "#15161A",
+      "ratio": 15.43,
+      "meetsAA": true,
+      "meetsPlaceholder": true
+    },
+    {
+      "fg": "--text",
+      "fgValue": "#ECEDEF",
+      "bg": "--bg-surface-2",
+      "bgValue": "#1B1D21",
+      "ratio": 14.41,
+      "meetsAA": true,
+      "meetsPlaceholder": true
+    },
+    {
+      "fg": "--text",
+      "fgValue": "#ECEDEF",
+      "bg": "--bg-raised",
+      "bgValue": "#1E2024",
+      "ratio": 13.93,
+      "meetsAA": true,
+      "meetsPlaceholder": true
+    },
+    {
+      "fg": "--text",
+      "fgValue": "#ECEDEF",
+      "bg": "--bg-selected",
+      "bgValue": "#1E2024",
+      "ratio": 13.93,
+      "meetsAA": true,
+      "meetsPlaceholder": true
+    },
+    {
+      "fg": "--text-2",
+      "fgValue": "#A9ACB3",
+      "bg": "--bg-app",
+      "bgValue": "#0B0C0E",
+      "ratio": 8.61,
+      "meetsAA": true,
+      "meetsPlaceholder": true
+    },
+    {
+      "fg": "--text-2",
+      "fgValue": "#A9ACB3",
+      "bg": "--bg-surface",
+      "bgValue": "#15161A",
+      "ratio": 7.95,
+      "meetsAA": true,
+      "meetsPlaceholder": true
+    },
+    {
+      "fg": "--text-2",
+      "fgValue": "#A9ACB3",
+      "bg": "--bg-surface-2",
+      "bgValue": "#1B1D21",
+      "ratio": 7.42,
+      "meetsAA": true,
+      "meetsPlaceholder": true
+    },
+    {
+      "fg": "--text-2",
+      "fgValue": "#A9ACB3",
+      "bg": "--bg-raised",
+      "bgValue": "#1E2024",
+      "ratio": 7.18,
+      "meetsAA": true,
+      "meetsPlaceholder": true
+    },
+    {
+      "fg": "--text-2",
+      "fgValue": "#A9ACB3",
+      "bg": "--bg-selected",
+      "bgValue": "#1E2024",
+      "ratio": 7.18,
+      "meetsAA": true,
+      "meetsPlaceholder": true
+    },
+    {
+      "fg": "--text-muted",
+      "fgValue": "#858992",
+      "bg": "--bg-app",
+      "bgValue": "#0B0C0E",
+      "ratio": 5.58,
+      "meetsAA": true,
+      "meetsPlaceholder": true
+    },
+    {
+      "fg": "--text-muted",
+      "fgValue": "#858992",
+      "bg": "--bg-sidebar",
+      "bgValue": "#101113",
+      "ratio": 5.39,
+      "meetsAA": true,
+      "meetsPlaceholder": true
+    },
+    {
+      "fg": "--text-muted",
+      "fgValue": "#858992",
+      "bg": "--bg-surface",
+      "bgValue": "#15161A",
+      "ratio": 5.16,
+      "meetsAA": true,
+      "meetsPlaceholder": true
+    },
+    {
+      "fg": "--text-muted",
+      "fgValue": "#858992",
+      "bg": "--bg-surface-2",
+      "bgValue": "#1B1D21",
+      "ratio": 4.81,
+      "meetsAA": true,
+      "meetsPlaceholder": true
+    },
+    {
+      "fg": "--text-muted",
+      "fgValue": "#858992",
+      "bg": "--bg-raised",
+      "bgValue": "#1E2024",
+      "ratio": 4.65,
+      "meetsAA": true,
+      "meetsPlaceholder": true
+    },
+    {
+      "fg": "--text-muted",
+      "fgValue": "#858992",
+      "bg": "--bg-selected",
+      "bgValue": "#1E2024",
+      "ratio": 4.65,
+      "meetsAA": true,
+      "meetsPlaceholder": true
+    },
+    {
+      "fg": "--accent-text",
+      "fgValue": "#E3A567",
+      "bg": "--bg-app",
+      "bgValue": "#0B0C0E",
+      "ratio": 9.17,
+      "meetsAA": true,
+      "meetsPlaceholder": true
+    },
+    {
+      "fg": "--accent-text",
+      "fgValue": "#E3A567",
+      "bg": "--bg-surface",
+      "bgValue": "#15161A",
+      "ratio": 8.47,
+      "meetsAA": true,
+      "meetsPlaceholder": true
+    },
+    {
+      "fg": "--accent-text",
+      "fgValue": "#E3A567",
+      "bg": "--bg-raised",
+      "bgValue": "#1E2024",
+      "ratio": 7.65,
+      "meetsAA": true,
+      "meetsPlaceholder": true
+    },
+    {
+      "fg": "--accent-text",
+      "fgValue": "#E3A567",
+      "bg": "--bg-selected",
+      "bgValue": "#1E2024",
+      "ratio": 7.65,
+      "meetsAA": true,
+      "meetsPlaceholder": true
+    },
+    {
+      "fg": "--btn-primary-text",
+      "fgValue": "#141518",
+      "bg": "--btn-primary-bg",
+      "bgValue": "#E9E9EC",
+      "ratio": 15.07,
+      "meetsAA": true,
+      "meetsPlaceholder": true
+    },
+    {
+      "fg": "--success-text",
+      "fgValue": "#7ECDA3",
+      "bg": "--success-bg",
+      "bgValue": "rgba(95, 185, 138, 0.13)",
+      "ratio": 7.76,
+      "meetsAA": true,
+      "meetsPlaceholder": true
+    },
+    {
+      "fg": "--warn-text",
+      "fgValue": "#E0B36A",
+      "bg": "--warn-bg",
+      "bgValue": "rgba(212, 160, 73, 0.13)",
+      "ratio": 7.51,
+      "meetsAA": true,
+      "meetsPlaceholder": true
+    },
+    {
+      "fg": "--danger-text",
+      "fgValue": "#EC8B7D",
+      "bg": "--danger-bg",
+      "bgValue": "rgba(224, 112, 95, 0.13)",
+      "ratio": 6.23,
+      "meetsAA": true,
+      "meetsPlaceholder": true
+    },
+    {
+      "fg": "--stopped-text",
+      "fgValue": "#9FA3AB",
+      "bg": "--stopped-bg",
+      "bgValue": "#1A1C20",
+      "ratio": 6.74,
+      "meetsAA": true,
+      "meetsPlaceholder": true
+    },
+    {
+      "fg": "--diff-add-text",
+      "fgValue": "#86D3A6",
+      "bg": "--diff-add-bg",
+      "bgValue": "rgba(63, 143, 95, 0.22)",
+      "ratio": 7.78,
+      "meetsAA": true,
+      "meetsPlaceholder": true
+    },
+    {
+      "fg": "--diff-del-text",
+      "fgValue": "#F0958A",
+      "bg": "--diff-del-bg",
+      "bgValue": "rgba(196, 86, 74, 0.2)",
+      "ratio": 6.53,
+      "meetsAA": true,
+      "meetsPlaceholder": true
+    },
+    {
+      "fg": "--diff-gutter-text",
+      "fgValue": "#858992",
+      "bg": "--bg-surface",
+      "bgValue": "#15161A",
+      "ratio": 5.16,
+      "meetsAA": true,
+      "meetsPlaceholder": true
+    },
+    {
+      "fg": "--text-placeholder",
+      "fgValue": "#6A6E76",
+      "bg": "--bg-surface",
+      "bgValue": "#15161A",
+      "ratio": 3.53,
+      "meetsAA": false,
+      "meetsPlaceholder": true
+    },
+    {
+      "fg": "--text-placeholder",
+      "fgValue": "#6A6E76",
+      "bg": "--bg-app",
+      "bgValue": "#0B0C0E",
+      "ratio": 3.82,
+      "meetsAA": false,
+      "meetsPlaceholder": true
+    }
+  ],
+  "light": [
+    {
+      "fg": "--text",
+      "fgValue": "#17191C",
+      "bg": "--bg-app",
+      "bgValue": "#F4F5F6",
+      "ratio": 16.14,
+      "meetsAA": true,
+      "meetsPlaceholder": true
+    },
+    {
+      "fg": "--text",
+      "fgValue": "#17191C",
+      "bg": "--bg-sidebar",
+      "bgValue": "#FAFAFA",
+      "ratio": 16.88,
+      "meetsAA": true,
+      "meetsPlaceholder": true
+    },
+    {
+      "fg": "--text",
+      "fgValue": "#17191C",
+      "bg": "--bg-surface",
+      "bgValue": "#FFFFFF",
+      "ratio": 17.61,
+      "meetsAA": true,
+      "meetsPlaceholder": true
+    },
+    {
+      "fg": "--text",
+      "fgValue": "#17191C",
+      "bg": "--bg-surface-2",
+      "bgValue": "#F6F7F8",
+      "ratio": 16.42,
+      "meetsAA": true,
+      "meetsPlaceholder": true
+    },
+    {
+      "fg": "--text",
+      "fgValue": "#17191C",
+      "bg": "--bg-raised",
+      "bgValue": "#FFFFFF",
+      "ratio": 17.61,
+      "meetsAA": true,
+      "meetsPlaceholder": true
+    },
+    {
+      "fg": "--text",
+      "fgValue": "#17191C",
+      "bg": "--bg-selected",
+      "bgValue": "#E9F3F0",
+      "ratio": 15.55,
+      "meetsAA": true,
+      "meetsPlaceholder": true
+    },
+    {
+      "fg": "--text-2",
+      "fgValue": "#4B5563",
+      "bg": "--bg-app",
+      "bgValue": "#F4F5F6",
+      "ratio": 6.92,
+      "meetsAA": true,
+      "meetsPlaceholder": true
+    },
+    {
+      "fg": "--text-2",
+      "fgValue": "#4B5563",
+      "bg": "--bg-surface",
+      "bgValue": "#FFFFFF",
+      "ratio": 7.56,
+      "meetsAA": true,
+      "meetsPlaceholder": true
+    },
+    {
+      "fg": "--text-2",
+      "fgValue": "#4B5563",
+      "bg": "--bg-surface-2",
+      "bgValue": "#F6F7F8",
+      "ratio": 7.05,
+      "meetsAA": true,
+      "meetsPlaceholder": true
+    },
+    {
+      "fg": "--text-2",
+      "fgValue": "#4B5563",
+      "bg": "--bg-raised",
+      "bgValue": "#FFFFFF",
+      "ratio": 7.56,
+      "meetsAA": true,
+      "meetsPlaceholder": true
+    },
+    {
+      "fg": "--text-2",
+      "fgValue": "#4B5563",
+      "bg": "--bg-selected",
+      "bgValue": "#E9F3F0",
+      "ratio": 6.67,
+      "meetsAA": true,
+      "meetsPlaceholder": true
+    },
+    {
+      "fg": "--text-muted",
+      "fgValue": "#5C6370",
+      "bg": "--bg-app",
+      "bgValue": "#F4F5F6",
+      "ratio": 5.54,
+      "meetsAA": true,
+      "meetsPlaceholder": true
+    },
+    {
+      "fg": "--text-muted",
+      "fgValue": "#5C6370",
+      "bg": "--bg-sidebar",
+      "bgValue": "#FAFAFA",
+      "ratio": 5.79,
+      "meetsAA": true,
+      "meetsPlaceholder": true
+    },
+    {
+      "fg": "--text-muted",
+      "fgValue": "#5C6370",
+      "bg": "--bg-surface",
+      "bgValue": "#FFFFFF",
+      "ratio": 6.05,
+      "meetsAA": true,
+      "meetsPlaceholder": true
+    },
+    {
+      "fg": "--text-muted",
+      "fgValue": "#5C6370",
+      "bg": "--bg-surface-2",
+      "bgValue": "#F6F7F8",
+      "ratio": 5.64,
+      "meetsAA": true,
+      "meetsPlaceholder": true
+    },
+    {
+      "fg": "--text-muted",
+      "fgValue": "#5C6370",
+      "bg": "--bg-raised",
+      "bgValue": "#FFFFFF",
+      "ratio": 6.05,
+      "meetsAA": true,
+      "meetsPlaceholder": true
+    },
+    {
+      "fg": "--text-muted",
+      "fgValue": "#5C6370",
+      "bg": "--bg-selected",
+      "bgValue": "#E9F3F0",
+      "ratio": 5.34,
+      "meetsAA": true,
+      "meetsPlaceholder": true
+    },
+    {
+      "fg": "--accent-text",
+      "fgValue": "#8A5322",
+      "bg": "--bg-app",
+      "bgValue": "#F4F5F6",
+      "ratio": 5.76,
+      "meetsAA": true,
+      "meetsPlaceholder": true
+    },
+    {
+      "fg": "--accent-text",
+      "fgValue": "#8A5322",
+      "bg": "--bg-surface",
+      "bgValue": "#FFFFFF",
+      "ratio": 6.29,
+      "meetsAA": true,
+      "meetsPlaceholder": true
+    },
+    {
+      "fg": "--accent-text",
+      "fgValue": "#8A5322",
+      "bg": "--bg-raised",
+      "bgValue": "#FFFFFF",
+      "ratio": 6.29,
+      "meetsAA": true,
+      "meetsPlaceholder": true
+    },
+    {
+      "fg": "--accent-text",
+      "fgValue": "#8A5322",
+      "bg": "--bg-selected",
+      "bgValue": "#E9F3F0",
+      "ratio": 5.55,
+      "meetsAA": true,
+      "meetsPlaceholder": true
+    },
+    {
+      "fg": "--btn-primary-text",
+      "fgValue": "#FFFFFF",
+      "bg": "--btn-primary-bg",
+      "bgValue": "#1D1F23",
+      "ratio": 16.5,
+      "meetsAA": true,
+      "meetsPlaceholder": true
+    },
+    {
+      "fg": "--success-text",
+      "fgValue": "#1C6B45",
+      "bg": "--success-bg",
+      "bgValue": "#E7F4EC",
+      "ratio": 5.73,
+      "meetsAA": true,
+      "meetsPlaceholder": true
+    },
+    {
+      "fg": "--warn-text",
+      "fgValue": "#8A5A12",
+      "bg": "--warn-bg",
+      "bgValue": "#FBF1E3",
+      "ratio": 5.29,
+      "meetsAA": true,
+      "meetsPlaceholder": true
+    },
+    {
+      "fg": "--danger-text",
+      "fgValue": "#A33D2C",
+      "bg": "--danger-bg",
+      "bgValue": "#FBEDEA",
+      "ratio": 5.64,
+      "meetsAA": true,
+      "meetsPlaceholder": true
+    },
+    {
+      "fg": "--stopped-text",
+      "fgValue": "#6B655E",
+      "bg": "--stopped-bg",
+      "bgValue": "#F0EEEA",
+      "ratio": 4.97,
+      "meetsAA": true,
+      "meetsPlaceholder": true
+    },
+    {
+      "fg": "--diff-add-text",
+      "fgValue": "#1F6B45",
+      "bg": "--diff-add-bg",
+      "bgValue": "#EAF5EE",
+      "ratio": 5.79,
+      "meetsAA": true,
+      "meetsPlaceholder": true
+    },
+    {
+      "fg": "--diff-del-text",
+      "fgValue": "#A33D2C",
+      "bg": "--diff-del-bg",
+      "bgValue": "#FBEDEA",
+      "ratio": 5.64,
+      "meetsAA": true,
+      "meetsPlaceholder": true
+    },
+    {
+      "fg": "--diff-gutter-text",
+      "fgValue": "#5C6370",
+      "bg": "--bg-surface",
+      "bgValue": "#FFFFFF",
+      "ratio": 6.05,
+      "meetsAA": true,
+      "meetsPlaceholder": true
+    },
+    {
+      "fg": "--text-placeholder",
+      "fgValue": "#7A828F",
+      "bg": "--bg-surface",
+      "bgValue": "#FFFFFF",
+      "ratio": 3.88,
+      "meetsAA": false,
+      "meetsPlaceholder": true
+    },
+    {
+      "fg": "--text-placeholder",
+      "fgValue": "#7A828F",
+      "bg": "--bg-app",
+      "bgValue": "#F4F5F6",
+      "ratio": 3.55,
+      "meetsAA": false,
+      "meetsPlaceholder": true
+    }
+  ],
+  "allTextPairsPass": true,
+  "failures": []
+}

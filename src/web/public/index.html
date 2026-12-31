@@ -8,7 +8,7 @@
     <script>
       (function () {
         try {
-          var mode = localStorage.getItem('loom.themeMode') || 'system';
+          var mode = localStorage.getItem('loom.themeMode') || localStorage.getItem('baton.themeMode') || 'dark';
           var light =
             mode === 'light' ||
             (mode !== 'dark' && window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches);
@@ -334,6 +334,10 @@
                         <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-copy"></use></svg>
                         <span class="copy-label">复制路径</span>
                       </button>
+                      <button id="session-settings-btn" type="button" class="ghost sm" title="设置">
+                        <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-gear"></use></svg>
+                        <span>设置</span>
+                      </button>
                     </div>
                   </div>
                 </details>
@@ -633,6 +637,9 @@
           <h3 class="settings-heading">关于</h3>
           <p class="settings-about">LOOM <span id="settings-version" class="mono"></span></p>
           <p class="settings-note">LOOM 是一个套在本机 coding agent 外面的本地壳：项目、会话与每轮过程都留档在本机。</p>
+          <p class="settings-note">
+            开源许可：<a href="/OFL.txt" target="_blank" rel="noopener" class="settings-link">Geist / Geist Mono（SIL OFL 1.1）</a>
+          </p>
         </section>
 
         <p id="settings-error" class="error" role="alert" hidden></p>
