@@ -63,6 +63,8 @@
       <symbol id="i-sun" viewBox="0 0 16 16"><circle cx="8" cy="8" r="3" /><path d="M8 1.8v1.4M8 12.8v1.4M1.8 8h1.4M12.8 8h1.4M3.6 3.6l1 1M11.4 11.4l1 1M12.4 3.6l-1 1M4.6 11.4l-1 1" /></symbol>
       <symbol id="i-moon" viewBox="0 0 16 16"><path d="M13 9.6A5.2 5.2 0 0 1 6.4 3 5.4 5.4 0 1 0 13 9.6z" /></symbol>
       <symbol id="i-monitor" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="8" rx="1.2" /><path d="M5.5 13.2h5M8 11v2.2" /></symbol>
+      <symbol id="i-panel-right" viewBox="0 0 16 16"><rect x="2" y="2.5" width="12" height="11" rx="1.5" /><path d="M9.5 2.5v11" /></symbol>
+      <symbol id="i-refresh" viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.5-3.5M13 2.8v2.7h-2.7" /></symbol>
     </svg>
 
     <div class="shell">
@@ -294,6 +296,7 @@
 
         <!-- Session view (continuous multi-turn timeline) -->
         <section id="view-session" class="view view-session" hidden>
+          <div class="session-center" id="session-center">
           <header class="session-topbar" id="session-topbar">
             <div class="session-topbar-row">
               <button id="back-from-session" class="icon-btn sm" type="button" aria-label="Back to project" title="Back to project">
@@ -305,6 +308,17 @@
                 <span id="session-crumb-title" class="crumb-current"></span>
               </nav>
               <div class="session-actions">
+                <button
+                  id="session-panel-toggle"
+                  type="button"
+                  class="icon-btn sm"
+                  aria-label="Toggle right panel"
+                  aria-expanded="false"
+                  aria-controls="right-panel"
+                  title="Files, diff, preview and transcript (Ctrl+B)"
+                >
+                  <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-panel-right"></use></svg>
+                </button>
                 <button id="session-export-btn" type="button" class="secondary sm" hidden>
                   <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-download"></use></svg>
                   <span class="btn-label">Export patch</span>
@@ -473,9 +487,50 @@
               </div>
             </div>
           </div>
-        </section>
+          </div>
 
-        <!-- Single-run view (exclusive notice redirect / unassigned) -->
+          <div id="right-panel-scrim" class="right-panel-scrim" hidden></div>
+          <aside id="right-panel" class="right-panel" aria-label="Right tool panel" hidden>
+            <div
+              id="right-panel-resize"
+              class="right-panel-resize"
+              role="separator"
+              aria-orientation="vertical"
+              aria-label="Resize right panel"
+              aria-valuemin="360"
+              aria-valuemax="480"
+              aria-valuenow="400"
+              tabindex="0"
+              title="Drag to resize panel"
+            ></div>
+            <div class="right-panel-shell">
+              <div class="right-panel-head">
+                <div class="rp-head-top">
+                  <h2 id="rp-title" class="rp-title">Session tools</h2>
+                  <div class="rp-head-actions">
+                    <details class="menu rp-add-menu" id="rp-add-menu">
+                      <summary class="icon-btn sm" aria-label="Add tab" title="Add tab">
+                        <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-plus"></use></svg>
+                      </summary>
+                      <div class="menu-panel menu-panel-compact" id="rp-add-menu-panel"></div>
+                    </details>
+                    <button id="rp-close-btn" type="button" class="icon-btn sm" aria-label="Close panel" title="Close panel">
+                      <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"></use></svg>
+                    </button>
+                  </div>
+                </div>
+                <div id="right-panel-tabs" class="rp-tabs" role="tablist" aria-label="Right panel tabs"></div>
+              </div>
+              <div
+                id="right-panel-body"
+                class="right-panel-body"
+                role="tabpanel"
+                aria-label="Right panel content"
+                tabindex="0"
+              ></div>
+            </div>
+          </aside>
+        </section>
         <section id="view-run" class="view" hidden>
           <div class="page-col">
             <div class="run-top">
