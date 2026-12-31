@@ -1,0 +1,259 @@
+{
+  "measuredAt": "2026-12-31T04:33:18.108Z",
+  "exe": "D:\\workspace\\orca-workspace\\loom\\loom-r5-build\\desktop\\dist-portable\\LOOM\\LOOM.exe",
+  "fixtureDir": "C:\\Users\\rose\\AppData\\Local\\Temp\\loom-desktop-e2e\\py-slugify",
+  "goal": "请新建文件 codex-note.txt，写入一行：hello from codex。只创建这个文件，不要修改其它文件，不要提交。",
+  "checks": {
+    "gitBaseHasCodexInUi": true,
+    "claudeCodeAvailable": true,
+    "bothAgentsListed": true,
+    "codexSelectable": true,
+    "nativeDialogOpened": true,
+    "nativeDialogCancelledNull": true,
+    "nativeDialogPickedFixture": true,
+    "codexTaskSucceeded": true,
+    "codexTimelineStreamed": true,
+    "codexDiffShown": true,
+    "codexPatchReal": true,
+    "codexFileWritten": true,
+    "codexMcpNoiseFiltered": true,
+    "codexMcpNoiseDiagnosticsSaved": true,
+    "cleanupOk": true
+  },
+  "picker": {
+    "modal": {
+      "pickBtnLabel": "选择文件夹…",
+      "pickBtnDisabled": false,
+      "input": "",
+      "manualOpen": false,
+      "errorHidden": true
+    },
+    "nativeDialog": {
+      "width": 960,
+      "ok": true,
+      "printWindow": true,
+      "height": 540,
+      "title": "选择文件夹",
+      "file": "D:\\workspace\\orca-workspace\\loom\\loom-r5-build\\experiments\\shell\\desktop\\evidence-r5\\03-native-folder-dialog.png"
+    },
+    "cancel": {
+      "ok": true,
+      "title": "选择文件夹",
+      "closed": true
+    },
+    "afterCancel": {
+      "input": "",
+      "pickBtnLabel": "选择文件夹…",
+      "errorHidden": true,
+      "dialogOpen": true
+    },
+    "select": {
+      "ok": true,
+      "title": "选择文件夹",
+      "closed": true
+    },
+    "afterPick": {
+      "input": "C:\\Users\\rose\\AppData\\Local\\Temp\\loom-desktop-e2e\\py-slugify",
+      "inputReadOnly": true,
+      "copyDisabled": false,
+      "errorHidden": true,
+      "pickBtnLabel": "选择文件夹…"
+    },
+    "screenshot": "experiments\\shell\\desktop\\evidence-r5\\03-native-folder-dialog.png"
+  },
+  "codexTask": {
+    "runId": "run_20261231043321_42078603",
+    "status": "succeeded",
+    "runElapsedMs": 8973,
+    "runElapsedSec": 9,
+    "sawRunning": true,
+    "maxTimelineWhileRunning": 2,
+    "maxRunningText": "请新建文件 codex-note.txt，写入一行：hello from codex。只创建这个文件，不要修改其它文件，不要提交。\n12:33\n运行记录 run_20261231043321_42078603\n改了 1 个文件 · 思考 1 次\n\n已创建 codex-note.txt，内容为一行 hello from codex。未改动其他文件，未提交。",
+    "lastInfo": {
+      "status": "succeeded",
+      "running": false,
+      "timeline": 2,
+      "text": "请新建文件 codex-note.txt，写入一行：hello from codex。只创建这个文件，不要修改其它文件，不要提交。\n12:33\n第 1 轮\n · \n已完成\n · \n工作了 7 秒\n · \n改动 1 个文件\n查看过程 (3 步)\nC\nCodex\n12:33\n\n已创建 codex-note.txt，内容为一行 hello from codex。未改动其他文件，未提交。\n\n本轮改动\n1 个文件\n+1\n−0\n复制 patch"
+    },
+    "expand": {
+      "diffHidden": false,
+      "diffText": "本轮改动\n1 个文件\n+1\n−0\n新增\ncodex-note.txt\n+1\n−0\nnew file mode 100644\n@@ -0,0 +1,1 @@\n1\n+\nhello from codex\n2\n \n ",
+      "timelineItems": 2,
+      "cardText": "请新建文件 codex-note.txt，写入一行：hello from codex。只创建这个文件，不要修改其它文件，不要提交。\n12:33\n第 1 轮\n · \n已完成\n · \n工作了 7 秒\n · \n改动 1 个文件\n查看过程 (3 步)\n运行记录 run_20261231043321_42078603 · 成功\n改了 1 个文件 · 思考 1 次\n与上方最终回复相同，已合并显示\nC\nCodex\n12:33\n\n已创建 codex-note.txt，内容为一行 hello from codex。未改动其他文件，未提交。\n\n本轮改动\n1 个文件\n+1\n−0\n新增\ncodex-note.txt\n+1\n−0\nnew file mode 100644\n@@ -0,0 +1,1 @@\n1\n+\nhello from codex\n2\n \n \n复制 patch"
+    },
+    "goal": "请新建文件 codex-note.txt，写入一行：hello from codex。只创建这个文件，不要修改其它文件，不要提交。",
+    "activityKinds": {
+      "thinking": 1,
+      "file_edit": 1,
+      "message": 1,
+      "status": 1
+    },
+    "rawStderrTexts": [],
+    "mcpNoiseInTimeline": [],
+    "artifactFiles": [
+      "stderr-mcp-noise.log"
+    ],
+    "noiseLogLines": [
+      "2026-12-31T04:33:22.004748Z  WARN codex_mcp_startup: MCP server unavailable server_name=\"amap-maps\" reason=\"initialization failed\"",
+      "2026-12-31T04:33:27.157753Z ERROR codex_mcp::connection_manager: MCP tool call failed during startup server=node_repl tool=\"turn_ended\"",
+      "2026-12-31T04:33:27.157815Z ERROR codex_mcp::connection_manager: MCP tool call failed during startup server=node_repl tool=\"turn_ended\"",
+      "2026-12-31T04:33:27.157827Z ERROR codex_mcp::connection_manager: MCP tool call failed during startup server=cua_repl (environment local) tool=\"turn_ended\""
+    ],
+    "meta": {
+      "agent": {
+        "id": "codex",
+        "version": "0.179.0",
+        "permission": "default",
+        "sessionId": "01a2ca5f-bda2-74b3-9a58-d8ad485facbd",
+        "model": null,
+        "requestedModel": null,
+        "providerHandle": {
+          "type": "codex-cli",
+          "sdkVersion": null,
+          "pid": 2284,
+          "nativeSessionId": "01a2ca5f-bda2-74b3-9a58-d8ad485facbd",
+          "command": "D:\\workspace\\orca-workspace\\loom\\loom-r5-build\\desktop\\dist-portable\\LOOM\\node\\node.exe",
+          "version": "0.179.0"
+        }
+      },
+      "claudeSessionId": "01a2ca5f-bda2-74b3-9a58-d8ad485facbd",
+      "usage": {
+        "input_tokens": 31106,
+        "cached_input_tokens": 28160,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 116,
+        "reasoning_output_tokens": 26,
+        "total_tokens": 31222
+      },
+      "status": "succeeded"
+    },
+    "patch": {
+      "bytes": 135,
+      "savedAt": "experiments\\shell\\desktop\\evidence-r5\\codex-task.patch",
+      "hasCodexNote": true,
+      "hasHelloLine": true,
+      "text": "diff --git a/codex-note.txt b/codex-note.txt\nnew file mode 100644\n--- /dev/null\n+++ b/codex-note.txt\n@@ -0,0 +1,1 @@\n+hello from codex\n"
+    },
+    "createdFileContent": "hello from codex\n",
+    "sessionTurns": [
+      {
+        "runId": "run_20261231043321_42078603",
+        "status": "succeeded",
+        "goal": "请新建文件 codex-note.txt，写入一行：hello from codex。只创建这个文件，不要修改其它文件，不要提交。"
+      }
+    ],
+    "codexPids": [
+      2284,
+      17308,
+      34492,
+      37452
+    ],
+    "peakMemory": {
+      "uiWsPrivateMB": 228.9,
+      "uiPrivateCommitMB": 567.6,
+      "fullWsPrivateMB": 228.9,
+      "samples": 18
+    }
+  },
+  "pass": true,
+  "agents": [
+    {
+      "id": "claude-code",
+      "text": "Claude Code 可用 在项目目录里运行",
+      "checked": "true",
+      "disabled": false
+    },
+    {
+      "id": "codex",
+      "text": "Codex 可用 在项目目录里运行",
+      "checked": "false",
+      "disabled": false
+    }
+  ],
+  "codexConfig": {
+    "summary": "Codex · Codex 沙箱：可写当前项目 · 默认（由 Codex 配置决定）",
+    "selectedAgent": "codex",
+    "permissions": [
+      {
+        "id": "default",
+        "text": "Codex 沙箱：可写当前项目 默认 Codex CLI -s workspace-write：可读写当前项目目录；沙箱由 Codex 提供，不是 LOOM 的沙箱。",
+        "selected": true
+      },
+      {
+        "id": "read-only",
+        "text": "只读沙箱 Codex CLI -s read-only：只能读取内容，不能修改文件或运行写命令。",
+        "selected": false
+      }
+    ],
+    "modelLabel": null
+  },
+  "cleanup": {
+    "checkedAt": "2026-12-31T04:33:37.029Z",
+    "trackedPids": [
+      {
+        "pid": 38492,
+        "image": null,
+        "alive": false
+      },
+      {
+        "pid": 6436,
+        "image": null,
+        "alive": false
+      },
+      {
+        "pid": 2284,
+        "image": null,
+        "alive": false
+      },
+      {
+        "pid": 17308,
+        "image": null,
+        "alive": false
+      },
+      {
+        "pid": 34492,
+        "image": null,
+        "alive": false
+      },
+      {
+        "pid": 37452,
+        "image": null,
+        "alive": false
+      }
+    ],
+    "sidecarAliveAfter": false,
+    "pidFileExistsAfter": false,
+    "close": {
+      "graceful": true,
+      "forced": false,
+      "exitCode": 0,
+      "exitMs": 239,
+      "sidecarAliveAfter": false,
+      "pidFileExistsAfter": false
+    },
+    "scopedFilter": "tracked pids (exe, sidecar, codex observed) + cmdline contains dataDir/fixtureDir",
+    "scopedLeftovers": [],
+    "tasklistAfter": "--- PID 38492 ---\n��Ϣ: û�����е�����ƥ��ָ����׼��\n--- PID 6436 ---\n��Ϣ: û�����е�����ƥ��ָ����׼��\n--- PID 2284 ---\n��Ϣ: û�����е�����ƥ��ָ����׼��\n--- PID 17308 ---\n��Ϣ: û�����е�����ƥ��ָ����׼��\n--- PID 34492 ---\n��Ϣ: û�����е�����ƥ��ָ����׼��\n--- PID 37452 ---\n��Ϣ: û�����е�����ƥ��ָ����׼��"
+  },
+  "screenshots": [
+    "01-add-project-modal.png",
+    "02-modal-picker-waiting.png",
+    "04-after-cancel.png",
+    "05-picked-path-filled.png",
+    "06-project-added.png",
+    "07-agents-claude-codex.png",
+    "08-agent-codex-selected.png",
+    "09-codex-goal.png",
+    "10-codex-running.png",
+    "11-codex-completed.png",
+    "12-codex-diff.png"
+  ],
+  "close": {
+    "graceful": true,
+    "forced": false,
+    "exitCode": 0,
+    "exitMs": 239,
+    "sidecarAliveAfter": false,
+    "pidFileExistsAfter": false
+  }
+}

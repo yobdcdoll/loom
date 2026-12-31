@@ -1,0 +1,1066 @@
+{
+  "measuredAt": "2026-12-31T04:34:32.799Z",
+  "runId": "run_20261231043406_f8f3bf8b",
+  "clickAt": 1798691646705,
+  "series": [
+    {
+      "relMs": -123,
+      "uiWsPrivateMB": 154.6,
+      "uiPrivateCommitMB": 316.5,
+      "agentWsPrivateMB": 30,
+      "agentPrivateCommitMB": 0,
+      "fullWsPrivateMB": 184.6,
+      "fullPrivateCommitMB": 316.5,
+      "uiCount": 9,
+      "agentCount": 7,
+      "agentRootPids": [
+        36460
+      ],
+      "agentNames": [
+        "claude.exex1",
+        "conhost.exex3",
+        "git.exex1",
+        "magpie.exex1",
+        "node.exex1"
+      ],
+      "uiPids": [
+        33088,
+        23656,
+        27228,
+        36756,
+        6364,
+        36804,
+        37664,
+        23364,
+        33500
+      ]
+    },
+    {
+      "relMs": 435,
+      "uiWsPrivateMB": 156,
+      "uiPrivateCommitMB": 331.8,
+      "agentWsPrivateMB": 68.5,
+      "agentPrivateCommitMB": 294.3,
+      "fullWsPrivateMB": 224.5,
+      "fullPrivateCommitMB": 626.1,
+      "uiCount": 9,
+      "agentCount": 3,
+      "agentRootPids": [
+        36460
+      ],
+      "agentNames": [
+        "claude.exex1",
+        "magpie.exex1",
+        "conhost.exex1"
+      ],
+      "uiPids": [
+        33088,
+        23656,
+        27228,
+        36756,
+        6364,
+        36804,
+        37664,
+        23364,
+        33500
+      ]
+    },
+    {
+      "relMs": 952,
+      "uiWsPrivateMB": 163.4,
+      "uiPrivateCommitMB": 331.8,
+      "agentWsPrivateMB": 62,
+      "agentPrivateCommitMB": 265.3,
+      "fullWsPrivateMB": 225.3,
+      "fullPrivateCommitMB": 597.1,
+      "uiCount": 9,
+      "agentCount": 3,
+      "agentRootPids": [
+        36460
+      ],
+      "agentNames": [
+        "claude.exex1",
+        "magpie.exex1",
+        "conhost.exex1"
+      ],
+      "uiPids": [
+        33088,
+        23656,
+        27228,
+        36756,
+        6364,
+        36804,
+        37664,
+        23364,
+        33500
+      ]
+    },
+    {
+      "relMs": 1466,
+      "uiWsPrivateMB": 164.8,
+      "uiPrivateCommitMB": 341.1,
+      "agentWsPrivateMB": 61.7,
+      "agentPrivateCommitMB": 264.9,
+      "fullWsPrivateMB": 226.5,
+      "fullPrivateCommitMB": 606,
+      "uiCount": 9,
+      "agentCount": 3,
+      "agentRootPids": [
+        36460
+      ],
+      "agentNames": [
+        "claude.exex1",
+        "magpie.exex1",
+        "conhost.exex1"
+      ],
+      "uiPids": [
+        33088,
+        23656,
+        27228,
+        36756,
+        6364,
+        36804,
+        37664,
+        23364,
+        33500
+      ]
+    },
+    {
+      "relMs": 1978,
+      "uiWsPrivateMB": 164.3,
+      "uiPrivateCommitMB": 346.7,
+      "agentWsPrivateMB": 62.1,
+      "agentPrivateCommitMB": 264.6,
+      "fullWsPrivateMB": 226.4,
+      "fullPrivateCommitMB": 611.3,
+      "uiCount": 9,
+      "agentCount": 3,
+      "agentRootPids": [
+        36460
+      ],
+      "agentNames": [
+        "claude.exex1",
+        "magpie.exex1",
+        "conhost.exex1"
+      ],
+      "uiPids": [
+        33088,
+        23656,
+        27228,
+        36756,
+        6364,
+        36804,
+        37664,
+        23364,
+        33500
+      ]
+    },
+    {
+      "relMs": 2489,
+      "uiWsPrivateMB": 164.3,
+      "uiPrivateCommitMB": 346.2,
+      "agentWsPrivateMB": 61.7,
+      "agentPrivateCommitMB": 264.8,
+      "fullWsPrivateMB": 226,
+      "fullPrivateCommitMB": 611,
+      "uiCount": 9,
+      "agentCount": 3,
+      "agentRootPids": [
+        36460
+      ],
+      "agentNames": [
+        "claude.exex1",
+        "magpie.exex1",
+        "conhost.exex1"
+      ],
+      "uiPids": [
+        33088,
+        23656,
+        27228,
+        36756,
+        6364,
+        36804,
+        37664,
+        23364,
+        33500
+      ]
+    },
+    {
+      "relMs": 3004,
+      "uiWsPrivateMB": 164.4,
+      "uiPrivateCommitMB": 350.9,
+      "agentWsPrivateMB": 61.7,
+      "agentPrivateCommitMB": 264.6,
+      "fullWsPrivateMB": 226.2,
+      "fullPrivateCommitMB": 615.5,
+      "uiCount": 9,
+      "agentCount": 3,
+      "agentRootPids": [
+        36460
+      ],
+      "agentNames": [
+        "claude.exex1",
+        "magpie.exex1",
+        "conhost.exex1"
+      ],
+      "uiPids": [
+        33088,
+        23656,
+        27228,
+        36756,
+        6364,
+        36804,
+        37664,
+        23364,
+        33500
+      ]
+    },
+    {
+      "relMs": 3516,
+      "uiWsPrivateMB": 164.6,
+      "uiPrivateCommitMB": 350.9,
+      "agentWsPrivateMB": 61.7,
+      "agentPrivateCommitMB": 264.6,
+      "fullWsPrivateMB": 226.4,
+      "fullPrivateCommitMB": 615.5,
+      "uiCount": 9,
+      "agentCount": 3,
+      "agentRootPids": [
+        36460
+      ],
+      "agentNames": [
+        "claude.exex1",
+        "magpie.exex1",
+        "conhost.exex1"
+      ],
+      "uiPids": [
+        33088,
+        23656,
+        27228,
+        36756,
+        6364,
+        36804,
+        37664,
+        23364,
+        33500
+      ]
+    },
+    {
+      "relMs": 4026,
+      "uiWsPrivateMB": 164.8,
+      "uiPrivateCommitMB": 351.1,
+      "agentWsPrivateMB": 61.7,
+      "agentPrivateCommitMB": 264.6,
+      "fullWsPrivateMB": 226.5,
+      "fullPrivateCommitMB": 615.7,
+      "uiCount": 9,
+      "agentCount": 3,
+      "agentRootPids": [
+        36460
+      ],
+      "agentNames": [
+        "claude.exex1",
+        "magpie.exex1",
+        "conhost.exex1"
+      ],
+      "uiPids": [
+        33088,
+        23656,
+        27228,
+        36756,
+        6364,
+        36804,
+        37664,
+        23364,
+        33500
+      ]
+    },
+    {
+      "relMs": 4549,
+      "uiWsPrivateMB": 165.1,
+      "uiPrivateCommitMB": 351.2,
+      "agentWsPrivateMB": 63.2,
+      "agentPrivateCommitMB": 264.6,
+      "fullWsPrivateMB": 228.2,
+      "fullPrivateCommitMB": 615.9,
+      "uiCount": 9,
+      "agentCount": 5,
+      "agentRootPids": [
+        36460
+      ],
+      "agentNames": [
+        "claude.exex1",
+        "magpie.exex1",
+        "conhost.exex2",
+        "orca-agent-hook.exex1"
+      ],
+      "uiPids": [
+        33088,
+        23656,
+        27228,
+        36756,
+        6364,
+        36804,
+        37664,
+        23364,
+        33500
+      ]
+    },
+    {
+      "relMs": 5055,
+      "uiWsPrivateMB": 165.2,
+      "uiPrivateCommitMB": 351.7,
+      "agentWsPrivateMB": 63.7,
+      "agentPrivateCommitMB": 269.3,
+      "fullWsPrivateMB": 229,
+      "fullPrivateCommitMB": 621,
+      "uiCount": 9,
+      "agentCount": 3,
+      "agentRootPids": [
+        36460
+      ],
+      "agentNames": [
+        "claude.exex1",
+        "magpie.exex1",
+        "conhost.exex1"
+      ],
+      "uiPids": [
+        33088,
+        23656,
+        27228,
+        36756,
+        6364,
+        36804,
+        37664,
+        23364,
+        33500
+      ]
+    },
+    {
+      "relMs": 5570,
+      "uiWsPrivateMB": 165.4,
+      "uiPrivateCommitMB": 351.8,
+      "agentWsPrivateMB": 63.7,
+      "agentPrivateCommitMB": 266.3,
+      "fullWsPrivateMB": 229.1,
+      "fullPrivateCommitMB": 618.1,
+      "uiCount": 9,
+      "agentCount": 3,
+      "agentRootPids": [
+        36460
+      ],
+      "agentNames": [
+        "claude.exex1",
+        "magpie.exex1",
+        "conhost.exex1"
+      ],
+      "uiPids": [
+        33088,
+        23656,
+        27228,
+        36756,
+        6364,
+        36804,
+        37664,
+        23364,
+        33500
+      ]
+    },
+    {
+      "relMs": 6079,
+      "uiWsPrivateMB": 165.5,
+      "uiPrivateCommitMB": 347.6,
+      "agentWsPrivateMB": 63.7,
+      "agentPrivateCommitMB": 266.2,
+      "fullWsPrivateMB": 229.2,
+      "fullPrivateCommitMB": 613.8,
+      "uiCount": 9,
+      "agentCount": 3,
+      "agentRootPids": [
+        36460
+      ],
+      "agentNames": [
+        "claude.exex1",
+        "magpie.exex1",
+        "conhost.exex1"
+      ],
+      "uiPids": [
+        33088,
+        23656,
+        27228,
+        36756,
+        6364,
+        36804,
+        37664,
+        23364,
+        33500
+      ]
+    },
+    {
+      "relMs": 6588,
+      "uiWsPrivateMB": 165.5,
+      "uiPrivateCommitMB": 347.6,
+      "agentWsPrivateMB": 63.7,
+      "agentPrivateCommitMB": 266.2,
+      "fullWsPrivateMB": 229.1,
+      "fullPrivateCommitMB": 613.8,
+      "uiCount": 9,
+      "agentCount": 7,
+      "agentRootPids": [
+        36460
+      ],
+      "agentNames": [
+        "claude.exex1",
+        "magpie.exex1",
+        "conhost.exex3",
+        "orca-agent-hook.exex2"
+      ],
+      "uiPids": [
+        33088,
+        23656,
+        27228,
+        36756,
+        6364,
+        36804,
+        37664,
+        23364,
+        33500
+      ]
+    },
+    {
+      "relMs": 7114,
+      "uiWsPrivateMB": 166.3,
+      "uiPrivateCommitMB": 348.1,
+      "agentWsPrivateMB": 64.6,
+      "agentPrivateCommitMB": 269.3,
+      "fullWsPrivateMB": 230.8,
+      "fullPrivateCommitMB": 617.4,
+      "uiCount": 9,
+      "agentCount": 3,
+      "agentRootPids": [
+        36460
+      ],
+      "agentNames": [
+        "claude.exex1",
+        "magpie.exex1",
+        "conhost.exex1"
+      ],
+      "uiPids": [
+        33088,
+        23656,
+        27228,
+        36756,
+        6364,
+        36804,
+        37664,
+        23364,
+        33500
+      ]
+    },
+    {
+      "relMs": 7627,
+      "uiWsPrivateMB": 166.4,
+      "uiPrivateCommitMB": 320,
+      "agentWsPrivateMB": 64.5,
+      "agentPrivateCommitMB": 266.4,
+      "fullWsPrivateMB": 230.9,
+      "fullPrivateCommitMB": 586.4,
+      "uiCount": 9,
+      "agentCount": 3,
+      "agentRootPids": [
+        36460
+      ],
+      "agentNames": [
+        "claude.exex1",
+        "magpie.exex1",
+        "conhost.exex1"
+      ],
+      "uiPids": [
+        33088,
+        23656,
+        27228,
+        36756,
+        6364,
+        36804,
+        37664,
+        23364,
+        33500
+      ]
+    },
+    {
+      "relMs": 8138,
+      "uiWsPrivateMB": 157.9,
+      "uiPrivateCommitMB": 319.2,
+      "agentWsPrivateMB": 64.4,
+      "agentPrivateCommitMB": 266.4,
+      "fullWsPrivateMB": 222.3,
+      "fullPrivateCommitMB": 585.6,
+      "uiCount": 9,
+      "agentCount": 3,
+      "agentRootPids": [
+        36460
+      ],
+      "agentNames": [
+        "claude.exex1",
+        "magpie.exex1",
+        "conhost.exex1"
+      ],
+      "uiPids": [
+        33088,
+        23656,
+        27228,
+        36756,
+        6364,
+        36804,
+        37664,
+        23364,
+        33500
+      ]
+    },
+    {
+      "relMs": 8644,
+      "uiWsPrivateMB": 157.3,
+      "uiPrivateCommitMB": 289.4,
+      "agentWsPrivateMB": 64.5,
+      "agentPrivateCommitMB": 265.9,
+      "fullWsPrivateMB": 221.8,
+      "fullPrivateCommitMB": 555.3,
+      "uiCount": 9,
+      "agentCount": 3,
+      "agentRootPids": [
+        36460
+      ],
+      "agentNames": [
+        "claude.exex1",
+        "magpie.exex1",
+        "conhost.exex1"
+      ],
+      "uiPids": [
+        33088,
+        23656,
+        27228,
+        36756,
+        6364,
+        36804,
+        37664,
+        23364,
+        33500
+      ]
+    },
+    {
+      "relMs": 9154,
+      "uiWsPrivateMB": 157.6,
+      "uiPrivateCommitMB": 289.5,
+      "agentWsPrivateMB": 64.5,
+      "agentPrivateCommitMB": 265.9,
+      "fullWsPrivateMB": 222.1,
+      "fullPrivateCommitMB": 555.4,
+      "uiCount": 9,
+      "agentCount": 3,
+      "agentRootPids": [
+        36460
+      ],
+      "agentNames": [
+        "claude.exex1",
+        "magpie.exex1",
+        "conhost.exex1"
+      ],
+      "uiPids": [
+        33088,
+        23656,
+        27228,
+        36756,
+        6364,
+        36804,
+        37664,
+        23364,
+        33500
+      ]
+    },
+    {
+      "relMs": 9666,
+      "uiWsPrivateMB": 157.9,
+      "uiPrivateCommitMB": 289.5,
+      "agentWsPrivateMB": 67.6,
+      "agentPrivateCommitMB": 265.9,
+      "fullWsPrivateMB": 225.6,
+      "fullPrivateCommitMB": 555.4,
+      "uiCount": 9,
+      "agentCount": 3,
+      "agentRootPids": [
+        36460
+      ],
+      "agentNames": [
+        "claude.exex1",
+        "magpie.exex1",
+        "conhost.exex1"
+      ],
+      "uiPids": [
+        33088,
+        23656,
+        27228,
+        36756,
+        6364,
+        36804,
+        37664,
+        23364,
+        33500
+      ]
+    },
+    {
+      "relMs": 10175,
+      "uiWsPrivateMB": 157.8,
+      "uiPrivateCommitMB": 288.9,
+      "agentWsPrivateMB": 66.1,
+      "agentPrivateCommitMB": 268.4,
+      "fullWsPrivateMB": 224,
+      "fullPrivateCommitMB": 557.3,
+      "uiCount": 9,
+      "agentCount": 3,
+      "agentRootPids": [
+        36460
+      ],
+      "agentNames": [
+        "claude.exex1",
+        "magpie.exex1",
+        "conhost.exex1"
+      ],
+      "uiPids": [
+        33088,
+        23656,
+        27228,
+        36756,
+        6364,
+        36804,
+        37664,
+        23364,
+        33500
+      ]
+    },
+    {
+      "relMs": 10681,
+      "uiWsPrivateMB": 157.9,
+      "uiPrivateCommitMB": 288.9,
+      "agentWsPrivateMB": 66.1,
+      "agentPrivateCommitMB": 267.7,
+      "fullWsPrivateMB": 224,
+      "fullPrivateCommitMB": 556.6,
+      "uiCount": 9,
+      "agentCount": 3,
+      "agentRootPids": [
+        36460
+      ],
+      "agentNames": [
+        "claude.exex1",
+        "magpie.exex1",
+        "conhost.exex1"
+      ],
+      "uiPids": [
+        33088,
+        23656,
+        27228,
+        36756,
+        6364,
+        36804,
+        37664,
+        23364,
+        33500
+      ]
+    },
+    {
+      "relMs": 11192,
+      "uiWsPrivateMB": 157.9,
+      "uiPrivateCommitMB": 289.2,
+      "agentWsPrivateMB": 65.1,
+      "agentPrivateCommitMB": 271.9,
+      "fullWsPrivateMB": 223,
+      "fullPrivateCommitMB": 561.1,
+      "uiCount": 9,
+      "agentCount": 3,
+      "agentRootPids": [
+        36460
+      ],
+      "agentNames": [
+        "claude.exex1",
+        "magpie.exex1",
+        "conhost.exex1"
+      ],
+      "uiPids": [
+        33088,
+        23656,
+        27228,
+        36756,
+        6364,
+        36804,
+        37664,
+        23364,
+        33500
+      ]
+    },
+    {
+      "relMs": 11704,
+      "uiWsPrivateMB": 158.2,
+      "uiPrivateCommitMB": 289.3,
+      "agentWsPrivateMB": 65.1,
+      "agentPrivateCommitMB": 270,
+      "fullWsPrivateMB": 223.3,
+      "fullPrivateCommitMB": 559.3,
+      "uiCount": 9,
+      "agentCount": 3,
+      "agentRootPids": [
+        36460
+      ],
+      "agentNames": [
+        "claude.exex1",
+        "magpie.exex1",
+        "conhost.exex1"
+      ],
+      "uiPids": [
+        33088,
+        23656,
+        27228,
+        36756,
+        6364,
+        36804,
+        37664,
+        23364,
+        33500
+      ]
+    },
+    {
+      "relMs": 12219,
+      "uiWsPrivateMB": 158.3,
+      "uiPrivateCommitMB": 289.3,
+      "agentWsPrivateMB": 65.1,
+      "agentPrivateCommitMB": 270.1,
+      "fullWsPrivateMB": 223.3,
+      "fullPrivateCommitMB": 559.4,
+      "uiCount": 9,
+      "agentCount": 3,
+      "agentRootPids": [
+        36460
+      ],
+      "agentNames": [
+        "claude.exex1",
+        "magpie.exex1",
+        "conhost.exex1"
+      ],
+      "uiPids": [
+        33088,
+        23656,
+        27228,
+        36756,
+        6364,
+        36804,
+        37664,
+        23364,
+        33500
+      ]
+    },
+    {
+      "relMs": 12734,
+      "uiWsPrivateMB": 158.3,
+      "uiPrivateCommitMB": 276.8,
+      "agentWsPrivateMB": 65.1,
+      "agentPrivateCommitMB": 270,
+      "fullWsPrivateMB": 223.4,
+      "fullPrivateCommitMB": 546.8,
+      "uiCount": 9,
+      "agentCount": 3,
+      "agentRootPids": [
+        36460
+      ],
+      "agentNames": [
+        "claude.exex1",
+        "magpie.exex1",
+        "conhost.exex1"
+      ],
+      "uiPids": [
+        33088,
+        23656,
+        27228,
+        36756,
+        6364,
+        36804,
+        37664,
+        23364,
+        33500
+      ]
+    },
+    {
+      "relMs": 13244,
+      "uiWsPrivateMB": 159.2,
+      "uiPrivateCommitMB": 276.9,
+      "agentWsPrivateMB": 66.6,
+      "agentPrivateCommitMB": 270.1,
+      "fullWsPrivateMB": 225.8,
+      "fullPrivateCommitMB": 547,
+      "uiCount": 9,
+      "agentCount": 3,
+      "agentRootPids": [
+        36460
+      ],
+      "agentNames": [
+        "claude.exex1",
+        "magpie.exex1",
+        "conhost.exex1"
+      ],
+      "uiPids": [
+        33088,
+        23656,
+        27228,
+        36756,
+        6364,
+        36804,
+        37664,
+        23364,
+        33500
+      ]
+    },
+    {
+      "relMs": 13755,
+      "uiWsPrivateMB": 159.6,
+      "uiPrivateCommitMB": 277.9,
+      "agentWsPrivateMB": 66,
+      "agentPrivateCommitMB": 271.4,
+      "fullWsPrivateMB": 225.6,
+      "fullPrivateCommitMB": 549.2,
+      "uiCount": 9,
+      "agentCount": 3,
+      "agentRootPids": [
+        36460
+      ],
+      "agentNames": [
+        "claude.exex1",
+        "magpie.exex1",
+        "conhost.exex1"
+      ],
+      "uiPids": [
+        33088,
+        23656,
+        27228,
+        36756,
+        6364,
+        36804,
+        37664,
+        23364,
+        33500
+      ]
+    },
+    {
+      "relMs": 14266,
+      "uiWsPrivateMB": 155.7,
+      "uiPrivateCommitMB": 260.2,
+      "agentWsPrivateMB": 65.5,
+      "agentPrivateCommitMB": 270.4,
+      "fullWsPrivateMB": 221.2,
+      "fullPrivateCommitMB": 530.7,
+      "uiCount": 9,
+      "agentCount": 3,
+      "agentRootPids": [
+        36460
+      ],
+      "agentNames": [
+        "claude.exex1",
+        "magpie.exex1",
+        "conhost.exex1"
+      ],
+      "uiPids": [
+        33088,
+        23656,
+        27228,
+        36756,
+        6364,
+        36804,
+        37664,
+        23364,
+        33500
+      ]
+    },
+    {
+      "relMs": 14783,
+      "uiWsPrivateMB": 155.7,
+      "uiPrivateCommitMB": 260.1,
+      "agentWsPrivateMB": 65.5,
+      "agentPrivateCommitMB": 270,
+      "fullWsPrivateMB": 221.2,
+      "fullPrivateCommitMB": 530.2,
+      "uiCount": 9,
+      "agentCount": 3,
+      "agentRootPids": [
+        36460
+      ],
+      "agentNames": [
+        "claude.exex1",
+        "magpie.exex1",
+        "conhost.exex1"
+      ],
+      "uiPids": [
+        33088,
+        23656,
+        27228,
+        36756,
+        6364,
+        36804,
+        37664,
+        23364,
+        33500
+      ]
+    },
+    {
+      "relMs": 15295,
+      "uiWsPrivateMB": 156,
+      "uiPrivateCommitMB": 256.1,
+      "agentWsPrivateMB": 65.5,
+      "agentPrivateCommitMB": 270.1,
+      "fullWsPrivateMB": 221.5,
+      "fullPrivateCommitMB": 526.2,
+      "uiCount": 9,
+      "agentCount": 3,
+      "agentRootPids": [
+        36460
+      ],
+      "agentNames": [
+        "claude.exex1",
+        "magpie.exex1",
+        "conhost.exex1"
+      ],
+      "uiPids": [
+        33088,
+        23656,
+        27228,
+        36756,
+        6364,
+        36804,
+        37664,
+        23364,
+        33500
+      ]
+    },
+    {
+      "relMs": 15811,
+      "uiWsPrivateMB": 157.1,
+      "uiPrivateCommitMB": 257.3,
+      "agentWsPrivateMB": 58,
+      "agentPrivateCommitMB": 200.1,
+      "fullWsPrivateMB": 215.1,
+      "fullPrivateCommitMB": 457.4,
+      "uiCount": 9,
+      "agentCount": 2,
+      "agentRootPids": [
+        36460
+      ],
+      "agentNames": [
+        "claude.exex1",
+        "conhost.exex1"
+      ],
+      "uiPids": [
+        33088,
+        23656,
+        27228,
+        36756,
+        6364,
+        36804,
+        37664,
+        23364,
+        33500
+      ]
+    },
+    {
+      "relMs": 16323,
+      "uiWsPrivateMB": 161,
+      "uiPrivateCommitMB": 278.1,
+      "agentWsPrivateMB": 0,
+      "agentPrivateCommitMB": 0,
+      "fullWsPrivateMB": 161,
+      "fullPrivateCommitMB": 278.1,
+      "uiCount": 9,
+      "agentCount": 0,
+      "agentRootPids": [],
+      "agentNames": [],
+      "uiPids": [
+        33088,
+        23656,
+        27228,
+        36756,
+        6364,
+        36804,
+        37664,
+        23364,
+        33500
+      ]
+    },
+    {
+      "relMs": 16835,
+      "uiWsPrivateMB": 160.8,
+      "uiPrivateCommitMB": 297,
+      "agentWsPrivateMB": 0,
+      "agentPrivateCommitMB": 0,
+      "fullWsPrivateMB": 160.8,
+      "fullPrivateCommitMB": 297,
+      "uiCount": 9,
+      "agentCount": 0,
+      "agentRootPids": [],
+      "agentNames": [],
+      "uiPids": [
+        33088,
+        23656,
+        27228,
+        36756,
+        6364,
+        36804,
+        37664,
+        23364,
+        33500
+      ]
+    },
+    {
+      "relMs": 17343,
+      "uiWsPrivateMB": 160.1,
+      "uiPrivateCommitMB": 295.8,
+      "agentWsPrivateMB": 0,
+      "agentPrivateCommitMB": 0,
+      "fullWsPrivateMB": 160.1,
+      "fullPrivateCommitMB": 295.8,
+      "uiCount": 9,
+      "agentCount": 0,
+      "agentRootPids": [],
+      "agentNames": [],
+      "uiPids": [
+        33088,
+        23656,
+        27228,
+        36756,
+        6364,
+        36804,
+        37664,
+        23364,
+        33500
+      ]
+    },
+    {
+      "relMs": 17854,
+      "uiWsPrivateMB": 160.1,
+      "uiPrivateCommitMB": 296,
+      "agentWsPrivateMB": 0,
+      "agentPrivateCommitMB": 0,
+      "fullWsPrivateMB": 160.1,
+      "fullPrivateCommitMB": 296,
+      "uiCount": 9,
+      "agentCount": 0,
+      "agentRootPids": [],
+      "agentNames": [],
+      "uiPids": [
+        33088,
+        23656,
+        27228,
+        36756,
+        6364,
+        36804,
+        37664,
+        23364,
+        33500
+      ]
+    }
+  ]
+}

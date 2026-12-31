@@ -45,6 +45,19 @@
 - `exported-turn1.patch`：从 `GET /api/runs/run_20261231031017_14e10adb/patch` 取得的 unified diff。
 - `work/`（gitignore）：fixture git 副本、UTF-8 goal JSON、fake Codex 脚本、作废的乱码尝试数据与日志。
 
+## 3.5 R5-02：MCP 启动/收尾 stderr 噪声过滤
+
+真实 Codex（codex-cli 0.179.0）每次运行都会在 stderr 打印以下无害的 MCP 噪声（见 `data/runs/*/events.jsonl` 中旧 `agent.activity{kind:'raw', stream:'stderr'}` 记录）：
+
+- `… WARN codex_mcp_startup: MCP server unavailable server_name="amap-maps" reason="initialization failed"`（本机未启用的 MCP server）
+- `… ERROR codex_mcp::connection_manager: MCP tool call failed during startup server=node_repl|cua_repl tool="turn_ended"`（回合收尾时的合成 `turn_ended` 工具调用被拒）
+
+处理（`src/agents/codex.js`）：
+
+- 新增窄匹配 `MCP_NOISE_STDERR_RE`（仅匹配带时间戳、模块为 `codex_mcp_startup` 的 WARN，以及 `codex_mcp::connection_manager` 中 `tool="turn_ended"` 的 ERROR）。这些行**不再**进入 `agent.activity{kind:'raw'}` 过程时间线，而是追加写入 run 产物 `artifacts/stderr-mcp-noise.log` 保留诊断；设置 `LOOM_CODEX_DEBUG_STDERR=1`（或 `createStderrHandler({ debug: true })`）时同时照旧发 raw 事件。
+- 真实错误仍原样进 raw 时间线：其它模块（如 `codex_core::tools::router`、`codex_app_server::…`）、其它 tool 的 MCP 调用失败、非模板文本都不匹配；原有 `Reading additional input from stdin` 与 approval 警告模板保持不变。
+- 单测（`test/codex.test.js` 新增 3 项）：handler 级噪声过滤 + artifact 落盘 + 真错误保留 + `tool="shell"` 不误杀；debug 开关恢复 raw；fake Codex runner E2E 验证 `events.jsonl` 无 MCP 噪声、`artifacts/stderr-mcp-noise.log` 有两行、真错误仍为 raw，`LOOM_CODEX_DEBUG_STDERR=1` 时 3 行全部进 raw。
+
 ## 4. 测试与自检
 
 - `node --test "test/*.test.js"`：**162 项 / 161 通过 / 1 旧 POSIX skip**（新增 `test/codex.test.js` 26 项；更新 `claude-adapter.test.js`、`shell-runner.test.js`、`ui-static.test.js` 的旧断言）。

@@ -1,0 +1,39 @@
+{
+  "measuredAt": "2026-12-31T04:35:04.548Z",
+  "sourceDir": "D:\\workspace\\orca-workspace\\loom\\loom-r5-build\\desktop\\dist-portable\\LOOM",
+  "relocatedDir": "D:\\workspace\\orca-workspace\\loom\\loom-r5-build\\experiments\\shell\\desktop\\work\\portable relocation 测试 目录\\LOOM 便携 版",
+  "pathHasSpacesAndChinese": true,
+  "ready": {
+    "ready": true,
+    "readyEpochMs": 1798691324115,
+    "sinceMainStartMs": 1038,
+    "sidecarReadyMs": 753,
+    "exePid": 30812,
+    "sidecarPid": 12064,
+    "port": 60557,
+    "dataDir": "D:\\workspace\\orca-workspace\\loom\\loom-r5-build\\experiments\\shell\\desktop\\work\\relocate-data"
+  },
+  "readyMs": 1038,
+  "dom": {
+    "title": "LOOM",
+    "hasGoal": true,
+    "hasAdd": true
+  },
+  "dataDir": "D:\\workspace\\orca-workspace\\loom\\loom-r5-build\\experiments\\shell\\desktop\\work\\relocate-data",
+  "resourcesRelativeToExe": [
+    "[loom-desktop 1798691701459] startup exe_pid=34360 version=0.1.0 data_dir=D:\\workspace\\orca-workspace\\loom\\loom-r5-build\\experiments\\shell\\desktop\\work\\relocate-data",
+    "[loom-desktop 1798691701459] resources: app=\\\\?\\D:\\workspace\\orca-workspace\\loom\\loom-r5-build\\experiments\\shell\\desktop\\work\\portable relocation 测试 目录\\LOOM 便携 版\\app node=\\\\?\\D:\\workspace\\orca-workspace\\loom\\loom-r5-build\\experiments\\shell\\desktop\\work\\portable relocation 测试 目录\\LOOM 便携 版\\node\\node.exe"
+  ],
+  "sidecarCountAfterSecondInstance": 0,
+  "secondInstance": {
+    "status": 0,
+    "ms": 29
+  },
+  "close": {
+    "exeExited": true,
+    "exitCode": 0,
+    "sidecarAliveAfter": false,
+    "pidFileExistsAfter": false
+  },
+  "screenshot": "08-portable-relocated.png"
+}
