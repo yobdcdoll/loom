@@ -122,7 +122,8 @@ Rules (all deterministic, not prose-only):
 
 - A **group chat / room** is a conversation inside one project: a timeline of messages from the **owner** and invited **bots**. Created from the sidebar `New group chat` (in the project's menu / header); listed under the project's `Group chats` section in the **Workspace** view sidebar (row: room name, running dot, last activity); opening a room shows it in the **center main area**, with the **right tool panel** available (Files / Diff / Preview / Transcript — e.g. a bot run's diff or transcript preview without leaving the room). Layout follows the four-region skeleton in `docs/visibility.md` §4: leftmost toolbar (Workspace / Board / Bots; rooms live under Workspace projects) + left sidebar + center room + right panel.
 - **Members**: owner (always) + **one or more bots — no upper limit** (owner answer 2026-12-31: "no limit; a bot can be in rooms or not, and one bot can be in several different rooms"). Membership is **many-to-many**: a bot may be in zero rooms, one room, or many rooms at once; a bot not in any room still lives in Bots / Bot home. The project's own bot is included by default; `Invite bot…` opens a picker listing existing project bots (scrollable/searchable when long) — each picker row shows `bot name · <bound directory>`, and an invited bot still works in **its own bound directory**. `Remove from room` removes the member without touching its sessions.
-- Room name: default `Group chat`, ≤ 40 characters, renameable. v0 allows deleting a room (confirm: `Delete this room? Messages and links in the room are removed. The bots' sessions stay in their projects.`).
+- **Room settings — members are adjustable after creation (owner 2026-12-31: "rooms can adjust bot members later")**: room header `⋯ → Room settings` opens a compact panel: rename the room and edit **Members** — `Add bots…` (searchable picker of existing bots; already-active bots are checked) and `Remove` per bot. **Removing a bot only ends its membership in this room** — its sessions, messages and transcripts are kept, old messages keep the sender's name, its room session binding is dropped (§3.2.1), and it is no longer an `@` target here. **Adding a bot** (including re-adding a previously removed one) never deletes or resets its existing sessions: at the next `@` the owner can continue one of its existing sessions in the same project or start `New session` (§3.2.1). No upper limit on members (picker is searchable / filter-as-you-type).
+- Room name: default `Group chat`, ≤ 40 characters, renameable. v0 allows deleting a room as a user action (confirm: `Delete this room? Messages and links in the room are removed. The bots' sessions stay in their projects.`); this is a per-room user action, not a product kill rule — rooms are a committed feature (§3.9).
 
 ### 3.2 Mentions and trigger rule
 
@@ -130,11 +131,29 @@ Rules (all deterministic, not prose-only):
 - **One bot per message**: typing `@` opens the room's bot picker; a message may mention at most one bot (composer hint if a second is attempted: `One bot per message. Mention one bot at a time.`).
 - On sending `@bot <message>`:
   - the message posts to the room immediately;
-  - if the room is idle → that bot starts a run: a new bot session in that bot's bound project, labelled `From room: <room name>`;
-  - if a bot run is active in the room → the trigger enters the room's **queue tray** above the composer (`Waiting to send`, sent after the current run ends, FIFO). **One run at a time per room** (serialized).
+  - if the room is idle → that bot starts a run **against the session target chosen in the composer** (§3.2.1): by default it **continues** the bot's most recently used session in this room (resumes that session's context; the new turn is labelled `From room: <room name>`), or starts a **new** session when the owner picked `New session` (or when this is the bot's first `@` in this room);
+  - if a bot run is active in the room → the trigger enters the room's **queue tray** above the composer (`Waiting to send`, sent after the current run ends, FIFO), recording the session target chosen at send time. **One run at a time per room** (serialized).
 - **Bot-to-bot replies are OFF by default and cannot be turned on in v0**: bot output never triggers another bot; an `@name` inside bot output is plain text; bots cannot queue messages for other bots;
 - **Only the owner triggers bots.** A bot's turn end never starts another turn by itself. To get another bot's input, the owner @mentions it in a new message (hint in the mention picker: `Bot replies don't trigger other bots. Mention another bot yourself when you want its input.`).
 - No auto-router, no "which bot should answer", no moderator bot, no autonomous multi-bot loops or debate.
+
+#### 3.2.1 Session binding for `@bot` — continue an existing session or start new (owner 2026-12-31)
+
+Owner: "`@bot` doesn't have to always create a new one — it can reuse an existing session." Product rules:
+
+- **`@bot` does not force a new session.** Each room keeps a **per-bot session binding** = the session most recently used for that bot in this room.
+- **Composer session target chip**: once a bot is mentioned, the composer's bottom tool row shows a small chip next to the mention — `Continue "<session title>" ▾` when the bot has a binding, or `New session ▾` when it has none (first `@` in this room, after the bound session was deleted, or after the bot was removed and re-added). The chip is remembered per bot per room and can be changed before sending.
+- **Session picker** (click the chip): `New session` (top; on send a brand-new session is created — **"new" = one message triggers a new session**), then `In this room` (the bot's sessions already used in this room), then `Other sessions of <bot>` (the bot's existing sessions in the **same project**, searchable; sessions from another project are not selectable here — project boundary). Selecting an existing session sets the chip to `Continue "<title>"`; the picker highlights the current binding with a ✓.
+- **Default behavior**: first `@` of a bot in a room → **`New session`**; every later `@` of that bot in the room → **`Continue` its binding** (most recently used session for that bot in this room), so follow-up work keeps context without retyping. Choosing another session or `New session` updates the binding after the message is sent.
+- **Continuation semantics**: a continued run resumes the same external agent session (context carries over) and appends a new turn to the **same session page**, labelled `From room: <room name>`; `New session` creates a session in the bot's bound project, labelled `From room: <room name>`. Room-continued and direct `Message <bot>` sessions are the **same sessions** — they appear in Bot home → Sessions, the project tree, board and transcript export (#8) as one record; a session can mix direct and room turns.
+- **Queued triggers** record the session target chosen at send time; changing the chip later does not change an already queued message.
+- **Bot removed / re-added**: removing a bot from the room drops its binding (sessions untouched); after re-adding it starts unbound (`New session` default) and the picker still lists its existing project sessions to continue.
+- **Copy**:
+  - chip: `Continue "<session title>" ▾` · `New session ▾`
+  - picker: `Start a new session` · `In this room` · `Other sessions of <bot>` · `Continue "<title>"`
+  - hint (tooltip on chip): `@bot continues its latest session in this room. Pick another session or start a new one.`
+  - deleted binding: `The previous session was deleted — this will start a new session.`
+  - reply label in the timeline: `@<bot> · Continued "<title>"` or `@<bot> · New session`
 
 ### 3.3 Per-room limits and manual stop
 
@@ -154,7 +173,7 @@ Rules (all deterministic, not prose-only):
 ### 3.4 Room timeline and what a bot reply shows
 
 - **Owner message**: plain-text bubble with `@bot` rendered as a mention chip; timestamp; no status.
-- **Bot reply** (one per triggered run): bot avatar + bot name + agent · model; state chip (`Running · 0:42` live → `Completed` / `Failed` / `Stopped` / `Incomplete`); **final output** (Markdown); `View process` collapsed (same as a session turn); changed-files summary `N files +x −y · View diff · Export patch`; actions `Open session` (header/message click → full session page) and `Preview transcript`.
+- **Bot reply** (one per triggered run): bot avatar + bot name + agent · model + **session target label** (`Continued "<title>"` or `New session`, §3.2.1); state chip (`Running · 0:42` live → `Completed` / `Failed` / `Stopped` / `Incomplete`); **final output** (Markdown); `View process` collapsed (same as a session turn); changed-files summary `N files +x −y · View diff · Export patch`; actions `Open session` (header/message click → full session page of the continued / new session) and `Preview transcript`.
 - **Recording**: every bot run in a room is a **normal session/turn** in that bot's bound project — it appears in the project session tree (labelled `From room: <room name>`), in Bot home, in the Running section and on the board (#8), and has its own event log, diff, patch export and transcript export/preview via #8. Nothing is special-cased for rooms.
 - **Room queue tray**: above the composer; each card shows `For <bot>` + state (`Waiting to send` / `Sending…` / `Sent` / `Failed · Retry`) + `Edit` / `Delete`; paused state after Stop as in §3.3.
 - Composer placeholder: `Message the room — @mention a bot to trigger it`. Sending a plain message is allowed (owner notes) and shows no bot activity.
@@ -211,10 +230,11 @@ Rules (all deterministic, not prose-only):
 | Bot memory | Users who open Bot home → Memory at least once | ≥ 30% |
 | Bot memory | Auto-written entries edited / archived / deleted by the user | report (tune extraction; no target) |
 | Guard rail | Autonomous bot-to-bot triggers (no owner @mention) | **0** (hard) |
-| Guard rail | Users who only use 1:1 `Message <bot>` and never create a room, week 2 | If ≥ 80%, drop rooms / keep bot identity only |
-| Guard rail | Queue-full blocks per room | < 10% of triggers (else raise limit or rework flow) |
+| Guard rail | Queue-full blocks per room | < 10% of triggers (calibrate queue cap / flow) |
+| Session reuse (adoption) | Room bot turns that Continue an existing session vs start New | report — calibrate the default binding and chip UX (no target) |
+| Session reuse | Sessions used from rooms that are continued again later (room or Bot home) | report — signal that reuse keeps context useful |
 
-Kill / narrow rule: if by week 2 < 20% of trial users use Bot home and < 10% create a room → pause the bot direction and revisit with the owner; do not add connectors / scheduling to compensate.
+**Calibration only — no room kill rule (owner 2026-12-31: "rooms won't be cut; members can be adjusted later")**: rooms are a committed feature. These metrics calibrate the experience (default session binding, queue cap, roster UX, copy, which bot features get attention); they are **not** used to decide whether rooms stay. Only safety guard rails (0 autonomous bot-to-bot triggers) remain hard. Do not add connectors / scheduling to compensate for a weak metric.
 
 ### 3.10 Product acceptance checks (after build; QA)
 
@@ -226,6 +246,8 @@ Kill / narrow rule: if by week 2 < 20% of trial users use Bot home and < 10% cre
 - [ ] Room runs are serialized; while a run is active new triggers queue (tray, `For <bot>`, FIFO); queue cap 5 blocks with copy; Stop stops the run (≤ 3 s, partial output kept), pauses queue (`Queue paused · N unsent`, `Resume all` / `Clear all`).
 - [ ] Each room bot run appears as a normal session in the bot's project (labelled `From room: <room name>`), on the board (#8), in Running (#8) and has diff / patch / transcript preview + export.
 - [ ] Bot home and room state update live; no auto bot-to-bot triggers in any scenario (hard check).
+- [ ] **`@bot` session binding (§3.2.1)**: first `@` of a bot in a room defaults to `New session`; later `@` defaults to `Continue "<title>"` (its most recently used session in this room) and resumes the same external agent session / same session page with a turn labelled `From room: <room name>`; the composer chip opens a picker with `New session` / `In this room` / `Other sessions of <bot>` (same project only, searchable, current binding ✓); `New session` creates a new session and becomes the binding; a deleted binding shows the fallback notice and starts new; queued triggers keep the target chosen at send time; a continued session is the same record in Bot home / project tree / board / transcript.
+- [ ] **Adjustable members (§3.1)**: `Room settings` opens from the room; bots can be added (searchable, already-active checked) and removed after creation; removing a bot only ends membership — its sessions, messages and transcripts remain, old messages keep sender name, its binding is dropped and it is no longer an `@` target; re-adding shows `New session` default and can still continue one of its existing project sessions; no member cap.
 - [ ] **Memory surfaces**: Bot home → Memory shows `This project` / `Lessons` / `General`; each entry has text, scope, author (Agent/You), source session link + date, status; Edit / Archive / Delete work; counters show `n / limit`; empty state matches copy.
 - [ ] **Layer isolation**: project A memory/lessons never appear in project B sessions; General applies to every session of the bot; `Pin to general` only via user action (confirm copy) and can be removed from General.
 - [ ] **Agent write policy**: after a bot turn, auto entries appear only in that project's Project memory / Lessons with a source session link and `Auto` badge, never in General; user-authored entries are never modified/deleted by the agent; turn result shows `Memory updated: N entries · View`.
@@ -246,6 +268,7 @@ Kill / narrow rule: if by week 2 < 20% of trial users use Bot home and < 10% cre
 - **Bot count per room**: "no limit — a bot can be in rooms or not, and one bot can be in several different rooms." → §3.1 / §3.3 updated: no hard cap; many-to-many membership; picker lists existing bots; `Remove from room`.
 - **Concurrency caps** (1 running turn per room, 5 queued triggers): kept as written, pending calibration.
 - **1:1 DM / inbox**: owner unsure whether a separate private inbox is needed later and asked for an Orca-informed recommendation → §3.8 (recommendation: v0 no inbox, pending confirmation).
+- **`@bot` session reuse + adjustable members + no room kill rule (2026-12-31)**: `@bot` may continue an existing session (default: continue the bot's latest session in the room; first `@`/new starts a new session; composer chip with picker — §3.2.1); room members (bots) can be added/removed later in Room settings without deleting sessions (§3.1); **rooms are a committed feature — no kill rule**; metrics only calibrate experience (§3.9).
 - **Bot memory (new, 2026-12-31)**: owner asked for per-project self-improving memory and Orca research → research + three-layer proposal in §2.4 (project memory + lessons auto-written/visible/revocable; General user-only; no automatic cross-project bleed); pending owner confirmation of layers, write policy, limits, and user-only promotion.
 - Other §4.2 items remain pending owner confirmation; conservative defaults stay in the spec.
 
