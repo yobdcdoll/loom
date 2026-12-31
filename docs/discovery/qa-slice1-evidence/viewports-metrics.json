@@ -1,0 +1,405 @@
+{
+  "starts": [
+    201,
+    201
+  ],
+  "domBothMs": 14,
+  "domAfterModels": {
+    "hidden": false,
+    "badge": "2",
+    "rows": [
+      {
+        "runId": "run_20261231070749_5a75d2b6",
+        "project": "Trial Node Cart",
+        "agent": "Codex · Default",
+        "activity": "Connecting to agent…",
+        "elapsed": "0:02",
+        "title": "Create a file named running-codex.txt in the current directory containing exact…"
+      },
+      {
+        "runId": "run_20261231070750_aeebcfea",
+        "project": "Trial Py Slugify",
+        "agent": "Claude Code · DeepSeek V4.1 Flash 1214 · OpenCode Go",
+        "activity": "Connecting to agent…",
+        "elapsed": "0:01",
+        "title": "Create a file named running-claude.txt in the current directory containing exac…"
+      }
+    ],
+    "active": null
+  },
+  "apiSnapshot": [
+    {
+      "runId": "run_20261231070749_5a75d2b6",
+      "agent": "Codex",
+      "model": null,
+      "activity": "Connecting to agent…"
+    },
+    {
+      "runId": "run_20261231070750_aeebcfea",
+      "agent": "Claude Code",
+      "model": "opencode-go/deepseek-v4.1-flash[1m]",
+      "activity": "Connecting to agent…"
+    }
+  ],
+  "viewports": {
+    "1440x900": {
+      "hidden": false,
+      "badge": "2",
+      "sec": {
+        "x": 8,
+        "y": 54,
+        "w": 255,
+        "h": 111,
+        "bottom": 165
+      },
+      "rows": [
+        {
+          "w": 251,
+          "h": 40,
+          "x": 10,
+          "y": 78,
+          "right": 261,
+          "bottom": 118
+        },
+        {
+          "w": 251,
+          "h": 40,
+          "x": 10,
+          "y": 118,
+          "right": 261,
+          "bottom": 158
+        }
+      ],
+      "overflowX": false,
+      "scrollW": 1440,
+      "innerW": 1440,
+      "rowOutOfSec": false,
+      "metaClipped": [
+        {
+          "sw": 233,
+          "cw": 225,
+          "text": "Trial Node Cart · Codex · Default · Connecting to agent…"
+        },
+        {
+          "sw": 233,
+          "cw": 225,
+          "text": "Trial Py Slugify · Claude Code · DeepSeek V4.1 Flash 1214 · OpenCode Go · Connecting to agent…"
+        }
+      ],
+      "titleClipped": [
+        {
+          "sw": 485,
+          "cw": 195
+        },
+        {
+          "sw": 484,
+          "cw": 195
+        }
+      ],
+      "projectNavTop": 205
+    },
+    "1280x800": {
+      "hidden": false,
+      "badge": "2",
+      "sec": {
+        "x": 8,
+        "y": 54,
+        "w": 255,
+        "h": 111,
+        "bottom": 165
+      },
+      "rows": [
+        {
+          "w": 251,
+          "h": 40,
+          "x": 10,
+          "y": 78,
+          "right": 261,
+          "bottom": 118
+        },
+        {
+          "w": 251,
+          "h": 40,
+          "x": 10,
+          "y": 118,
+          "right": 261,
+          "bottom": 158
+        }
+      ],
+      "overflowX": false,
+      "scrollW": 1280,
+      "innerW": 1280,
+      "rowOutOfSec": false,
+      "metaClipped": [
+        {
+          "sw": 233,
+          "cw": 225,
+          "text": "Trial Node Cart · Codex · Default · Connecting to agent…"
+        },
+        {
+          "sw": 233,
+          "cw": 225,
+          "text": "Trial Py Slugify · Claude Code · DeepSeek V4.1 Flash 1214 · OpenCode Go · Connecting to agent…"
+        }
+      ],
+      "titleClipped": [
+        {
+          "sw": 485,
+          "cw": 195
+        },
+        {
+          "sw": 484,
+          "cw": 195
+        }
+      ],
+      "projectNavTop": 205
+    },
+    "1024x640-125": {
+      "hidden": false,
+      "badge": "2",
+      "sec": {
+        "x": 8,
+        "y": 54,
+        "w": 255,
+        "h": 111,
+        "bottom": 165
+      },
+      "rows": [
+        {
+          "w": 251,
+          "h": 40,
+          "x": 10,
+          "y": 78,
+          "right": 261,
+          "bottom": 118
+        },
+        {
+          "w": 251,
+          "h": 40,
+          "x": 10,
+          "y": 118,
+          "right": 261,
+          "bottom": 158
+        }
+      ],
+      "overflowX": false,
+      "scrollW": 1024,
+      "innerW": 1024,
+      "rowOutOfSec": false,
+      "metaClipped": [
+        {
+          "sw": 233,
+          "cw": 225,
+          "text": "Trial Node Cart · Codex · Default · Thinking…"
+        },
+        {
+          "sw": 233,
+          "cw": 225,
+          "text": "Trial Py Slugify · Claude Code · DeepSeek V4.1 Flash 1214 · OpenCode Go · Thinking…"
+        }
+      ],
+      "titleClipped": [
+        {
+          "sw": 485,
+          "cw": 195
+        },
+        {
+          "sw": 484,
+          "cw": 195
+        }
+      ],
+      "projectNavTop": 205
+    },
+    "960x640": {
+      "hidden": false,
+      "badge": "2",
+      "sec": {
+        "x": 8,
+        "y": 54,
+        "w": 255,
+        "h": 111,
+        "bottom": 165
+      },
+      "rows": [
+        {
+          "w": 251,
+          "h": 40,
+          "x": 10,
+          "y": 78,
+          "right": 261,
+          "bottom": 118
+        },
+        {
+          "w": 251,
+          "h": 40,
+          "x": 10,
+          "y": 118,
+          "right": 261,
+          "bottom": 158
+        }
+      ],
+      "overflowX": false,
+      "scrollW": 960,
+      "innerW": 960,
+      "rowOutOfSec": false,
+      "metaClipped": [
+        {
+          "sw": 233,
+          "cw": 225,
+          "text": "Trial Node Cart · Codex · Default · Thinking…"
+        },
+        {
+          "sw": 233,
+          "cw": 225,
+          "text": "Trial Py Slugify · Claude Code · DeepSeek V4.1 Flash 1214 · OpenCode Go · Waiting for your input…"
+        }
+      ],
+      "titleClipped": [
+        {
+          "sw": 485,
+          "cw": 195
+        },
+        {
+          "sw": 484,
+          "cw": 195
+        }
+      ],
+      "projectNavTop": 205
+    },
+    "853x533-150": {
+      "hidden": false,
+      "badge": "2",
+      "sec": {
+        "x": 8,
+        "y": 54,
+        "w": 255,
+        "h": 103,
+        "bottom": 157
+      },
+      "rows": [
+        {
+          "w": 251,
+          "h": 40,
+          "x": 10,
+          "y": 78,
+          "right": 261,
+          "bottom": 118
+        },
+        {
+          "w": 251,
+          "h": 40,
+          "x": 10,
+          "y": 118,
+          "right": 261,
+          "bottom": 158
+        }
+      ],
+      "overflowX": false,
+      "scrollW": 853,
+      "innerW": 853,
+      "rowOutOfSec": false,
+      "metaClipped": [
+        {
+          "sw": 233,
+          "cw": 225,
+          "text": "Trial Node Cart · Codex · Default · Running command…"
+        },
+        {
+          "sw": 233,
+          "cw": 225,
+          "text": "Trial Py Slugify · Claude Code · DeepSeek V4.1 Flash 1214 · OpenCode Go · Waiting for your input…"
+        }
+      ],
+      "titleClipped": [
+        {
+          "sw": 485,
+          "cw": 195
+        },
+        {
+          "sw": 484,
+          "cw": 195
+        }
+      ],
+      "projectNavTop": 161
+    },
+    "640x427": {
+      "hidden": false,
+      "badge": "2",
+      "sec": {
+        "x": 8,
+        "y": 44,
+        "w": 624,
+        "h": 103,
+        "bottom": 147
+      },
+      "rows": [
+        {
+          "w": 620,
+          "h": 40,
+          "x": 10,
+          "y": 68,
+          "right": 630,
+          "bottom": 108
+        },
+        {
+          "w": 620,
+          "h": 40,
+          "x": 10,
+          "y": 108,
+          "right": 630,
+          "bottom": 148
+        }
+      ],
+      "overflowX": false,
+      "scrollW": 640,
+      "innerW": 640,
+      "rowOutOfSec": false,
+      "metaClipped": [
+        {
+          "sw": 594,
+          "cw": 594,
+          "text": "Trial Node Cart · Codex · Default · Running command…"
+        },
+        {
+          "sw": 594,
+          "cw": 594,
+          "text": "Trial Py Slugify · Claude Code · DeepSeek V4.1 Flash 1214 · OpenCode Go · Waiting for your input…"
+        }
+      ],
+      "titleClipped": [
+        {
+          "sw": 564,
+          "cw": 564
+        },
+        {
+          "sw": 564,
+          "cw": 564
+        }
+      ],
+      "projectNavTop": 151
+    }
+  },
+  "tHiddenAfterViewportsMs": 16346,
+  "afterAll": {
+    "hidden": true,
+    "n": 0,
+    "badge": ""
+  },
+  "latestStatuses": [
+    {
+      "runId": "run_20261231070750_aeebcfea",
+      "status": "succeeded",
+      "agent": "claude-code"
+    },
+    {
+      "runId": "run_20261231070749_5a75d2b6",
+      "status": "succeeded",
+      "agent": "codex"
+    },
+    {
+      "runId": "run_20261231070715_903a827a",
+      "status": "succeeded",
+      "agent": "codex"
+    }
+  ]
+}
