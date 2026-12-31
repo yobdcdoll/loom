@@ -1,0 +1,25 @@
+{
+  "checkedAt": "2026-12-31T03:49:22.178Z",
+  "trackedPids": [
+    {
+      "pid": 13932,
+      "image": null,
+      "alive": false
+    },
+    {
+      "pid": 24656,
+      "image": null,
+      "alive": false
+    },
+    {
+      "pid": 27176,
+      "image": null,
+      "alive": false
+    }
+  ],
+  "sidecarAliveAfter": false,
+  "pidFileExistsAfter": false,
+  "scopedFilter": "tracked pids + node.exe cmdline contains loom.js serve and this run dataDir/fixtureDir (claude pids tracked from sampler)",
+  "scopedLeftovers": [],
+  "tasklistAfter": "��Ϣ: û�����е�����ƥ��ָ����׼��\n��Ϣ: û�����е�����ƥ��ָ����׼��\n��Ϣ: û�����е�����ƥ��ָ����׼��"
+}

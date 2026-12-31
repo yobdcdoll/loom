@@ -1,0 +1,294 @@
+=== cold clean build (dist, dist-portable, target deleted) 2026-12-31T11:42:36+0800 ===
+[build-desktop] cleaning D:\workspace\loom\desktop\dist, D:\workspace\loom\desktop\dist-portable and D:\workspace\loom\desktop\src-tauri\target
+[build-desktop] staging app -> D:\workspace\loom\desktop\dist\app
+[build-desktop] installing production node_modules (npm ci --omit=dev --omit=optional)
+
+added 107 packages in 3s
+[build-desktop] staged app: total 46.3 MB (node_modules 45.5 MB) in 3.1s
+[build-desktop] staging node -> D:\workspace\loom\desktop\dist\node
+[build-desktop] staged node: 89.7 MB (node.exe 89.6 MB, LICENSE 157609 B from D:\workspace\loom\desktop\licenses\NODE_LICENSE.txt (Node.js v24.22.3 MIT license), version v24.22.3) in 0.2s
+[build-desktop] running tauri build --no-bundle (portable exe)
+        Info Looking up installed tauri packages to check mismatched versions...
+   Compiling proc-macro2 v1.0.113
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling serde_core v1.0.230
+   Compiling cfg-if v1.0.5
+   Compiling icu_normalizer_data v2.4.0
+   Compiling icu_properties_data v2.4.0
+   Compiling siphasher v1.0.6
+   Compiling stable_deref_trait v1.2.1
+   Compiling fastrand v2.5.0
+   Compiling thiserror v2.0.28
+   Compiling zmij v1.0.23
+   Compiling smallvec v1.16.7
+   Compiling windows-link v0.2.1
+   Compiling memchr v2.8.4
+   Compiling parking_lot_core v0.9.12
+   Compiling serde v1.0.230
+   Compiling phf_shared v0.14.0
+   Compiling typeid v1.0.3
+   Compiling num-conv v0.2.2
+   Compiling time-core v0.1.9
+   Compiling utf_types v1.0.0
+   Compiling phf_generator v0.14.0
+   Compiling erased-serde v0.4.12
+   Compiling strsim v0.11.1
+   Compiling writeable v0.6.4
+   Compiling ident_case v1.0.1
+   Compiling itoa v1.0.19
+   Compiling litemap v0.8.3
+   Compiling utf8_iter v1.1.0
+   Compiling new_debug_unreachable v1.0.6
+   Compiling anyhow v1.0.105
+   Compiling scopeguard v1.2.0
+   Compiling phf_codegen v0.14.0
+   Compiling windows-sys v0.61.2
+   Compiling precomputed-hash v0.1.1
+   Compiling serde_json v1.0.158
+   Compiling getrandom v0.4.4
+   Compiling lock_api v0.4.14
+   Compiling winnow v1.0.5
+   Compiling dtoa v1.0.11
+   Compiling log v0.4.35
+   Compiling percent-encoding v2.3.2
+   Compiling autocfg v1.5.2
+   Compiling parking_lot v0.12.5
+   Compiling toml_writer v1.2.0+spec-1.1.0
+   Compiling bitflags v2.13.4
+   Compiling form_urlencoded v1.2.3
+   Compiling dtoa-short v0.3.5
+   Compiling toml_parser v1.1.7+spec-1.1.0
+   Compiling tendril v0.5.1
+   Compiling string_cache v0.11.0
+   Compiling aho-corasick v1.1.5
+   Compiling alloc-no-stdlib v3.0.0
+   Compiling camino v1.2.6
+   Compiling regex-syntax v0.8.12
+   Compiling indexmap v1.9.3
+   Compiling alloc-stdlib v0.3.0
+   Compiling syn v3.0.14
+   Compiling syn v2.0.119
+   Compiling string_cache_codegen v0.11.2
+   Compiling servo_arc v0.5.0
+   Compiling hashbrown v0.17.2
+   Compiling fnv v1.0.7
+   Compiling powerfmt v0.2.1
+   Compiling schemars v0.8.22
+   Compiling equivalent v1.0.3
+   Compiling rustc-hash v2.1.5
+   Compiling hashbrown v0.12.3
+   Compiling bit-vec v0.10.2
+   Compiling deranged v0.5.9
+   Compiling web_atoms v0.3.0
+   Compiling web-time v1.1.0
+   Compiling brotli-decompressor v6.4.2
+   Compiling bit-set v0.11.1
+   Compiling indexmap v2.15.0
+   Compiling quick-xml v0.43.0
+   Compiling base64 v0.23.1
+   Compiling dunce v1.0.5
+   Compiling dyn-clone v1.0.20
+   Compiling tauri-utils v2.11.1
+   Compiling bytes v1.12.2
+   Compiling foldhash v0.2.0
+   Compiling ctor v1.0.15
+   Compiling semver v1.0.28
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling serde_spanned v1.1.3
+   Compiling uuid v1.30.1
+   Compiling regex-automata v0.4.19
+   Compiling toml v1.2.3+spec-1.1.0
+   Compiling cargo-platform v0.3.5
+   Compiling time v0.3.55
+   Compiling brotli v9.1.6
+   Compiling http v1.6.0
+   Compiling cfb v0.14.0
+   Compiling glob v0.3.4
+   Compiling libc v0.2.192
+   Compiling serde-untagged v0.1.9
+   Compiling infer v0.22.0
+   Compiling winapi-util v0.1.11
+   Compiling same-file v1.0.6
+   Compiling serde_derive_internals v0.29.1
+   Compiling walkdir v2.5.1
+   Compiling windows-strings v0.5.1
+   Compiling windows-result v0.4.1
+   Compiling windows-threading v0.2.1
+   Compiling simd-adler32 v0.3.10
+   Compiling time-macros v0.2.32
+   Compiling synstructure v0.14.0
+   Compiling darling_core v0.24.1
+   Compiling regex v1.13.2
+   Compiling adler2 v2.0.1
+   Compiling crc32fast v1.5.6
+   Compiling typenum v1.20.1
+   Compiling crossbeam-utils v0.8.23
+   Compiling version_check v0.9.5
+   Compiling shlex v2.0.1
+   Compiling raw-window-handle v0.6.2
+   Compiling heck v0.5.0
+   Compiling find-msvc-tools v0.1.18
+   Compiling cookie v0.18.4
+   Compiling hybrid-array v0.4.16
+   Compiling cc v1.16.0
+   Compiling miniz_oxide v0.9.1
+   Compiling phf_macros v0.14.0
+   Compiling derive_more-impl v2.1.1
+   Compiling schemars_derive v0.8.22
+   Compiling windows-implement v0.60.2
+   Compiling windows-interface v0.59.3
+   Compiling zerofrom-derive v0.1.8
+   Compiling yoke-derive v0.8.4
+   Compiling zerovec-derive v0.11.7
+   Compiling displaydoc v0.2.7
+   Compiling serde_derive v1.0.230
+   Compiling thiserror-impl v2.0.28
+   Compiling phf v0.14.0
+   Compiling cssparser-macros v0.7.1
+   Compiling derive_more v2.1.1
+   Compiling windows-core v0.62.2
+   Compiling cssparser v0.38.0
+   Compiling darling_macro v0.24.1
+   Compiling zerofrom v0.1.8
+   Compiling yoke v0.8.4
+   Compiling darling v0.24.1
+   Compiling markup5ever v0.40.0
+   Compiling selectors v0.41.0
+   Compiling windows-collections v0.3.2
+   Compiling windows-future v0.3.2
+   Compiling zerovec v0.11.9
+   Compiling zerotrie v0.2.5
+   Compiling serde_with_macros v3.25.0
+   Compiling html5ever v0.40.1
+   Compiling windows-numerics v0.3.1
+   Compiling webview2-com-sys v0.39.1
+   Compiling windows v0.62.2
+   Compiling tinystr v0.8.5
+   Compiling potential_utf v0.1.6
+   Compiling icu_collections v2.4.0
+   Compiling dom_query v0.30.1
+   Compiling icu_locale_core v2.4.0
+   Compiling serde_with v3.25.0
+   Compiling cpufeatures v0.3.2
+   Compiling icu_provider v2.4.0
+   Compiling icu_normalizer v2.4.0
+   Compiling icu_properties v2.4.0
+   Compiling vswhom-sys v0.1.3
+   Compiling jsonptr v0.8.2
+   Compiling plist v1.11.1
+   Compiling cargo_metadata v0.23.1
+   Compiling dpi v0.1.2
+   Compiling json-patch v5.0.0
+   Compiling idna_adapter v1.2.2
+   Compiling idna v1.1.0
+   Compiling flate2 v1.2.0
+   Compiling block-buffer v0.12.3
+   Compiling crypto-common v0.2.2
+   Compiling webview2-com-macros v0.8.1
+   Compiling url v2.5.9
+   Compiling miniz_oxide v0.8.9
+   Compiling fdeflate v0.3.7
+   Compiling urlpattern v0.6.0
+   Compiling windows-version v0.1.7
+   Compiling windows-link v0.101.0
+   Compiling const-oid v0.10.3
+   Compiling digest v0.11.3
+   Compiling png v0.18.1
+   Compiling crossbeam-channel v0.5.17
+   Compiling byteorder v1.5.1
+   Compiling tauri-runtime v2.13.1
+   Compiling wry v0.58.3
+   Compiling ico v0.6.0
+   Compiling sha2 v0.11.3
+   Compiling windows-sys v0.101.0
+   Compiling unicode-segmentation v1.14.0
+   Compiling muda v0.22.3
+   Compiling option-ext v0.2.0
+   Compiling getrandom v0.3.4
+   Compiling pin-project-lite v0.2.19
+   Compiling tauri-runtime-wry v2.14.0
+   Compiling vswhom v0.1.0
+   Compiling keyboard-types v0.8.3
+   Compiling mio v1.2.6
+   Compiling socket2 v0.6.7
+   Compiling serialize-to-javascript-impl v0.1.2
+   Compiling winreg v0.56.0
+   Compiling rustc_version v0.4.1
+   Compiling dirs-sys v0.5.0
+   Compiling serialize-to-javascript v0.1.2
+   Compiling dirs v7.0.0
+   Compiling embed-resource v3.0.12
+   Compiling tokio v1.55.1
+   Compiling window-vibrancy v0.8.1
+   Compiling serde_repr v0.1.21
+   Compiling mime v0.3.18
+   Compiling tauri-winres v0.3.7
+   Compiling cargo_toml v1.0.1
+   Compiling rfd v0.18.0
+   Compiling static_vcruntime v3.0.0
+   Compiling tracing-attributes v0.1.32
+   Compiling tracing-core v0.1.37
+   Compiling tracing v0.1.45
+   Compiling tauri-plugin v2.8.1
+   Compiling tauri-codegen v2.8.1
+   Compiling tauri-build v2.8.1
+   Compiling tauri v2.13.1
+   Compiling tauri-plugin-fs v2.8.0
+   Compiling tauri-macros v2.8.1
+   Compiling tauri-plugin-dialog v2.9.0
+   Compiling loom-desktop v0.1.0 (D:\workspace\loom\desktop\src-tauri)
+   Compiling tao v0.38.1
+   Compiling webview2-com v0.39.1
+   Compiling tauri-plugin-single-instance v2.5.5
+    Finished `release` profile [optimized] target(s) in 45.66s
+       Built application at: D:\workspace\loom\desktop\src-tauri\target\release\loom-desktop.exe
+[build-desktop] tauri build finished in 46.5s (target/release/loom-desktop.exe 9.1 MB)
+[build-desktop] portable dir: D:\workspace\loom\desktop\dist-portable\LOOM (145.5 MB: LOOM.exe 9.1 MB, app 46.3 MB, node 89.7 MB) assembled in 2.3s
+[build-desktop] total: 54.6s
+
+real	0m54.614s
+user	0m0.000s
+sys	0m0.016s
+
+=== warm build (no source changes) 2026-12-31T11:43:31+0800 ===
+[build-desktop] staging app -> D:\workspace\loom\desktop\dist\app
+[build-desktop] installing production node_modules (npm ci --omit=dev --omit=optional)
+
+added 107 packages in 4s
+[build-desktop] staged app: total 46.3 MB (node_modules 45.5 MB) in 4.5s
+[build-desktop] staging node -> D:\workspace\loom\desktop\dist\node
+[build-desktop] staged node: 89.7 MB (node.exe 89.6 MB, LICENSE 157609 B from D:\workspace\loom\desktop\licenses\NODE_LICENSE.txt (Node.js v24.22.3 MIT license), version v24.22.3) in 0.2s
+[build-desktop] running tauri build --no-bundle (portable exe)
+        Info Looking up installed tauri packages to check mismatched versions...
+   Compiling loom-desktop v0.1.0 (D:\workspace\loom\desktop\src-tauri)
+    Finished `release` profile [optimized] target(s) in 13.35s
+       Built application at: D:\workspace\loom\desktop\src-tauri\target\release\loom-desktop.exe
+[build-desktop] tauri build finished in 14.1s (target/release/loom-desktop.exe 9.1 MB)
+[build-desktop] portable dir: D:\workspace\loom\desktop\dist-portable\LOOM (145.5 MB: LOOM.exe 9.1 MB, app 46.3 MB, node 89.7 MB) assembled in 2.6s
+[build-desktop] total: 21.5s
+
+real	0m21.526s
+user	0m0.000s
+sys	0m0.000s
+
+=== warm build (no source changes, cached target) 2026-12-31T11:43:59+0800 ===
+[build-desktop] staging app -> D:\workspace\loom\desktop\dist\app
+[build-desktop] installing production node_modules (npm ci --omit=dev --omit=optional)
+
+added 107 packages in 3s
+[build-desktop] staged app: total 46.3 MB (node_modules 45.5 MB) in 3.7s
+[build-desktop] staging node -> D:\workspace\loom\desktop\dist\node
+[build-desktop] staged node: 89.7 MB (node.exe 89.6 MB, LICENSE 157609 B from D:\workspace\loom\desktop\licenses\NODE_LICENSE.txt (Node.js v24.22.3 MIT license), version v24.22.3) in 0.2s
+[build-desktop] running tauri build --no-bundle (portable exe)
+        Info Looking up installed tauri packages to check mismatched versions...
+   Compiling loom-desktop v0.1.0 (D:\workspace\loom\desktop\src-tauri)
+    Finished `release` profile [optimized] target(s) in 14.16s
+       Built application at: D:\workspace\loom\desktop\src-tauri\target\release\loom-desktop.exe
+[build-desktop] tauri build finished in 14.9s (target/release/loom-desktop.exe 9.1 MB)
+[build-desktop] portable dir: D:\workspace\loom\desktop\dist-portable\LOOM (145.5 MB: LOOM.exe 9.1 MB, app 46.3 MB, node 89.7 MB) assembled in 2.8s
+[build-desktop] total: 21.6s
+
+real	0m21.654s
+user	0m0.000s
+sys	0m0.000s

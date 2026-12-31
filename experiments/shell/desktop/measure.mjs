@@ -97,6 +97,7 @@ function runCmd(command, args, opts = {}) {
     windowsHide: true,
     maxBuffer: opts.maxBuffer ?? 32 * 1024 * 1024,
     env: opts.env ?? process.env,
+    cwd: opts.cwd ?? undefined,
   });
   return { status: r.status, stdout: r.stdout ?? '', stderr: r.stderr ?? '', error: r.error ?? null };
 }
@@ -372,9 +373,15 @@ async function launchApp({ dataDir, cdpPort = null, readyFile, envExtra = {}, ar
 
 async function closeApp(app, { timeoutMs = 6000 } = {}) {
   if (!app || app.exited()) return { graceful: true, alreadyExited: true };
+  // Preferred: WM_CLOSE via CloseMainWindow. Fallback (same graceful path, no /F):
+  // `taskkill /PID` posts WM_CLOSE to the app's windows. Only force-kill if both fail.
   runCmd('powershell.exe', ['-NoProfile', '-Command', `(Get-Process -Id ${app.exePid}).CloseMainWindow() | Out-Null`], { timeout: 10_000 });
   const start = Date.now();
-  while (Date.now() - start < timeoutMs && !app.exited()) await sleep(50);
+  while (Date.now() - start < 2000 && !app.exited()) await sleep(50);
+  if (!app.exited()) {
+    runCmd('taskkill', ['/PID', String(app.exePid)], { timeout: 10_000 });
+    while (Date.now() - start < timeoutMs && !app.exited()) await sleep(50);
+  }
   const exited = app.exited();
   let forced = false;
   if (!exited) {
@@ -647,10 +654,24 @@ async function phaseIdle() {
 // ---------------------------------------------------------------------------
 function copyFixture() {
   const src = path.join(ROOT, 'fixtures', 'py-slugify');
-  const root = path.join(WORK, 'task', 'fixture');
+  // Keep the fixture copy OUTSIDE the git work tree: initWorkspace treats a git
+  // repo's top-level as the diff root, so a copy under D:\workspace\loom would
+  // diff the whole LOOM repo instead of the fixture. %TEMP%\loom-desktop-e2e is
+  // a plain directory with only the fixture copy as the task workspace.
+  const root = path.join(os.tmpdir(), 'loom-desktop-e2e');
   rmFresh(root);
   const dst = path.join(root, 'py-slugify');
   fs.cpSync(src, dst, { recursive: true });
+  // Make the copy a git repo with a baseline commit so LOOM's patch export is a
+  // real unified diff (same as a normal user project), not a non-git hash manifest.
+  for (const args of [
+    ['init', '-q'],
+    ['add', '-A'],
+    ['-c', 'user.email=loom-desktop@example.invalid', '-c', 'user.name=LOOM Desktop E2E', 'commit', '-qm', 'baseline'],
+  ]) {
+    const r = runCmd('git', args, { cwd: dst, timeout: 20_000 });
+    if (r.status !== 0) throw new Error(`git ${args.join(' ')} failed in fixture copy: ${r.stderr.slice(0, 300)}`);
+  }
   return dst;
 }
 

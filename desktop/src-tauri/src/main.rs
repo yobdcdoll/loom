@@ -414,21 +414,27 @@ fn process_image_name(pid: u32) -> Option<String> {
     Some(first[1..1 + end].to_string())
 }
 
-fn process_cmdline_contains(pid: u32, needle: &str) -> bool {
+fn process_cmdline(pid: u32) -> Option<String> {
     let script = format!(
         "(Get-CimInstance Win32_Process -Filter \"ProcessId={pid}\" | Select-Object -ExpandProperty CommandLine)"
     );
-    let Some(output) = Command::new("powershell.exe")
+    let output = Command::new("powershell.exe")
         .args(["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", &script])
         .stdin(Stdio::null())
         .output()
-        .ok()
-    else {
+        .ok()?;
+    if !output.status.success() {
+        return None;
+    }
+    Some(String::from_utf8_lossy(&output.stdout).to_string())
+}
+
+fn process_cmdline_is_loom_sidecar(pid: u32) -> bool {
+    let Some(cmd) = process_cmdline(pid) else {
         return false;
     };
-    String::from_utf8_lossy(&output.stdout)
-        .to_ascii_lowercase()
-        .contains(&needle.to_ascii_lowercase())
+    let lower = cmd.to_ascii_lowercase();
+    lower.contains("loom.js") && lower.contains("serve")
 }
 
 fn cleanup_stale_pid_file(pid_file: &Path, my_pid: u32, logger: &mut Logger) {
@@ -455,15 +461,25 @@ fn cleanup_stale_pid_file(pid_file: &Path, my_pid: u32, logger: &mut Logger) {
         }
     }
     if !cleaned && prev_sidecar != 0 && prev_sidecar != my_pid {
-        if let Some(img) = process_image_name(prev_sidecar) {
-            if img.eq_ignore_ascii_case("node.exe")
-                && process_cmdline_contains(prev_sidecar, "loom.js")
-                && process_cmdline_contains(prev_sidecar, "serve")
-            {
-                logger.log(&format!("发现上次遗留的 node sidecar pid={prev_sidecar}，正在清理"));
-                taskkill_tree(prev_sidecar);
-            }
+        let img = process_image_name(prev_sidecar);
+        let is_node = img
+            .as_deref()
+            .map(|s| s.eq_ignore_ascii_case("node.exe"))
+            .unwrap_or(false);
+        let is_loom_sidecar = is_node && process_cmdline_is_loom_sidecar(prev_sidecar);
+        logger.log(&format!(
+            "stale sidecar check pid={prev_sidecar} image={:?} is_loom_sidecar={is_loom_sidecar}",
+            img
+        ));
+        if is_loom_sidecar {
+            logger.log(&format!("发现上次遗留的 node sidecar pid={prev_sidecar}，正在清理"));
+            taskkill_tree(prev_sidecar);
         }
+    } else if !cleaned {
+        logger.log(&format!(
+            "stale check: pid_file={} prev_pid={prev_pid} prev_sidecar={prev_sidecar} (nothing to clean)",
+            pid_file.display()
+        ));
     }
     let _ = fs::remove_file(pid_file);
 }
@@ -663,6 +679,9 @@ fn main() {
         .invoke_handler(tauri::generate_handler![pick_directory])
         .setup(move |app| {
             let handle = app.handle().clone();
+            // Create the data dir before opening the logger so the very first run
+            // also records startup/cleanup lines in <dataDir>/desktop.log.
+            let _ = fs::create_dir_all(&data_dir);
             let mut logger = Logger::new(&data_dir.join("desktop.log"));
             logger.log(&format!(
                 "startup exe_pid={exe_pid} version={} data_dir={}",

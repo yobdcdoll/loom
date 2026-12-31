@@ -1,0 +1,725 @@
+{
+  "measuredAt": "2026-12-31T03:36:56.657Z",
+  "exe": "D:\\workspace\\loom\\desktop\\dist-portable\\LOOM\\LOOM.exe",
+  "idleSeconds": 300,
+  "sampleIntervalMs": 5000,
+  "sampleCount": 60,
+  "ready": {
+    "ready": true,
+    "readyEpochMs": 1798687908616,
+    "sinceMainStartMs": 538,
+    "sidecarReadyMs": 305,
+    "exePid": 18748,
+    "sidecarPid": 34204,
+    "port": 54002,
+    "dataDir": "D:\\workspace\\loom\\experiments\\shell\\desktop\\work\\idle-data"
+  },
+  "budget": {
+    "idlePrivateWorkingSetMB": 300,
+    "idleCpuPercent": 1
+  },
+  "summary": {
+    "at60s": {
+      "relMs": 60358,
+      "wsPrivateMB": 132.6,
+      "privateCommitMB": 222.6,
+      "fullWsPrivateMB": 132.6,
+      "fullPrivateCommitMB": 222.6
+    },
+    "steadyWindowRelMs": [
+      10252,
+      295807
+    ],
+    "wsPrivateMB": {
+      "n": 58,
+      "min": 125.5,
+      "max": 133.6,
+      "mean": 130.7,
+      "median": 130.8,
+      "p90": 132.2,
+      "p95": 132.7
+    },
+    "privateCommitMB": {
+      "n": 58,
+      "min": 204.7,
+      "max": 256.5,
+      "mean": 218,
+      "median": 216.8,
+      "p90": 222.4,
+      "p95": 223.9
+    },
+    "fullTreeWsPrivateMB": {
+      "n": 58,
+      "min": 125.5,
+      "max": 133.6,
+      "mean": 130.7,
+      "median": 130.8,
+      "p90": 132.2,
+      "p95": 132.7
+    },
+    "fullTreePrivateCommitMB": {
+      "n": 58,
+      "min": 204.7,
+      "max": 256.5,
+      "mean": 218,
+      "median": 216.8,
+      "p90": 222.4,
+      "p95": 223.9
+    },
+    "cpu": {
+      "windowStartRelMs": 10252,
+      "windowEndRelMs": 295807,
+      "windowMs": 285555,
+      "cpuDeltaMs": 1250,
+      "singleCorePercent": 0.44,
+      "wholeMachinePercent": 0.03,
+      "logicalCores": 16
+    },
+    "passPrivateWorkingSet": true,
+    "passCpu": true
+  },
+  "processBreakdownLastSample": [
+    {
+      "name": "msedgewebview2.exe",
+      "count": 6,
+      "wsPrivate": 102252544,
+      "privateCommit": 184311808,
+      "wsPrivateMB": 97.5,
+      "privateCommitMB": 175.8
+    },
+    {
+      "name": "node.exe",
+      "count": 1,
+      "wsPrivate": 30773248,
+      "privateCommit": 37699584,
+      "wsPrivateMB": 29.3,
+      "privateCommitMB": 36
+    },
+    {
+      "name": "LOOM.exe",
+      "count": 1,
+      "wsPrivate": 3579904,
+      "privateCommit": 4616192,
+      "wsPrivateMB": 3.4,
+      "privateCommitMB": 4.4
+    },
+    {
+      "name": "conhost.exe",
+      "count": 1,
+      "wsPrivate": 962560,
+      "privateCommit": 1396736,
+      "wsPrivateMB": 0.9,
+      "privateCommitMB": 1.3
+    }
+  ],
+  "close": {
+    "graceful": false,
+    "forced": true,
+    "exitCode": 1,
+    "exitMs": 6275,
+    "sidecarAliveAfter": false,
+    "pidFileExistsAfter": true
+  },
+  "series": [
+    {
+      "relMs": 233,
+      "wsPrivateMB": 133.9,
+      "privateCommitMB": 234.5,
+      "fullWsPrivateMB": 133.9,
+      "fullPrivateCommitMB": 234.5,
+      "uiCount": 9,
+      "treeCount": 9,
+      "cpuMs": 782
+    },
+    {
+      "relMs": 5237,
+      "wsPrivateMB": 134.9,
+      "privateCommitMB": 213.8,
+      "fullWsPrivateMB": 134.9,
+      "fullPrivateCommitMB": 213.8,
+      "uiCount": 9,
+      "treeCount": 9,
+      "cpuMs": 922
+    },
+    {
+      "relMs": 10252,
+      "wsPrivateMB": 125.5,
+      "privateCommitMB": 204.7,
+      "fullWsPrivateMB": 125.5,
+      "fullPrivateCommitMB": 204.7,
+      "uiCount": 9,
+      "treeCount": 9,
+      "cpuMs": 922
+    },
+    {
+      "relMs": 15266,
+      "wsPrivateMB": 126.7,
+      "privateCommitMB": 205,
+      "fullWsPrivateMB": 126.7,
+      "fullPrivateCommitMB": 205,
+      "uiCount": 9,
+      "treeCount": 9,
+      "cpuMs": 922
+    },
+    {
+      "relMs": 20270,
+      "wsPrivateMB": 126.7,
+      "privateCommitMB": 205,
+      "fullWsPrivateMB": 126.7,
+      "fullPrivateCommitMB": 205,
+      "uiCount": 9,
+      "treeCount": 9,
+      "cpuMs": 969
+    },
+    {
+      "relMs": 25275,
+      "wsPrivateMB": 126.7,
+      "privateCommitMB": 205,
+      "fullWsPrivateMB": 126.7,
+      "fullPrivateCommitMB": 205,
+      "uiCount": 9,
+      "treeCount": 9,
+      "cpuMs": 969
+    },
+    {
+      "relMs": 30289,
+      "wsPrivateMB": 128.7,
+      "privateCommitMB": 207.5,
+      "fullWsPrivateMB": 128.7,
+      "fullPrivateCommitMB": 207.5,
+      "uiCount": 9,
+      "treeCount": 9,
+      "cpuMs": 1046
+    },
+    {
+      "relMs": 35302,
+      "wsPrivateMB": 129,
+      "privateCommitMB": 208.6,
+      "fullWsPrivateMB": 129,
+      "fullPrivateCommitMB": 208.6,
+      "uiCount": 9,
+      "treeCount": 9,
+      "cpuMs": 1157
+    },
+    {
+      "relMs": 40315,
+      "wsPrivateMB": 129,
+      "privateCommitMB": 208.6,
+      "fullWsPrivateMB": 129,
+      "fullPrivateCommitMB": 208.6,
+      "uiCount": 9,
+      "treeCount": 9,
+      "cpuMs": 1157
+    },
+    {
+      "relMs": 45326,
+      "wsPrivateMB": 129.5,
+      "privateCommitMB": 209.3,
+      "fullWsPrivateMB": 129.5,
+      "fullPrivateCommitMB": 209.3,
+      "uiCount": 9,
+      "treeCount": 9,
+      "cpuMs": 1297
+    },
+    {
+      "relMs": 50331,
+      "wsPrivateMB": 133.2,
+      "privateCommitMB": 256.5,
+      "fullWsPrivateMB": 133.2,
+      "fullPrivateCommitMB": 256.5,
+      "uiCount": 9,
+      "treeCount": 9,
+      "cpuMs": 1547
+    },
+    {
+      "relMs": 55346,
+      "wsPrivateMB": 133.3,
+      "privateCommitMB": 223.9,
+      "fullWsPrivateMB": 133.3,
+      "fullPrivateCommitMB": 223.9,
+      "uiCount": 9,
+      "treeCount": 9,
+      "cpuMs": 1562
+    },
+    {
+      "relMs": 60358,
+      "wsPrivateMB": 132.6,
+      "privateCommitMB": 222.6,
+      "fullWsPrivateMB": 132.6,
+      "fullPrivateCommitMB": 222.6,
+      "uiCount": 9,
+      "treeCount": 9,
+      "cpuMs": 1594
+    },
+    {
+      "relMs": 65368,
+      "wsPrivateMB": 132.1,
+      "privateCommitMB": 222.3,
+      "fullWsPrivateMB": 132.1,
+      "fullPrivateCommitMB": 222.3,
+      "uiCount": 9,
+      "treeCount": 9,
+      "cpuMs": 1672
+    },
+    {
+      "relMs": 70380,
+      "wsPrivateMB": 132.3,
+      "privateCommitMB": 222.4,
+      "fullWsPrivateMB": 132.3,
+      "fullPrivateCommitMB": 222.4,
+      "uiCount": 9,
+      "treeCount": 9,
+      "cpuMs": 1688
+    },
+    {
+      "relMs": 75396,
+      "wsPrivateMB": 132.2,
+      "privateCommitMB": 222.4,
+      "fullWsPrivateMB": 132.2,
+      "fullPrivateCommitMB": 222.4,
+      "uiCount": 9,
+      "treeCount": 9,
+      "cpuMs": 1688
+    },
+    {
+      "relMs": 80396,
+      "wsPrivateMB": 131.6,
+      "privateCommitMB": 221.7,
+      "fullWsPrivateMB": 131.6,
+      "fullPrivateCommitMB": 221.7,
+      "uiCount": 9,
+      "treeCount": 9,
+      "cpuMs": 1688
+    },
+    {
+      "relMs": 85407,
+      "wsPrivateMB": 131.7,
+      "privateCommitMB": 221.7,
+      "fullWsPrivateMB": 131.7,
+      "fullPrivateCommitMB": 221.7,
+      "uiCount": 9,
+      "treeCount": 9,
+      "cpuMs": 1688
+    },
+    {
+      "relMs": 90410,
+      "wsPrivateMB": 131.5,
+      "privateCommitMB": 221.6,
+      "fullWsPrivateMB": 131.5,
+      "fullPrivateCommitMB": 221.6,
+      "uiCount": 9,
+      "treeCount": 9,
+      "cpuMs": 1703
+    },
+    {
+      "relMs": 95416,
+      "wsPrivateMB": 131.6,
+      "privateCommitMB": 221.7,
+      "fullWsPrivateMB": 131.6,
+      "fullPrivateCommitMB": 221.7,
+      "uiCount": 9,
+      "treeCount": 9,
+      "cpuMs": 1703
+    },
+    {
+      "relMs": 100421,
+      "wsPrivateMB": 131.4,
+      "privateCommitMB": 221.4,
+      "fullWsPrivateMB": 131.4,
+      "fullPrivateCommitMB": 221.4,
+      "uiCount": 9,
+      "treeCount": 9,
+      "cpuMs": 1703
+    },
+    {
+      "relMs": 105438,
+      "wsPrivateMB": 131.4,
+      "privateCommitMB": 221.5,
+      "fullWsPrivateMB": 131.4,
+      "fullPrivateCommitMB": 221.5,
+      "uiCount": 9,
+      "treeCount": 9,
+      "cpuMs": 1703
+    },
+    {
+      "relMs": 110447,
+      "wsPrivateMB": 131.5,
+      "privateCommitMB": 221.7,
+      "fullWsPrivateMB": 131.5,
+      "fullPrivateCommitMB": 221.7,
+      "uiCount": 9,
+      "treeCount": 9,
+      "cpuMs": 1703
+    },
+    {
+      "relMs": 115464,
+      "wsPrivateMB": 131,
+      "privateCommitMB": 221,
+      "fullWsPrivateMB": 131,
+      "fullPrivateCommitMB": 221,
+      "uiCount": 9,
+      "treeCount": 9,
+      "cpuMs": 1703
+    },
+    {
+      "relMs": 120473,
+      "wsPrivateMB": 130.8,
+      "privateCommitMB": 220.7,
+      "fullWsPrivateMB": 130.8,
+      "fullPrivateCommitMB": 220.7,
+      "uiCount": 9,
+      "treeCount": 9,
+      "cpuMs": 1719
+    },
+    {
+      "relMs": 125479,
+      "wsPrivateMB": 129.9,
+      "privateCommitMB": 224,
+      "fullWsPrivateMB": 129.9,
+      "fullPrivateCommitMB": 224,
+      "uiCount": 9,
+      "treeCount": 9,
+      "cpuMs": 1750
+    },
+    {
+      "relMs": 130484,
+      "wsPrivateMB": 130.7,
+      "privateCommitMB": 246.5,
+      "fullWsPrivateMB": 130.7,
+      "fullPrivateCommitMB": 246.5,
+      "uiCount": 9,
+      "treeCount": 9,
+      "cpuMs": 1907
+    },
+    {
+      "relMs": 135494,
+      "wsPrivateMB": 130.8,
+      "privateCommitMB": 216.5,
+      "fullWsPrivateMB": 130.8,
+      "fullPrivateCommitMB": 216.5,
+      "uiCount": 9,
+      "treeCount": 9,
+      "cpuMs": 1938
+    },
+    {
+      "relMs": 140497,
+      "wsPrivateMB": 130.6,
+      "privateCommitMB": 216.3,
+      "fullWsPrivateMB": 130.6,
+      "fullPrivateCommitMB": 216.3,
+      "uiCount": 9,
+      "treeCount": 9,
+      "cpuMs": 1954
+    },
+    {
+      "relMs": 145498,
+      "wsPrivateMB": 130.7,
+      "privateCommitMB": 216.4,
+      "fullWsPrivateMB": 130.7,
+      "fullPrivateCommitMB": 216.4,
+      "uiCount": 9,
+      "treeCount": 9,
+      "cpuMs": 1954
+    },
+    {
+      "relMs": 150505,
+      "wsPrivateMB": 130.7,
+      "privateCommitMB": 216.4,
+      "fullWsPrivateMB": 130.7,
+      "fullPrivateCommitMB": 216.4,
+      "uiCount": 9,
+      "treeCount": 9,
+      "cpuMs": 1954
+    },
+    {
+      "relMs": 155519,
+      "wsPrivateMB": 130.6,
+      "privateCommitMB": 216.4,
+      "fullWsPrivateMB": 130.6,
+      "fullPrivateCommitMB": 216.4,
+      "uiCount": 9,
+      "treeCount": 9,
+      "cpuMs": 1954
+    },
+    {
+      "relMs": 160523,
+      "wsPrivateMB": 130.6,
+      "privateCommitMB": 216.4,
+      "fullWsPrivateMB": 130.6,
+      "fullPrivateCommitMB": 216.4,
+      "uiCount": 9,
+      "treeCount": 9,
+      "cpuMs": 1954
+    },
+    {
+      "relMs": 165525,
+      "wsPrivateMB": 132.2,
+      "privateCommitMB": 217.8,
+      "fullWsPrivateMB": 132.2,
+      "fullPrivateCommitMB": 217.8,
+      "uiCount": 9,
+      "treeCount": 9,
+      "cpuMs": 2000
+    },
+    {
+      "relMs": 170536,
+      "wsPrivateMB": 132.2,
+      "privateCommitMB": 217.8,
+      "fullWsPrivateMB": 132.2,
+      "fullPrivateCommitMB": 217.8,
+      "uiCount": 9,
+      "treeCount": 9,
+      "cpuMs": 2000
+    },
+    {
+      "relMs": 175543,
+      "wsPrivateMB": 131.6,
+      "privateCommitMB": 217.8,
+      "fullWsPrivateMB": 131.6,
+      "fullPrivateCommitMB": 217.8,
+      "uiCount": 9,
+      "treeCount": 9,
+      "cpuMs": 2000
+    },
+    {
+      "relMs": 180559,
+      "wsPrivateMB": 130.9,
+      "privateCommitMB": 216.8,
+      "fullWsPrivateMB": 130.9,
+      "fullPrivateCommitMB": 216.8,
+      "uiCount": 9,
+      "treeCount": 9,
+      "cpuMs": 2000
+    },
+    {
+      "relMs": 185574,
+      "wsPrivateMB": 130.9,
+      "privateCommitMB": 216.8,
+      "fullWsPrivateMB": 130.9,
+      "fullPrivateCommitMB": 216.8,
+      "uiCount": 9,
+      "treeCount": 9,
+      "cpuMs": 2000
+    },
+    {
+      "relMs": 190583,
+      "wsPrivateMB": 130.9,
+      "privateCommitMB": 216.8,
+      "fullWsPrivateMB": 130.9,
+      "fullPrivateCommitMB": 216.8,
+      "uiCount": 9,
+      "treeCount": 9,
+      "cpuMs": 2000
+    },
+    {
+      "relMs": 195596,
+      "wsPrivateMB": 133.6,
+      "privateCommitMB": 216.9,
+      "fullWsPrivateMB": 133.6,
+      "fullPrivateCommitMB": 216.9,
+      "uiCount": 9,
+      "treeCount": 9,
+      "cpuMs": 2032
+    },
+    {
+      "relMs": 200621,
+      "wsPrivateMB": 130.9,
+      "privateCommitMB": 217.1,
+      "fullWsPrivateMB": 130.9,
+      "fullPrivateCommitMB": 217.1,
+      "uiCount": 9,
+      "treeCount": 9,
+      "cpuMs": 2047
+    },
+    {
+      "relMs": 205644,
+      "wsPrivateMB": 131,
+      "privateCommitMB": 217.2,
+      "fullWsPrivateMB": 131,
+      "fullPrivateCommitMB": 217.2,
+      "uiCount": 9,
+      "treeCount": 9,
+      "cpuMs": 2078
+    },
+    {
+      "relMs": 210652,
+      "wsPrivateMB": 131.1,
+      "privateCommitMB": 217.1,
+      "fullWsPrivateMB": 131.1,
+      "fullPrivateCommitMB": 217.1,
+      "uiCount": 9,
+      "treeCount": 9,
+      "cpuMs": 2125
+    },
+    {
+      "relMs": 215666,
+      "wsPrivateMB": 130.8,
+      "privateCommitMB": 216.8,
+      "fullWsPrivateMB": 130.8,
+      "fullPrivateCommitMB": 216.8,
+      "uiCount": 9,
+      "treeCount": 9,
+      "cpuMs": 2125
+    },
+    {
+      "relMs": 220689,
+      "wsPrivateMB": 130.7,
+      "privateCommitMB": 216.7,
+      "fullWsPrivateMB": 130.7,
+      "fullPrivateCommitMB": 216.7,
+      "uiCount": 9,
+      "treeCount": 9,
+      "cpuMs": 2125
+    },
+    {
+      "relMs": 225697,
+      "wsPrivateMB": 130.7,
+      "privateCommitMB": 216.7,
+      "fullWsPrivateMB": 130.7,
+      "fullPrivateCommitMB": 216.7,
+      "uiCount": 9,
+      "treeCount": 9,
+      "cpuMs": 2125
+    },
+    {
+      "relMs": 230699,
+      "wsPrivateMB": 130.7,
+      "privateCommitMB": 216.6,
+      "fullWsPrivateMB": 130.7,
+      "fullPrivateCommitMB": 216.6,
+      "uiCount": 9,
+      "treeCount": 9,
+      "cpuMs": 2125
+    },
+    {
+      "relMs": 235710,
+      "wsPrivateMB": 130.8,
+      "privateCommitMB": 216.9,
+      "fullWsPrivateMB": 130.8,
+      "fullPrivateCommitMB": 216.9,
+      "uiCount": 9,
+      "treeCount": 9,
+      "cpuMs": 2157
+    },
+    {
+      "relMs": 240722,
+      "wsPrivateMB": 130.8,
+      "privateCommitMB": 216.8,
+      "fullWsPrivateMB": 130.8,
+      "fullPrivateCommitMB": 216.8,
+      "uiCount": 9,
+      "treeCount": 9,
+      "cpuMs": 2157
+    },
+    {
+      "relMs": 245733,
+      "wsPrivateMB": 130.8,
+      "privateCommitMB": 216.8,
+      "fullWsPrivateMB": 130.8,
+      "fullPrivateCommitMB": 216.8,
+      "uiCount": 9,
+      "treeCount": 9,
+      "cpuMs": 2157
+    },
+    {
+      "relMs": 250737,
+      "wsPrivateMB": 130.8,
+      "privateCommitMB": 216.8,
+      "fullWsPrivateMB": 130.8,
+      "fullPrivateCommitMB": 216.8,
+      "uiCount": 9,
+      "treeCount": 9,
+      "cpuMs": 2157
+    },
+    {
+      "relMs": 255747,
+      "wsPrivateMB": 130.8,
+      "privateCommitMB": 216.8,
+      "fullWsPrivateMB": 130.8,
+      "fullPrivateCommitMB": 216.8,
+      "uiCount": 9,
+      "treeCount": 9,
+      "cpuMs": 2157
+    },
+    {
+      "relMs": 260752,
+      "wsPrivateMB": 130.7,
+      "privateCommitMB": 216.6,
+      "fullWsPrivateMB": 130.7,
+      "fullPrivateCommitMB": 216.6,
+      "uiCount": 9,
+      "treeCount": 9,
+      "cpuMs": 2157
+    },
+    {
+      "relMs": 265765,
+      "wsPrivateMB": 130.7,
+      "privateCommitMB": 216.6,
+      "fullWsPrivateMB": 130.7,
+      "fullPrivateCommitMB": 216.6,
+      "uiCount": 9,
+      "treeCount": 9,
+      "cpuMs": 2157
+    },
+    {
+      "relMs": 270767,
+      "wsPrivateMB": 130.6,
+      "privateCommitMB": 216.5,
+      "fullWsPrivateMB": 130.6,
+      "fullPrivateCommitMB": 216.5,
+      "uiCount": 9,
+      "treeCount": 9,
+      "cpuMs": 2157
+    },
+    {
+      "relMs": 275776,
+      "wsPrivateMB": 130.7,
+      "privateCommitMB": 216.7,
+      "fullWsPrivateMB": 130.7,
+      "fullPrivateCommitMB": 216.7,
+      "uiCount": 9,
+      "treeCount": 9,
+      "cpuMs": 2172
+    },
+    {
+      "relMs": 280789,
+      "wsPrivateMB": 130.7,
+      "privateCommitMB": 216.7,
+      "fullWsPrivateMB": 130.7,
+      "fullPrivateCommitMB": 216.7,
+      "uiCount": 9,
+      "treeCount": 9,
+      "cpuMs": 2172
+    },
+    {
+      "relMs": 285805,
+      "wsPrivateMB": 130.8,
+      "privateCommitMB": 216.7,
+      "fullWsPrivateMB": 130.8,
+      "fullPrivateCommitMB": 216.7,
+      "uiCount": 9,
+      "treeCount": 9,
+      "cpuMs": 2172
+    },
+    {
+      "relMs": 290806,
+      "wsPrivateMB": 130.8,
+      "privateCommitMB": 216.7,
+      "fullWsPrivateMB": 130.8,
+      "fullPrivateCommitMB": 216.7,
+      "uiCount": 9,
+      "treeCount": 9,
+      "cpuMs": 2172
+    },
+    {
+      "relMs": 295807,
+      "wsPrivateMB": 130.7,
+      "privateCommitMB": 216.6,
+      "fullWsPrivateMB": 130.7,
+      "fullPrivateCommitMB": 216.6,
+      "uiCount": 9,
+      "treeCount": 9,
+      "cpuMs": 2172
+    }
+  ]
+}
