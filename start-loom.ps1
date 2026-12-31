@@ -8,7 +8,7 @@ Set-Location -LiteralPath $PSScriptRoot
 
 $node = Get-Command node -ErrorAction SilentlyContinue
 if (-not $node) {
-  Write-Host "[LOOM] 没有找到 Node.js。请先安装 Node.js 24 或更高版本：https://nodejs.org/ ，然后重试。"
+  Write-Host "[LOOM] Node.js was not found. Please install Node.js 24 or newer from https://nodejs.org/ and try again."
   exit 1
 }
 

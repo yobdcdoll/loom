@@ -1,68 +1,68 @@
-# LOOM 改「壳」评估：执行交给 Claude Code / Codex / DSH
+# LOOM Shell-Assessment: Execution Handed to Claude Code / Codex / DSH
 
-状态：评估（不改代码、不动既有文件）。2026-12-30 · builder
-**状态注记（2026-12-31）**：**Codex 已接入**为第二个运行时 agent（`src/agents/codex.js`，`codex-cli 0.179.0`）：`codex exec --json --skip-git-repo-check` 首轮 / `resume <thread_id>` 续聊，stdin 置空，绝不 spawn `.cmd`（`resolveCodexEntry()` 解析 `@openai/codex/bin/codex.js`）；权限档 `default`=`-s workspace-write`（Codex 沙箱，`isSandbox:true`）、`read-only`=`-s read-only`（`isSandbox:true`）、`full-access`=`--dangerously-bypass-approvals-and-sandbox`；事件归一为同一 LOOM v1 词表（`thread.started`/`reasoning`/`command_execution`/`agent_message`/`tool_call`/`file_change`/`turn.completed`/`turn.failed`/`error`/未知项 `raw`）；`sessions.claudeSessionId` 存 Codex `thread_id` 并走 `resume`；Codex 不支持运行中追加（UI 禁用 + 409 `FOLLOWUP_UNSUPPORTED`）、不上报子代理（不显示子代理嵌套）；`/api/agents` 现返回 Claude Code + Codex，设置页默认 agent 含 Codex。DSH 尚未接入。详见 `docs/architecture/boss-trial.md` §14、`docs/architecture/adr-agent-shell.md` 实现状态注记、`experiments/shell/codex/`。
-口径：LOOM 是壳；真正执行的 agent 可以是 claude code / codex / dsh；步数、时间由 agent 和用户自己决定，不由 LOOM 管。
+Status: assessment (no code change, no modification to existing files). 2026-12-30 · builder
+**Status note (2026-12-31)**: **Codex has been integrated** as the second runtime agent (`src/agents/codex.js`, `codex-cli 0.179.0`): `codex exec --json --skip-git-repo-check` first turn / `resume <thread_id>` continued chat, stdin set empty, never spawn `.cmd` (`resolveCodexEntry()` resolves `@openai/codex/bin/codex.js`); permission profiles `default`=`-s workspace-write` (Codex sandbox, `isSandbox:true`), `read-only`=`-s read-only` (`isSandbox:true`), `full-access`=`--dangerously-bypass-approvals-and-sandbox`; events normalized to the same LOOM v1 vocabulary (`thread.started`/`reasoning`/`command_execution`/`agent_message`/`tool_call`/`file_change`/`turn.completed`/`turn.failed`/`error`/unknown items `raw`); `sessions.claudeSessionId` stores Codex `thread_id` and uses `resume`; Codex does not support in-run append (UI disabled + 409 `FOLLOWUP_UNSUPPORTED`), does not report subagents (no subagent nesting display); `/api/agents` now returns Claude Code + Codex, settings page default agent includes Codex. DSH not yet integrated. See `docs/architecture/boss-trial.md` §14, the implementation status note in `docs/architecture/adr-agent-shell.md`, and `experiments/shell/codex/`.
+Definition: LOOM is the shell; the agent actually executing can be claude code / codex / dsh; step count and time are decided by the agent and user themselves, not managed by LOOM.
 
-## 1. 要改哪些（保留 / 替换 / 新增）
+## 1. What to Change (Keep / Replace / Add)
 
-### 保留可复用（与「谁在跑 agent」无关）
-- 数据与事实源：`dataDir/runs/<runId>/` 布局（events.jsonl、actions.jsonl、meta.json、workspace.patch/diff、snapshot、baseline.json）；事件信封与不变量（v=1、追加式 JSONL、seq 单调、终态唯一、单写者独占 run 目录、末尾半行容忍、回放=live 摘要、按 seq 排序、负时长夹 0）。
-- workspace 事实源：目录快照、`workspace.changed{files,patchSha256,headBefore,headAfter}`、patch 导出；A4/A5 的**审计逻辑**（父树快照、git 指纹、volatile 采样）改为 run 前/后（及可选周期）审计；baseline/testCounts/meta/pricing。
-- 独立验证（若选方案 B）：`verify-detect.js`（自动探测 package.json test / node --test / pytest / unittest）、验证命令执行器、验证面板（命令/exit/输出/PASS/复跑）、actions 日志、失败不谎报的终态语义。
-- UI：时间线、结果区、按文件 diff 展示（+/- 行数与展开）、验证面板、导出 patch、历史、重试（新 run + parentRunId/origin）、通知、布局修复与多视口自检脚本；`loom-b-pure` 的 `src/projects.js`（项目存储，未测）与 `src/verify-detect.js`。
-- 启动器与桌面：`start-loom.cmd` 思路、Tauri 2 薄壳 + 测量数据、desktop 选项文档；evidence 纪律（clean replay、ops/TTFV 表）。
+### Keep Reusable (independent of "who is running the agent")
+- Data and source of truth: `dataDir/runs/<runId>/` layout (events.jsonl, actions.jsonl, meta.json, workspace.patch/diff, snapshot, baseline.json); event envelope and invariants (v=1, append-only JSONL, monotonic seq, unique terminal state, single-writer exclusive run directory, trailing half-line tolerance, replay = live summary, sorted by seq, negative durations clamped to 0).
+- Workspace source of truth: directory snapshot, `workspace.changed{files,patchSha256,headBefore,headAfter}`, patch export; A4/A5 **audit logic** (parent-tree snapshot, git fingerprint, volatile sampling) changed to audit before/after run (and optionally periodically); baseline/testCounts/meta/pricing.
+- Independent verification (if choosing option B): `verify-detect.js` (auto-detects package.json test / node --test / pytest / unittest), verification command executor, verification panel (command/exit/output/PASS/re-run), actions log, honest terminal semantics (failures don't claim success).
+- UI: timeline, results area, per-file diff display (+/- line counts and expand), verification panel, export patch, history, retry (new run + parentRunId/origin), notification, layout fixes and multi-viewport self-check script; `loom-b-pure`'s `src/projects.js` (project storage, untested) and `src/verify-detect.js`.
+- Launcher and desktop: `start-loom.cmd` approach, Tauri 2 thin shell + measurement data, desktop options document; evidence discipline (clean replay, ops/TTFV table).
 
-### 替换 / 退役（绑定「自研 agent 循环」的部分）
-- `providers/anthropic.js`、`llm.js`（自研 LLM 客户端与工具调用循环）、`agent-loop.js`（单实现者循环）、roles/handoff/验证失败回填 LLM 重试的编排（变成：可选 resume agent 会话，或只报告验证结果）。
-- `run_command`/`read_file`/`write_file`/`list_files` 与命令级 deny/静态路径检查/逐命令 tool.result 审计：agent 自带工具，LOOM 不再逐命令拦截。
-- 预算：maxSteps/maxMs/maxTokens、budget.exceeded、停滞超时（`loom-b-pure` 的 `src/limits.js` 作废）——步数/时间归 agent 与用户；LOOM 只做「用户取消」与进程存活/退出码。
-- 事件里的 `step.*`/`llm.responded`/`tool.called`/`handoff` 等词表：不再由 LOOM 产生，改为 adapter 归一化后的 agent 事件。
-- scripted provider 可留作 UI 测试替身（fake adapter），不再是产品路径。
+### Replace / Retire (parts bound to the "self-built agent loop")
+- `providers/anthropic.js`, `llm.js` (self-built LLM client and tool-call loop), `agent-loop.js` (single-implementer loop), roles/handoff/verification-failure-feedback-to-LLM retry orchestration (becomes: optionally resume agent session, or just report verification result).
+- `run_command`/`read_file`/`write_file`/`list_files` and command-level deny/static path check/per-command tool.result audit: the agent has its own tools, LOOM no longer intercepts per command.
+- Budgets: maxSteps/maxMs/maxTokens, budget.exceeded, stagnation timeout (`loom-b-pure`'s `src/limits.js` void) — steps/time belong to the agent and user; LOOM only does "user cancel" and process liveness/exit code.
+- Event vocabulary like `step.*`/`llm.responded`/`tool.called`/`handoff`: no longer produced by LOOM, replaced by adapter-normalized agent events.
+- scripted provider can stay as a UI test double (fake adapter), no longer a product path.
 
-### 新增：Agent Adapter 抽象
-一个接口，多种实现（claude-code / codex / dsh）：
-1) `capabilities()`：结构化输出？会话恢复？权限/沙箱模式？审批交互？成本/token 上报？
-2) `launch({goal, cwd, permissionProfile, model?, extraDirs?, env?})`：拼命令行/参数/（stdin 或参数传目标），**spawn 一个子进程**（不再调 LLM API）；不必自己维护 messages。
-3) `parseStream(stdout/stderr)`：把各 CLI 的流式输出归一为 LOOM 事件：`agent.session{sessionId}`、`agent.activity{kind: message|tool|file_edit|thinking|status, summary, detail}`、`agent.result{finalMessage, isError}`、未识别原样保留；token/耗时可选。
-4) `terminal(exit)`：退出码 + adapter 的 isError → succeeded/failed；被取消 → cancelled。LOOM 不再判「LLM 是否收尾」。
-5) `cancel()`：杀进程树（或 agent 原生中断，如支持）；已写文件保留。
-6) `resume(sessionId, prompt)`：Claude `--resume <id>` / `-c`；Codex `codex exec resume <id>` / `--last`；DSH `--profile headless --session-id <id>`；会话 id 存 run meta。
-7) `permissionProfiles`：把 LOOM 的「只读 / 可写目录 / 完全访问」映射到各家参数（见 §2）。
-8) 边界与验收：LOOM 在 run 前后做目录快照 diff、git 指纹、父树审计（事后审计，非逐命令拦截），验证门（可选）仍由 LOOM 跑。
-9) 生命周期：后台继续（子进程在本地服务里）、完成通知、重试（新会话）与「继续此会话」（resume）。
+### Added: Agent Adapter Abstraction
+One interface, multiple implementations (claude-code / codex / dsh):
+1) `capabilities()`: structured output? session resume? permission/sandbox mode? approval interaction? cost/token reporting?
+2) `launch({goal, cwd, permissionProfile, model?, extraDirs?, env?})`: assemble command line/args/(pass goal via stdin or args), **spawn one subprocess** (no longer calling LLM API); no need to maintain messages yourself.
+3) `parseStream(stdout/stderr)`: normalize each CLI's streaming output into LOOM events: `agent.session{sessionId}`, `agent.activity{kind: message|tool|file_edit|thinking|status, summary, detail}`, `agent.result{finalMessage, isError}`, unrecognized kept as-is; token/duration optional.
+4) `terminal(exit)`: exit code + adapter's isError → succeeded/failed; cancelled → cancelled. LOOM no longer judges "whether the LLM wrapped up".
+5) `cancel()`: kill process tree (or agent native interrupt, if supported); already written files are kept.
+6) `resume(sessionId, prompt)`: Claude `--resume <id>` / `-c`; Codex `codex exec resume <id>` / `--last`; DSH `--profile headless --session-id <id>`; session id stored in run meta.
+7) `permissionProfiles`: map LOOM's "read-only / writable directory / full access" to each vendor's parameters (see §2).
+8) Boundary and acceptance: LOOM does directory snapshot diff, git fingerprint, parent-tree audit before and after run (post-hoc audit, not per-command blocking); verification gate (optional) still run by LOOM.
+9) Lifecycle: continue in background (subprocess inside local service), completion notification, retry (new session) and "continue this session" (resume).
 
-## 2. 三家 CLI 现状（本机帮助实测）
-| | Claude Code 2.1.357 | Codex CLI 0.179.0 | DSH 0.2.2-rc.5（`D:\tools\dsh\resources\runtime\cli\bin\dsh.cmd`，不在 PATH） |
+## 2. Current State of the Three CLIs (local help measurement)
+| | Claude Code 2.1.357 | Codex CLI 0.179.0 | DSH 0.2.2-rc.5 (`D:\tools\dsh\resources\runtime\cli\bin\dsh.cmd`, not in PATH) |
 |---|---|---|---|
-| 非交互 | `claude -p "<prompt>"`（`--print`） | `codex exec "<prompt>"`（可 stdin） | `dsh --profile headless "<task>"`（`-` 读 stdin） |
-| 结构化输出 | `--output-format {text,json,stream-json}`，`--include-partial-messages`，`--input-format stream-json` | `--json`（stdout JSONL 事件），`-o/--output-last-message <file>`，`--output-schema` | `--json`（newline-delimited run events；字段未文档化，需 spike 抓） |
-| 工作目录 | cwd + `--add-dir` | `-C/--cd <dir>` | cwd + `--add-dir <path>` |
-| 权限/沙箱 | `--permission-mode {acceptEdits,auto,bypassPermissions,manual,dontAsk,plan}`、`--allowedTools`、`--permission-prompts host|none`、`--dangerously-skip-permissions` | `-s/--sandbox {read-only,workspace-write,danger-full-access}`、`--dangerously-bypass-approvals-and-sandbox` | `--permission-mode <preset>`（如 workspace-write）、`--approval-policy {ask,never}` |
-| 会话恢复 | `--resume <session-id>`、`-c/--continue`、`--session-id <uuid>` | `codex exec resume <SESSION_ID> [PROMPT]`、`--last` | `--session-id <id>`（复用已持久化会话） |
-| 步数/时间 | 无 max-turns 参数（agent 自定） | 无 | 无 |
-| 备注 | 事件 schema 最成熟；支持 append-system-prompt、settings、MCP、hooks | 有真实沙箱策略与非交互 review；JSONL 事件文档化 | profile 启动器（tui/web/headless）；help 未列事件 schema；凭据/profile 在 `~/.dsh` |
+| Non-interactive | `claude -p "<prompt>"` (`--print`) | `codex exec "<prompt>"` (can stdin) | `dsh --profile headless "<task>"` (`-` reads stdin) |
+| Structured output | `--output-format {text,json,stream-json}`, `--include-partial-messages`, `--input-format stream-json` | `--json` (stdout JSONL events), `-o/--output-last-message <file>`, `--output-schema` | `--json` (newline-delimited run events; fields undocumented, need spike capture) |
+| Working directory | cwd + `--add-dir` | `-C/--cd <dir>` | cwd + `--add-dir <path>` |
+| Permissions/sandbox | `--permission-mode {acceptEdits,auto,bypassPermissions,manual,dontAsk,plan}`, `--allowedTools`, `--permission-prompts host|none`, `--dangerously-skip-permissions` | `-s/--sandbox {read-only,workspace-write,danger-full-access}`, `--dangerously-bypass-approvals-and-sandbox` | `--permission-mode <preset>` (e.g. workspace-write), `--approval-policy {ask,never}` |
+| Session resume | `--resume <session-id>`, `-c/--continue`, `--session-id <uuid>` | `codex exec resume <SESSION_ID> [PROMPT]`, `--last` | `--session-id <id>` (reuse persisted session) |
+| Steps/time | No max-turns parameter (agent decides) | No | No |
+| Notes | Most mature event schema; supports append-system-prompt, settings, MCP, hooks | Has real sandbox policy and non-interactive review; JSONL events documented | profile launcher (tui/web/headless); help does not list event schema; credentials/profile in `~/.dsh` |
 
-共同点：三家都能 headless 启动、传目标、指定工作目录、有权限/沙箱开关、结构化输出、按会话 id 恢复。差异：事件 schema、权限模型命名、认证方式各不同——这正是 adapter 要抹平的部分。
+Commonalities: all three can start headless, take a goal, specify working directory, have permission/sandbox switches, structured output, and resume by session id. Differences: event schema, permission model naming, and authentication method vary — this is exactly what the adapter needs to smooth over.
 
-## 3. 方案与代价
+## 3. Options and Costs
 
-- **A. 最薄壳**：只做启动 + 日志/时间线展示 + 结束后的 diff 展示/导出 + 历史。不跑独立验证，不做边界审计（或只做终止 diff）。
-  - 代价/收益：最快，Claude adapter 约 2–3 天可点（adapter 0.5–1d、runner 换 spawn 0.5d、UI 适配 0.5–1d、测试）；但「验证通过」完全靠 agent 自述/用户自查，C1 的「diff + 自动验证」卖点只剩 diff。
-- **B. 壳 + 统一事件/验证门/目录边界（跨 agent 一致体验）**：A + 归一化事件词表（跨 agent 同一时间线/状态语义）+ LOOM 独立跑验证命令（自动探测或 agent 声明，验证面板/复跑/失败不谎报）+ 结束后目录边界与 git 指纹审计（越界/自动 commit 记为失败或警告）+ 项目/会话列表。
-  - 代价/收益：Claude 首接约 4–6 天；每加一个 agent +1–2 天（事件映射、权限 profile、录制 JSONL 测试）；验证器/审计/UI 大部分复用现有 spike 资产；跨 agent 体验一致，保留 C1 信任底线。
-- **C. 其它**：
-  - C1 PTY 终端嵌入（xterm.js+pty 直接跑 agent TUI）：100% 原样体验但丢掉结构化时间线/diff/验证/导出，跨 agent 零一致性，Tauri/Web 都重——不推荐。
-  - C2 用 SDK 替代 CLI（如 Claude Agent SDK、codex app-server）：事件/中断/审批更细，但按 agent 绑定 SDK 版本，锁死风险高；可作为 B 里 Claude adapter 的实现备选（若 CLI stream-json 不够）。
+- **A. Thinnest shell**: only start + log/timeline display + post-completion diff display/export + history. No independent verification, no boundary audit (or only terminal diff).
+  - Cost/benefit: fastest, Claude adapter clickable in about 2–3 days (adapter 0.5–1d, replace runner spawn 0.5d, UI adaptation 0.5–1d, tests); but "verification passed" relies entirely on agent self-report/user self-check, and C1's "diff + auto verification" selling point reduces to diff only.
+- **B. Shell + unified events/verification gate/directory boundary (consistent cross-agent experience)**: A + normalized event vocabulary (same timeline/status semantics across agents) + LOOM independently runs verification command (auto-detected or agent declared, verification panel/re-run/failures don't lie) + post-completion directory boundary and git fingerprint audit (out-of-bounds/auto-commit recorded as failure or warning) + project/session list.
+  - Cost/benefit: Claude first integration about 4–6 days; each additional agent +1–2 days (event mapping, permission profile, recorded JSONL tests); verifier/audit/UI mostly reuse existing spike assets; consistent cross-agent experience, retains C1 trust baseline.
+- **C. Others**:
+  - C1 PTY terminal embedding (xterm.js+pty directly running agent TUI): 100% native experience but loses structured timeline/diff/verification/export, zero cross-agent consistency, heavy for both Tauri/Web — not recommended.
+  - C2 Using SDK instead of CLI (e.g. Claude Agent SDK, codex app-server): finer events/interruption/approvals, but bound to agent SDK version per agent, high lock-in risk; can be an implementation alternative for the Claude adapter in B (if CLI stream-json is insufficient).
 
-**建议**：选 **B**，首接 **Claude Code**（结构化 stream-json 最成熟、会话恢复/权限模式齐全、本机已有）；随后 Codex（有真沙箱与 JSONL，适合验证「跨 agent 一致」），DSH 最后（先 spike 抓 `--json` 事件）。若老板只想先看「壳」的样子，先做 B 的 Claude 最小闭环（项目列表+新建任务+时间线+diff+导出+独立验证）约 3–4 天可试用，再补 Codex。
+**Recommendation**: choose **B**, integrate **Claude Code** first (most mature structured stream-json, complete session resume/permission modes, already on this machine); then Codex (has real sandbox and JSONL, suitable for validating "cross-agent consistency"), DSH last (spike to capture `--json` events first). If the boss only wants to see what the "shell" looks like first, build B's Claude minimal loop first (project list + new task + timeline + diff + export + independent verification) about 3–4 days to try, then add Codex.
 
-## 4. 现有 spike 资产的作废/保留、boss-trial 怎么办
-- **作废（不再作为产品证据）**：自研 LLM 循环与其 token/步数数据；roles/handoff/双角色叙事；逐命令 A4/A5 拦截与对抗测试结论（新形态只能事后审计 + 靠 agent 自身沙箱）；预算/maxSteps/停滞（含 WIP `limits.js`）；hero-flow/ dogfooding 的「真实 LLM」演示仅作历史记录，不代表新壳。
-- **保留**：事件日志/回放/不变量与单写者/半行/时钟修正；workspace 快照/diff/patch/审计逻辑；verify-detect/验证执行与面板；UI 布局修复、diff 展示、重试/通知、项目存储（WIP `projects.js`/`verify-detect.js` 未测，可用）；Tauri 测量；启动器与 `.env` 机制。
-- **boss-trial**：已暂停（WIP 提交 3ae09c2，未 push）。建议**不要继续交付「自研 LLM 版」给老板试用**——它演示的是即将退役的实现，会让老板对「壳」的预期跑偏；`start-loom.cmd`/`.env`/Tauri 壳资产保留。等 B 的 Claude 适配最小闭环出来，用同一启动器让老板试真壳（项目列表 + Claude Code 跑任务 + 时间线/diff/验证）。若老板坚持先摸当前原型，只能明确标注「自研原型，非最终形态」。
+## 4. What Happens to Existing Spike Assets, boss-trial
+- **Void (no longer product evidence)**: self-built LLM loop and its token/step data; roles/handoff/dual-role narrative; per-command A4/A5 blocking and adversarial test conclusions (new form can only post-hoc audit + rely on agent's own sandbox); budget/maxSteps/stagnation (including WIP `limits.js`); hero-flow/dogfooding's "real LLM" demo is historical record only, does not represent the new shell.
+- **Keep**: event log/replay/invariants and single-writer/half-line/clock correction; workspace snapshot/diff/patch/audit logic; verify-detect/verification execution and panel; UI layout fixes, diff display, retry/notification, project storage (WIP `projects.js`/`verify-detect.js` untested, usable); Tauri measurement; launcher and `.env` mechanism.
+- **boss-trial**: paused (WIP commit 3ae09c2, not pushed). Recommend **not continuing to deliver the "self-built LLM version" to the boss for trial** — it demonstrates the soon-to-retire implementation, which would skew the boss's expectations for the "shell"; `start-loom.cmd`/`.env`/Tauri shell assets retained. Wait until B's Claude adaptation minimal loop is out, then use the same launcher to let the boss try the real shell (project list + Claude Code running tasks + timeline/diff/verification). If the boss insists on trying the current prototype first, it must be clearly marked "self-built prototype, not final form".
 
-## 5. 需要拍板的点
-1) 验证门：LOOM 是否仍独立跑验证命令（建议是，方案 B）还是完全交给 agent（方案 A）？
-2) 权限默认：headless 下 agent 不能弹审批——默认给「可写工作区 + 不提问」还是按 agent 沙箱（Codex workspace-write / Claude acceptEdits / DSH workspace-write+never）？「完全访问」只做显式高级开关。
-3) 是否保留「失败自动重试」：新形态建议只提供「继续此会话（resume + 错误反馈）」按钮，不自动循环。
+## 5. Points Needing Decision
+1) Verification gate: should LOOM still independently run the verification command (recommended yes, option B) or hand it entirely to the agent (option A)?
+2) Permission defaults: under headless the agent cannot pop approvals — default to "writable workspace + no questions" or per-agent sandbox (Codex workspace-write / Claude acceptEdits / DSH workspace-write+never)? "Full access" only as an explicit advanced switch.
+3) Whether to keep "auto-retry on failure": the new form recommends only providing a "continue this session (resume + error feedback)" button, no automatic loop.

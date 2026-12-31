@@ -67,26 +67,26 @@ export const capabilities = Object.freeze({
 export const permissionProfiles = Object.freeze({
   default: Object.freeze({
     id: 'default',
-    label: 'Codex 沙箱：可写当前项目',
-    description: 'Codex CLI -s workspace-write：可读写当前项目目录；沙箱由 Codex 提供，不是 LOOM 的沙箱。',
+    label: 'Codex sandbox: write to current project',
+    description: 'Codex CLI -s workspace-write: read and write the current project directory; the sandbox is provided by Codex, not LOOM.',
     isSandbox: true,
   }),
   'read-only': Object.freeze({
     id: 'read-only',
-    label: '只读沙箱',
-    description: 'Codex CLI -s read-only：只能读取内容，不能修改文件或运行写命令。',
+    label: 'Read-only sandbox',
+    description: 'Codex CLI -s read-only: can only read content; cannot modify files or run write commands.',
     isSandbox: true,
   }),
   'full-access': Object.freeze({
     id: 'full-access',
-    label: '完全访问（跳过审批与沙箱）',
+    label: 'Full access (bypass approvals and sandbox)',
     description:
-      '--dangerously-bypass-approvals-and-sandbox：跳过全部审批与沙箱，可修改文件并执行任意命令；仅对明确授权的任务显式开启。',
+      '--dangerously-bypass-approvals-and-sandbox: skips all approvals and sandboxing; can modify files and run arbitrary commands; enable explicitly only for tasks with clear authorization.',
     isSandbox: false,
   }),
 });
 
-export const DEFAULT_MODEL_DISPLAY = '默认（由 Codex 配置决定）';
+export const DEFAULT_MODEL_DISPLAY = 'Default (determined by Codex config)';
 export const DEFAULT_MODELS = Object.freeze([
   Object.freeze({ value: null, displayName: DEFAULT_MODEL_DISPLAY, isDefault: true }),
 ]);
@@ -841,7 +841,7 @@ class CodexParser {
       toolClass: 'command',
       command,
     };
-    this._activity(events, 'tool_use', shorten(`命令：${command || 'command_execution'}`, 240), detail, { toolUseId });
+    this._activity(events, 'tool_use', shorten(`Command: ${command || 'command_execution'}`, 240), detail, { toolUseId });
   }
 
   _emitToolCallUse(events, item, name, toolUseId) {

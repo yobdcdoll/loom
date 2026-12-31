@@ -1,61 +1,61 @@
-# LOOM UI 精致化规范（v0，2026-12-30）
+# LOOM UI Polish Specification (v0, 2026-12-30)
 
-> **【第二轮已出：`docs/ui-craft.md`（深色近单色，对齐 T3 / Orca 观感）】** 本文件是第一轮「不简陋」的 P0 规范。视觉方向、配色（弃靛蓝 → 深色近单色 + 低饱和琥珀）、字体（自托管 Geist）、尺寸（左栏 272 / 内容列 760 / 正文 15/24 / 标题 18/26 / 按钮 28·32）、状态唯一性以 `docs/ui-craft.md` 为准；本文件与其冲突处按 ui-craft 执行，P0 的文案与去调试残留要求继续有效。
+> **Second round is out: `docs/ui-craft.md` (dark near-monochrome, aligned with T3 / Orca look and feel).** This document is the first-round "not bare-bones" P0 specification. For visual direction, color scheme (abandon indigo → dark near-monochrome + low-saturation amber), fonts (self-hosted Geist), sizes (sidebar 272 / content column 760 / body 15/24 / title 18/26 / buttons 28·32), and status uniqueness, `docs/ui-craft.md` is authoritative; where this document conflicts with it, ui-craft takes precedence; P0 copy and debug-leftover removal requirements remain in effect.
 
-状态：活文档（product 维护）· 不改流程与功能，只改「看起来像不像成品」
-关联：`docs/experience.md`（交互与文案、验收项）· `docs/prd.md`（范围）· 参照：Orca / T3 Code 的界面、截图与用户文档（不逐行读源码）
-现状对照：`loom-spike-d1d3/experiments/shell/e2e-s7/evidence/screens/`（01–17）与 `e2e-sessions/evidence/screens/`（01–22）
+Status: Living document (maintained by product) · No flow or function changes, only "does it look finished"  
+Related: `docs/experience.md` (interactions and copy, acceptance items) · `docs/prd.md` (scope) · References: Orca / T3 Code UI, screenshots, and user docs (source not read line by line)  
+Current-state comparison: `loom-spike-d1d3/experiments/shell/e2e-s7/evidence/screens/` (01–17) and `e2e-sessions/evidence/screens/` (01–22)
 
 ---
 
-## 0. 现状「简陋感」的具体来源（对照截图）
+## 0. Concrete Sources of the Current "Roughness" (Compared with Screenshots)
 
-| # | 看到的样子 | 来自哪张图 | 简陋感的来源 |
+| # | What it looks like | Seen in | Source of roughness |
 | --- | --- | --- | --- |
-| 1 | 左下角一只带边框的大盒子「未归属 / 旧原型」 | 01、12、13 | **开发调试残留**直接留在产品界面，第一眼就像半成品 |
-| 2 | 左栏顶部两行小字「一个项目多个会话，一个会话可以一直聊下去。壳只负责展示和留档。」 | 全部 | 说明文常驻在 chrome 里，像 README 贴进界面 |
-| 3 | 项目页「项目概览」是一张键值表：项目目录 = 一长串原始路径；默认权限档 =「编辑并执行命令（默认，不弹审批）…不限制命令触达范围（非 OS 沙箱，Bash 可触达项目目录之外）。」；agent =「Claude Code 2.1.357 · 可用」 | 01、12 | 调试式信息倾倒 + 内部术语，没有任何视觉层级 |
-| 4 | 会话页顶部是白卡：标题是**带边框的输入框**，旁边一个「改标题」按钮；下一行「目录：… · agent: … · 权限档：…」挤成两行 | 03、05、10 | 表单控件当标题用；元信息像日志 |
-| 5 | 满屏 12–13px 同字重文字，标题/正文/说明/meta 区分弱；数字与单位混排（22.0 秒 / 11 步 / 1 个文件变更） | 03、05 | 没有字阶与字重层级，全界面一个灰度 |
-| 6 | 底色灰蓝、卡片纯白 + 1px 灰边、主色只有按钮那一点蓝；文字对比偏低（灰字贴灰底） | 全部 | 表面层次只有「白卡 / 灰底」两档，没阴影、没色阶 |
-| 7 | 「停止」是大红实心按钮，和蓝色「发送」抢主按钮；「+ 添加项目」「改标题」「← 返回项目」「查看过程」「查看详情」都是纯文字/字符箭头 | 02、03、05、06 | 没有按钮体系与图标体系，文字当图标 |
-| 8 | 「查看过程」展开后：「请求审批: approval: Bash — python -m unittest … 2>&1; git status --short」原始行 + 「查看详情」；末尾一行「最终回复（已在上方显示）」 | 06、07 | 内部原始事件裸露、占位行不知所云 |
-| 9 | Composer 一只大边框盒子：里面重复写「继续这个会话...」当标题、textarea 里又写一遍占位；框下还有一整句开发者说明「发送后会以同一会话继续（沿用第一次的权限档）…」 | 03、05、07、10 | 说明文与控件混在一起，占了画面 1/4 高度 |
-| 10 | 队列 tray 是一块灰底大框，卡里「#1 11:54:14 已暂停」+ 三个纯文字按钮，头和 composer 贴在一起 | 10 | 没有卡片层次、状态 pill 与次按钮主次 |
-| 11 | 文件改动卡：「文件改动（1 个）」「diff 来自 git（unified diff）；按文件折叠，可展开查看，也可以导出 patch。」说明句 +「修改 slugify.py +11 −1」+「展开 diff (+11 −1)」+ 原始 diff 文本 | 07 | 说明句像开发注释；增删行没有着色；diff 没有行号/底色 |
-| 12 | 空状态（「还没有会话」）只有一行灰字；新建会话页把「权限档」三个大选项卡平铺出来 | 01、02 | 空状态单薄；新建页像个配置表单，不是一句话开始 |
-| 13 | 状态胶囊「运行中 / 已完成」只有浅底色块，状态点、轮数、时间没有对齐规则 | 01、03、12 | 状态系统未 token 化 |
+| 1 | A large bordered box at the bottom left: "Unassigned / Old prototype" | 01, 12, 13 | **Development debug leftovers** left directly in the product UI; looks half-finished at first glance |
+| 2 | Two small lines at the top of the sidebar: "One project, multiple sessions; a session can keep going. The shell only displays and archives." | All | Explanatory copy permanently in the chrome, like pasting a README into the UI |
+| 3 | Project page "Project overview" is a key-value table: project directory = a long raw path; default permission profile = "Edit and run commands (default, no approval prompts)… no limits on command reach (non-OS sandbox; Bash can reach outside the project directory)."; agent = "Claude Code 2.1.357 · Available" | 01, 12 | Debug-style information dump + internal terminology, with no visual hierarchy |
+| 4 | Session page top is a white card: title is a **bordered input box**, next to an "Edit title" button; the next line "Directory: … · agent: … · permission profile: …" is squeezed onto two lines | 03, 05, 10 | Form controls used as headings; metadata looks like logs |
+| 5 | Full screen of 12–13px text at the same weight; weak distinction between title/body/help/meta; mixed number units (22.0 seconds / 11 steps / 1 file changed) | 03, 05 | No type scale or weight hierarchy; the whole UI uses one gray |
+| 6 | Gray-blue background, pure white cards + 1px gray borders, main color only a little blue on buttons; low text contrast (gray text on gray background) | All | Surface hierarchy only two levels ("white card / gray background"), no shadows, no color scale |
+| 7 | "Stop" is a big solid red button competing with the blue "Send" for primary-button status; "+ Add project", "Edit title", "← Back to project", "View process", "View details" are all plain text / character arrows | 02, 03, 05, 06 | No button or icon system; text used as icons |
+| 8 | After expanding "View process": "Approval requested: approval: Bash — python -m unittest … 2>&1; git status --short" raw line + "View details"; at the end, a line "Final reply (shown above)" | 06, 07 | Raw internal events exposed; placeholder line makes no sense |
+| 9 | Composer is a large bordered box: repeats "Continue this session..." inside as a heading, then repeats it again as the textarea placeholder; below the box is a whole developer sentence "After sending, the conversation continues in the same session (using the permission profile from the first turn)…" | 03, 05, 07, 10 | Explanatory copy mixed into controls, taking 1/4 of the screen height |
+| 10 | Queue tray is a large gray box; cards read "#1 11:54:14 Paused" + three plain text buttons; header touches the composer | 10 | No card hierarchy, status pills, or primary/secondary button distinction |
+| 11 | File changes card: "File changes (1)" "Diff comes from git (unified diff); collapses by file, expandable to view, and a patch can be exported." explanation + "Modified slugify.py +11 −1" + "Expand diff (+11 −1)" + raw diff text | 07 | Explanatory sentence reads like a developer comment; add/delete lines are not colored; diff has no line numbers / backgrounds |
+| 12 | Empty state ("No sessions yet") is only one line of gray text; the new session page lays out three large "Permission profile" tabs flat | 01, 02 | Empty state is thin; the new session page looks like a configuration form, not a one-sentence start |
+| 13 | Status pills "Running / Completed" are only light-color blocks; status dots, turn count, and time have no alignment rules | 01, 03, 12 | Status system has no tokens |
 
-**结论**：不是「不够花哨」，是**没有设计系统**——字阶、色阶、间距、圆角、按钮、图标、空/载/错态全部是默认浏览器样式拼出来的；外加 5 处开发调试残留（#1 #2 #3 #8 #11 的说明句）最伤「成品感」。
+**Conclusion**: the problem is not "not flashy enough" — it is **no design system**: type scale, color scale, spacing, radii, buttons, icons, and empty/loading/error states are all assembled from default browser styles; plus 5 places of development/debug leftovers (#1 #2 #3 #8 #11 explanatory sentences) that most hurt the "finished product" feel.
 
-### 0.1 qa 独立视觉走查核对（8 点 → 本规范覆盖）
+### 0.1 QA Independent Visual Audit Check (8 Points → Coverage in This Spec)
 
-| qa 点 | 结论 | 落在哪 | 差异点处理 |
+| QA point | Verdict | Where it lands | Handling of differences |
 | --- | --- | --- | --- |
-| 1 项目概览像设置页 | 已有 | P0-1（键值表 → 项目名 + 一行路径 + chip + 新建会话）+ P0-12（权限档收进折叠「高级」） | 补：明确**技术元数据（run_id、退出码、原始命令、权限长句）不进默认界面**，只在「查看过程 / 详情」 |
-| 2 全局缺 token / 图标 / 字阶 | 已有 | P0-2、P0-3、P0-4 | 一致 |
-| 3 左栏截断、裸 ＋ 号 | 部分 | P0-11 | 补：**不再用裸「＋」**，改「新会话」按钮（图标 + 文案，或带 tooltip「新会话」的图标按钮）；会话行固定两行：第一行 状态点 + 标题（截断），第二行 时间 · 轮数；项目行 hover「新会话」 |
-| 4 技术暴露（权限长句、run_id、approval 原命令） | 部分（run_id / 退出码 未写） | P0-1、P0-7 | 补：**默认界面不出现 run_id / 内部 ID / 退出码 / 原始 approval 命令**；状态用「已完成 / 失败 / 已停止」人话 + 语义色 badge 代替退出码，退出码与原始命令折叠进「查看过程」；权限档改人话档位（「可改文件并运行命令」「只读查看」「完全访问（谨慎）」） |
-| 5 会话头 标题两行 + 摘要行、元数据折叠 | 部分（原为单行 meta） | P0-5 | 改：标题最多**两行**（16/24 600，line-clamp 2），下方**摘要行** = 状态 badge + agent + 轮数 + 相对时间；目录 / 权限 / run 元数据收进「⋯ → 详情」 |
-| 6 运行中 停止红块过重、输出等宽大字 | 部分 | P0-4、P0-7 | 补：**运行中状态条醒目**（状态 badge「运行中 · 第 N 轮」+ 工作了 0:42 + 危险-次按钮「停止」）；**等宽命令/工具输出默认不平铺大字**，折叠在「查看过程」的 work run 里（mono 12.5，可复制，展开才见） |
-| 7 输入条压内容 | 未写验收 | P0-8 | 补：内容列底部留白 ≥ 160px（scroll-padding-bottom 同值），最后一条消息 / 结果行能完整滚到 composer 上方；composer 与内容间用 `--bg-app` 渐变 + 1px 分隔，消息与结果行分清 |
-| 8 状态色弱 | 部分 | P0-3、P0-12 | 补：**状态 badge 明显化**——语义色 pill（运行中 = `--primary-soft` 底 + spinner；已完成 = `--success-bg/success`；失败 = `--danger-bg/danger`；已停止 = neutral 灰底 + 灰点），12/18 500，与结果行状态点、左栏状态点同色系 |
+| 1 Project overview looks like a settings page | Already covered | P0-1 (key-value table → project name + one-line path + chip + New session) + P0-12 (permission profile tucked into "Advanced" collapsible) | Add: explicitly keep **technical metadata (run_id, exit code, raw commands, long permission text) out of the default UI**, only in "View process / Details" |
+| 2 Globally missing tokens / icons / type scale | Already covered | P0-2, P0-3, P0-4 | Consistent |
+| 3 Sidebar truncation, bare + sign | Partial | P0-11 | Add: **no more bare "+"**; use a "New session" button (icon + text, or icon button with tooltip "New session"); session row fixed to two lines: line 1 status dot + title (truncated), line 2 time · turn count; project row hover "New session" |
+| 4 Technical exposure (long permission text, run_id, approval raw command) | Partial (run_id / exit code not specified) | P0-1, P0-7 | Add: **default UI does not show run_id / internal IDs / exit codes / raw approval commands**; status uses plain language "Completed / Failed / Stopped" + semantic badge instead of exit code; exit code and raw commands collapse into "View process"; permission profile uses plain-language levels ("Can edit files and run commands", "Read-only view", "Full access (caution)") |
+| 5 Session header two-line title + summary line, metadata collapsed | Partial (originally one-line meta) | P0-5 | Change: title max **two lines** (16/24 600, line-clamp 2), **summary line** below = status badge + agent + turn count + relative time; directory / permissions / run metadata tucked into "⋯ → Details" |
+| 6 Running stop red block too heavy, raw monospace output too large | Partial | P0-4, P0-7 | Add: **prominent running status bar** (status badge "Running · Turn N" + Worked for 0:42 + Danger-secondary button "Stop"); **monospace command/tool output is not laid out large by default**; collapsed inside the work run in "View process" (mono 12.5, copyable, visible only when expanded) |
+| 7 Input bar covers content | No acceptance written | P0-8 | Add: content column bottom padding ≥ 160px (scroll-padding-bottom same value), so the last message / result row can scroll fully above the composer; `--bg-app` gradient + 1px separator between composer and content; clear distinction between messages and result rows |
+| 8 Status colors weak | Partial | P0-3, P0-12 | Add: **make status badges visible** — semantic pills (running = `--primary-soft` background + spinner; completed = `--success-bg/success`; failed = `--danger-bg/danger`; stopped = neutral gray background + gray dot), 12/18 500, same color family as result-row status dots and sidebar status dots |
 
-**qa 判「最影响信任」的 1 / 4 / 5 / 6 / 7 / 8 全部落进 P0；半天优先顺序**：① 首屏空状态 + 折叠配置（P0-1、P0-12）→ ② token（P0-2/3）→ ③ 左栏树（P0-11）→ ④ 人话档位 + 折叠原命令（P0-1、P0-7）→ ⑤ 运行中状态条 + 输出折叠 + 底部留白（P0-7、P0-8）。
-
----
-
-## 1. 设计方向（三条）
-
-1. **安静的成品感**：中性暖灰画布 + 纯白表面 + 极浅分隔；主色只给每画面唯一的主按钮与焦点环；状态色只出现在状态点、结果行、差异行。
-2. **清楚的层次**：每屏只有 3 级文字（标题 / 正文 / meta）；块与块靠 16–24px 留白分隔，不靠边框堆叠；容器只留必要的 1px 边 + 极轻阴影。
-3. **只用系统与内联资源**：系统字体栈（不引 webfont）、16px 内联 SVG 线性图标（stroke 1.5，不引图标库/字体）、CSS 变量 token。
+**QA points 1 / 4 / 5 / 6 / 7 / 8, judged "most damaging to trust", all land in P0; half-day priority order**: ① first-screen empty state + collapsed configuration (P0-1, P0-12) → ② tokens (P0-2/3) → ③ sidebar tree (P0-11) → ④ plain-language levels + collapse raw commands (P0-1, P0-7) → ⑤ running status bar + output collapse + bottom whitespace (P0-7, P0-8).
 
 ---
 
-## 2. 设计 token（可直接抄进 CSS）
+## 1. Design Direction (Three Points)
 
-### 2.1 字体与字阶
+1. **Quiet finished-product feel**: neutral warm-gray canvas + pure white surfaces + very light separators; the main color is reserved for the single primary button per screen and focus rings; status colors appear only on status dots, result rows, and diff lines.
+2. **Clear hierarchy**: only 3 text levels per screen (title / body / meta); blocks are separated by 16–24px whitespace, not stacked borders; containers keep only necessary 1px borders + very light shadows.
+3. **System and inline resources only**: system font stack (no webfonts), 16px inline SVG line icons (stroke 1.5, no icon libraries/fonts), CSS variable tokens.
+
+---
+
+## 2. Design Tokens (Can Be Copied Directly into CSS)
+
+### 2.1 Fonts and Type Scale
 
 ```css
 --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI",
@@ -63,74 +63,74 @@
 --font-mono: "Cascadia Code", "JetBrains Mono", ui-monospace, "SF Mono", Consolas, monospace;
 ```
 
-| 用途 | 字号 / 行高 | 字重 | 备注 |
+| Usage | Size / line height | Weight | Notes |
 | --- | --- | --- | --- |
-| 页面大标题（空态标题、项目页大标题） | 20 / 28 | 600 | 不再用 24–28 挤左栏 |
-| 顶栏会话标题 / 区块标题 | 16 / 24 | 600 | 单行截断 |
-| 正文（消息、最终输出、说明） | 14 / 22 | 400 | **全局基准 14px**（现状 12–13 偏小） |
-| 正文强调（行内标题、按钮、标签） | 14 / 22 | 500 | |
-| 小字（左栏次级、辅助说明） | 13 / 20 | 400 | |
-| meta（时间、轮数、结果行、状态标签） | 12 / 18 | 400（数值 500） | 数字用 `font-variant-numeric: tabular-nums` |
-| 代码 / mono | 12.5 / 20 | 400 | 行内代码 `font-size: .92em`；diff / 命令输出同此 |
-| 分组小标题（左栏「项目」等） | 11 / 16 | 600 | `letter-spacing: .04em`；颜色 `--text-muted` |
+| Page title (empty-state title, project page title) | 20 / 28 | 600 | No longer use 24–28 squeezed in the sidebar |
+| Top-bar session title / section title | 16 / 24 | 600 | Single-line truncation |
+| Body (messages, final output, help text) | 14 / 22 | 400 | **Global baseline 14px** (current 12–13 is too small) |
+| Body emphasis (inline title, button, label) | 14 / 22 | 500 | |
+| Small text (sidebar secondary, helper text) | 13 / 20 | 400 | |
+| Meta (time, turn count, result row, status label) | 12 / 18 | 400 (500 for numeric values) | Numerals use `font-variant-numeric: tabular-nums` |
+| Code / mono | 12.5 / 20 | 400 | Inline code `font-size: .92em`; same for diff / command output |
+| Group subheading (sidebar "Projects", etc.) | 11 / 16 | 600 | `letter-spacing: .04em`; color `--text-muted` |
 
-规则：一屏最多 3 级字号；不要用全大写英文做按钮；`font-weight` 只用 400 / 500 / 600。
+Rules: max 3 font-size levels per screen; don't use all-caps English for buttons; `font-weight` only 400 / 500 / 600.
 
-### 2.2 颜色 token（亮色优先）
+### 2.2 Color Tokens (Light-First)
 
 ```css
 :root {
-  /* 表面 */
-  --bg-app: #F6F6F7;          /* 画布 */
-  --bg-surface: #FFFFFF;      /* 卡片、输入区、菜单 */
-  --bg-surface-2: #FAFAFB;    /* 左栏、代码块、过程面板、内嵌块 */
+  /* Surfaces */
+  --bg-app: #F6F6F7;          /* Canvas */
+  --bg-surface: #FFFFFF;      /* Cards, input area, menus */
+  --bg-surface-2: #FAFAFB;    /* Sidebar, code blocks, process panel, inline blocks */
   --bg-hover: #F1F2F4;
   --bg-active: #ECEEF2;
-  --bg-selected: #EEF2FF;     /* 选中行 / 选中会话 */
-  /* 边框与分隔 */
+  --bg-selected: #EEF2FF;     /* Selected row / selected session */
+  /* Borders and separators */
   --border: #E5E7EB;
   --border-strong: #D5D8DE;
   --border-subtle: #EEF0F3;
-  /* 文本 */
+  /* Text */
   --text: #17191C;
   --text-2: #4B5563;
-  --text-muted: #6B7280;      /* 对白底对比 ≈ 4.8:1，可做 12px meta */
+  --text-muted: #6B7280;      /* ≈ 4.8:1 contrast on white, usable for 12px meta */
   --text-placeholder: #8A919C;
   --text-disabled: #A8AEB8;
-  /* 主色（靛蓝） */
+  /* Primary (indigo) */
   --primary: #4F46E5;
   --primary-hover: #4338CA;
   --primary-active: #3730A3;
   --primary-soft: #EEF2FF;
   --primary-border: #C7D2FE;
   --on-primary: #FFFFFF;
-  /* 状态（文字 / 底 / 边框） */
+  /* Status (text / background / border) */
   --success: #166534;  --success-bg: #ECFDF3;  --success-border: #A7F3D0;
   --warning: #B45309;  --warning-bg: #FFF7ED;  --warning-border: #FED7AA;
   --danger:  #DC2626;  --danger-bg:  #FEF2F2;  --danger-border:  #FECACA;
-  /* diff */
+  /* Diff */
   --diff-add-bg: #ECFDF3; --diff-add-text: #166534;
   --diff-del-bg: #FEF2F2; --diff-del-text: #B91C1C;
   --diff-hunk-bg: #F3F4F6;
-  /* 焦点 */
+  /* Focus */
   --focus-ring: 0 0 0 3px rgba(79, 70, 229, .22);
 }
 ```
 
-规则：白底上任何 12–14px 文字对比 ≥ 4.5:1；`--text-muted` 只能配 `--bg-app` / `--bg-surface` / `--bg-surface-2`；状态色「浅底 + 同色系深字 + 同色系浅边」成套用，不混搭。
+Rules: any 12–14px text on white ≥ 4.5:1 contrast; `--text-muted` only on `--bg-app` / `--bg-surface` / `--bg-surface-2`; status colors always used as a set — "light background + darker text of the same hue + light border of the same hue" — never mixed.
 
-**暗色（可选，P1）**：`--bg-app #0F1115`、`--bg-surface #161A20`、`--bg-surface-2 #1C2129`、`--bg-hover #222833`、`--bg-selected #232A4A`、`--border #2A303A`、`--border-strong #3A4250`、`--text #E8EAEE`、`--text-2 #B3BAC6`、`--text-muted #8A93A2`、`--primary #818CF8`、`--primary-hover #A5B4FC`、`--primary-soft #1E1B4B`、`--success-bg #0F2A1C`、`--success #86EFAC`、`--warning-bg #2E200C`、`--warning #FCD34D`、`--danger-bg #2E1515`、`--danger #FCA5A5`。
+**Dark mode (optional, P1)**: `--bg-app #0F1115`, `--bg-surface #161A20`, `--bg-surface-2 #1C2129`, `--bg-hover #222833`, `--bg-selected #232A4A`, `--border #2A303A`, `--border-strong #3A4250`, `--text #E8EAEE`, `--text-2 #B3BAC6`, `--text-muted #8A93A2`, `--primary #818CF8`, `--primary-hover #A5B4FC`, `--primary-soft #1E1B4B`, `--success-bg #0F2A1C`, `--success #86EFAC`, `--warning-bg #2E200C`, `--warning #FCD34D`, `--danger-bg #2E1515`, `--danger #FCA5A5`.
 
-### 2.3 间距、圆角、阴影、动效
+### 2.3 Spacing, Radii, Shadows, Motion
 
 ```css
 --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px;
 --space-5: 20px; --space-6: 24px; --space-8: 32px; --space-10: 40px;
---radius-xs: 4px;  /* 行内代码、diff 行标记、小 badge */
---radius-sm: 6px;  /* 按钮、输入框、菜单项、结果行 hover */
---radius-md: 8px;  /* 卡片、diff 卡、队列卡、过程面板 */
---radius-lg: 12px; /* composer 卡片、空态图标圈、弹层 */
---radius-full: 999px; /* 状态 pill、状态点 */
+--radius-xs: 4px;  /* Inline code, diff line markers, small badges */
+--radius-sm: 6px;  /* Buttons, inputs, menu items, result row hover */
+--radius-md: 8px;  /* Cards, diff cards, queue cards, process panel */
+--radius-lg: 12px; /* Composer card, empty-state icon circle, overlays */
+--radius-full: 999px; /* Status pills, status dots */
 --shadow-xs: 0 1px 2px rgba(16,24,40,.04);
 --shadow-sm: 0 1px 3px rgba(16,24,40,.06), 0 1px 2px rgba(16,24,40,.04);
 --shadow-md: 0 8px 24px rgba(16,24,40,.08);
@@ -138,138 +138,138 @@
 --dur-fast: 120ms; --dur-base: 180ms; --ease: cubic-bezier(.2,.8,.2,1);
 ```
 
-留白规则：内容列左右 24px（< 960px 用 16px）；卡片内 16px（大卡 20px）；相关块 8–12px，无关块 20–24px；**不再用边框画每一层**——卡片只在 >背景上有独立信息块时使用。
+Whitespace rules: content column 24px left/right (< 960px use 16px); 16px inside cards (20px for large cards); 8–12px between related blocks, 20–24px between unrelated blocks; **no more drawing every layer with borders** — cards are used only when a block of information exists independently above the background.
 
 ---
 
-## 3. 组件规范
+## 3. Component Specifications
 
-### 3.1 按钮（4 类 × 3 尺寸；16px 线性图标 + 6px 间距）
+### 3.1 Buttons (4 Types × 3 Sizes; 16px Line Icons + 6px Gap)
 
-| 类型 | 外观 | 用途 |
+| Type | Appearance | Usage |
 | --- | --- | --- |
-| Primary | `--primary` 底、白字、`--radius-sm`、`--shadow-xs`；hover `--primary-hover`，active `--primary-active` | 每画面**唯一**主操作：开始 / 发送 / 添加项目 / 新建会话 / 导出 patch（结果页） |
-| Secondary | 白底、1px `--border`、`--text` 字、`--shadow-xs`；hover `--bg-hover` | 次操作：添加项目（有列表时）、导出 patch、新建会话（会话页内）、改标题 |
-| Ghost | 透明底、`--text-2`；hover `--bg-hover` | 图标按钮与轻操作：返回、＋、⋯、复制、编辑（铅笔）、查看过程右侧 chevron |
-| Danger | 次按钮形 + `--danger` 字 / 描边（hover `--danger-bg`）；实心 Danger 仅用于删除确认弹窗里的确认键 | **停止用 Danger-次按钮**，不再用大红实心抢主按钮 |
+| Primary | `--primary` background, white text, `--radius-sm`, `--shadow-xs`; hover `--primary-hover`, active `--primary-active` | The **single** primary action per screen: Start / Send / Add project / New session / Export patch (results page) |
+| Secondary | White background, 1px `--border`, `--text` text, `--shadow-xs`; hover `--bg-hover` | Secondary actions: Add project (when a list exists), Export patch, New session (inside session page), Edit title |
+| Ghost | Transparent background, `--text-2`; hover `--bg-hover` | Icon buttons and light actions: Back, +, ⋯, Copy, Edit (pencil), View process right-side chevron |
+| Danger | Secondary-button shape + `--danger` text / border (hover `--danger-bg`); solid Danger only for the confirm button in delete confirmation dialogs | **Stop uses Danger-secondary**, no more big solid red competing with the primary button |
 
-尺寸：sm 高 28 / 内边距 0 10 / 字 13·500；md 高 32 / 0 12 / 13·500；lg 高 36 / 0 16 / 14·500（仅新建会话「开始」、空态 CTA）。
-状态：hover 120ms 变色；active 底色加深；focus-visible 加 `--focus-ring`；disabled 降透明度 45% 且不接收事件；pending 200ms 后才把图标换成 16px spinner。
-**图标按钮**：28×28 点击区，hover 才显底，带 `aria-label` 与 tooltip；不再用文字「＋」「←」「→」或「改标题」文字链。
+Sizes: sm height 28 / padding 0 10 / text 13·500; md height 32 / 0 12 / 13·500; lg height 36 / 0 16 / 14·500 (only new session "Start" and empty-state CTA).  
+States: hover changes color in 120ms; active darkens background; focus-visible adds `--focus-ring`; disabled at 45% opacity and receives no events; pending replaces the icon with a 16px spinner only after 200ms.  
+**Icon buttons**: 28×28 hit area, background only on hover, with `aria-label` and tooltip; no more text "+" "←" "→" or "Edit title" text links.
 
-### 3.2 输入框 / 文本域
+### 3.2 Inputs / Textareas
 
-- 单行：高 32，内边距 0 10，`--radius-sm`，1px `--border`，14/22；占位 `--text-placeholder`；focus：边框 `--primary` + `--focus-ring`。
-- 多行：内边距 8 12，`--radius-md`，auto-grow 72→240；行高 22。
-- 标签：12/18 500 `--text-2`，下间距 6；辅助说明 12/18 `--text-muted`，上间距 6；错误文字 `--danger` 12/18 替掉辅助说明。
-- 不使用带边框输入框当页面标题（见 3.4）。
+- Single line: height 32, padding 0 10, `--radius-sm`, 1px `--border`, 14/22; placeholder `--text-placeholder`; focus: border `--primary` + `--focus-ring`.
+- Multi-line: padding 8 12, `--radius-md`, auto-grow 72→240; line height 22.
+- Labels: 12/18 500 `--text-2`, 6 bottom spacing; helper text 12/18 `--text-muted`, 6 top spacing; error text `--danger` 12/18 replaces helper text.
+- Do not use bordered input boxes as page headings (see 3.4).
 
-### 3.3 左栏「项目 → 会话」树
+### 3.3 Sidebar "Projects → Sessions" Tree
 
-- 宽 248（可收起，收起后顶栏出现 ghost 菜单按钮）；底 `--bg-surface-2`，右 1px `--border`；内边距 12px 8px。
-- 品牌行：`LOOM` 15/22 600（无副标题）；「＋ 添加项目」为 Secondary sm 靠右。
-- 分组标题：11/16 600 `--text-muted`，上间距 12 下 4，可带数量。
-- 项目行（高 32）：16px chevron（展开旋转 90°）+ 16px folder 图标 + 项目名 13.5/20 500 截断；hover `--bg-hover` 圆角 6，右侧显**「新会话」**按钮（图标 + 文字 sm，或带 tooltip「新会话」的图标按钮；**不用裸「＋」**）与「⋯」；选中 `--bg-selected` + 主色文字（仅项目名）；折叠时右侧显示状态点 + 会话数。
-- 会话行（高 44，**固定两行**，左缩 28px）：第一行 = 8px 状态点（运行中 spinner / 失败红 / 已停止灰 / 已完成绿）+ 标题 13/20 500 截断（未查看的已结束会话 600）；第二行 = 11.5/16 `--text-muted`：`11:52 · 3 轮`；hover `--bg-hover`；当前会话 `--bg-selected` + 左侧 2px 主色竖条；右键菜单（`--bg-surface`、`--radius-md`、`--shadow-md`、行高 32、14/22、危险项红字）。
-- 列表滚动条 6px、`--border-strong`；>50 条虚拟化；空态：图标（文件夹 20px）+ 一句说明 13/20 `--text-muted`。
+- Width 248 (collapsible; when collapsed, a ghost menu button appears in the top bar); background `--bg-surface-2`, 1px `--border` on the right; padding 12px 8px.
+- Brand row: `LOOM` 15/22 600 (no subtitle); "+ Add project" as Secondary sm on the right.
+- Group heading: 11/16 600 `--text-muted`, 12 top and 4 bottom spacing, optional count.
+- Project row (height 32): 16px chevron (rotates 90° on expand) + 16px folder icon + project name 13.5/20 500 truncated; hover `--bg-hover` radius 6, right side shows **"New session"** button (icon + text sm, or icon button with tooltip "New session"; **no bare "+"**) and "⋯"; selected `--bg-selected` + primary-colored text (project name only); when collapsed, the right side shows a status dot + session count.
+- Session row (height 44, **fixed two lines**, 28px left indent): line 1 = 8px status dot (running spinner / failed red / stopped gray / completed green) + title 13/20 500 truncated (unviewed completed sessions 600); line 2 = 11.5/16 `--text-muted`: `11:52 · 3 turns`; hover `--bg-hover`; current session `--bg-selected` + 2px primary vertical bar on the left; right-click menu (`--bg-surface`, `--radius-md`, `--shadow-md`, row height 32, 14/22, danger items in red).
+- List scrollbar 6px, `--border-strong`; virtualize > 50 items; empty state: icon (folder 20px) + one line 13/20 `--text-muted`.
 
-### 3.4 会话页布局
+### 3.4 Session Page Layout
 
 ```
-┌ 顶栏 52px（bg-app 透明，sticky）────────────────────────────────────┐
-│ [←] 项目名 / 会话标题 16/600 ✎      (次)导出 patch  [⋯]              │
-├ 内容列 820px 居中，上 8 下 120（给 composer 留位）───────────────────┤
-│ meta 行 12/18 muted：Claude Code · 3 轮 · 12-30 11:52 · 已完成         │
-│ 用户消息（右/左对齐 soft bubble）                                      │
-│ agent 最终输出（扁平文档流，无气泡）                                    │
-│ 结果行（32px，hover 整行）：● 已完成 · 工作了 22 秒 · 改动 1 个文件 · 命令 3 条   ⌄ 查看过程 (11 步) │
-│ └ 查看过程 面板（折叠）：work run 组行 + 工具行 + 命令输出 + 本轮改动 diff 卡 │
-│ 底部固定：队列 tray（若有）+ composer 卡片（同宽 820 居中）              │
+┌ Top bar 52px (bg-app transparent, sticky) ───────────────────────────┐
+│ [←] Project name / Session title 16/600 ✎      (secondary) Export patch  [⋯] │
+├ Content column 820px centered, 8 top 120 bottom (room for composer) ─┤
+│ meta line 12/18 muted: Claude Code · 3 turns · 12-30 11:52 · Completed │
+│ User message (right/left soft bubble)                                  │
+│ Agent final output (flat document flow, no bubble)                     │
+│ Result row (32px, whole row hover): ● Completed · Worked for 22s · 1 file changed · 3 commands   ⌄ View process (11 steps) │
+│ └ View process panel (collapsed): work run group row + tool row + command output + changes diff card │
+│ Bottom fixed: queue tray (if any) + composer card (same width 820 centered) │
 └──────────────────────────────────────────────────────────────────────┘
 ```
 
-- **顶栏**（高 52，允许标题两行时到 64）：去卡片化、去带框标题输入框、去「改标题」按钮；左：ghost 返回 icon-button + 项目名 12/18 muted（面包屑）；主：**会话标题最多两行**（16/24 600，line-clamp 2；hover 出现小铅笔 icon-button，点击就地变输入框，Enter 保存 / Esc 取消，边框 `--primary`）；**标题下方摘要行**（13/20）：状态 badge（语义色 pill，12/18 500：`运行中`=primary-soft + spinner、`已完成`=success-bg/success、`失败`=danger-bg/danger、`已停止`=neutral 灰）+ `Claude Code · 3 轮 · 12-30 11:52`。右侧「导出 patch」Secondary sm（图标 download）+「⋯」ghost（含「详情」：目录、权限档、run 信息、复制路径）。
-- **元信息**：目录、权限档、run_id、退出码等**不进默认会话头**，收进「⋯ → 详情」；权限档用**人话档位**（「可改文件并运行命令」/「只读查看」/「完全访问（谨慎）」），不出现「默认，不弹审批」「非 OS 沙箱」。
-- **运行中状态条**（醒目，粘在内容列顶或顶栏下，高 36）：`● 运行中 · 第 2 轮 · 工作了 0:42`（primary-soft 底、主色字、左侧 spinner）+ 右侧危险-次按钮 `■ 停止`（28px，`--danger` 字/描边，hover `--danger-bg`，**不做大红实心**）；有排队消息时摘要追加 `· 2 条排队`。默认不平铺等宽命令输出——输出折叠在「查看过程」的 work run 里（mono 12.5，可复制，展开才见）。
-- **用户消息**：`--bg-surface-2`（或 `#F1F2F4`）圆角 10、内边距 10 14、最大宽 78%；上方 caption 12/18 `--text-muted`「你 · 11:52」；纯文本保留换行；悬停右上出现 ghost 复制按钮。
-- **agent 最终输出**：**扁平文档流**，不加气泡；上方 20px 圆形 agent 标识（主色 soft 底 + 首字母）与 12/18 `--text-muted`「Claude Code · 11:52」；正文 14/22；Markdown：h2 16/24 600（上 16 下 8）、h3 14/22 600、列表缩进 20、行内 code、代码块（见 3.7）、表格 13/20、引用左边 2px `--border-strong` + `--text-2`。
-- **结果行**：高 32、`--radius-sm`、hover `--bg-hover`；左状态点 8px + 12.5/18（数字 500 tabular）`已完成 · 工作了 22 秒 · 改动 1 个文件 · 命令 3 条`；右侧 ghost 按钮 `查看过程 (11 步 · 3 条命令)` + 16px chevron（展开旋转 180°）。失败/已停止用红/灰状态点，失败行文字用 `--danger` 前缀。**状态用 已完成 / 失败 / 已停止 人话 + 语义色表示，默认界面不出现退出码 / run_id / 原始 approval 命令**（这些只在查看过程 / 详情里）。整行可点。
-- **查看过程面板**：`--bg-surface-2`、1px `--border`、`--radius-md`、内边距 8–12；work run 组行 13/20 500 + chevron + 计数（失败数 `--danger`）；工具行 12.5 mono，hover 显底；命令输出块 `--bg-surface` 边框内嵌，最大高 240 内滚、可「复制输出」；折叠摘要句如 `读了 2 个文件 · 改了 1 个文件 · 跑了 1 条命令`；退出码 / 原始命令只出现在这里；空数据不渲染。
-- **空态**（无项目 / 项目无会话）：内容列居中、最大宽 420；40px `--primary-soft` 圆 + 20px 主色线性图标；标题 16/24 600；一句 13/20 `--text-2`；Primary 按钮；下方 3 个示例 chips（Secondary sm，hover 上浮 1px 不位移，仅变色）。无项目：「还没有项目」+「添加一个本地代码目录，我会记住它。」+「添加项目」。项目无会话：「这个项目还没有会话」+「说一件事，让 agent 开始干活。」+「新建会话」+ 示例 chips。
-- **加载**：骨架块 `#EDEEF1`、`--radius-sm`、1.4s 脉冲（`prefers-reduced-motion` 时静止）；左栏 5 行、内容区 3 块。
-- **错误**：内联 banner：`--danger-bg` 底、左 3px `--danger`、`--radius-sm`、内边距 10 12；16px alert 图标 + 13/20 标题 600 + 12/18 `--text-2` 说明 + 右侧次按钮（重试）。不用整页红字。
+- **Top bar** (height 52, may grow to 64 when the title wraps to two lines): remove card styling, bordered title input, and "Edit title" button; left: ghost back icon-button + project name 12/18 muted (breadcrumb); main: **session title max two lines** (16/24 600, line-clamp 2; hover shows a small pencil icon-button, click turns it into an inline input, Enter saves / Esc cancels, border `--primary`); **summary line below the title** (13/20): status badge (semantic pill, 12/18 500: `Running` = primary-soft + spinner, `Completed` = success-bg/success, `Failed` = danger-bg/danger, `Stopped` = neutral gray) + `Claude Code · 3 turns · 12-30 11:52`. Right: "Export patch" Secondary sm (download icon) + "⋯" ghost (contains "Details": directory, permission profile, run info, copy path).
+- **Metadata**: directory, permission profile, run_id, exit code, etc. **do not enter the default session header**; tucked into "⋯ → Details"; permission profiles use **plain-language levels** ("Can edit files and run commands" / "Read-only view" / "Full access (caution)"), and no longer show "default, no approval prompts" or "non-OS sandbox".
+- **Running status bar** (prominent, stuck to the top of the content column or below the top bar, height 36): `● Running · Turn 2 · Worked for 0:42` (primary-soft background, primary-colored text, spinner on the left) + right-side Danger-secondary button `■ Stop` (28px, `--danger` text/border, hover `--danger-bg`, **no big solid red**); when there are queued messages, append `· 2 queued` to the summary. Do not lay out monospace command output by default — output is collapsed inside the work run in "View process" (mono 12.5, copyable, visible only when expanded).
+- **User message**: `--bg-surface-2` (or `#F1F2F4`) radius 10, padding 10 14, max-width 78%; caption above 12/18 `--text-muted` "You · 11:52"; plain text preserving line breaks; hovering shows a ghost copy button at top right.
+- **Agent final output**: **flat document flow**, no bubble; above it a 20px circular agent identity (primary-soft background + initial letter) and 12/18 `--text-muted` "Claude Code · 11:52"; body 14/22; Markdown: h2 16/24 600 (16 top, 8 bottom), h3 14/22 600, list indent 20, inline code, code blocks (see 3.7), tables 13/20, blockquote left 2px `--border-strong` + `--text-2`.
+- **Result row**: height 32, `--radius-sm`, hover `--bg-hover`; left status dot 8px + 12.5/18 (tabular numerals 500) `Completed · Worked for 22s · 1 file changed · 3 commands`; right ghost button `View process (11 steps · 3 commands)` + 16px chevron (rotates 180° when expanded). Failed/stopped use red/gray status dots; failed row text uses a `--danger` prefix. **Status uses plain-language Completed / Failed / Stopped + semantic colors; default UI does not show exit codes / run_id / raw approval commands** (these are only in View process / Details). The whole row is clickable.
+- **View process panel**: `--bg-surface-2`, 1px `--border`, `--radius-md`, padding 8–12; work run group row 13/20 500 + chevron + count (failure count `--danger`); tool row 12.5 mono, hover shows background; command output block inline in `--bg-surface` with border, max height 240 internal scroll, "Copy output" available; collapsed summary sentence such as `read 2 files · changed 1 file · ran 1 command`; exit code / raw commands appear only here; empty data is not rendered.
+- **Empty state** (no projects / project has no sessions): content column centered, max-width 420; 40px `--primary-soft` circle + 20px primary line icon; title 16/24 600; one line 13/20 `--text-2`; Primary button; three example chips below (Secondary sm, hover lifts 1px without shifting layout, color change only). No projects: "No projects yet" + "Add a local code directory and I'll remember it." + "Add project". Project has no sessions: "This project has no sessions yet" + "Describe one task and let the agent get to work." + "New session" + example chips.
+- **Loading**: skeleton blocks `#EDEEF1`, `--radius-sm`, 1.4s pulse (static under `prefers-reduced-motion`); sidebar 5 rows, content area 3 blocks.
+- **Errors**: inline banner: `--danger-bg` background, 3px left `--danger`, `--radius-sm`, padding 10 12; 16px alert icon + 13/20 600 title + 12/18 `--text-2` description + right secondary button (Retry). No full-page red text.
 
-### 3.5 Composer 与队列 tray
+### 3.5 Composer and Queue Tray
 
-- **队列 tray**（在 composer 上方、同宽 820 居中，间距 8）：头行高 28：12/18 600 `已暂停 · 5 条未发送`（或 `2 条等待发送`）+ 右侧 Secondary sm `恢复发送` / Ghost sm `清空`；卡片 `--bg-surface`、1px `--border`、`--radius-md`、`--shadow-xs`、内边距 10 12、卡间 6；卡片首行：消息文本 13/20（最多 3 行截断）+ 右侧状态 pill（12/18：等待发送=neutral、已暂停/未发送=warning 浅底、发送中=primary soft、发送失败=danger 浅底）与时间 12/18 muted；动作行 ghost sm：`立即发送` `编辑` `删除`（hover 才完整显示图标，触屏常显）。默认最多露出 2 张，其余收在 `展开全部 N 条`。
-- **Composer 卡片**：`--bg-surface`、1px `--border`、`--radius-lg`（12）、`--shadow-sm`、贴底 `--bg-app` 上渐隐 24px；内边距 12 12 8。textarea 无边框、14/22、auto-grow 44→200、占位 `--text-placeholder`（空闲：「继续说点什么…」；运行中：「这一轮还在跑，可以接着说（默认排队，可切直送）」）。底部工具行高 32：左 = agent 小 chip（12/18，点开可看当前 agent）+ 排队/直送切换（segmented 28px 高，选主色软底）；右 = Primary「发送」md（36？统一 md 32）+ 快捷键提示 tooltip。**删除**：框外重复的长说明句、框内重复标题「继续这个会话...」、以及「发送后会以同一会话继续（沿用第一次的权限档）…」这类开发向文案（必要提示收进占位与 tooltip）。
-- **停止**：运行中显示在底部工具行左侧（或状态行右侧）作为 Danger-次按钮 28px：`■ 停止`，不再大红实心；底部主按钮始终是「发送」。
+- **Queue tray** (above the composer, same width 820 centered, gap 8): header row height 28: 12/18 600 `Paused · 5 not sent` (or `2 waiting to send`) + right Secondary sm `Resume sending` / Ghost sm `Clear`; card `--bg-surface`, 1px `--border`, `--radius-md`, `--shadow-xs`, padding 10 12, 6 between cards; card first line: message text 13/20 (max 3 lines truncated) + right status pill (12/18: Waiting to send = neutral, Paused / Not sent = warning light background, Sending = primary soft, Send failed = danger light background) and time 12/18 muted; action row ghost sm: `Send now` `Edit` `Delete` (icons only fully shown on hover, always shown on touch). By default show at most 2 cards; the rest collapse under `Expand all N`.
+- **Composer card**: `--bg-surface`, 1px `--border`, `--radius-lg` (12), `--shadow-sm`, 24px `--bg-app` fade at the bottom; padding 12 12 8. Textarea borderless, 14/22, auto-grow 44→200, placeholder `--text-placeholder` (idle: "Say something else…"; running: "This turn is still running — you can keep typing (queued by default; switch to direct send if needed)"). Bottom tool row height 32: left = small agent chip (12/18, click to view current agent) + Queue/Direct toggle (segmented 28px high, selected uses primary soft background); right = Primary "Send" md (36? Unify to md 32) + shortcut hint tooltip. **Remove**: repeated long explanatory sentence outside the box, repeated heading "Continue this session..." inside the box, and developer-facing copy such as "After sending, the conversation continues in the same session (using the permission profile from the first turn)…" (move necessary hints into placeholder and tooltip).
+- **Stop**: while running, shown on the left of the bottom tool row (or the right side of the status row) as a Danger-secondary button 28px: `■ Stop`, no more big solid red; the bottom primary button is always "Send".
 
-### 3.6 Diff 卡与代码块
+### 3.6 Diff Cards and Code Blocks
 
-- **本轮改动卡**（默认折叠）：`--bg-surface`、1px `--border`、`--radius-md`；头行高 36：chevron + `本轮改动` 14/500 + `3 个文件` 12 muted + `+42 −17`（+ `--success` / − `--danger`，12.5 tabular）。
-- **文件行**：高 32；左：11/16 500 badge（修改=warning 浅底字、新增=success 浅底字、删除=danger 浅底字）+ 文件名 mono 12.5 + `+N −M` 着色；右：ghost 复制路径 icon；hover `--bg-hover`；点开该文件 diff。
-- **diff 渲染**：unified diff，mono 12.5/20；`@@` hunk 行 `--diff-hunk-bg` + `--text-muted`；新增行 `--diff-add-bg`/`--diff-add-text`；删除行 `--diff-del-bg`/`--diff-del-text`；行号列 36px 右对齐 muted；最大高 360 内部滚动；没有正文不渲染展开器。
-- **代码块**（Markdown 内）：1px `--border`、`--radius-md`、overflow hidden；头行高 28、`--bg-surface-2`、左语言标签 11/16 muted、右 ghost sm「复制」「自动换行」；代码区 mono 12.5/20、内边距 10 12、横向滚动。
+- **Changes in this turn card** (collapsed by default): `--bg-surface`, 1px `--border`, `--radius-md`; header row height 36: chevron + `Changes in this turn` 14/500 + `3 files` 12 muted + `+42 −17` (+ `--success` / − `--danger`, 12.5 tabular).
+- **File row**: height 32; left: 11/16 500 badge (Modified = warning light background text, Added = success light background text, Deleted = danger light background text) + filename mono 12.5 + colored `+N −M`; right: ghost copy-path icon; hover `--bg-hover`; click opens that file's diff.
+- **Diff rendering**: unified diff, mono 12.5/20; `@@` hunk row `--diff-hunk-bg` + `--text-muted`; added lines `--diff-add-bg`/`--diff-add-text`; deleted lines `--diff-del-bg`/`--diff-del-text`; line-number column 36px right-aligned muted; max height 360 internal scroll; no expander when there is no content.
+- **Code blocks** (inside Markdown): 1px `--border`, `--radius-md`, overflow hidden; header row height 28, `--bg-surface-2`, left language label 11/16 muted, right ghost sm "Copy" "Wrap lines"; code area mono 12.5/20, padding 10 12, horizontal scroll.
 
-### 3.7 图标集（16px 内联 SVG，stroke `currentColor` 1.5，`fill:none`，`stroke-linecap/linejoin: round`）
+### 3.7 Icon Set (16px Inline SVG, stroke `currentColor` 1.5, `fill:none`, `stroke-linecap/linejoin: round`)
 
-需要：`plus`、`chevron-down / right / left`、`folder`、`message-square`（会话）、`send`（↑）、`stop`（■）、`copy`、`check`、`x`、`alert-triangle`、`info`、`download`、`pencil`、`trash`、`more-horizontal`、`rotate-ccw`、`clock`、`file-text`、`git-compare`、`wrap-text`、`arrow-down`（回到最新）、`loader`（CSS 旋转）。实现为一个内联 SVG symbol 表 + `<svg class="icon"><use href="#i-copy"/></svg>`，CSS `.icon{width:16px;height:16px;stroke-width:1.5}`；不引图标库、图标字体或外链。
+Required: `plus`, `chevron-down / right / left`, `folder`, `message-square` (session), `send` (↑), `stop` (■), `copy`, `check`, `x`, `alert-triangle`, `info`, `download`, `pencil`, `trash`, `more-horizontal`, `rotate-ccw`, `clock`, `file-text`, `git-compare`, `wrap-text`, `arrow-down` (jump to latest), `loader` (CSS rotation). Implement as an inline SVG symbol table + `<svg class="icon"><use href="#i-copy"/></svg>`, CSS `.icon{width:16px;height:16px;stroke-width:1.5}`; no icon libraries, icon fonts, or external links.
 
-### 3.8 交互状态与无障碍
+### 3.8 Interaction States and Accessibility
 
-- hover：背景变 `--bg-hover`（或描边 `--border-strong`），120ms；active：再深一档（`--bg-active` / `--primary-active`），不做位移缩放；focus-visible：`--focus-ring`；disabled：45% 透明、`cursor:not-allowed`。
-- tooltip：`--bg-surface` 反色不用；用 `#1F2937` 底、白字 12/18、`--radius-sm`、`--shadow-md`，延迟 400ms。
-- 滚动条：6px、thumb `--border-strong`、`--radius-full`；`prefers-reduced-motion: reduce` 关闭脉冲与展开动画。
-- 键盘焦点顺序与可见性保持（现有验收项不变）。
+- hover: background becomes `--bg-hover` (or border `--border-strong`), 120ms; active: one step darker (`--bg-active` / `--primary-active`), no translation or scaling; focus-visible: `--focus-ring`; disabled: 45% opacity, `cursor:not-allowed`.
+- tooltip: do not invert `--bg-surface`; use `#1F2937` background, white text 12/18, `--radius-sm`, `--shadow-md`, 400ms delay.
+- scrollbars: 6px, thumb `--border-strong`, `--radius-full`; `prefers-reduced-motion: reduce` disables pulses and expand animations.
+- keyboard focus order and visibility are preserved (existing acceptance items unchanged).
 
 ---
 
-## 4. 优先级
+## 4. Priorities
 
-### P0（必须；去掉最「简陋」感、一眼像成品的 12 项）
+### P0 (Required; 12 items that remove the "rough" feel and make it look finished at a glance)
 
-| # | 项 | 改哪里（对照 §0） | 验收怎么看 |
+| # | Item | Where to change (compare §0) | How to verify |
 | --- | --- | --- | --- |
-| P0-1 | **清掉开发调试残留 + 技术信息不进默认界面** | 删除左栏左下「未归属 / 旧原型」盒子（未归属会话改折叠二级分组，仅在有时出现）；删除左栏品牌副标题；项目页键值表改为：项目名 20/600 + 一行 13/20 路径（中间截断、可复制）+ 一行人话档位 chip（「可改文件并运行命令」/「只读查看」/「完全访问（谨慎）」）+ 主按钮「新建会话」；**run_id / 内部 ID / 退出码 / 原始 approval 命令不进默认界面**（只在查看过程 / 详情）；权限长句改人话，完全访问收进折叠「高级」 | 截图上搜不到「旧原型」「概览」「权限档」「非 OS 沙箱」「不弹审批」「diff 来自 git」「run_id」「run_2026」「退出码」等字样；项目页不再像设置页 |
-| P0-2 | **落地字阶与字重** | 全站按 §2.1：base 14、区块/顶栏标题 16/600、页面标题 20/600、meta 12、mono 12.5；数字 tabular | 对比截图：大小/粗细至少 3 级可辨；无 12px 正文 |
-| P0-3 | **换颜色 token** | §2.2 全量替换现有灰蓝/单蓝；`--bg-app` / `--bg-surface` / `--border` / `--primary` / 四状态色；文字对比 ≥ 4.5:1 | 取色器核对 token；抽查 3 处灰字对比 ≥ 4.5 |
-| P0-4 | **按钮与图标体系** | 主/次/幽灵/危险四类 + 三尺寸；停止改 Danger-次按钮；「+ 添加项目」「改标题」「返回」「查看过程」换 16px 内联图标 + ghost/secondary；实现 §3.7 图标表 | 每个画面只数出 1 个 Primary 实心按钮；界面无「← ＋ ✎」字符图标；停止不再是红色实心 |
-| P0-5 | **会话页顶栏去表单化（两行标题 + 摘要行）** | 去大卡片、带框标题输入框、「改标题」按钮、目录/权限密集行；改顶栏：标题最多**两行**（16/24 600，line-clamp 2，hover 铅笔就地编辑）+ 下方**摘要行**（状态 badge + `Claude Code · 3 轮 · 12-30 11:52`）+ 次按钮「导出 patch」+「⋯」；目录 / 权限 / run 元数据收进「⋯ → 详情」 | 顶栏去卡片；长标题最多两行不撑破；摘要行含状态 badge；默认头里看不到目录路径 / 权限长句 / run_id |
-| P0-6 | **时间线排版（用户气泡 + 最终输出扁平文档流）** | 用户消息 soft bubble 10 圆角 14/22；agent 最终输出无气泡，带 20px agent 标识 + 正文 14/22；内容列 max-width 820 居中；轮间距 24；消息与结果行之间用 16px 留白 + 结果行分隔清楚 | 1280/1440 下内容列居中 ≤ 820；用户 / agent / 结果行三种块一眼可分；无原始长路径挤行 |
-| P0-7 | **结果行 + 查看过程 + 运行中状态条** | 统一 32px 结果行（状态点 + `已完成 · 工作了 22 秒 · 改动 1 个文件 · 命令 3 条`；右侧 ghost `查看过程 (11 步 · 3 条命令)` + chevron）；**运行中状态条醒目**（`● 运行中 · 第 2 轮 · 工作了 0:42` primary-soft 底 + 危险-次按钮 `■ 停止`）；**等宽命令 / 工具输出默认不平铺大字**，折叠进查看过程 work run（mono 12.5，可复制）；删「最终回复（已在上方显示）」、裸露 `approval: Bash — …` 原文、默认界面的退出码；状态用 已完成 / 失败 / 已停止 人话 | 结果行文字格式一致、单位统一；运行中有醒目状态条且停止不是红块；默认视图无等宽大字输出块；展开后无「approval:」「查看详情」「退出码」字样（退出码只在过程详情里）；最终输出只出现一次 |
-| P0-8 | **Composer 重构 + 底部留白防遮挡** | 820 居中白卡 radius 12 shadow-sm；textarea 无框 auto-grow；占位短句；底部工具行左 agent chip + 排队/直送切换、右 Primary「发送」32；删除框外长说明与重复标题；**内容列底部 padding ≥ 160px（scroll-padding-bottom 同值）**，最后一条消息 / 结果行能完整滚到 composer 上方；composer 与内容间 `--bg-app` 渐变 + 1px 分隔 | composer 高 ≤ 140（空时）；滚到底时最后一条结果行不被 composer 遮住（1280×800 / 960×640 各截 1 张）；框外无解释段落；发送是唯一主按钮 |
-| P0-9 | **队列 tray 视觉** | §3.5：tray 头 12/600 + 次按钮「恢复发送 / 清空」；卡白底 radius 8 border shadow-xs；状态 pill 用颜色 token；动作 ghost sm；默认最多 2 张 + 展开全部 | 截图里 tray 与 composer 是两块清晰分离的卡；「已暂停 / 等待发送 / 发送失败」各有 pill 色；无「#1 11:54:14 已暂停」堆叠 |
-| P0-10 | **Diff 卡与代码块** | §3.6：本轮改动头行 +N −M 着色；文件行 badge + mono 文件名 + 增删 + 复制 icon；diff 增删浅绿/浅红底 + hunk 底；代码块统一头行（语言 + 复制 + 自动换行）；删「diff 来自 git…」说明句 | 打开 diff 截图能看到 + 绿 / − 红底色与 hunk；文件行有「修改」badge 与复制图标；代码块有头行 |
-| P0-11 | **左栏树精修（图标 + 两行会话 + 「新会话」按钮）** | §3.3：宽 248、`--bg-surface-2`、品牌行 15/600 + Secondary「添加项目」；项目行 32（chevron + folder + 名称）+ hover **「新会话」按钮**（图标 + 文案，或带 tooltip「新会话」的图标按钮，**不用裸「＋」**）+「⋯」；会话行 44 **固定两行**：第一行 状态点 + 标题（截断、tooltip），第二行 `11:52 · 3 轮`；选中软主色底 + 会话左竖条；右 1px 边框 | 侧栏宽 240–260；项目行/会话行高度 32/44；会话行第一行状态点+标题、第二行时间；无裸＋；选中行有软主色底；无底部调试盒 |
-| P0-12 | **空状态 / 加载骨架 / 错误基线 + 状态 badge 明显化** | §3.4：空态 40px 图标圈 + 16/600 标题 + 说明 + Primary CTA + 示例 chips；列表/内容骨架脉冲；错误内联 banner（左 3px danger）；新建会话页把「权限档」大卡收进折叠「高级（agent 与权限）」；**状态 badge 明显化**：语义色 pill（运行中 `--primary-soft` 底 + spinner / 已完成 `--success-bg/success` / 失败 `--danger-bg/danger` / 已停止 neutral 灰底灰点），12/18 500，与结果行状态点、左栏状态点同色系 | 无项目 / 项目无会话 / 新建会话三张截图都有主视觉与唯一主按钮；新建页首屏只有目标 + 示例 + agent（默认） + 开始；四个状态 badge 颜色可辨（非同一浅灰底） |
+| P0-1 | **Remove development/debug leftovers + keep technical info out of the default UI** | Delete the "Unassigned / Old prototype" box at the bottom left of the sidebar (unassigned sessions become a collapsible secondary group, shown only when present); delete the sidebar brand subtitle; change the project-page key-value table to: project name 20/600 + one-line 13/20 path (middle-truncated, copyable) + one line of plain-language permission chips ("Can edit files and run commands" / "Read-only view" / "Full access (caution)") + primary button "New session"; **run_id / internal IDs / exit codes / raw approval commands do not enter the default UI** (only View process / Details); long permission sentences become plain language, Full access tucked into collapsible "Advanced" | No "Old prototype", "Overview", "Permission profile", "Non-OS sandbox", "No approval popups", "Diff comes from git", "run_id", "run_2026", "Exit code", etc. in screenshots; project page no longer looks like a settings page |
+| P0-2 | **Implement type scale and weights** | Site-wide per §2.1: base 14, section/top-bar title 16/600, page title 20/600, meta 12, mono 12.5; tabular numerals | Compare screenshots: at least 3 distinguishable size/weight levels; no 12px body |
+| P0-3 | **Switch color tokens** | §2.2 fully replaces existing gray-blue/single-blue; `--bg-app` / `--bg-surface` / `--border` / `--primary` / four status colors; text contrast ≥ 4.5:1 | Color-picker check of tokens; spot-check 3 gray-text spots ≥ 4.5 contrast |
+| P0-4 | **Button and icon system** | Four types (Primary/Secondary/Ghost/Danger) + three sizes; Stop becomes Danger-secondary; "+ Add project", "Edit title", "Back", "View process" use 16px inline icons + ghost/secondary; implement §3.7 icon table | Count exactly 1 solid Primary button per screen; no "← + ✎" character icons in UI; Stop no longer solid red |
+| P0-5 | **De-formalize the session page top bar (two-line title + summary line)** | Remove the large card, bordered title input, "Edit title" button, dense directory/permission lines; new top bar: title max **two lines** (16/24 600, line-clamp 2, hover pencil for inline editing) + **summary line** below (status badge + `Claude Code · 3 turns · 12-30 11:52`) + secondary "Export patch" + "⋯"; directory / permissions / run metadata tucked into "⋯ → Details" | Top bar no longer a card; long titles wrap to at most two lines without breaking; summary line includes status badge; default header shows no directory path / long permission sentence / run_id |
+| P0-6 | **Timeline typography (user bubble + final output flat document flow)** | User messages use soft bubble radius 10, 14/22; agent final output has no bubble, with 20px agent identity + body 14/22; content column max-width 820 centered; 24 between turns; 16px whitespace + clear result row between message and result row | Content column centered ≤ 820 at 1280/1440; user / agent / result row are distinguishable at a glance; no raw long paths squeezing lines |
+| P0-7 | **Result row + View process + running status bar** | Unified 32px result row (status dot + `Completed · Worked for 22s · 1 file changed · 3 commands`; right ghost `View process (11 steps · 3 commands)` + chevron); **prominent running status bar** (`● Running · Turn 2 · Worked for 0:42` primary-soft background + Danger-secondary button `■ Stop`); **monospace command / tool output not laid out large by default**, collapsed into View process work runs (mono 12.5, copyable); remove "Final reply (shown above)", exposed `approval: Bash — …` raw text, and exit codes in the default UI; status uses plain-language Completed / Failed / Stopped | Result-row text format consistent, units unified; running has a prominent status bar and Stop is not a red block; default view has no large monospace output blocks; after expansion no "approval:", "View details", "Exit code" wording (exit code only in process details); final output appears only once |
+| P0-8 | **Composer rebuild + bottom whitespace to prevent overlap** | 820 centered white card radius 12 shadow-sm; textarea borderless auto-grow; short placeholder; bottom tool row left agent chip + Queue/Direct toggle, right Primary "Send" 32; remove long explanatory text outside the box and repeated title; **content column bottom padding ≥ 160px (same scroll-padding-bottom)**, last message / result row can scroll fully above composer; `--bg-app` gradient + 1px separator between composer and content | Composer height ≤ 140 when empty; when scrolled to bottom, the last result row is not covered by the composer (one screenshot each at 1280×800 / 960×640); no explanatory paragraph outside the box; Send is the only primary button |
+| P0-9 | **Queue tray visuals** | §3.5: tray header 12/600 + secondary buttons "Resume sending / Clear"; card white background radius 8 border shadow-xs; status pills use color tokens; action row ghost sm; max 2 cards by default + Expand all | In screenshots tray and composer are two clearly separated cards; "Paused / Waiting to send / Send failed" each have a pill color; no "#1 11:54:14 Paused" stacking |
+| P0-10 | **Diff cards and code blocks** | §3.6: changes header row colored +N −M; file row badge + mono filename + add/delete + copy icon; diff add/delete light green/red backgrounds + hunk background; code blocks unified header (language + Copy + Wrap lines); remove "Diff comes from git…" explanatory sentence | Diff screenshot shows green + / red − backgrounds and hunk; file row has "Modified" badge and copy icon; code blocks have a header row |
+| P0-11 | **Sidebar tree refinement (icons + two-line sessions + "New session" button)** | §3.3: width 248, `--bg-surface-2`, brand row 15/600 + Secondary "Add project"; project row 32 (chevron + folder + name) + hover **"New session" button** (icon + text, or icon button with tooltip "New session", **no bare "+"**) + "⋯"; session row 44 **fixed two lines**: line 1 status dot + title (truncated, tooltip), line 2 `11:52 · 3 turns`; selected soft primary background + session left vertical bar; 1px border on the right | Sidebar width 240–260; project/session row heights 32/44; session row line 1 status dot + title, line 2 time; no bare +; selected row has soft primary background; no bottom debug box |
+| P0-12 | **Empty state / loading skeletons / error baseline + visible status badges** | §3.4: empty state 40px icon circle + 16/600 title + description + Primary CTA + example chips; list/content skeleton pulse; inline error banner (3px left danger); new session page tucks the large "Permission profile" card into a collapsible "Advanced (agent and permissions)"; **make status badges visible**: semantic pills (running `--primary-soft` background + spinner / completed `--success-bg/success` / failed `--danger-bg/danger` / stopped neutral gray background gray dot), 12/18 500, same color family as result-row status dots and sidebar status dots | All three screenshots (no projects / project has no sessions / new session) have a main visual and a single primary button; new session first screen has only goal + examples + agent (default) + Start; all four status badge colors are distinguishable (not the same light gray background) |
 
-**P0 完成判据**：用同一组 12 张截图（01 项目已添加、02 新建会话、03 运行中、05 已完成折叠、06 查看过程展开、07 diff 展开、10 停止暂停 tray、12 项目树、15 历史重开、17-lg 1440、17-md 1280、17-sm 960，加上空项目 / 失败态）对比：无调试残留文案、字号 ≥3 级层次、主色/状态色全部走 token、每画面 1 个主按钮、图标为 SVG、内容列 ≤ 820 居中、状态行/diff/代码块/空态/错误均符合 §3。
+**P0 completion criteria**: compare using the same set of 12 screenshots (01 project added, 02 new session, 03 running, 05 completed collapsed, 06 View process expanded, 07 diff expanded, 10 stop paused tray, 12 project tree, 15 history reopened, 17-lg 1440, 17-md 1280, 17-sm 960, plus empty project / failed states): no debug leftover copy, ≥3 levels of font-size hierarchy, all primary/status colors from tokens, 1 primary button per screen, SVG icons, content column ≤ 820 centered, status row/diff/code blocks/empty states/errors all conform to §3.
 
-### P1（可选，P0 之后）
+### P1 (Optional, after P0)
 
-- 暗色主题（§2.2 暗色 token + `prefers-color-scheme` 切换）。
-- 左栏宽度可拖拽与折叠动画（View Transitions 风格）、会话行 hover 预览卡。
-- 「查看过程」展开动画（180ms 高度过渡）、diff 行号点击复制行。
-- 空态轻插画（纯 SVG 线性，不引 3D/位图）。
-- 细滚动条、菜单与 tooltip 阴影微调、按钮点击轻反馈（`--primary-active`）。
-- 新建会话页 agent 卡片微缩版（图标 + 版本 + 可用绿点）。
-- 结果行摘要中的「轮次 N」与侧栏同步的高亮动画。
+- Dark theme (§2.2 dark tokens + `prefers-color-scheme` switching).
+- Resizable sidebar width and collapse animation (View Transitions style), session row hover preview card.
+- "View process" expand animation (180ms height transition), click diff line number to copy line.
+- Light empty-state illustration (pure SVG line art, no 3D/bitmaps).
+- Thin scrollbars, fine-tuned menu and tooltip shadows, subtle button click feedback (`--primary-active`).
+- Mini agent card on the new session page (icon + version + available green dot).
+- Highlight animation syncing "Turn N" in the result-row summary with the sidebar.
 
-### 不做（明确拒绝）
+### Not Doing (Explicitly Rejected)
 
-- Webfont / 图标字体 / 图标库 / CSS 框架（只用系统字体 + 内联 SVG + 原生 CSS 变量）。
-- 玻璃拟态、渐变背景、大圆角 20+、彩色大色块、动效炫技、吉祥物/插画重资产。
-- 改流程与功能（本规范只动视觉与表现层：不改「项目 → 会话 → 轮」模型、不加设置页、不加主题编辑器）。
-- 自定义主题 / 换肤面板、暗色优先、精细主题 token 编辑器。
+- Webfonts / icon fonts / icon libraries / CSS frameworks (system fonts + inline SVG + native CSS variables only).
+- Glassmorphism, gradient backgrounds, large radii 20+, big blocks of color, flashy motion, mascot/illustration-heavy assets.
+- Flow and function changes (this spec only changes visuals and presentation: no change to the "project → session → turn" model, no settings page, no theme editor).
+- Custom themes / skin panels, dark-first, fine-grained theme token editor.
 
 ---
 
-## 5. 验收（QA / 走查怎么判）
+## 5. Acceptance (How QA / Walkthrough Judges)
 
-1. **逐项对照 P0 表**：每项在其「验收怎么看」列写具体判据，走查截图存档到本文件同目录或 discovery 的 evidence。
-2. **token 抽检**：页面主按钮、边框、主/次文字、状态色取自 §2.2；抽查 3 处灰字与白底对比 ≥ 4.5:1（可用对比度工具）。
-3. **无调试残留词**：全站 `Ctrl+F` 无「旧原型」「权限档」「概览」「非 OS 沙箱」「不弹审批」「diff 来自 git」「最终回复（已在上方显示）」「approval:」「查看详情」「run_id」「run_2026」「退出码」。
-4. **每画面 1 个主按钮**：无项目 / 项目无会话 / 新建会话 / 运行中 / 已完成 / 已停止 / 失败 各截 1 张，数 Primary 实心按钮 = 1。
-5. **菜单位 / 空态 / 骨架 / 错误**：四个画面各截 1 张，按 §3.4–3.5 判。
-6. **不改流程**：走查 `docs/experience.md` 的 13 步走查清单，行为与文案不变（除本规范指定删改的说明句）。
+1. **Check item by item against the P0 table**: each item writes concrete criteria in its "How to verify" column; walkthrough screenshots are archived in this file's directory or discovery evidence.
+2. **Token spot checks**: page primary buttons, borders, primary/secondary text, status colors come from §2.2; spot-check 3 gray-text spots against white ≥ 4.5:1 contrast (contrast tool allowed).
+3. **No debug leftover words**: site-wide `Ctrl+F` finds none of "Old prototype", "Permission profile", "Overview", "Non-OS sandbox", "No approval popups", "Diff comes from git", "Final reply (shown above)", "approval:", "View details", "run_id", "run_2026", "Exit code".
+4. **1 primary button per screen**: take one screenshot each of no projects / project has no sessions / new session / running / completed / stopped / failed; count solid Primary buttons = 1.
+5. **Menus / empty states / skeletons / errors**: take one screenshot each of the four screens; judge against §3.4–3.5.
+6. **No flow changes**: walk through the 13-step checklist in `docs/experience.md`; behavior and copy unchanged (except explanatory sentences this spec explicitly removes or changes).

@@ -186,10 +186,10 @@ fn cleanup_sidecar(app: &AppHandle) {
 }
 
 fn pick_free_port() -> Result<u16, String> {
-    let listener = TcpListener::bind(("127.0.0.1", 0)).map_err(|e| format!("无法分配本地端口：{e}"))?;
+    let listener = TcpListener::bind(("127.0.0.1", 0)).map_err(|e| format!("Failed to allocate a local port: {e}"))?;
     let port = listener
         .local_addr()
-        .map_err(|e| format!("读取本地端口失败：{e}"))?
+        .map_err(|e| format!("Failed to read the local port: {e}"))?
         .port();
     drop(listener);
     Ok(port)
@@ -232,7 +232,7 @@ fn wait_for_health(port: u16, child: &mut Child, timeout: Duration, log_path: &P
     loop {
         if let Ok(Some(status)) = child.try_wait() {
             return Err(format!(
-                "Node sidecar 提前退出（{status}），端口 {port}。请查看日志：{}",
+                "Node sidecar exited early ({status}), port {port}. Check the log: {}",
                 log_path.display()
             ));
         }
@@ -241,7 +241,7 @@ fn wait_for_health(port: u16, child: &mut Child, timeout: Duration, log_path: &P
         }
         if start.elapsed() >= timeout {
             return Err(format!(
-                "等待 Node sidecar 就绪超时（{} 秒，端口 {port}）。请查看日志：{}",
+                "Timed out waiting for the Node sidecar to become ready ({}s, port {port}). Check the log: {}",
                 timeout.as_secs(),
                 log_path.display()
             ));
@@ -351,7 +351,7 @@ fn resolve_resources(app: &AppHandle) -> Result<(PathBuf, PathBuf), String> {
     }
 
     Err(format!(
-        "未找到随包资源（app/bin/loom.js 与 node/node.exe）。\n已检查的位置：\n  - {}",
+        "Bundled resources not found (app/bin/loom.js and node/node.exe).\nChecked locations:\n  - {}",
         tried.join("\n  - ")
     ))
 }
@@ -454,7 +454,7 @@ fn cleanup_stale_pid_file(pid_file: &Path, my_pid: u32, logger: &mut Logger) {
             let is_shell = img.eq_ignore_ascii_case("LOOM.exe")
                 || img.eq_ignore_ascii_case("loom-desktop.exe");
             if is_shell {
-                logger.log(&format!("发现上次遗留的 LOOM 进程树 pid={prev_pid}，正在清理"));
+                logger.log(&format!("Found a leftover LOOM process tree from the last run (pid={prev_pid}); cleaning it up"));
                 taskkill_tree(prev_pid);
                 cleaned = true;
             }
@@ -472,7 +472,7 @@ fn cleanup_stale_pid_file(pid_file: &Path, my_pid: u32, logger: &mut Logger) {
             img
         ));
         if is_loom_sidecar {
-            logger.log(&format!("发现上次遗留的 node sidecar pid={prev_sidecar}，正在清理"));
+            logger.log(&format!("Found a leftover node sidecar from the last run (pid={prev_sidecar}); cleaning it up"));
             taskkill_tree(prev_sidecar);
         }
     } else if !cleaned {
@@ -502,7 +502,7 @@ fn prepare_sidecar(
     logger.log(&format!("resources: app={} node={}", app_dir.display(), node_exe.display()));
 
     fs::create_dir_all(data_dir)
-        .map_err(|e| format!("无法创建数据目录 {}：{e}", data_dir.display()))?;
+        .map_err(|e| format!("Failed to create data directory {}: {e}", data_dir.display()))?;
     let env_file = data_dir.join(".env");
     let env_pairs = load_dotenv(&env_file);
     if env_file.is_file() {
@@ -519,10 +519,10 @@ fn prepare_sidecar(
         .create(true)
         .append(true)
         .open(&log_path)
-        .map_err(|e| format!("无法打开日志文件 {}：{e}", log_path.display()))?;
+        .map_err(|e| format!("Failed to open log file {}: {e}", log_path.display()))?;
     let log_err = log_file
         .try_clone()
-        .map_err(|e| format!("无法复制日志句柄：{e}"))?;
+        .map_err(|e| format!("Failed to duplicate the log handle: {e}"))?;
 
     let port = pick_free_port()?;
     let mut cmd = Command::new(&node_exe);
@@ -546,7 +546,7 @@ fn prepare_sidecar(
     }
     let mut child = cmd
         .spawn()
-        .map_err(|e| format!("启动 Node sidecar 失败（{}）：{e}", node_exe.display()))?;
+        .map_err(|e| format!("Failed to start the Node sidecar ({}): {e}", node_exe.display()))?;
     let sidecar_pid = child.id();
     logger.log(&format!("sidecar spawned pid={sidecar_pid} port={port}"));
 
@@ -736,7 +736,7 @@ fn main() {
                         })
                         .build();
                     if let Err(err) = built {
-                        let msg = format!("创建 LOOM 窗口失败：{err}");
+                        let msg = format!("Failed to create the LOOM window: {err}");
                         logger.log(&format!("startup failed: {msg}"));
                         if let Some(state) = app.try_state::<AppState>() {
                             cleanup_state(&state);
@@ -780,7 +780,7 @@ fn main() {
             });
         }
         Err(err) => {
-            let msg = format!("创建 LOOM 窗口失败：{err}");
+            let msg = format!("Failed to create the LOOM window: {err}");
             write_marker(
                 &ready_file_fallback,
                 &format!("{{\"ready\":false,\"error\":\"{}\"}}", json_escape(&msg)),

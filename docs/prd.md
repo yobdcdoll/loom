@@ -1,221 +1,221 @@
-# LOOM PRD（现行 · 2026-12-30 修订 · 本地桌面壳）
+# LOOM PRD (current · revised 2026-12-30 · local desktop shell)
 
-状态：现行唯一权威 PRD（单一事实源）  
-作者：product  
-日期：2026-12-30  
-修订记录：…（v0 初稿 / C1 锚点 / desktop app / 落成 docs/prd.md / 进度口径 / B 轻工作台壳 / 最终定调「一期一个会话 = 一个外部 agent，壳只包装、展示、留档；全部验证交 agent 自测、壳只展示」）→ **2026-12-30 老板定：项目 → 多个会话（session，多轮对话线程）→ 每轮一次 agent 运行（turn/run）；新建会话只问一句话目标，会话页底部输入框可继续对话（resume 同一外部 agent 会话，上下文延续），随时停止，每轮可看 diff / agent 自测输出，会话可导出 patch。**
+Status: current sole authoritative PRD (single source of truth)
+Author: product
+Date: 2026-12-30
+Revision log: … (v0 draft / C1 anchor / desktop app / landed in docs/prd.md / progress definition / B lightweight workbench shell / final decision "phase 1 is one session = one external agent; the shell only wraps, displays, and archives; all verification is left to the agent's own testing and the shell only displays it") → **2026-12-30 owner decision: project → multiple sessions (session, multi-turn conversation thread) → one agent run per turn (turn/run); creating a session asks only for a one-sentence goal, the input box at the bottom of the session page continues the conversation (resumes the same external agent session with context carried over), can stop at any time, each turn shows diff / agent's own test output, and a session can export a patch.**
 
-**修订记录**：… → 2026-12-30 老板定：项目 → 多个会话（session，多轮对话线程）→ 每轮一次 agent 运行（turn/run）；新建会话只问一句话目标，会话页底部输入框可继续对话（resume 同一外部 agent 会话，上下文延续），随时停止，每轮可看 diff / agent 自测输出，会话可导出 patch → **2026-12-30 老板补充：左栏项目可展开显示其下会话（项目 → 会话可展开树）；agent 输出的 Markdown 渲染后显示** → **2026-12-30 老板要求：运行中可追加对话（直接送达或排队后自动发送）；时间线默认只显示 用户消息 → 最终输出 → 结果行，内部调用（thinking / 工具调用 / 命令与输出 / 中间文本）默认折叠在「查看过程」里** → **对齐 Orca 聊天 UI 规范（tray 排队 / 折叠摘要 / 左栏树 / 滚动键盘复制）** → **2026-12-30 老板反馈「界面有点简陋」：新增 `docs/ui-polish.md`（视觉 token + 组件 + P0 12 项），只改表现层不改流程。** → **2026-12-31：第二个运行时 agent Codex 已接入（当前可见 agent = Claude Code + Codex；DSH 待接入）；Codex 不上报子代理、不支持运行中追加（输入框禁用并如实提示，后端 409）。**
+**Revision log**: … → 2026-12-30 owner decision: project → multiple sessions (session, multi-turn conversation thread) → one agent run per turn (turn/run); creating a session asks only for a one-sentence goal, the input box at the bottom of the session page continues the conversation (resumes the same external agent session with context carried over), can stop at any time, each turn shows diff / agent's own test output, and a session can export a patch → **2026-12-30 owner addition: projects in the left sidebar can expand to show their sessions (project → session expandable tree); agent Markdown output is rendered before display** → **2026-12-30 owner request: during a run, the conversation can be appended to (delivered directly or queued and sent automatically); the timeline by default shows only user message → final output → result line, while internal calls (thinking / tool calls / commands and output / intermediate text) are collapsed by default under "View process"** → **aligned with the Orca chat UI spec (tray queueing / collapsed summaries / left sidebar tree / scroll keyboard and copy)** → **2026-12-30 owner feedback "the interface is a bit crude": added `docs/ui-polish.md` (visual tokens + components + 12 P0 items), presentation layer only, no flow changes.** → **2026-12-31: the second runtime agent Codex is integrated (currently visible agents = Claude Code + Codex; DSH pending integration); Codex does not report subagents and does not support appending during a run (the input box is disabled with an honest notice, backend returns 409).**
 
-**一句话**：LOOM 是本地优先的高性能桌面**壳 / 工作台**——左侧项目（工作区，选一次本地目录就记住）→ 项目内多个**会话**（多轮对话线程）→ 每个会话绑定一个外部 coding agent（Claude Code / Codex / DSH，默认记住、可改）→ 说一句话开始第一轮，之后可以在同一个会话里**接着聊**（续聊延续同一 agent 的上下文）→ 每轮都有一次的 agent 输出、改动 diff 与 agent 自己的测试输出 → 结束时留档、导出 patch。**LOOM 不自研 agent，不设步数 / 时间，不控重试，不做通用聊天产品。**
+**In one sentence**: LOOM is a local-first, high-performance desktop **shell / workbench** — projects on the left (workspace, pick a local directory once and it's remembered) → multiple **sessions** (multi-turn conversation threads) inside a project → each session is bound to one external coding agent (Claude Code / Codex / DSH, remembered from last time by default, changeable) → say one sentence to start the first turn, then **keep chatting** in the same session (follow-ups continue the same agent's context) → every turn has one agent output, a diff of changes, and the agent's own test output → archived when done, patch exportable. **LOOM does not build its own agent, does not set step / time budgets, does not control retries, and is not a general-purpose chat product.**
 
-**细节文档（单一事实源）**：问题/用户 → `docs/problem.md`；体验旅程、文案、验收 → `docs/experience.md`；指标口径、埋点、否决线 → `docs/metrics.md`；第一轮 UI 精致化（不简陋）→ `docs/ui-polish.md`；**第二轮 UI 工艺（精致，深色默认，对齐 T3 / Orca 观感）→ `docs/ui-craft.md`（与其冲突处优先）**。
+**Detail documents (single source of truth)**: problem/users → `docs/problem.md`; experience journey, copy, acceptance → `docs/experience.md`; metric definitions, instrumentation, kill criteria → `docs/metrics.md`; round-one UI polish (not crude) → `docs/ui-polish.md`; **round-two UI craft (polished, dark by default, aligned with T3 / Orca look and feel) → `docs/ui-craft.md` (wins on conflicts)**.
 
-**先说不做什么**：不是 agent / 实现者 LLM，不是 IDE，不是通用聊天产品（不换模型、无系统提示词设置、无分支 / 重生成）；不做 LOOM 独立验证门，不设步数 / 时间预算，不做多 agent 协作编排。**一期一个会话绑定一个外部 agent。**
-
----
-
-## 1. 目标用户与场景
-
-- **唯一主用户**：开发者 + 半技术使用者——每周有若干小代码任务（单目录、10-100 行量级），已经在用或想用 Claude Code / Codex / DSH 这类本机 coding agent，但讨厌在多个 CLI / 界面之间来回切、过程看不全、改动要自己翻、结果留不住的人。
-- **C1 场景**：项目里的一个会话，围绕一件小事和一个外部 agent 跑 1-N 轮：a）修好仓库里一个失败测试 / 报错；b）写 10-50 行脚本处理本地文件；c）给小工具加一个小功能。第一轮常常不够——用户会接着在同一会话里说「再改一下」「把测试补上」「换种写法」，上下文应延续。
-- **痛点门**：
-  - 解决哪条痛点？coding agent 本来就是多轮的：每个会话要能接着聊、上下文要延续；但各家 agent 各有各的界面与记录，换个 agent 就换一套；终端输出翻起来费劲，改了什么要自己看，结果留不住，跨 agent 没法并排看。
-  - 哪类用户？每周多次小代码任务、会同时试 1-2 个本机 coding agent 的开发者 / 半技术使用者。
-  - 体验上具体好在哪里？**新建会话只填一句话目标（agent 有默认，其余 0 个字段）**；续聊就在会话底部输入框接着发（同一 agent、上下文延续）；每轮都能看本轮 diff 与 agent 自测输出；会话按项目留档、可回看；LOOM 自身不自动提交，只导出 patch。
-- **为什么是壳**：执行能力由外部 agent 提供且会持续变强，壳不与之竞争；壳只做外部 agent 不做或各家各做一套的事——跨 agent 的统一入口、统一会话线程与留档、统一 diff 审阅、不自动提交与 patch 出口。**不夸大**：壳不替 agent 的能力背书，也不产生"独立验证"结论。
-- **明确不服务**：要完整 IDE、大型重构、多仓库、CI/CD 的团队；要无人值守自动提交 / 部署的人；不碰代码的知识工作者。
+**What we explicitly do not do**: it is not an agent / implementer LLM, not an IDE, not a general-purpose chat product (no model switching, no system prompt settings, no branching / regeneration); no LOOM independent verification gate, no step / time budgets, no multi-agent collaboration orchestration. **Phase 1: one session is bound to one external agent.**
 
 ---
 
-## 2. 一期范围
+## 1. Target users and scenarios
 
-**目标形态**：本地优先的高性能 desktop app（桌面端，不是网页）。
-- **本地优先**：外部 agent 在本机项目目录内跑，代码只在本机读写；LOOM 不把代码上传云端执行。
-- **v0 spike 可用网页 UI 验证「壳」循环**（项目 → 会话（多轮）→ 选 agent → 实时输出 → 每轮 diff + agent 自测输出 → 留档 → 导出 patch），网页只是验证载体，产品目标不是网页。
-- **桌面体验预算**（冷启动、内存 / 资源占用、操作响应、输出流延迟、本地目录访问、快捷键、后台运行）是体验验收的一部分，量化建议值见 `docs/experience.md`，均标「建议值，待实测验证」。
-- **桌面版里程碑（2026-12-31 登记）**：桌面版（**Tauri 2 薄壳 + Node sidecar**，已 spike 实测）排在本轮交互改动完成之后的下一个里程碑——把同一套交互原样搬入桌面壳，不新增功能；当前仍以网页 UI 验证循环。
+- **Sole primary user**: developers + semi-technical users — people with several small code tasks each week (single directory, 10–100 line range) who already use or want to use local coding agents like Claude Code / Codex / DSH, but hate switching back and forth between multiple CLIs / interfaces, not seeing the full process, having to dig through changes themselves, and results not being kept.
+- **C1 scenario**: one session inside a project runs 1–N turns around a small task with an external agent: a) fix a failing test / error in the repo; b) write a 10–50 line script to process local files; c) add a small feature to a small tool. The first turn is often not enough — users then say "change this again", "add the tests", "try a different approach" in the same session, and the context should carry over.
+- **Pain threshold checklist**:
+  - Which pain does it solve? Coding agents are inherently multi-turn: each session must support continued chat and context carry-over; but each agent has its own interface and records, so switching agents switches everything; terminal output is tedious to scroll, you have to read changes yourself, results aren't kept, and agents can't be compared side by side.
+  - Which users? Developers / semi-technical users with multiple small code tasks per week who try 1–2 local coding agents at the same time.
+  - What is concretely better in the experience? **Creating a session only requires a one-sentence goal (the agent has a default, 0 other fields)**; continuing the conversation is just sending in the input box at the bottom of the session (same agent, context carried over); every turn shows this turn's diff and the agent's own test output; sessions are archived per project and can be reviewed; LOOM itself does not auto-commit, it only exports patches.
+- **Why a shell**: execution capability is provided by external agents and keeps improving, so the shell doesn't compete with them; the shell only does what external agents don't do or each does differently — a unified cross-agent entry point, unified session threads and archives, unified diff review, no auto-commit, and patch export. **No overclaiming**: the shell does not vouch for the agent's capability, nor does it produce "independent verification" conclusions.
+- **Explicitly not served**: teams wanting a full IDE, large-scale refactors, multiple repositories, CI/CD; people wanting unattended auto-commit / deploy; knowledge workers who don't touch code.
 
-**核心模型（必须准确）**：**项目（工作区）→ 多个会话（session，多轮对话线程）→ 每轮一次 agent 运行（turn / run）。**
-- **项目** = 本机的一个目录（工作区），选一次就记住。
-- **会话（session）** = 项目里的一个多轮对话线程，绑定一个外部 agent；有自己的标题（首轮目标）、时间、轮数、状态。
-- **轮（turn / run）** = 会话里的一次用户输入 + 一次 agent 运行；续聊触发新一轮，**resume 同一个外部 agent 会话，上下文延续**。
+---
 
-**只验证一条循环**：打开 →（首次）添加项目 → 项目内「新建会话」（一句话目标 + 选一个外部 agent）→ 第 1 轮跑起来（默认视图只看状态 / 最终输出，过程可展开）→ 轮结束看最终输出 + 结果行 + 本轮 diff 与 agent 自测输出 → 在底部输入框续聊（第 2、3… 轮，同一 agent、上下文延续；**运行中也可以接着说**：能直送就直送，否则排队、本轮结束自动发）→ 会话可导出 patch / 可回看。
+## 2. Phase 1 scope
 
-### 信息架构：轻工作台壳
+**Target form**: a local-first, high-performance desktop app (desktop, not web).
+- **Local-first**: external agents run inside local project directories, code is only read/written locally; LOOM does not upload code to the cloud for execution.
+- **A v0 spike may use a web UI to validate the "shell" loop** (project → session (multi-turn) → pick agent → real-time output → per-turn diff + agent's own test output → archive → export patch); the web page is only a validation vehicle, the product target is not web.
+- **Desktop experience budget** (cold start, memory / resource usage, responsiveness, output stream latency, local directory access, shortcuts, background running) is part of experience acceptance; quantified suggested values are in `docs/experience.md`, all marked "suggested values, to be validated by measurement".
+- **Desktop milestone (registered 2026-12-31)**: the desktop version (**Tauri 2 thin shell + Node sidecar**, already spike-tested) is scheduled as the next milestone after this round of interaction changes — move the same interactions into the desktop shell unchanged, no new features; the web UI is still used to validate the loop for now.
+
+**Core model (must be accurate)**: **project (workspace) → multiple sessions (session, multi-turn conversation thread) → one agent run per turn (turn / run).**
+- **Project** = one local directory (workspace), remembered after being picked once.
+- **Session** = a multi-turn conversation thread inside a project, bound to one external agent; has its own title (first-turn goal), time, turn count, status.
+- **Turn (turn / run)** = one user input + one agent run inside a session; continuing the conversation triggers a new turn, **resuming the same external agent session with context carried over**.
+
+**Only validate one loop**: open → (first time) add project → "New session" inside the project (one-sentence goal + pick an external agent) → turn 1 starts running (default view shows only status / final output, process expandable) → when the turn ends, see final output + result line + this turn's diff and the agent's own test output → continue at the bottom input box (turns 2, 3…, same agent, context carried over; **you can also keep talking while running**: send directly if supported, otherwise queue and auto-send when the turn ends) → session can export a patch / be reviewed.
+
+### Information architecture: lightweight workbench shell
 
 ```
-左侧（项目 → 会话可展开树，可收起）    主区
-▾ 项目 A                              项目 A
-   ├ 会话 · 修 slugify  3 轮 运行中    [ 新建会话 ]   ← 项目无会话时唯一主按钮
-   └ 会话 · 合并 CSV    1 轮 已完成    会话列表：标题 · agent · 轮数 · 时间 · 状态
-▸ 项目 B
-＋ 添加项目
+Left (project → session expandable tree, collapsible)    Main area
+▾ Project A                                              Project A
+   ├ Session · fix slugify  3 turns Running             [ New session ]   ← the only primary button when project has no sessions
+   └ Session · merge CSV    1 turn Completed             Session list: title · agent · turns · time · status
+▸ Project B
+＋ Add project
 ```
 
-- **左栏项目 / 工作区列表（项目 → 会话可展开树）**：
-  - 「添加项目」= 选一次本地目录，持久记住路径与默认 agent；重复选同一目录不重复建项目；再次打开无需重选。
-  - **项目行可展开 / 折叠**；展开显示该项目下的会话（标题 · 状态徽章 · 轮数 / 时间）；**点击会话直接打开会话页**；项目行可「新建会话」。
-  - **展开状态记忆**（重启 / 再次打开后保持上次展开 / 折叠）；运行中 / 结束状态在树上**实时更新**；会话多时该区域**独立滚动**，标题单行**截断**（悬停显示完整标题）。
-- **项目内会话列表**（时间倒序）：标题（首轮目标截断）· agent · 轮数（如「3 轮」）· 最近活动时间 · 最近一轮状态徽章（运行中 / 已完成 / 失败 / 已停止）；项目内「新建会话」。
-- **新建会话页**：一句话目标 + 选一个外部 agent（当前已接入 Claude Code + Codex；DSH 待接入。默认记住上次 / 项目默认，可改）；唯一主按钮「开始」。**不填验证命令、不填步数 / 时间、不做计划卡。**
-- **会话页**：一条按时间拼接的时间线——**每轮默认视图 = 用户消息 → 最终输出（Markdown）→ 结果行（耗时 · 改动文件数 · 命令数 · 状态）**；内部活动默认折叠在「查看过程」里。**底部输入框始终可用**（空闲续聊；运行中追加对话：能直送就直送、否则排队）。会话头部有「导出 patch」；运行中状态条上有「停止」。
-- **不做通用聊天产品**：不换模型、无系统提示词设置、无会话分支 / 重生成 / 编辑已发消息、无多助手人格、不 @ 多个 agent；同一会话同一时间只跑一轮；会话内不换 agent（要换 agent 就新建会话）。
-- 不做：文件树、终端面板、编辑器、计划编辑、暂停、单步纠偏、团队共享。
+- **Left sidebar project / workspace list (project → session expandable tree)**:
+  - "Add project" = pick a local directory once, persistently remember the path and default agent; picking the same directory again does not create a duplicate project; reopening requires no re-selection.
+  - **Project rows can expand / collapse**; expanding shows the sessions under that project (title · status badge · turns / time); **clicking a session opens the session page directly**; a project row can "New session".
+  - **Expansion state is remembered** (previous expanded / collapsed state preserved after restart / reopen); running / ended status **updates in real time** in the tree; when there are many sessions this area **scrolls independently**, and titles **truncate** to one line (hover shows the full title).
+- **Session list inside a project** (reverse chronological): title (first-turn goal truncated) · agent · turn count (e.g. "3 turns") · last activity time · latest turn status badge (Running / Completed / Failed / Stopped); "New session" inside the project.
+- **New session page**: one-sentence goal + pick an external agent (currently integrated: Claude Code + Codex; DSH pending integration. Defaults to remembering last time / the project default, changeable); the only primary button is "Start". **No verification command, no step / time budget, no plan card.**
+- **Session page**: a timeline stitched in time order — **default view for each turn = user message → final output (Markdown) → result line (duration · files changed · command count · status)**; internal activity is collapsed by default under "View process". **The bottom input box is always available** (continue when idle; append during a run: send directly if supported, otherwise queue). The session header has "Export patch"; the running status bar has "Stop".
+- **Not a general-purpose chat product**: no model switching, no system prompt settings, no session branching / regeneration / editing sent messages, no multi-assistant personas, no @-mentioning multiple agents; only one turn runs at a time per session; the agent cannot be changed within a session (create a new session to change agents).
+- Not doing: file tree, terminal panel, editor, plan editing, pause, single-step correction, team sharing.
 
-### In（一期必须有，缺一条循环就断）
+### In (required for phase 1; missing any one breaks the loop)
 
-1. **项目 / 工作区**：左栏项目列表 +「添加项目」——**打开模态对话框**（路径输入 /「选择目录…」/ 确认 / 取消 / 错误提示：找不到目录、读不了、已添加过），不再内联输入；选一次目录记住路径 + 默认 agent；重复选同一目录不重复建；再次打开无需重选。（对话框规格见 `docs/ui-craft.md` ②b）
-2. **一个项目下的多个会话**：左栏「项目 → 会话」可展开树（项目行可展开 / 折叠，展开显示会话标题 · 状态 · 轮数 / 时间，点击打开会话页，项目行可新建会话；展开状态记忆；状态实时更新；会话多时滚动、标题截断）+ 项目内会话列表 +「新建会话」；会话可重新打开回看 / 续聊。
-3. **新建会话（简洁 + composer 锚底，2026-12-30/31 老板反馈）**：**composer 锚定主区底部**（sticky bottom 0、底距 24px、宽 760 居中，Orca / T3 式），上方为内容区（项目名小字 + 示例 chips + 留白）；输入框 = 跟会话页同一控件（宽 760、radius 16、min-h 68、短占位）；composer 外一行**紧凑摘要** `Claude Code · 可改文件并运行命令 · 默认模型 ›`；唯一主按钮「开始」；不再默认展开「高级（agent 与权限）」大卡，不出现平铺的 agent / 权限选项卡。点摘要弹紧凑浮层切 agent / 权限（行高 32–36、选中 ✓ + 选中填充，**完全访问收在风险折叠里**）。**模型选择器在输入框底部工具行**、与 agent chip 并排（`模型名 ▾`），随所选 agent 变（切换 agent 重置为该 agent 的可用模型并回到默认）；新建页与会话页同一控件；会话记住所选模型、续聊沿用；默认 = 该 agent 默认模型。除目标外不要求手填任何字段（**每会话手填字段数 = 0**）。会话绑定所选 agent；要换 agent 就新建会话。
-4. **会话时间线默认视图（对齐 Orca 聊天 UI 规范）**：**已结束的轮**默认只显示 **最终输出（Markdown 渲染）→ 结果行**（`已完成 · 工作了 2 分 10 秒 · 改动 2 个文件 · 命令 6 条` / `失败 · 工作了 35 秒 · …` / `已停止 · 工作了 40 秒 · …`）；点击结果行 /「查看过程」展开内部活动：thinking、工具调用、命令与输出、中间文本，连续工具 / 思考合成 work run，折叠摘要按分类计数（如 `读了 2 个文件 · 改了 1 个文件 · 跑了 1 条命令 · 工具调用 12 次，失败 1`），输出默认截断、按需展开全文；**运行中的轮默认展开**实时过程（可「收起过程」）；**用户消息与错误始终不折叠**；展开状态按会话记忆，重新打开历史会话默认折叠。**「查看过程」不重复包含最终输出**；流式预览与正式输出空白归一相同则隐藏预览（**最终输出只出现一次**）。同一会话同一时间只跑一轮。**Markdown 渲染**：agent 输出的 Markdown（最终输出、消息等）必须**渲染后显示**（标题 / 列表 / 表格 / 粗斜体 / 行内代码 / 代码块 / 链接 / 引用），**不得露出原始标记**；用户消息按纯文本保留换行；diff / patch 与命令输出保持**等宽纯文本**；HTML 一律转义防注入；**流式输出期间不闪烁**（不整段重排），**历史回放渲染一致**。
-5. **续聊与运行中追加对话（resume 同一会话，输入区 tray）**：
-   - 会话底部输入框**始终可用**、且是视觉主体（大圆角 16、min-h 68、padding 16 18 10；底部工具行左 = agent chip + 模型选择器 + 权限只读 chip，右 = 排队 / 直送切换 + 圆形发送钮 32）。空闲时发送 = 开始下一轮（占位「继续说点什么…」）；**运行中也可以接着说**（仅支持追加的 agent，当前为 Claude Code）——发出的消息先进入**输入框上方的队列 tray，不直接进时间线**；只有离队发出才在时间线里成为用户消息。**Codex 会话运行中输入框/发送禁用**，提示「Codex 暂不支持运行中追加，本轮结束后可继续聊天」（后端 409 `FOLLOWUP_UNSUPPORTED`）。
-   - **默认排队**（本轮结束后按顺序逐条发出，前一条发出才领下一条；resume 同一 agent 会话，上下文延续）；可在输入框旁切「**直送当前轮（steer）**」，目标 agent 不支持时降级为排队并提示「这个 agent 不支持直送，已排队」。
-   - **队列卡状态**：`等待发送`（queued）/ `发送中…`（sending，点击后 200 毫秒内不转 spinner）/ `已送达`（delivered，离队进时间线）/ `发送失败 · 重试`（failed，保留卡不丢）/ `已撤回`（cancelled，移出 tray）/ 停止后未送达的卡为 `已返回 · 未发送`（returned）。
-   - **卡操作**：`发送现在`（单卡放行）/ `编辑`（回填输入框，不丢原草稿）/ `删除`（撤回）/ 失败时 `重试`。
-   - **停止时**：终止当前轮；已送达的消息随本轮结束；**队列暂停**——未送达卡标「已返回 · 未发送」，tray 头显示 `队列已暂停 · N 条未发送` + `全部继续`（Resume，按原顺序继续发）/ `全部清除`；不自动发送也不丢；点「全部继续」或发一条新消息后按原顺序继续。
-   - 续聊与追加消息沿用同一 agent（要换 agent 就新建会话）；**LOOM 不自动重试**、不设步数 / 时间预算、不控 agent 内部重试。
-6. **运行控制**：随时「停止」当前轮（终止本次 agent 进程，保留本轮已产生的输出与改动，该轮状态 = 「已停止」；队列暂停见上；会话仍可续聊或导出 patch）。
-7. **每轮结束展示**：状态（**已完成 / 失败 / 已停止**）+ 结果行（`已完成 · 工作了 X · 改动 N 个文件 · 命令 N 条`）+ 最终输出（Markdown 渲染，只出现一次）+ 「本轮改动」折叠 diff 卡（`本轮改动 · N 个文件 +X −Y`，展开按文件 rollup：每文件卡头 = 动词 + 文件名 + `+N −M` + 复制路径，默认折叠点开看 diff；无改动正文不渲染展开器）+ agent 自己的测试 / 验证输出（原样等宽展示，标注「agent 自报输出，非 LOOM 独立验证」）。内部活动（thinking、工具调用、命令与输出、中间文本）在「查看过程」里默认折叠（运行中默认展开）。
-8. **会话导出 patch**：会话级「导出 patch」导出该会话截至当前的累计改动（相对会话开始时）；**LOOM 自身不执行 commit / push / merge / deploy**；改动范围依赖外部 agent 自身权限配置 + 事后 diff 观察（diff 文件清单如实展示，项目目录以外的改动如实标出，不设拦截门）。
-9. **留档**：每轮保存 events / meta（轮次、起止时间、耗时、状态、agent 退出信息）/ 完整 agent 输出 / 本轮改动清单与 diff；会话保存 项目、标题（首轮目标）、agent、轮数、创建与最后活动时间、累计 diff 与 patch；会话历史可回看、重新打开、继续续聊。
-10. **跨 agent 统一入口与记录**：同一项目下不同会话可选用不同外部 agent；历史记录每次会话用了哪个 agent、轮数、耗时、状态、是否被接受；只做记录与并列展示，**不评分 / 排名、不替用户选 agent、不编排多 agent**。
-11. **基础状态**：加载（启动 / 连接输出 / 续聊恢复中）、空（无项目 / 项目无会话）、**运行中（第 N 轮）/ 已完成 / 失败 / 已停止**、弱网 / 断线（输出流可重连，已收到输出不丢）、无权限（目录不可读写）、续聊恢复失败（agent 会话接不上时如实说明并给下一步）。
+1. **Project / workspace**: left sidebar project list + "Add project" — **opens a modal dialog** (path input / "Choose directory…" / Confirm / Cancel / error messages: directory not found, unreadable, already added), no longer an inline input; picking a directory once remembers the path + default agent; picking the same directory again does not create duplicates; reopening requires no re-selection. (Dialog spec in `docs/ui-craft.md` ②b)
+2. **Multiple sessions under one project**: left sidebar "project → session" expandable tree (project rows expandable / collapsible, expanding shows session title · status · turns / time, clicking opens the session page, a project row can create a session; expansion state remembered; status updates in real time; scrolls and truncates titles when there are many sessions) + session list inside a project + "New session"; sessions can be reopened to review / continue.
+3. **New session (minimal + composer anchored at bottom, owner feedback 2026-12-30/31)**: **composer anchored at the bottom of the main area** (sticky bottom 0, 24px from bottom, width 760 centered, Orca / T3 style), with the content area above (small project name + example chips + whitespace); input box = the same control as on the session page (width 760, radius 16, min-h 68, short placeholder); one line of **compact summary** outside the composer: `Claude Code · Can edit files and run commands · Default model ›`; the only primary button is "Start"; no longer expands the "Advanced (agent and permissions)" large card by default, and no flat agent / permission option tabs. Clicking the summary opens a compact popover to switch agent / permission (row height 32–36, selected ✓ + selected fill, **Full access tucked under a risk disclosure**). **Model selector in the tool row at the bottom of the input box**, side by side with the agent chip (`Model name ▾`), changes with the selected agent (switching agent resets to that agent's available models and back to default); same control on the new-session page and session page; the session remembers the selected model and follow-ups use it; default = that agent's default model. No fields other than the goal are required to be filled manually (**manually filled fields per session = 0**). The session is bound to the selected agent; to change agents, create a new session.
+4. **Session timeline default view (aligned with Orca chat UI spec)**: **ended turns** by default show only **final output (Markdown rendered) → result line** (`Completed · worked 2m 10s · 2 files changed · 6 commands` / `Failed · worked 35s · …` / `Stopped · worked 40s · …`); clicking the result line / "View process" expands internal activity: thinking, tool calls, commands and output, intermediate text; consecutive tools / thinking merge into a work run, with collapsed summaries counted by category (e.g. `read 2 files · edited 1 file · ran 1 command · 12 tool calls, 1 failed`), output truncated by default and expandable to full text on demand; **running turns expand the real-time process by default** (can "Collapse process"); **user messages and errors are never collapsed**; expansion state is remembered per session, and reopening a historical session defaults to collapsed. **"View process" does not repeat the final output**; when the streaming preview normalized whitespace equals the final output, hide the preview (**final output appears only once**). Only one turn runs at a time per session. **Markdown rendering**: agent Markdown output (final output, messages, etc.) must be **rendered before display** (headings / lists / tables / bold-italic / inline code / code blocks / links / quotes), **must not expose raw markup**; user messages keep line breaks as plain text; diff / patch and command output stay **monospace plain text**; HTML is always escaped to prevent injection; **no flicker during streaming** (no full-block reflow), **consistent rendering on historical replay**.
+5. **Follow-ups and appending to a running turn (resume the same session, input tray)**:
+   - The session bottom input box is **always available** and is the visual focus (large radius 16, min-h 68, padding 16 18 10; bottom tool row left = agent chip + model selector + read-only permission chip, right = queue / direct send toggle + circular send button 32). Sending when idle = starting the next turn (placeholder "Say something more…"); **you can also keep talking while running** (only for agents that support appending, currently Claude Code) — sent messages first enter the **queue tray above the input box and do not go directly into the timeline**; only when they leave the queue to be sent do they become user messages in the timeline. **In Codex sessions, the input box / send is disabled while running**, with the notice "Codex does not support appending during a run yet; you can continue chatting after this turn ends" (backend 409 `FOLLOWUP_UNSUPPORTED`).
+   - **Queue by default** (sent one by one in order after the current turn ends; the next is taken only after the previous is sent; resumes the same agent session with context carried over); can switch to "**Steer current turn (direct send)**" next to the input box; if the target agent doesn't support it, degrade to queueing with the notice "This agent does not support direct send; queued instead".
+   - **Queue card states**: `Waiting to send` (queued) / `Sending…` (sending, no spinner within 200ms of the click) / `Delivered` (delivered, leaves the queue and enters the timeline) / `Send failed · retry` (failed, card kept and not lost) / `Cancelled` (cancelled, removed from tray) / cards not delivered after stop are `Returned · not sent` (returned).
+   - **Card actions**: `Send now` (release a single card) / `Edit` (refill the input box without losing the original draft) / `Delete` (withdraw) / `Retry` when failed.
+   - **On stop**: terminate the current turn; delivered messages end with this turn; the **queue is paused** — undelivered cards are marked "Returned · not sent", the tray header shows `Queue paused · N unsent` + `Resume all` (Resume, continue sending in the original order) / `Clear all`; no auto-send and nothing is lost; clicking "Resume all" or sending a new message continues in the original order.
+   - Follow-ups and appended messages use the same agent (to change agents, create a new session); **LOOM does not auto-retry**, does not set step / time budgets, and does not control the agent's internal retries.
+6. **Run control**: "Stop" the current turn at any time (terminate this agent process, keep the output and changes produced so far in this turn, the turn status = "Stopped"; queue paused as above; the session can still continue or export a patch).
+7. **End-of-turn display**: status (**Completed / Failed / Stopped**) + result line (`Completed · worked X · N files changed · N commands`) + final output (Markdown rendered, appears only once) + "Changes in this turn" collapsible diff card (`Changes in this turn · N files +X −Y`, expanding shows a per-file rollup: each file card header = verb + filename + `+N −M` + copy path, collapsed by default and click to view diff; no expander rendered when the body has no changes) + the agent's own test / verification output (shown raw in monospace, labeled "agent self-reported output, not independent LOOM verification"). Internal activity (thinking, tool calls, commands and output, intermediate text) is collapsed by default under "View process" (expanded by default while running).
+8. **Export session patch**: session-level "Export patch" exports the cumulative changes of the session so far (relative to the start of the session); **LOOM itself does not execute commit / push / merge / deploy**; the change scope relies on the external agent's own permission configuration + post-hoc diff observation (the diff file list is displayed faithfully, changes outside the project directory are marked faithfully, no interception gate).
+9. **Archiving**: each turn saves events / meta (turn number, start and end time, duration, status, agent exit info) / full agent output / this turn's change list and diff; each session saves project, title (first-turn goal), agent, turn count, creation and last activity time, cumulative diff and patch; session history can be reviewed, reopened, and continued.
+10. **Unified cross-agent entry point and records**: different sessions under the same project can use different external agents; the history records which agent each session used, turn count, duration, status, and whether accepted; only records and side-by-side display, **no scoring / ranking, no choosing agents for the user, no multi-agent orchestration**.
+11. **Base states**: loading (startup / connecting output / resuming follow-up), empty (no projects / project has no sessions), **running (turn N) / completed / failed / stopped**, weak network / disconnect (output stream reconnectable, received output not lost), no permission (directory not readable / writable), follow-up resume failure (honestly explain and give next steps when the agent session cannot be reattached).
 
-11. **视觉基线（UI 精致化）**：第一轮 P0-1…P0-12 见 `docs/ui-polish.md`；**第二轮「精致」以 `docs/ui-craft.md` 为准**：深色近单色默认（画布 #0B0C0E / 侧栏 #101113 / 表面 #15161A / 选中与浮层 #1E2024 / 发丝边 #222429）、单一低饱和琥珀 `#D08A4B` 只做小标记、中性亮面主按钮；自托管 Geist Sans + Geist Mono（SIL OFL 1.1）；左栏 272、内容列 760 居中、正文 15/24、标题 18/26、按钮 28/32、图标 16/20；轮块连续文档流、用户右气泡、`工作了 X 秒 ›` 折叠行、状态全局唯一、0 值省略、底部避让 ≥ 24px；tray 限高 2 卡 + 主操作图标 + ⋯；**新建会话页 composer 锚底、模型选择器在输入框底部随 agent 变、composer 大圆角 16 / min-h 68 为视觉主体；主题默认深色 + 完整亮色 + 跟随系统（深 / 浅 / 跟随系统）**。只改表现层，不改流程与功能。
-12. **主题**：默认深色；设置 → 外观 三选一：**跟随系统 / 深色 / 浅色**；亮色 token 见 `docs/ui-craft.md` §2.2；切换即时生效、持久化、刷新无白闪。
-13. **设置页（最小范围）**：入口 = 左栏 gear / 会话「⋯ → 设置」；四块 = 外观（主题）· 默认（默认 agent + 默认模型，模型随 agent 变；默认 agent 现含 Claude Code + Codex）· 数据（数据目录路径 + 复制 + 打开目录）· 关于（版本 + 许可）；即时保存。**延后**：各 agent 配置（Codex 已接入但 agent 配置仍延后；DSH 接入后扩）、模型参数、快捷键、通知、账号、语言、数据导出/清理、更改目录、检查更新。
-14. **Subagent 显示（实测结论，Claude Code 2.1.357）**：子代理消息进输出流并带 `parent_tool_use_id`（builder 本轮修解析器保留该字段）→ 时间线「查看过程」显示 `子任务 N 个（进行中 x · 已完成 y）`，展开见各自标题 / 状态 / 耗时，**可点开**嵌套展开其过程与输出（只读）；不新开场外面板。**「与 subagent 直接对话」协议不支持**（Agent 工具是一次性子代理，只把最终结果返回主代理，无寻址输入或单独恢复接口）——v0 不放对话输入框、不做壳侧 subagent 新建 / 编排。**替代路径**：主会话可正常续聊，让主代理再派一次 subagent。未上报的 agent 如实不显示（**Codex 不上报子代理事件 → Codex 会话不显示子代理嵌套**）。
+11. **Visual baseline (UI polish)**: round-one P0-1…P0-12 in `docs/ui-polish.md`; **round-two "polished" follows `docs/ui-craft.md`**: dark near-monochrome by default (canvas #0B0C0E / sidebar #101113 / surface #15161A / selected and popover #1E2024 / hairline border #222429), a single low-saturation amber `#D08A4B` only for small markers, neutral bright primary buttons; self-hosted Geist Sans + Geist Mono (SIL OFL 1.1); left sidebar 272, content column 760 centered, body 15/24, headings 18/26, buttons 28/32, icons 16/20; turn blocks in continuous document flow, user right-aligned bubbles, `worked Xs ›` collapsed line, status unique globally, zero values omitted, bottom clearance ≥ 24px; tray max height 2 cards + primary action icon + ⋯; **new-session page composer anchored at bottom, model selector at the bottom of the input box changing with the agent, composer large radius 16 / min-h 68 as visual focus; theme defaults to dark + full light + follow system (dark / light / follow system)**. Presentation layer only, no flow or feature changes.
+12. **Theme**: dark by default; Settings → Appearance, one of three: **Follow system / Dark / Light**; light tokens in `docs/ui-craft.md` §2.2; switching takes effect immediately, persists, no white flash on refresh.
+13. **Settings page (minimal scope)**: entry = left sidebar gear / session "⋯ → Settings"; four blocks = Appearance (theme) · Defaults (default agent + default model, model changes with agent; default agents now include Claude Code + Codex) · Data (data directory path + copy + open directory) · About (version + license); saved immediately. **Deferred**: per-agent configuration (Codex is integrated but agent config is still deferred; expand after DSH integration), model parameters, shortcuts, notifications, accounts, language, data export / cleanup, change directory, check for updates.
+14. **Subagent display (measured conclusion, Claude Code 2.1.357)**: subagent messages enter the output stream with `parent_tool_use_id` (builder fixed the parser this turn to retain that field) → the timeline's "View process" shows `N subtasks (x running · y completed)`, expanding shows each one's title / status / duration, **clickable** to nested-expand its process and output (read-only); no new external panel. **The "talk directly to a subagent" protocol is unsupported** (the Agent tool is a one-shot subagent that only returns the final result to the main agent, with no addressed input or separate resume interface) — v0 has no conversation input box and does not create / orchestrate subagents shell-side. **Alternative path**: the main session can continue normally, letting the main agent dispatch another subagent. Agents that don't report it are honestly not shown (**Codex does not report subagent events → Codex sessions do not show subagent nesting**).
 
-### Out（一期明确不做）
+### Out (explicitly not in phase 1)
 
-- **通用聊天产品能力**：换模型 / 选模型参数、系统提示词 / 自定义指令设置、会话分支 / 分叉、重生成 / 编辑已发消息、多助手人格、@ 多个 agent、同一会话内换 agent、同一会话并行多轮。
-- **自研 agent / 实现者 LLM / agent 循环 / 提示词编排 / 计划卡（默认 2 步）/ 计划编辑 / 多 agent 协作或交接 / 双 LLM 评审。**
-- **LOOM 独立验证门**：verify 自动探测、验证命令输入、验证面板、复跑验证、"验证通过"徽章与任何"独立验证通过率"；agent 的测试结果只作为 agent 输出展示与留档。
-- **目录边界审计 / 拦截门**（只做事后 diff 展示与如实记录）。
-- **步数 / 时间预算、停滞检测、软上限、LOOM 控制的自动重试（≤ 2 轮）。**
-- **单步纠偏（改一句再跑 / 重跑这步）、用户可点的暂停按钮。**
-- 文件树 / 代码浏览器、完整 IDE / 编辑器、调试器、终端面板。
-- 自动 commit / push / 合并 / 部署。
-- 外部 connector（网页搜索 / 抓取、邮件、Google 文档 / 表格、Notion 等）；全部非 code 场景。
-- 多用户、团队共享、权限、成员管理、管理后台；Agent 市场 / 第三方商店 / 开放 API / SDK / 自定义 agent（选模型、写角色 prompt）。
-- 定时任务、模板保存与复用、版本对比。
-- 移动端、离线、本地模型、自建模型、私有化部署。
-- 以浏览器网页 / SaaS 作为最终产品形态；把代码上传到云端执行。
-- 计费、套餐、发票。
-- 装饰性可视化：节点图、实时 token 流、思考弹幕、"AI 正在思考…"这类表演。
-- **设置页超出最小范围的部分**（各 agent 配置——Codex 已接入但设置页仍不含各 agent 配置、DSH 接入后再扩；模型参数、快捷键自定义、通知开关、账号 / 登录、语言、数据导出 / 清理、更改数据目录、检查更新）——v0 只做主题 / 默认 agent 与模型 / 数据目录 / 关于四块。
-- **壳侧 subagent 能力**：不在壳侧新建 / 编排 subagent；**「与 subagent 直接对话」经 Claude Code 2.1.357 实测协议不支持**（一次性子代理，无寻址输入 / 单独恢复），v0 不放对话入口；主会话可续聊让主代理再派一次。
+- **General-purpose chat product capabilities**: switching models / choosing model parameters, system prompt / custom instruction settings, session branching / forking, regeneration / editing sent messages, multi-assistant personas, @-mentioning multiple agents, changing agents within a session, parallel turns within a session.
+- **Self-built agent / implementer LLM / agent loop / prompt orchestration / plan card (default 2 steps) / plan editing / multi-agent collaboration or handoff / dual-LLM review.**
+- **LOOM independent verification gate**: verify auto-detection, verification command input, verification panel, rerun verification, "verification passed" badges and any "independent verification pass rate"; the agent's test results are only displayed and archived as agent output.
+- **Directory boundary auditing / interception gate** (only post-hoc diff display and faithful recording).
+- **Step / time budgets, stall detection, soft caps, LOOM-controlled auto-retry (≤ 2 turns).**
+- **Single-step correction (edit a sentence and rerun / rerun this step), user-clickable pause button.**
+- File tree / code browser, full IDE / editor, debugger, terminal panel.
+- Auto commit / push / merge / deploy.
+- External connectors (web search / scraping, email, Google Docs / Sheets, Notion, etc.); all non-code scenarios.
+- Multi-user, team sharing, permissions, member management, admin console; agent marketplace / third-party store / open API / SDK / custom agents (model selection, writing role prompts).
+- Scheduled tasks, template saving and reuse, version comparison.
+- Mobile, offline, local models, self-hosted models, private deployment.
+- Web browser / SaaS as the final product form; uploading code to the cloud for execution.
+- Billing, plans, invoices.
+- Decorative visualizations: node graphs, real-time token streams, thinking danmaku, "AI is thinking…" style theatrics.
+- **Parts of the settings page beyond the minimal scope** (per-agent configuration — Codex is integrated but the settings page still does not include per-agent config, expand after DSH integration; model parameters, custom shortcuts, notification toggles, accounts / login, language, data export / cleanup, changing the data directory, check for updates) — v0 only does four blocks: theme / default agent and model / data directory / about.
+- **Shell-side subagent capabilities**: do not create / orchestrate subagents shell-side; **"talk directly to a subagent" is confirmed unsupported by Claude Code 2.1.357** (one-shot subagent, no addressed input / separate resume), v0 has no conversation entry; the main session can continue to let the main agent dispatch another one.
 
 ---
 
-## 3. 核心用户旅程与极简 UI 原则（摘要，全文与文案见 experience.md）
+## 3. Core user journey and minimal UI principles (summary, full text and copy in experience.md)
 
-**一条主线**：项目 → 多个会话（多轮线程）→ 每轮一次 agent 运行；**每个画面只有一个主按钮**。
+**One main line**: project → multiple sessions (multi-turn threads) → one agent run per turn; **each screen has exactly one primary button**.
 
-| 步骤 | 用户做什么 | 看到什么 | 主按钮 |
+| Step | What the user does | What they see | Primary button |
 | --- | --- | --- | --- |
-| J1 打开 | — | 有项目 → 最近项目的会话列表；无项目 → 空状态「选一个本地代码目录，我会记住它。」 | 添加项目（无项目时） |
-| J2 添加项目（仅首次 / 加新） | 选一个本地目录 | 识别项目名；记住默认 agent；进入项目 | 添加项目 |
-| J3 新建会话 | 点「新建会话」，写一句话目标，选外部 agent（默认已选，可改） | 目标输入框 + agent 选择（当前 Claude Code + Codex；DSH 待接入）；无计划卡、无验证命令、无步数 / 时间 | 新建会话 → 开始 |
-| J4 第 1 轮运行中 | 可随时「停止」；也可以在底部输入框**追加对话**（仅支持追加的 agent，如 Claude Code；Codex 运行中输入禁用并提示） | 状态行「运行中 · 第 1 轮 · 工作了 0:42」+ **实时过程默认展开**（可收起，work run 默认折叠）；追加的消息进**输入框上方 tray**（默认「等待发送」，可切直送） | 发送 · 状态条上的停止（次按钮） |
-| J5 轮结束 | — | **已结束默认折叠**：最终输出（Markdown 渲染）→ 结果行（`已完成 · 工作了 X · 改动 N 个文件 · 命令 N 条`）；点结果行 /「查看过程」展开；「本轮改动 · N 个文件 +X −Y」默认折叠、按文件 rollup；agent 自测输出（标「agent 自报输出，非独立验证」） | 发送（续聊输入框）/ 导出 patch（会话头部次按钮） |
-| J6 续聊（第 2、3… 轮） | 在底部输入框接着发下一句（空闲直接发；运行中进 tray，默认排队在本轮结束后逐条发，可切直送） | 新一轮拼在时间线下方；状态行「运行中 · 第 2 轮」；resume 同一 agent 会话，上下文延续；停止时 tray 显示「队列已暂停 · N 条未发送」+ 全部继续 / 全部清除 | 发送 · 停止 |
-| J7 留档与导出 | 回看会话 / 导出 patch | 会话列表按项目分组（标题 · agent · 轮数 · 时间 · 状态）；重开看到每轮输出 / diff / 状态；导出累计 patch | 导出 patch |
+| J1 Open | — | Projects exist → session list of recent projects; no projects → empty state "Pick a local code directory, I'll remember it." | Add project (when no projects) |
+| J2 Add project (first time / adding new only) | Pick a local directory | Project name detected; default agent remembered; enter project | Add project |
+| J3 New session | Click "New session", write a one-sentence goal, pick an external agent (pre-selected by default, changeable) | Goal input + agent selection (currently Claude Code + Codex; DSH pending integration); no plan card, no verification command, no step / time budget | New session → Start |
+| J4 Turn 1 running | Can "Stop" at any time; can also **append to the conversation** in the bottom input box (only for agents supporting appending, e.g. Claude Code; disabled with notice while Codex runs) | Status line "Running · Turn 1 · worked 0:42" + **real-time process expanded by default** (collapsible, work run collapsed by default); appended messages go into the **tray above the input box** (default "Waiting to send", switchable to direct send) | Send · Stop on the status bar (secondary button) |
+| J5 Turn ends | — | **Ended turns collapsed by default**: final output (Markdown rendered) → result line (`Completed · worked X · N files changed · N commands`); click result line / "View process" to expand; "Changes in this turn · N files +X −Y" collapsed by default, per-file rollup; agent self-test output (labeled "agent self-reported output, not independent verification") | Send (follow-up input box) / Export patch (secondary button in session header) |
+| J6 Follow-up (turns 2, 3…) | Continue sending the next sentence in the bottom input box (sent directly when idle; enters tray while running, queued by default and sent one by one after the turn ends, switchable to direct send) | New turn appended below the timeline; status line "Running · Turn 2"; resumes the same agent session with context carried over; on stop, the tray shows "Queue paused · N unsent" + Resume all / Clear all | Send · Stop |
+| J7 Archive and export | Review the session / export a patch | Session list grouped by project (title · agent · turns · time · status); reopening shows each turn's output / diff / status; export cumulative patch | Export patch |
 
-**极简 UI 原则（可验收）**：
-1. **每个画面唯一主按钮 = 1**：无项目 →「添加项目」；项目无会话 →「新建会话」；新建会话页 →「开始」；会话页（无论运行中还是空闲）→「发送」（续聊 / 追加对话）；运行中状态条上的「停止」、会话头部的「导出 patch」是次按钮，不算主按钮；侧栏导航不算主操作。
-2. **默认即最优**：agent 记住上次 / 项目默认；不设预算项、不问步数 / 时间 / 验证命令。
-3. **只露三件事**：给 agent 什么、它正在 / 做了什么、留下什么。已结束的轮默认只露最终输出；过程完整留档在「查看过程」里、可一键展开；不美化、不隐藏（展开后如实完整）；agent 自测输出明确标注非独立验证。
-4. **会话是线程，不是聊天框**：时间线只拼「用户消息 + 最终输出 + 结果行」；不做换模型 / 系统提示词 / 分支 / 重生成；运行中可追加对话——消息进输入区 tray，默认排队（本轮结束后逐条自动发），可切直送；不打断、不重排 agent 内部策略。
-5. **默认视图克制**：已结束的轮默认只显示 最终输出（Markdown）→ 结果行；运行中的轮默认展开实时过程；用户消息与错误不折叠；「查看过程」按 work run 分类计数、内部组默认折叠；展开状态按会话记忆、历史会话默认折叠；最终输出只出现一次。
-5b. **交互细节对齐 Orca 聊天 UI 规范（详见 experience.md）**：左栏持久化折叠与最后选中、状态点优先级 失败 > 运行中 > 已停止 > 已完成、未查看加粗、新会话自动展开项目、>50 条虚拟化；自动滚动贴底跟随 / 上滚脱离 +「↓ 回到最新」；`Enter` 发送、`Shift+Enter` 换行、输入法 composing 不提交、`Ctrl/⌘+Enter` 切换排队 / 直送、`⌘/Ctrl+N` / `⌘/Ctrl+.` / `⌘/Ctrl+Shift+E`；复制 1.5 秒内联 ✓ 无 toast；发送 / 停止按钮 200ms 后才转 spinner；失败、未知结束、续聊失败、agent 限流各有文案；桌面通知只在窗口不在前台时发。
-6. **壳不添戏**：不加计划卡、不加步骤编排、不给"验证通过"之类的壳自己的结论；状态只用 运行中 / 已完成 / 失败 / 已停止。
-7. **对外动作必停一次**：LOOM 自身不 commit / push / 合并 / 部署；导出 patch 是唯一出口。
-8. **状态与文本呈现用句子说清**：不出现错误码；界面不暴露内部实现术语；**agent 消息 / 最终输出按 Markdown 渲染显示（不露原始标记），用户消息纯文本保留换行，diff / patch / 命令输出等宽纯文本**；不加装饰、不做文件树；左栏只有项目与会话（项目 → 会话可展开树）。
-9. **桌面性能就是体验**：冷启动、内存 / 资源占用、操作响应、输出流延迟、本地目录访问与快捷键都有可测预算（建议值见 experience.md），超预算视为体验缺陷；agent 运行在后台继续、切走 / 最小化不中断、轮结束 / 失败 / 停止有系统通知；代码只在本机读写。
+**Minimal UI principles (acceptance-ready)**:
+1. **Exactly one primary button per screen = 1**: no projects → "Add project"; project has no sessions → "New session"; new session page → "Start"; session page (running or idle) → "Send" (follow-up / append); "Stop" on the running status bar and "Export patch" in the session header are secondary buttons and don't count as primary; sidebar navigation doesn't count as a primary action.
+2. **Default is optimal**: the agent remembers last time / project default; no budget fields, don't ask for steps / time / verification command.
+3. **Show only three things**: what you gave the agent, what it is doing / did, and what it leaves behind. Ended turns show only final output by default; the full process is archived under "View process" and one-click expandable; no beautification, no hiding (complete and faithful once expanded); agent self-test output is clearly labeled as not independent verification.
+4. **A session is a thread, not a chat box**: the timeline only stitches "user message + final output + result line"; no model switching / system prompts / branching / regeneration; during a run, the conversation can be appended to — messages enter the input-area tray, queued by default (auto-sent one by one after the turn ends), switchable to direct send; no interruption, no rearranging the agent's internal strategy.
+5. **Restrained default view**: ended turns show only final output (Markdown) → result line by default; running turns expand the real-time process by default; user messages and errors are not collapsed; "View process" counts by work run category, inner groups collapsed by default; expansion state remembered per session, historical sessions collapsed by default; final output appears only once.
+5b. **Interaction details aligned with Orca chat UI spec (details in experience.md)**: left sidebar persisted collapse and last selection, status dot priority Failed > Running > Stopped > Completed, unviewed bold, new session auto-expands the project, virtualization above 50 items; auto-scroll sticky-follows at bottom / detaches on scroll up + "↓ Back to latest"; `Enter` sends, `Shift+Enter` newline, IME composing does not submit, `Ctrl/⌘+Enter` toggles queue / direct send, `⌘/Ctrl+N` / `⌘/Ctrl+.` / `⌘/Ctrl+Shift+E`; copy shows an inline ✓ within 1.5 seconds, no toast; send / stop buttons turn into a spinner only after 200ms; distinct copy for failure, unknown end, follow-up failure, and agent rate limiting; desktop notifications only when the window is not in the foreground.
+6. **The shell adds no drama**: no plan cards, no step orchestration, no shell-generated conclusions like "verification passed"; status uses only Running / Completed / Failed / Stopped.
+7. **Outward actions always stop once**: LOOM itself does not commit / push / merge / deploy; exporting a patch is the only exit.
+8. **States and text are stated clearly in sentences**: no error codes; the interface doesn't expose internal implementation terms; **agent messages / final output are displayed as rendered Markdown (no raw markup), user messages are plain text with line breaks preserved, diff / patch / command output are monospace plain text**; no decoration, no file tree; the left sidebar only has projects and sessions (project → session expandable tree).
+9. **Desktop performance is experience**: cold start, memory / resource usage, responsiveness, output stream latency, local directory access, and shortcuts all have measurable budgets (suggested values in experience.md), and exceeding them counts as an experience defect; agent runs continue in the background, switching away / minimizing does not interrupt it, turn end / failure / stop trigger a system notification; code is only read/written locally.
 
-体验验收逐条清单见 `docs/experience.md`（QA 直接勾）。
-
----
-
-## 4. 成功指标（摘要，定义 / 埋点 / 否决线见 metrics.md）
-
-**内测**：5-8 名目标用户，每人 ≥ 3 个会话（含续聊），至少 2 名用户用过 ≥ 2 种 agent，周期 2 周。
-
-- **北极星**：每周被用户接受的有用会话数（用户标记「接受 / 已用」或导出 patch，且会话累计有实际改动）。目标：第 2 周人均 ≥ 2 个会话 / 周。
-- **首个有用会话时间**：首次打开（含首次添加项目）→ 第一个被接受会话的中位数；拆成**首轮壳操作时长**与 **agent 执行时长**分别报告；C1 小任务端到端参考 ≤ 10 分钟；首轮壳操作时长中位数 ≤ 1 分钟（否决线 > 3 分钟）。
-- **续聊与运行中追加**：多轮会话占比（轮数 ≥ 2 的会话 ÷ 会话数）≥ 40%；平均轮数 ≥ 1.5 轮 / 会话；**续聊成功率**：续聊轮（第 2 轮起）正常完成（已完成）的比例 ≥ 70%，且因上下文丢失 / resume 失败导致的失败轮次 = 0（硬指标）；**运行中追加消息送达率**：运行中发送的消息中成功「已送达」（直送进当前轮或排队离队成下一轮）的比例 ≥ 95%（用户主动撤回 / 清除的除外），发送失败可重试、不得静默丢失；续聊壳操作时长 ≤ 30 秒、续聊轮人工操作数 ≤ 2 次。
-- **会话被接受率**：被接受会话 ÷ 已结束会话 ≥ 70%，并按 agent 分列；agent 正常完成率（已完成轮 ÷ 已结束轮）只观测、分 agent 列。
-- **每会话手填字段数 = 0**（除首轮一句话目标；agent 有默认）。
-- **人工操作数**：新会话 ≤ 3 次（新建会话 + 开始 + 导出 / 标记接受；首次含添加项目 ≤ 5 次）；续聊轮 ≤ 2 次。
-- **留档完整率**：会话可回看且每轮 events / meta / agent 完整输出 / 本轮 diff / patch 全部齐备的比例 100%。
-- **停止有效**：点「停止」后 ≤ 3 秒终止当前轮 agent 进程、不再产生新改动、已产生改动仍可查看与导出。
-- **实时展示**：agent 输出到界面显示 P50 ≤ 500 毫秒、P95 ≤ 2 秒（建议值，待实测）。
-- **无越界写入 / 无自动提交**：事后 diff 观察——改动文件全部在项目目录内、且无 commit / push 的会话比例 100%（agent 权限配置 + 事后 diff 观察，非 LOOM 拦截门）。
-- **留存信号**：第 2 周仍完成 ≥ 2 个会话的用户 ≥ 50%；7 日内做第 2 个会话的 ≥ 60%。
-- **否决线**：第 2 周人均有用会话 < 1；或首轮壳操作时长中位数 > 3 分钟；或会话被接受率 < 50%；或 ≥ 60% 的达标用户自述"还不如直接用 agent 自己的界面 / 终端"；或留档抽查不完整；或续聊轮出现 ≥ 2 次上下文丢失 / resume 失败。
+The per-item experience acceptance checklist is in `docs/experience.md` (QA ticks it directly).
 
 ---
 
-## 5. 独立意见（一页）
+## 4. Success metrics (summary, definitions / instrumentation / kill criteria in metrics.md)
 
-**结论：按老板定调做——项目 → 多会话（多轮对话线程）→ 每轮一次外部 agent；壳只包装 / 展示 / 留档。之前「agent 负责写、LOOM 负责敢交」的价值主张作废。**
+**Internal trial**: 5–8 target users, ≥ 3 sessions each (including follow-ups), at least 2 users having used ≥ 2 kinds of agents, 2-week period.
 
-- **壳的价值如实写（不夸大）**：
-  1. **统一工作台**：左侧项目（工作区，选一次目录就记住）→ 项目内多个会话 → 每个会话一个外部 agent → 一句话开新会话，会话里可续聊；
-  2. **会话是连续的**：续聊 resume 同一个外部 agent 会话、上下文延续，每轮都拼在同一条时间线上；
-  3. **过程与结果一个地方看**：实时展示 agent 过程；每轮结束一页看本轮 diff 与 agent 自己的测试输出；
-  4. **留档**：会话历史、每轮输出 / 改动 / diff、导出 patch 按项目保存、可回看可接着聊；
-  5. **跨 agent 统一入口与记录**：同一项目下不同会话可用不同 agent，记录并排展示（不评分、不编排）；
-  6. **不自动提交**：LOOM 自身不 commit / push，只导出 patch。
-- **不夸大**：LOOM 不自研 agent、不设步数 / 时间、不控重试、不产生独立验证结论、不保证 agent 的改动正确；agent 自测只作为输出展示，不能冒充 LOOM 的独立验证。
-- **最大风险 / 最强反对意见（原样记录，不删）**：
-  1. 「就是套壳，注定被原生 UI 覆盖。」
-  2. 「壳很容易被 Claude Code / Codex 原生 UI 覆盖。」
-  3. 「只展示不留独立验证，壳和 agent 自带的终端 / 会话历史差不了多少——用户为什么要多开一个软件？」
-  4. 「跨 agent 统一入口是极客需求：大多数人只用惯一个 agent，没人看跨 agent 对比。」
-  5. 「口径被老板一轮轮反馈改来改去，团队一直在写文档而不是验证需求。」
-  6. 「多轮会话会让壳更像聊天框，和 Claude Code 原生 REPL 重叠。」
-  7. 「把内部调用默认折叠，用户就不知道 agent 到底干了什么，出了事要展开才看得见；运行中让人追加消息可能把 agent 的上下文和当前任务搞乱。」
-- **回应**：壳不跟 agent 原生能力比拼执行与展示，只取胜在"跨 agent + 留档 + 每轮 diff 审阅 + 不自动提交 + 导出 patch"的组合；多轮会话只做"同一 agent 上下文延续 + 每轮结果卡留档"，不做换模型 / 系统提示词 / 分支等通用聊天能力，因此不是聊天框、也不复制 REPL。内部活动默认折叠不等于藏起来——每轮都有「查看过程」一键展开完整记录，且留档就是完整留档；运行中追加消息直送由 agent 能力决定，不支持就排队在本轮结束后自动发，不打断当前轮、不乱改上下文。正因护城河薄，2 周内测必须回答两件事——用户会不会回来做第二个会话、会不会在同会话里续聊并回看历史；若多数用户只用单一 agent、从不续聊也不回看历史，壳的价值主张不成立，应收窄或停，不再加功能。
-- **一条建议**：一期只做「项目 → 多会话 → 选外部 agent → 一句话开首轮 → 底部输入框续聊 → 每轮 diff + agent 自测输出 → 留档 → 导出 patch」这一条；至少让 2 种 agent 在同一个真实项目上各跑 2-3 个会话，其中一半会话要有 ≥ 2 轮续聊，直接检验上下文延续与续聊体验是否是壳的真价值。
+- **North star**: number of useful sessions accepted by the user per week (user marks "accept / used" or exports a patch, and the session has cumulative actual changes). Target: week 2 average ≥ 2 sessions / week per user.
+- **Time to first useful session**: from first open (including first adding a project) → median of the first accepted session; reported separately as **first-turn shell operation time** and **agent execution time**; C1 small-task end-to-end reference ≤ 10 minutes; first-turn shell operation time median ≤ 1 minute (kill line > 3 minutes).
+- **Follow-ups and in-run appending**: multi-turn session share (sessions with turns ≥ 2 ÷ sessions) ≥ 40%; average turns ≥ 1.5 turns / session; **follow-up success rate**: proportion of follow-up turns (turn 2 onward) that complete normally (completed) ≥ 70%, and failed turns caused by lost context / resume failure = 0 (hard metric); **in-run appended message delivery rate**: among messages sent while running, the proportion successfully "delivered" (direct-sent into the current turn or left the queue to become the next turn) ≥ 95% (excluding user-initiated withdrawals / clears), send failures retryable and never silently lost; follow-up shell operation time ≤ 30 seconds, manual operations per follow-up turn ≤ 2.
+- **Session acceptance rate**: accepted sessions ÷ ended sessions ≥ 70%, broken down by agent; agent normal completion rate (completed turns ÷ ended turns) observed only, listed by agent.
+- **Manually filled fields per session = 0** (other than the first-turn one-sentence goal; the agent has a default).
+- **Manual operations**: new session ≤ 3 (new session + start + export / mark accepted; first time including add project ≤ 5); follow-up turn ≤ 2.
+- **Archive completeness rate**: proportion of sessions that are reviewable with every turn's events / meta / full agent output / this turn's diff / patch all present = 100%.
+- **Stop is effective**: within ≤ 3 seconds after clicking "Stop", the current turn's agent process is terminated, no new changes are produced, and already-produced changes remain viewable and exportable.
+- **Real-time display**: agent output to interface display P50 ≤ 500 ms, P95 ≤ 2 s (suggested values, to be measured).
+- **No out-of-bounds writes / no auto-commit**: post-hoc diff observation — proportion of sessions whose changed files are all inside the project directory and with no commit / push = 100% (agent permission configuration + post-hoc diff observation, not a LOOM interception gate).
+- **Retention signals**: users still completing ≥ 2 sessions in week 2 ≥ 50%; users doing a 2nd session within 7 days ≥ 60%.
+- **Kill lines**: week 2 average useful sessions < 1; or first-turn shell operation time median > 3 minutes; or session acceptance rate < 50%; or ≥ 60% of qualified users say "I'd be better off using the agent's own interface / terminal"; or archive spot-checks incomplete; or follow-up turns show ≥ 2 lost contexts / resume failures.
 
 ---
 
-## 附录 A：后续候选（明确不在 v0，跑通一期后再评估）
+## 5. Independent opinion (one page)
 
-- 非 code 场景、外部 connector、S1/S2/S3 等全部延后。
-- 分支 / 重生成 / 系统提示词 / 换模型等通用聊天能力——不在当前口径。
-- 用户自定义上限、多 agent 协作、独立验证（若未来重提，需老板重新拍板）——均不在当前口径。
-- 进入条件：一期通过 metrics.md 的去留决定，且内测用户明确提出同类第二个真实需求。
+**Conclusion: follow the owner's decision — project → multiple sessions (multi-turn conversation threads) → one external agent per turn; the shell only wraps / displays / archives. The previous value proposition "the agent writes, LOOM dares to deliver" is void.**
 
-## 附录 B：术语与旧口径清理表（2026-12-30 定稿 + 多轮会话修订）
+- **State the shell's value honestly (no overclaiming)**:
+  1. **Unified workbench**: projects on the left (workspace, pick a directory once and it's remembered) → multiple sessions inside a project → one external agent per session → open a new session with one sentence, continue chatting in the session;
+  2. **Sessions are continuous**: follow-ups resume the same external agent session with context carried over, and every turn stitches onto the same timeline;
+  3. **Process and results in one place**: show the agent's process in real time; at the end of each turn, see this turn's diff and the agent's own test output on one page;
+  4. **Archive**: session history, per-turn output / changes / diff, and exported patches are saved per project, reviewable and resumable;
+  5. **Unified cross-agent entry point and records**: different sessions under the same project can use different agents, recorded and shown side by side (no scoring, no orchestration);
+  6. **No auto-commit**: LOOM itself does not commit / push, it only exports patches.
+- **No overclaiming**: LOOM does not build its own agent, does not set step / time budgets, does not control retries, does not produce independent verification conclusions, and does not guarantee the correctness of the agent's changes; the agent's self-test is only shown as output and cannot masquerade as independent LOOM verification.
+- **Biggest risks / strongest objections (recorded verbatim, not deleted)**:
+  1. "It's just a wrapper; it's doomed to be covered by the native UI."
+  2. "The shell is easily subsumed by Claude Code / Codex native UIs."
+  3. "Showing only without independent verification, the shell isn't much different from the agent's built-in terminal / session history — why would users open another app?"
+  4. "A unified cross-agent entry point is a geek need: most people get used to just one agent, nobody looks at cross-agent comparison."
+  5. "The definition keeps being changed by the owner's round after round of feedback; the team keeps writing docs instead of validating demand."
+  6. "Multi-turn sessions make the shell feel more like a chat box, overlapping with Claude Code's native REPL."
+  7. "Collapsing internal calls by default means users don't know what the agent actually did, and have to expand to see it when something goes wrong; letting people append messages during a run may mess up the agent's context and current task."
+- **Response**: the shell doesn't compete with agents' native capabilities on execution and display; it only wins on the combination of "cross-agent + archive + per-turn diff review + no auto-commit + export patch"; multi-turn sessions only do "same-agent context carry-over + per-turn result card archive", not model switching / system prompts / branching and other general chat capabilities, so it is not a chat box and does not copy the REPL. Collapsing internal activity by default does not mean hiding it — every turn has "View process" to expand the full record with one click, and the archive is a complete archive; whether appending during a run is sent directly depends on agent capability, and if unsupported it queues and auto-sends after the turn ends, without interrupting the current turn or scrambling the context. Precisely because the moat is thin, the 2-week internal trial must answer two things — will users come back for a second session, and will they continue chatting in the same session and review history; if most users only use a single agent and never continue or review history, the shell's value proposition doesn't hold and should be narrowed or stopped, not expanded with features.
+- **One recommendation**: phase 1 only does the single line "project → multiple sessions → pick external agent → one sentence to start the first turn → bottom input box to continue → per-turn diff + agent's own test output → archive → export patch"; at minimum have 2 kinds of agents each run 2–3 sessions on the same real project, with half of those sessions having ≥ 2 follow-up turns, to directly test whether context carry-over and the follow-up experience are the shell's real value.
 
-| 旧文案 / 状态词（已作废） | 替换为 |
+---
+
+## Appendix A: Future candidates (explicitly not in v0, evaluate after phase 1 works)
+
+- Non-code scenarios, external connectors, S1/S2/S3 and the rest are all deferred.
+- Branching / regeneration / system prompts / model switching and other general chat capabilities — not in the current definition.
+- User-defined caps, multi-agent collaboration, independent verification (if revisited in the future, the owner must decide again) — none in the current definition.
+- Entry condition: phase 1 passes the go/no-go decision in metrics.md, and internal trial users explicitly raise a second real need of the same kind.
+
+## Appendix B: Terminology and old-definition cleanup table (finalized 2026-12-30 + multi-turn session revision)
+
+| Old copy / status word (void) | Replaced by |
 | --- | --- |
-| 「会话 = 一次性任务」「不做自由聊天 / 多轮对话」「无自由聊天输入框」 | 会话 = 多轮对话线程（session）；会话页底部有续聊输入框；仍不做换模型 / 系统提示词 / 分支 / 重生成等通用聊天能力 |
-| 任务 / 任务会话（作为一次执行） | 会话（session）内含多轮；每次执行叫「第 N 轮」（turn / run）；左栏为「项目 → 会话」可展开树，项目下可有多个会话 |
-| agent 输出原样纯文本直出 | agent 输出的 Markdown（消息 / 摘要）渲染后显示，不露原始标记；用户消息纯文本保留换行；diff / patch / 命令输出等宽纯文本 |
-| 实现步 / 实现者 / 实现者 LLM / 「执行者正在改 price.py」 | 外部 agent 运行 / 「agent 正在运行」+ 实时 agent 输出流 |
-| 验证步 / 验证者 / 确定性验证命令 / 独立验证步 / 验证面板 / 复跑验证 / 验证命令输入 | 删除 LOOM 验证门；改为「agent 自测输出（agent 自报，非独立验证）」，只展示与留档 |
-| 「验证通过」/ 验证通过徽章 / 直接接受率 / 验证可信 / 验证覆盖率 / 独立验证通过率 | 删除；改为 轮状态「已完成 / 失败 / 已停止」与「会话被接受率」 |
-| 验证失败自动带错误回实现步（≤ 2 轮）/ 自动重试有效率 | 删除；轮状态「失败」即停，可在底部输入框接着说或新建会话（用户发起） |
-| 预算 / 步数 / 时间上限 / 停滞检测 / 无进展超时 / 步数软上限 / 10 分钟 / 200 步 | 全部删除；LOOM 不设预算，只显示已运行时间（只读） |
-| 默认 2 步 / 计划卡 / 改一下计划 / 计划编辑 | 删除；会话不做计划卡 |
-| 单步可控 / 改一句再跑 / 重跑这步 / 单步展开 / 暂停 | 删除；只保留「停止」与续聊输入框 |
-| 目录边界拦截 / 目录外拦截 / 越界即拦 | 改为「事后 diff 展示 + 外部 agent 自身权限配置」 |
-| 多 agent 分工 / 双 LLM bot / 三内置角色 / 多 agent 编排 | 删除；一期一个会话绑定一个用户选的外部 agent |
-| 「再跑一次」按钮 | 改为会话底部续聊输入框（紧接着刚才的上下文）；要换 agent 则新建会话 |
-| 状态词：待跑 / 进行中 / 待确认 / 已完成（验证通过） | 统一为：**运行中（第 N 轮）/ 已完成 / 失败 / 已停止**（空：无项目 / 项目无会话；续聊恢复失败单列） |
-| 「运行中不可发下一句 / 输入框暂不可用 / 这一轮还在跑，结束后可以继续」 | 会话页底部输入框始终可用；运行中发送的消息进输入框上方队列 tray，默认排队、可切直送（见 In #5） |
-| 时间线默认平铺 agent 全部活动 / 实时输出流全量上屏作为默认视图 | 已结束的轮默认折叠为 最终输出 → 结果行（点击展开）；运行中的轮默认展开实时过程；用户消息与错误不折叠；「查看过程」按 work run 分类计数、内部组默认折叠；最终输出只出现一次（流式预览去重） |
-| 主按钮：会话运行中 →「停止」 | 会话页（运行中或空闲）主按钮都是「发送」（续聊 / 追加对话）；「停止」为运行中状态条上的次按钮；「导出 patch」为会话头部次按钮 |
-| 运行中追加消息气泡在时间线里（「排队中 · 本轮结束后自动发送」）；停止后退回输入框 | 消息先进输入框上方**队列 tray**、不进时间线；默认排队可切直送；状态 等待发送 / 发送中… / 已送达 / 发送失败 · 重试 / 已撤回 / 已返回 · 未发送；卡操作 发送现在 / 编辑 / 删除 / 重试；停止 → 队列暂停 `队列已暂停 · N 条未发送` + 全部继续 / 全部清除 |
-| 运行中默认只显示状态行；已结束轮默认显示 用户消息 → 最终输出 → 结果行 | 已结束的轮默认折叠为 最终输出 → 结果行（点击展开）；运行中的轮默认展开实时过程；用户消息与错误始终不折叠；「查看过程」按 work run 分类计数、输出截断按需展开；「本轮改动」diff 卡默认折叠、按文件 rollup；流式预览去重 |
-| 追加消息「已送达」= 发给 agent | 「已送达」= 离队发出（直送进入当前轮，或排队成为下一轮用户消息）；发送失败保留卡可重试 |
-| 默认界面暴露 run_id / 退出码 / 原始 approval 命令 / 权限档长句 | 不进默认界面；状态用「已完成 / 失败 / 已停止」人话 + 语义色 badge，退出码与原始命令折叠在查看过程 / 详情；权限档改人话档位（可改文件并运行命令 / 只读查看 / 完全访问（谨慎）） |
-| 会话头：带框标题输入框 +「改标题」+ 密集元信息行 | 会话标题最多两行（hover 铅笔就地编辑）+ 一行摘要（状态 badge + agent · 轮数 · 时间）；目录 / 权限 / run 元数据收进「⋯ → 详情」 |
-| 左栏项目行裸「＋」新建 | 「新会话」按钮（图标 + 文案或带 tooltip 的图标按钮）；会话行固定两行：状态点 + 标题 / 时间 · 轮数 |
+| "Session = one-off task" / "No free chat / multi-turn conversation" / "No free chat input box" | Session = multi-turn conversation thread (session); the bottom of the session page has a follow-up input box; still no model switching / system prompts / branching / regeneration and other general chat capabilities |
+| Task / task session (as one execution) | A session (session) contains multiple turns; each execution is called "Turn N" (turn / run); the left sidebar is a "project → session" expandable tree, and a project can have multiple sessions |
+| Agent output shown raw as plain text | Agent Markdown output (messages / summaries) is rendered before display, no raw markup; user messages are plain text with line breaks preserved; diff / patch / command output are monospace plain text |
+| Implementation step / implementer / implementer LLM / "the executor is editing price.py" | External agent run / "the agent is running" + real-time agent output stream |
+| Verification step / verifier / deterministic verification command / independent verification step / verification panel / rerun verification / verification command input | Remove the LOOM verification gate; replace with "agent self-test output (agent self-reported, not independent verification)", display and archive only |
+| "Verification passed" / verification-passed badge / direct acceptance rate / verification trustworthiness / verification coverage / independent verification pass rate | Remove; replace with turn status "Completed / Failed / Stopped" and "session acceptance rate" |
+| Auto-feed verification failure with error back to implementation step (≤ 2 turns) / auto-retry effectiveness rate | Remove; turn status "Failed" stops, you can continue in the bottom input box or create a new session (user-initiated) |
+| Budget / step count / time cap / stall detection / no-progress timeout / step soft cap / 10 minutes / 200 steps | All removed; LOOM sets no budget, only shows elapsed time (read-only) |
+| Default 2 steps / plan card / edit the plan / plan editing | Remove; sessions have no plan card |
+| Single-step control / edit a sentence and rerun / rerun this step / single-step expand / pause | Remove; keep only "Stop" and the follow-up input box |
+| Directory boundary interception / out-of-directory interception / block on out-of-bounds | Change to "post-hoc diff display + the external agent's own permission configuration" |
+| Multi-agent division of labor / dual-LLM bot / three built-in roles / multi-agent orchestration | Remove; phase 1 binds one session to one user-selected external agent |
+| "Run again" button | Change to the session bottom follow-up input box (continuing the context just now); to change agents, create a new session |
+| Status words: pending / in progress / awaiting confirmation / completed (verification passed) | Unify to: **Running (turn N) / Completed / Failed / Stopped** (empty: no projects / project has no sessions; follow-up resume failure listed separately) |
+| "Cannot send the next sentence while running / input box temporarily unavailable / this turn is still running, you can continue after it ends" | The session bottom input box is always available; messages sent while running enter the queue tray above the input box, queued by default, switchable to direct send (see In #5) |
+| Timeline by default lays out all agent activity flat / real-time output stream fully on screen as the default view | Ended turns collapse to final output → result line by default (click to expand); running turns expand the real-time process by default; user messages and errors are not collapsed; "View process" counts by work run category, inner groups collapsed by default; final output appears only once (streaming preview dedup) |
+| Primary button: session running → "Stop" | On the session page (running or idle) the primary button is always "Send" (follow-up / append); "Stop" is a secondary button on the running status bar; "Export patch" is a secondary button in the session header |
+| In-run appended message bubbles appear in the timeline ("Queued · auto-sent after this turn ends"); returned to the input box after stop | Messages first enter the **queue tray** above the input box, not the timeline; queued by default, switchable to direct send; states Waiting to send / Sending… / Delivered / Send failed · retry / Cancelled / Returned · not sent; card actions Send now / Edit / Delete / Retry; stop → queue paused `Queue paused · N unsent` + Resume all / Clear all |
+| Running shows only the status line by default; ended turns show user message → final output → result line by default | Ended turns collapse to final output → result line by default (click to expand); running turns expand the real-time process by default; user messages and errors are never collapsed; "View process" counts by work run category, output truncated and expandable on demand; "Changes in this turn" diff card collapsed by default, per-file rollup; streaming preview dedup |
+| Appended message "Delivered" = sent to the agent | "Delivered" = left the queue and sent (direct-sent into the current turn, or queued to become the next turn's user message); send failure keeps the card and is retryable |
+| Default interface exposes run_id / exit code / raw approval command / long permission-profile sentences | Not in the default interface; status uses plain-language "Completed / Failed / Stopped" + semantic color badge, exit code and raw command collapsed under View process / details; permission profiles use plain-language levels (Can edit files and run commands / Read-only viewing / Full access (caution)) |
+| Session header: boxed title input + "Rename" + dense metadata row | Session title max two lines (hover pencil for inline editing) + one summary line (status badge + agent · turns · time); directory / permission / run metadata tucked into "⋯ → Details" |
+| Left sidebar project row bare "＋" for new | "New session" button (icon + label, or icon button with tooltip); session rows fixed two lines: status dot + title / time · turns |

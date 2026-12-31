@@ -76,27 +76,27 @@ export const capabilities = Object.freeze({
 export const permissionProfiles = Object.freeze({
   default: Object.freeze({
     id: 'default',
-    label: '可改文件并运行命令',
-    description: '默认可改文件并运行命令，不弹审批；不是 OS 沙箱，命令可触达项目目录之外。',
+    label: 'Edit files and run commands',
+    description: 'Edit files and run commands by default without approval prompts; not an OS sandbox, so commands can reach outside the project directory.',
     isSandbox: false,
   }),
   'read-only': Object.freeze({
     id: 'read-only',
-    label: '只读查看',
-    description: '只能读取和检索文件，不能修改文件，也不能执行命令。',
+    label: 'Read-only',
+    description: 'Can only read and search files; cannot modify files or run commands.',
     isSandbox: false,
   }),
   'full-access': Object.freeze({
     id: 'full-access',
-    label: '完全访问（谨慎）',
-    description: '跳过全部权限检查；仅对明确授权的任务显式开启。',
+    label: 'Full access (use with care)',
+    description: 'Skips all permission checks; enable explicitly only for tasks with clear authorization.',
     isSandbox: false,
   }),
 });
 
 /** Static model list used when SDK supportedModels() is unavailable. */
 export const FALLBACK_MODELS = Object.freeze([
-  Object.freeze({ value: null, displayName: '默认模型', isDefault: true }),
+  Object.freeze({ value: null, displayName: 'Default model', isDefault: true }),
   Object.freeze({ value: 'sonnet', displayName: 'Sonnet' }),
   Object.freeze({ value: 'opus', displayName: 'Opus' }),
   Object.freeze({ value: 'haiku', displayName: 'Haiku' }),
@@ -177,7 +177,7 @@ export function normalizeModels(rawModels) {
   }
   if (out.length === 0) return null;
   if (!hasDefault) {
-    out.unshift({ value: null, displayName: '默认模型', isDefault: true });
+    out.unshift({ value: null, displayName: 'Default model', isDefault: true });
   }
   return out;
 }
@@ -567,7 +567,7 @@ export function createReadOnlyPermissionHandler({ onActivity } = {}) {
     if (allowed) return { behavior: 'allow', updatedInput: safeInput };
     return {
       behavior: 'deny',
-      message: `只读查看模式不允许使用 ${toolName}：只能读取和检索文件，不能修改文件或执行命令。`,
+      message: `Read-only mode does not allow ${toolName}: you can only read and search files; you cannot modify files or run commands.`,
     };
   };
 }
@@ -749,8 +749,8 @@ export function createEventNormalizer({ onEvent, artifactsDir = null, sessionId:
       };
       if (subagentType) detail.subagentType = subagentType;
       if (runInBackground !== null) detail.runInBackground = runInBackground;
-      const label = description || (subagentType ? `子代理（${subagentType}）` : '子代理');
-      emitActivity('subagent', shorten(`子代理：${label}`, 240), detail, { parentToolUseId: parent, toolUseId });
+      const label = description || (subagentType ? `Subagent (${subagentType})` : 'Subagent');
+      emitActivity('subagent', shorten(`Subagent: ${label}`, 240), detail, { parentToolUseId: parent, toolUseId });
       return;
     }
 

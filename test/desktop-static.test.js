@@ -69,7 +69,7 @@ test('desktop icon + error page carry LOOM branding (no BATON)', () => {
   assert.equal(ico.readUInt16LE(2), 1);
   assert.ok(ico.readUInt16LE(4) >= 5, 'ico has multiple sizes');
   const errPage = read('desktop/src-tauri/frontend/index.html');
-  assert.match(errPage, /LOOM 无法启动/);
+  assert.match(errPage, /LOOM could not start/);
   assert.doesNotMatch(errPage, /BATON/i);
 });
 
@@ -90,6 +90,17 @@ test('desktop build script stages production-only SDK without the 314MB platform
   assert.match(script, /'--installer'/);
   assert.ok(exists('desktop/licenses/NODE_LICENSE.txt'));
   assert.match(read('desktop/licenses/NODE_LICENSE.txt'), /Node\.js is licensed for use as follows/);
+});
+
+test('portable build is self-contained: manifest inside LOOM/ and English README/provenance', () => {
+  const script = read('scripts/build-desktop.mjs');
+  assert.match(script, /path\.join\(PORTABLE_DIR, 'build-manifest\.json'\)/, 'build-manifest.json is written inside the portable package');
+  assert.match(script, /path\.join\(PORTABLE_ROOT, 'build-manifest\.json'\)/, 'parent copy of build-manifest.json is retained');
+  assert.match(script, /SUMS_EXCLUDED = \['SHA256SUMS\.txt', 'build-manifest\.json'\]/, 'SHA256SUMS excludes itself and build-manifest.json');
+  assert.ok(script.includes('SHA256SUMS.txt in this directory'), 'README points to the same-directory SHA256SUMS.txt');
+  assert.ok(script.includes('build-manifest.json in this directory'), 'README points to the same-directory build-manifest.json');
+  assert.ok(script.includes("'LOOM portable (Windows x64)'"), 'portable README is English');
+  assert.ok(!/[\u4e00-\u9fff]/.test(script), 'build script output/templates are English-only');
 });
 
 test('desktop artifacts and runtime state are gitignored; start-loom.cmd still present', () => {

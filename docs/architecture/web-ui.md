@@ -1,131 +1,131 @@
-# LOOM 最小 Web UI 运行说明（D4–D6 / 契约 v0）
+# LOOM Minimal Web UI Run Guide (D4–D6 / Contract v0)
 
-状态：spike 运行说明（可逆实现，不是对外契约拍板）。零运行时依赖：`node:http` + 静态 HTML/CSS/JS（`src/web/`），绑定 `127.0.0.1`。
-事件模型见 `docs/architecture/run-event-model.md`。
+Status: spike run guide (reversible implementation, not an external contract decision). Zero runtime dependencies: `node:http` + static HTML/CSS/JS (`src/web/`), bound to `127.0.0.1`.
+For the event model see `docs/architecture/run-event-model.md`.
 
-## 1. 启动
+## 1. Starting
 
-要求：Node.js ≥ 24。
+Requirement: Node.js ≥ 24.
 
-### 1.1 真实 LLM（Anthropic Messages API 兼容）
+### 1.1 Real LLM (Anthropic Messages API compatible)
 
-环境变量（任选凭据一种）：
+Environment variables (choose one credential method):
 
-| 变量 | 说明 |
+| Variable | Description |
 |---|---|
-| `ANTHROPIC_BASE_URL` | 网关基地址，缺省 `https://api.anthropic.com`；请求发往 `{base}/v1/messages` |
-| `ANTHROPIC_AUTH_TOKEN` | 设置后使用 `Authorization: Bearer <token>` |
-| `ANTHROPIC_API_KEY` | 未设置 `ANTHROPIC_AUTH_TOKEN` 时使用 `x-api-key: <key>` |
-| `ANTHROPIC_MODEL` | 模型名；缺省回退 `ANTHROPIC_DEFAULT_SONNET_MODEL`（两者都缺则启动报配置错误） |
+| `ANTHROPIC_BASE_URL` | Gateway base URL, default `https://api.anthropic.com`; requests go to `{base}/v1/messages` |
+| `ANTHROPIC_AUTH_TOKEN` | When set, use `Authorization: Bearer <token>` |
+| `ANTHROPIC_API_KEY` | Used when `ANTHROPIC_AUTH_TOKEN` is not set, as `x-api-key: <key>` |
+| `ANTHROPIC_MODEL` | Model name; defaults back to `ANTHROPIC_DEFAULT_SONNET_MODEL` (if both are missing, startup reports a config error) |
 
-密钥不进代码/事件/日志/错误消息；模型名按契约记录在 `run.queued.provider.model`（供证据包/成本统计），UI 不展示。
+Keys do not go into code/events/logs/error messages; the model name is recorded per contract in `run.queued.provider.model` (for evidence packs/cost accounting), UI does not display it.
 
 ```bash
 node bin/loom.js serve --provider anthropic --port 3717 --data-dir .loom
-# 打开 http://127.0.0.1:3717
+# open http://127.0.0.1:3717
 ```
 
-可选默认预算：`--max-steps 20 --max-ms 600000 --tool-timeout-ms 30000`（单次任务可在页面里覆盖）。
+Optional default budgets: `--max-steps 20 --max-ms 600000 --tool-timeout-ms 30000` (single task can be overridden on the page).
 
-### 1.2 离线 / 演示（scripted provider）
+### 1.2 Offline / Demo (scripted provider)
 
 ```bash
-# script.json：确定性响应数组（每个请求一条）
+# script.json: deterministic response array (one per request)
 cat > script.json <<'EOF'
 [
   { "type": "tool_call", "name": "list_files", "arguments": {} },
   { "type": "tool_call", "name": "write_file", "arguments": { "path": "notes/hello.txt", "content": "hello loom" } },
-  { "type": "text", "text": "已写入 notes/hello.txt。" }
+  { "type": "text", "text": "Wrote notes/hello.txt." }
 ]
 EOF
 node bin/loom.js serve --provider scripted --script script.json --port 3717 --data-dir .loom
 ```
 
-注意：scripted provider 每次新 run 从脚本第一条重新开始；脚本耗尽则任务失败（`scripted provider exhausted`）。
+Note: the scripted provider restarts from the first script entry for each new run; if the script is exhausted the task fails (`scripted provider exhausted`).
 
-## 2. 页面与手动验证步骤
+## 2. Page and Manual Verification Steps
 
-1. 打开 `http://127.0.0.1:3717`（空状态：目标、本地目录、验证命令、预算折叠区，唯一主按钮「开始」）。
-2. 填一句话目标 + 本地目录（任务工作区）+ 验证命令（如 `python -m unittest discover -s tests -v` 或 `node --test`），预算保持默认即可。
-3. 点「开始」：主按钮变为「取消」，输入框禁用；下方步骤区实时出现事件，由 SSE 推送，并按角色显示：
-   - 实现者步：「实现者 · 第 N 步：想一想接下来做什么 / 准备写入文件（…）」与工具结果；
-   - 交接：「交给验证者：运行验证命令（第 k 轮）」/ 验证失败且可重试时「验证没过，自动再试一次（k/最大重试数）」（默认最多 2 轮，如 1/2、2/2）；
-   - 验证者步：「验证者 · 第 N 步：运行验证命令」与「验证通过 / 验证没过（第 k 轮）：…」；
-   - 角色名称来自任务的 `roles`（默认 implementer →「实现者」、verifier →「验证者」；自定义角色名按原名显示）。
-4. 运行中点「取消」：发出取消请求，任务在终态显示「已取消」，已完成步骤与改动保留。
-5. 终态结果区：
-   - 成功：「完成，验证通过」+ 最终文本 + 验证面板（命令、通过/未通过、原始输出）+ 改动的文件清单（新增/修改/删除）+ 摘要行（步数 · 用时 · 工具操作次数；经历多轮验证时加「验证 N 轮」）；
-   - 验证未通过：「任务没有完成」+ 人话原因（验证没通过、试了几轮）+ 下一步建议 + 验证输出；不展示 LLM 未经证实的"已修复"文本；
-   - 预算超限 / 取消 / 不完整历史记录各有说明与下一步；
-   - 越界或 git 写拦截：「任务没有完成」+ 人话原因（改动了任务目录以外的东西被拦下 / 改动了版本历史被拦下）+ 下一步；不展示错误码；
-   - 次要按钮：「复跑验证」（执行 `verify_rerun` 动作并刷新 action 列表）、「导出 patch」（记录 `export_patch` 并下载 `workspace.patch`）、「标记完成」（`mark_done`）。
-6. 历史任务列表：显示所有 `data/runs/*` 的历史 run（目标、状态、步数、时间）；点击任意一条重看其事件流与结果；刷新页面/重启服务后仍可查看（从磁盘日志回放）。
-7. 断开恢复：SSE 帧带 `id: <seq>`，浏览器 `EventSource` 自动带 `Last-Event-ID` 重连，服务端只补发更新的事件。
+1. Open `http://127.0.0.1:3717` (empty state: goal, local directory, verification command, collapsed budget section, single primary button "Start").
+2. Fill in a one-sentence goal + local directory (task workspace) + verification command (e.g. `python -m unittest discover -s tests -v` or `node --test`), keep the budget defaults.
+3. Click "Start": the primary button changes to "Cancel", inputs are disabled; below, the step area shows events in real time via SSE, displayed by role:
+   - Implementer step: "Implementer · Step N: think about what to do next / preparing to write file (…)" and tool results;
+   - Handoff: "Hand to verifier: run verification command (round k)" / when verification failed and retryable "Verification failed, automatically retrying once (k/max retries)" (default max 2 rounds, e.g. 1/2, 2/2);
+   - Verifier step: "Verifier · Step N: run verification command" and "Verification passed / Verification failed (round k): …";
+   - Role names come from the task's `roles` (default implementer → "Implementer", verifier → "Verifier"; custom role names displayed as-is).
+4. Clicking "Cancel" during a run: sends a cancel request, the task shows "Cancelled" in terminal state, completed steps and changes are preserved.
+5. Terminal results area:
+   - Success: "Done, verification passed" + final text + verification panel (command, pass/fail, raw output) + changed file list (added/modified/deleted) + summary line (steps · duration · tool operations count; when multiple verification rounds occurred, add "verification N rounds");
+   - Verification failed: "Task not completed" + plain-language reason (verification did not pass, how many rounds were tried) + next-step suggestion + verification output; do not display the LLM's unverified "fixed" text;
+   - Budget exceeded / cancelled / incomplete history each have an explanation and next step;
+   - Out-of-bounds or git write block: "Task not completed" + plain-language reason (blocked for changing things outside the task directory / blocked for changing version history) + next step; do not display error codes;
+   - Secondary buttons: "Re-run verification" (executes `verify_rerun` action and refreshes the action list), "Export patch" (records `export_patch` and downloads `workspace.patch`), "Mark done" (`mark_done`).
+6. Historical task list: shows all historical runs in `data/runs/*` (goal, status, steps, time); click any entry to view its event stream and result; still viewable after page refresh/service restart (replayed from disk logs).
+7. Disconnect recovery: SSE frames carry `id: <seq>`, browser `EventSource` automatically reconnects with `Last-Event-ID`, the server only sends newer events.
 
-页面文案遵循 `docs/experience.md` 极简原则：只露「做什么、到哪了、拿到什么」；不展示 prompt、模型名、token 数、DAG/agent loop 等内部术语，不展示错误码，不显示原始事件 JSON。验证命令与工具输出属于用户语言，直接展示。
+Page copy follows the `docs/experience.md` minimalism principle: only show "what to do, where it is, what was produced"; do not show prompt, model name, token counts, DAG/agent loop and other internal terms, do not show error codes, do not show raw event JSON. Verification commands and tool output are user language, shown directly.
 
-UI 走查截图/录屏与自动化操作记录见 `docs/architecture/hero-flow-evidence.md` 与 `experiments/hero-flow/screenshots/`（agent-browser 驱动 scripted 流程：成功+重试、异常失败、取消、历史重看、复跑验证、导出 patch、标记完成）。
+For UI walkthrough screenshots/recordings and automated action records see `docs/architecture/hero-flow-evidence.md` and `experiments/hero-flow/screenshots/` (agent-browser driven scripted flow: success+retry, error failure, cancel, history review, re-run verification, export patch, mark done).
 
-## 3. HTTP API（`src/web/server.js`）
+## 3. HTTP API (`src/web/server.js`)
 
-所有接口仅本地使用（默认 `127.0.0.1`，无鉴权）。
+All endpoints are local only (default `127.0.0.1`, no auth).
 
-| 方法与路径 | 请求 | 响应 |
+| Method and path | Request | Response |
 |---|---|---|
-| `POST /api/runs` | `{ goal, dir, verifyCommand?, verify?, budget?: {maxSteps,maxMs,maxTokens?}, parentRunId?, roles?: {implementer?, verifier?} }` | `201 { runId, status }`；参数/目录/预算/角色错误 `400`；模型服务配置不可用 `503`。缺少 `verifyCommand` 时按契约生成 `run.failed{code:"VERIFICATION_REQUIRED"}` 的 run（UI 表单要求必填） |
-| `GET /api/runs` | — | `200 { runs: [summary...] }`，按 `queuedAt` 倒序（扫描磁盘回放） |
-| `GET /api/runs/:id` | — | `200 summary`（运行中 `status:"incomplete"`，终态为终态名）；不存在 `404` |
-| `GET /api/runs/:id/events` | SSE；支持 `Last-Event-ID` 头或 `?after=<seq>` | `text/event-stream`。每个事件 `id: <seq>\ndata: <event json>\n\n`；终态后发送 `event: summary\ndata: <summary>\n\n` 并结束；运行中心跳 `: ping`。历史/不完整 run 回放后同样以 summary 结束 |
-| `POST /api/runs/:id/cancel` | — | 活跃 run：`202 { runId, status:"cancelling", cancelled:true }`；已终态：`200 { cancelled:false, status }`；非活跃且未终态（崩溃残留）：`409`；不存在 `404` |
-| `GET /api/runs/:id/actions` | — | `200 { runId, actions: [...] }`（读取 `actions.jsonl`） |
-| `POST /api/runs/:id/actions` | `{ type: "verify_rerun"\|"export_patch"\|"accept_diff"\|"mark_done", payload?, actor? }` | `201 { action }`；非终态 `409`；未知类型 `400`；不存在 `404` |
-| `GET /api/runs/:id/patch` | — | `200 text/plain`（`workspace.patch`）；无 patch 文件 `404` |
+| `POST /api/runs` | `{ goal, dir, verifyCommand?, verify?, budget?: {maxSteps,maxMs,maxTokens?}, parentRunId?, roles?: {implementer?, verifier?} }` | `201 { runId, status }`; parameter/directory/budget/role error `400`; model service config unavailable `503`. When `verifyCommand` is missing, per contract creates a run with `run.failed{code:"VERIFICATION_REQUIRED"}` (the UI form requires it) |
+| `GET /api/runs` | — | `200 { runs: [summary...] }`, sorted by `queuedAt` descending (scan disk replay) |
+| `GET /api/runs/:id` | — | `200 summary` (while running `status:"incomplete"`, terminal state is the terminal name); not found `404` |
+| `GET /api/runs/:id/events` | SSE; supports `Last-Event-ID` header or `?after=<seq>` | `text/event-stream`. Each event `id: <seq>\ndata: <event json>\n\n`; after terminal sends `event: summary\ndata: <summary>\n\n` and ends; heartbeat while running `: ping`. Historical/incomplete runs also end with summary after replay |
+| `POST /api/runs/:id/cancel` | — | Active run: `202 { runId, status:"cancelling", cancelled:true }`; already terminal: `200 { cancelled:false, status }`; inactive and non-terminal (crash remnant): `409`; not found `404` |
+| `GET /api/runs/:id/actions` | — | `200 { runId, actions: [...] }` (reads `actions.jsonl`) |
+| `POST /api/runs/:id/actions` | `{ type: "verify_rerun"\|"export_patch"\|"accept_diff"\|"mark_done", payload?, actor? }` | `201 { action }`; non-terminal `409`; unknown type `400`; not found `404` |
+| `GET /api/runs/:id/patch` | — | `200 text/plain` (`workspace.patch`); no patch file `404` |
 | `GET /api/health` | — | `200 { ok: true }` |
-| `GET /`、`/app.js`、`/styles.css` | — | 静态 UI |
+| `GET /`, `/app.js`, `/styles.css` | — | Static UI |
 
-服务关闭（`close()` / Ctrl+C）会中止所有活跃 run 并落 `run.cancelled{reason:"server-shutdown"}`。
+Service shutdown (`close()` / Ctrl+C) aborts all active runs and writes `run.cancelled{reason:"server-shutdown"}`.
 
-## 4. CLI 相关命令速查
+## 4. CLI Related Commands Quick Reference
 
 ```bash
-# 单次运行（C1：必须给 --verify-cmd）
-node bin/loom.js run --goal "<目标>" --dir <任务目录> --verify-cmd "<验证命令>" \
+# single run (C1: must provide --verify-cmd)
+node bin/loom.js run --goal "<goal>" --dir <task directory> --verify-cmd "<verification command>" \
   [--provider scripted|anthropic] [--script file.json] [--verify-retries 2] \
   [--max-steps 20] [--max-ms 600000] [--max-tokens N] [--roles '{"implementer":"implementer","verifier":"verifier"}'] \
   [--parent-run-id id] [--origin cli] [--data-dir .loom] [--transport human|ndjson] [--json]
 
-# 回放事件日志
+# replay event log
 node bin/loom.js replay --file <events.jsonl> [--json]
 
-# 终态后的动作（写入独立 actions.jsonl；events.jsonl 只读）
+# actions after terminal state (written to separate actions.jsonl; events.jsonl read-only)
 node bin/loom.js action --run <runId> --type verify_rerun|export_patch|accept_diff|mark_done \
   [--payload '{"k":"v"}'] [--actor user] [--timeout-ms 30000] [--data-dir .loom] [--json]
 node bin/loom.js actions --run <runId> [--data-dir .loom] [--json]
 
-# Web 服务
+# web service
 node bin/loom.js serve --port 3717 --host 127.0.0.1 --provider anthropic|scripted [--script file.json] \
   [--data-dir .loom] [--max-steps 20] [--max-ms 600000] [--tool-timeout-ms 30000]
 ```
 
-## 5. 数据布局与测试
+## 5. Data Layout and Tests
 
 ```
 <dataDir>/runs/<runId>/
-  events.jsonl      # v=1 追加式事件日志（终态后只读）
-  workspace.patch   # 终态前生成的 patch（git 工作区为 unified diff；非 git 为 hash 清单）
-  actions.jsonl     # 可选：终态后用户动作/结果（v=1）
+  events.jsonl      # v=1 append-only event log (read-only after terminal state)
+  workspace.patch   # patch generated before terminal state (unified diff for git workspace; hash list for non-git)
+  actions.jsonl     # optional: user actions/results after terminal state (v=1)
 ```
 
 ```bash
-node --test "test/*.test.js"   # 契约 v0 + provider mock + 文件工具 + Web API/SSE/取消/历史
-node experiments/d4-pre/run-all.mjs   # contract v0 C1 演练 + A1–A7/E1 只读分析 + 三边界
+node --test "test/*.test.js"   # contract v0 + provider mock + file tools + Web API/SSE/cancel/history
+node experiments/d4-pre/run-all.mjs   # contract v0 C1 drill + A1–A7/E1 read-only analysis + three boundaries
 ```
 
-## 6. 已知限制（与 run-event-model.md §9 一致）
+## 6. Known Limitations (consistent with run-event-model.md §9)
 
-- 非流式 LLM；单步单工具；`maxTokens` 为累计后检查。
-- 非 git 工作区的 patch 是 hash 清单而非可应用 diff；工作区快照不跟随符号链接。
-- 目录边界（A4）与 git 防写（A5）为有界父目录树审计 + git 指纹审计 + 命令静态检查，不是 OS 沙箱：任务父目录树之外的系统路径写入、瞬时创建后删除、父树外符号链接目标不在覆盖范围；共享父目录的并发外部改动会被保守拦下。详见 `run-event-model.md` §3.2 / §9。
-- 目录通过文本输入（无系统目录选择器）；无鉴权、无多用户；无暂停/恢复（仅取消）。
-- 运行中人工操作（改一句/重跑单步）尚未建模为 actions；重跑整任务 = 新 run（`parentRunId`+`origin`）。
-- Web 历史列表每次扫描并回放磁盘日志（spike 规模足够；大规模历史需索引/摘要缓存，见契约 §10）。
+- Non-streaming LLM; single-step single-tool; `maxTokens` checked cumulatively.
+- Non-git workspace patch is a hash list rather than an applicable diff; workspace snapshot does not follow symlinks.
+- Directory boundary (A4) and git write protection (A5) are bounded parent-directory tree audit + git fingerprint audit + command static check, not an OS sandbox: writes to system paths outside the task parent tree, transitively created-then-deleted files, and symlink targets outside the parent tree are out of scope; concurrent external changes in a shared parent directory are conservatively blocked. See `run-event-model.md` §3.2 / §9.
+- Directory is entered via text input (no system directory picker); no auth, no multi-user; no pause/resume (only cancel).
+- Manual operations during a run (edit a sentence / re-run a single step) are not yet modeled as actions; re-running the whole task = new run (`parentRunId`+`origin`).
+- The Web history list scans and replays disk logs each time (sufficient at spike scale; large-scale history needs index/summary cache, see contract §10).

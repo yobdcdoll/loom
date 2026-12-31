@@ -179,7 +179,7 @@ function deriveSessionTitle(goal) {
     .split(/\r?\n/)
     .map((l) => l.replace(/\s+/g, ' ').trim())
     .find((l) => l !== '');
-  if (!first) return '新会话';
+  if (!first) return 'New session';
   return first.length <= 80 ? first : `${first.slice(0, 79)}…`;
 }
 
@@ -200,7 +200,7 @@ function readDiskSummary(dataDir, runId) {
 }
 
 const MAX_MODEL_LENGTH = 100;
-const NO_MODEL_FALLBACK = Object.freeze([{ value: null, displayName: '默认模型', isDefault: true }]);
+const NO_MODEL_FALLBACK = Object.freeze([{ value: null, displayName: 'Default model', isDefault: true }]);
 
 function sanitizeModels(raw) {
   if (!Array.isArray(raw)) return null;
@@ -210,7 +210,7 @@ function sanitizeModels(raw) {
     if (!m || typeof m !== 'object') continue;
     const value = m.value === null ? null : typeof m.value === 'string' ? m.value : null;
     const displayName =
-      typeof m.displayName === 'string' && m.displayName.trim() ? m.displayName.trim() : value ?? '默认模型';
+      typeof m.displayName === 'string' && m.displayName.trim() ? m.displayName.trim() : value ?? 'Default model';
     const key = value === null ? '__default__' : value;
     if (seen.has(key)) continue;
     seen.add(key);
@@ -1156,8 +1156,8 @@ export function createWebServer({
     const entry = getActiveRun(runId);
     const hub = runs.get(runId);
     if (hub && !hub.finished && hub.supportsFollowup === false) {
-      const who = typeof hub.agentDisplayName === 'string' && hub.agentDisplayName ? hub.agentDisplayName : hub.agentId || '这个 agent';
-      throw new HttpError(409, `${who} 暂不支持运行中追加，本轮结束后可继续聊天`, {
+      const who = typeof hub.agentDisplayName === 'string' && hub.agentDisplayName ? hub.agentDisplayName : hub.agentId || 'This agent';
+      throw new HttpError(409, `${who} does not support appending messages while running; you can continue chatting after this turn ends`, {
         code: 'FOLLOWUP_UNSUPPORTED',
         agent: hub.agentId ?? null,
       });

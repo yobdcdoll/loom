@@ -54,15 +54,15 @@ function flashCopied(btn, ok, defaultLabel) {
   };
   if (btn._copyTimer) clearTimeout(btn._copyTimer);
   btn.classList.toggle('is-copied', ok);
-  setLabel(ok ? '已复制' : '复制失败');
+  setLabel(ok ? 'Copied' : 'Copy failed');
   btn._copyTimer = setTimeout(() => {
     btn.classList.remove('is-copied');
-    setLabel(defaultLabel || '复制');
+    setLabel(defaultLabel || 'Copy');
   }, 1500);
 }
 
 /** A small ghost copy button with inline icon that copies text from a callback. */
-function makeCopyButton(getText, { label = '复制', className = 'ghost sm copy-btn', title = '' } = {}) {
+function makeCopyButton(getText, { label = 'Copy', className = 'ghost sm copy-btn', title = '' } = {}) {
   const btn = make('button', className);
   btn.type = 'button';
   btn.title = title || label;
@@ -115,12 +115,12 @@ function makeSkeletonBlock(lines = 3) {
 
 /* Human-readable permission labels (server profile labels win; internal fallbacks otherwise). */
 function humanPermissionLabel(agentId, permissionId) {
-  if (!permissionId) return '未选择';
+  if (!permissionId) return 'Not selected';
   const profile = permissionProfile(agentId, permissionId);
   if (profile && typeof profile.label === 'string' && profile.label.trim()) return profile.label;
-  if (permissionId === 'full-access') return '完全访问（谨慎）';
-  if (/read|plan|ask|ro\b/i.test(permissionId)) return '只读查看';
-  if (permissionId === 'default') return '可改文件并运行命令';
+  if (permissionId === 'full-access') return 'Full access (use with care)';
+  if (/read|plan|ask|ro\b/i.test(permissionId)) return 'Read-only';
+  if (permissionId === 'default') return 'Edit files and run commands';
   return profile?.label || permissionId;
 }
 
@@ -130,12 +130,12 @@ function humanPermissionDescription(agentId, permissionId) {
     return profile.description;
   }
   if (permissionId === 'full-access') {
-    return '跳过全部权限检查，可修改文件、执行命令，且不受项目目录限制；只在明确授权的任务上开启。';
+    return 'Skips all permission checks; can modify files and run commands without project-directory limits; enable only on explicitly authorized tasks.';
   }
   if (/read|plan|ask|ro\b/i.test(permissionId || '')) {
-    return '只读查看项目内容，不修改文件也不执行命令。';
+    return 'Read-only view of project content; does not modify files or run commands.';
   }
-  return '可以改项目里的文件并运行命令；不是系统级沙箱，命令可能触达项目目录之外。';
+  return 'Can edit files in the project and run commands; not an OS-level sandbox, so commands may reach outside the project directory.';
 }
 
 function agentSupportsFollowup(agentId) {
@@ -147,8 +147,8 @@ function agentSupportsFollowup(agentId) {
 }
 
 function followupUnsupportedHint(agentId) {
-  const name = agentById(agentId)?.displayName || (agentId === 'codex' ? 'Codex' : agentId || '这个 agent');
-  return `${name} 暂不支持运行中追加，本轮结束后可继续聊天`;
+  const name = agentById(agentId)?.displayName || (agentId === 'codex' ? 'Codex' : agentId || 'this agent');
+  return `${name} does not support appending messages while running; you can continue chatting after this turn ends`;
 }
 
 function agentIconId(agentId) {
@@ -162,13 +162,13 @@ function setElementIcon(container, iconId) {
 
 function formatWorkDuration(ms) {
   if (typeof ms !== 'number' || !Number.isFinite(ms)) return '—';
-  if (ms < 1000) return `${Math.max(0, Math.round(ms))} 毫秒`;
-  if (ms < 60_000) return `${Math.round(ms / 1000)} 秒`;
+  if (ms < 1000) return `${Math.max(0, Math.round(ms))}ms`;
+  if (ms < 60_000) return `${Math.round(ms / 1000)}s`;
   const totalSec = Math.round(ms / 1000);
-  if (totalSec < 3600) return `${Math.floor(totalSec / 60)} 分 ${totalSec % 60} 秒`;
+  if (totalSec < 3600) return `${Math.floor(totalSec / 60)}m ${totalSec % 60}s`;
   const h = Math.floor(totalSec / 3600);
   const m = Math.floor((totalSec % 3600) / 60);
-  return `${h} 小时 ${m} 分`;
+  return `${h}h ${m}m`;
 }
 
 function middleTruncate(text, max = 64) {
@@ -184,7 +184,7 @@ function formatShortTime(ts) {
   if (!ts) return '';
   const d = new Date(ts);
   if (Number.isNaN(d.getTime())) return '';
-  return d.toLocaleTimeString('zh-CN', { hour12: false, hour: '2-digit', minute: '2-digit' });
+  return d.toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit' });
 }
 
 const els = {
@@ -358,38 +358,38 @@ const els = {
 /* ---------- constants & state ---------- */
 
 const STATUS_LABELS = {
-  queued: '排队中',
-  running: '运行中',
-  incomplete: '未完成',
-  succeeded: '已完成',
-  failed: '失败',
-  cancelled: '已停止',
-  budget_exceeded: '已停止',
-  missing: '记录缺失',
+  queued: 'Queued',
+  running: 'Running',
+  incomplete: 'Incomplete',
+  succeeded: 'Completed',
+  failed: 'Failed',
+  cancelled: 'Stopped',
+  budget_exceeded: 'Stopped',
+  missing: 'Record missing',
 };
 
 const RESULT_TITLES = {
-  succeeded: '完成',
-  failed: '未完成',
-  cancelled: '已取消',
-  budget_exceeded: '未完成',
-  incomplete: '未完成',
+  succeeded: 'Done',
+  failed: 'Incomplete',
+  cancelled: 'Cancelled',
+  budget_exceeded: 'Incomplete',
+  incomplete: 'Incomplete',
 };
 
 const ACTIONABLE_STATUSES = new Set(['succeeded', 'failed', 'cancelled', 'budget_exceeded']);
 
-const CHANGE_LABELS = { added: '新增', modified: '修改', deleted: '删除' };
+const CHANGE_LABELS = { added: 'Added', modified: 'Modified', deleted: 'Deleted' };
 
 const ACTION_LABELS = {
-  export_patch: '导出 patch',
-  mark_done: '标记完成',
-  accept_diff: '接受改动',
+  export_patch: 'Export patch',
+  mark_done: 'Mark done',
+  accept_diff: 'Accept changes',
 };
 
 const SAMPLE_GOALS = [
-  { label: '修好这个失败的测试', goal: '修好这个失败的测试，让测试全部通过；不要修改测试，不要提交。' },
-  { label: '把这几个 CSV 按日期合并', goal: '写个脚本，把这几个 CSV 按日期合并成一个文件。' },
-  { label: '给这个工具加上导出功能', goal: '给这个工具加上导出功能，现有测试要全绿。' },
+  { label: 'Fix this failing test', goal: 'Fix this failing test so all tests pass; do not modify the tests and do not commit.' },
+  { label: 'Merge these CSVs by date', goal: 'Write a script that merges these CSVs by date into one file.' },
+  { label: 'Add export to this tool', goal: 'Add an export feature to this tool while keeping the existing tests green.' },
 ];
 
 // One-time migration of UI state persisted under the legacy BATON storage keys
@@ -538,18 +538,18 @@ function formatBytes(n) {
   if (typeof n !== 'number' || !Number.isFinite(n) || n <= 0) return '';
   if (n >= 1024 * 1024) return `${(n / (1024 * 1024)).toFixed(1)} MB`;
   if (n >= 1024) return `${(n / 1024).toFixed(1)} KB`;
-  return `${Math.round(n)} 字节`;
+  return `${Math.round(n)} B`;
 }
 
 function formatDuration(ms) {
   if (typeof ms !== 'number' || !Number.isFinite(ms)) return '—';
-  if (ms < 1000) return `${Math.max(0, Math.round(ms))} 毫秒`;
-  if (ms < 60_000) return `${(ms / 1000).toFixed(1)} 秒`;
+  if (ms < 1000) return `${Math.max(0, Math.round(ms))}ms`;
+  if (ms < 60_000) return `${(ms / 1000).toFixed(1)}s`;
   const totalSec = Math.round(ms / 1000);
-  if (totalSec < 3600) return `${Math.floor(totalSec / 60)} 分 ${totalSec % 60} 秒`;
+  if (totalSec < 3600) return `${Math.floor(totalSec / 60)}m ${totalSec % 60}s`;
   const h = Math.floor(totalSec / 3600);
   const m = Math.floor((totalSec % 3600) / 60);
-  return `${h} 小时 ${m} 分`;
+  return `${h}h ${m}m`;
 }
 
 function formatClock(ms) {
@@ -566,7 +566,7 @@ function formatTime(ts) {
   if (!ts) return '';
   const d = new Date(ts);
   if (Number.isNaN(d.getTime())) return '';
-  return d.toLocaleString('zh-CN', {
+  return d.toLocaleString('en-US', {
     hour12: false,
     month: '2-digit',
     day: '2-digit',
@@ -576,7 +576,7 @@ function formatTime(ts) {
 }
 
 function statusLabel(status) {
-  return STATUS_LABELS[status] ?? '进行中';
+  return STATUS_LABELS[status] ?? 'In progress';
 }
 
 function statusTone(status) {
@@ -641,7 +641,7 @@ function normalizeModelValue(value) {
 function agentModels(agent) {
   const list = Array.isArray(agent?.models) ? agent.models : [];
   if (list.length) return list;
-  return [{ value: null, displayName: '默认模型', isDefault: true }];
+  return [{ value: null, displayName: 'Default model', isDefault: true }];
 }
 
 function agentDefaultModel(agent) {
@@ -659,8 +659,8 @@ function modelDisplayName(agent, value) {
   const want = normalizeModelValue(value);
   const models = agentModels(agent);
   const found = models.find((m) => normalizeModelValue(m?.value) === want);
-  if (found) return found.displayName || want || '默认模型';
-  if (want === null) return models.find((m) => m?.isDefault)?.displayName || models[0]?.displayName || '默认模型';
+  if (found) return found.displayName || want || 'Default model';
+  if (want === null) return models.find((m) => m?.isDefault)?.displayName || models[0]?.displayName || 'Default model';
   return want;
 }
 
@@ -669,9 +669,9 @@ function shortPermissionDescription(permissionId, agentId = null) {
   if (profile && agentId !== 'claude-code' && typeof profile.description === 'string' && profile.description.trim()) {
     return profile.description;
   }
-  if (permissionId === 'full-access') return '跳过全部权限检查';
-  if (permissionId === 'read-only') return '只读不写，不执行命令';
-  if (permissionId === 'default') return '改文件、跑命令';
+  if (permissionId === 'full-access') return 'Skips all permission checks';
+  if (permissionId === 'read-only') return 'Read-only; no writes or commands';
+  if (permissionId === 'default') return 'Edit files and run commands';
   return profile?.description || '';
 }
 
@@ -758,12 +758,12 @@ function formatTimeOfDay(ts) {
   if (!ts) return '';
   const d = new Date(ts);
   if (Number.isNaN(d.getTime())) return '';
-  return d.toLocaleTimeString('zh-CN', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  return d.toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
 }
 
 function truncNoteFromOmitted(omitted) {
   if (typeof omitted !== 'number' || omitted <= 0) return '';
-  return `输出较长，已截断显示（省略约 ${formatBytes(omitted)}）。完整内容以 agent 原始输出为准。`;
+  return `Output is long and was truncated (about ${formatBytes(omitted)} omitted). Refer to the agent's raw output for the full content.`;
 }
 
 /* ---------- markdown copy buttons (delegated) ---------- */
@@ -819,10 +819,10 @@ function setView(name) {
 
 function setBackTarget(target) {
   state.backTarget = target === 'unassigned' ? 'unassigned' : 'project';
-  const label = state.backTarget === 'unassigned' ? '返回未归属记录' : '返回项目';
+  const label = state.backTarget === 'unassigned' ? 'Back to unassigned' : 'Back to project';
   els.backFromRun.setAttribute('aria-label', label);
   els.backFromRun.title = label;
-  if (els.runBackLabel) els.runBackLabel.textContent = state.backTarget === 'unassigned' ? '未归属记录' : '项目';
+  if (els.runBackLabel) els.runBackLabel.textContent = state.backTarget === 'unassigned' ? 'Unassigned runs' : 'Project';
 }
 
 /* ---------- API helpers ---------- */
@@ -927,7 +927,7 @@ function renderSettingsUi() {
     for (const agent of agents) {
       const opt = document.createElement('option');
       opt.value = agent.id;
-      opt.textContent = `${agent.displayName || agent.id}${agent.available ? '' : '（不可用）'}`;
+      opt.textContent = `${agent.displayName || agent.id}${agent.available ? '' : ' (unavailable)'}`;
       els.settingsDefaultAgent.appendChild(opt);
     }
     const wantAgent = st?.defaultAgent || agents[0]?.id || '';
@@ -942,7 +942,7 @@ function renderSettingsUi() {
       const value = normalizeModelValue(m.value) ?? '';
       const opt = document.createElement('option');
       opt.value = value;
-      opt.textContent = `${m.displayName || value || '默认模型'}${m.isDefault ? '（默认）' : ''}`;
+      opt.textContent = `${m.displayName || value || 'Default model'}${m.isDefault ? ' (default)' : ''}`;
       els.settingsDefaultModel.appendChild(opt);
     }
     const wantModel = normalizeModelValue(st?.defaultModel) ?? '';
@@ -1018,13 +1018,13 @@ async function setThemeMode(value) {
   if (res.status === 0) {
     applyTheme(prev);
     if (state.settings) state.settings.theme = prev;
-    setSettingsError('没能连上本地服务，主题没有保存。下一步：确认 LOOM 还开着后重试。');
+    setSettingsError('Could not reach the local service; theme was not saved. Next: make sure LOOM is still running and retry.');
     return;
   }
   if (!res.ok) {
     applyTheme(prev);
     if (state.settings) state.settings.theme = prev;
-    setSettingsError('主题保存失败：' + (res.data?.error || '本地服务返回错误。'));
+    setSettingsError('Failed to save theme: ' + (res.data?.error || 'the local service returned an error.'));
     return;
   }
   if (res.data && typeof res.data === 'object') {
@@ -1040,13 +1040,13 @@ async function updateSettingsFields(patch) {
   if (res.status === 0) {
     if (prev) state.settings = prev;
     renderSettingsUi();
-    setSettingsError('没能连上本地服务，设置没有保存。下一步：确认 LOOM 还开着后重试。');
+    setSettingsError('Could not reach the local service; settings were not saved. Next: make sure LOOM is still running and retry.');
     return false;
   }
   if (!res.ok) {
     if (prev) state.settings = prev;
     renderSettingsUi();
-    setSettingsError('设置没有保存：' + (res.data?.error || '参数不合法。'));
+    setSettingsError('Settings were not saved: ' + (res.data?.error || 'invalid parameters.'));
     return false;
   }
   state.settings = { ...(state.settings || {}), ...(res.data && typeof res.data === 'object' ? res.data : {}) };
@@ -1122,16 +1122,16 @@ async function openDataDir() {
   setSettingsDataNote('');
   const res = await apiJson('/api/settings/open-data-dir', { method: 'POST', body: {} });
   if (res.status === 0) {
-    setSettingsDataNote('没能连上本地服务。下一步：确认 LOOM 还开着后重试。');
+    setSettingsDataNote('Could not reach the local service. Next: make sure LOOM is still running and retry.');
     return;
   }
   if (!res.ok) {
     setSettingsDataNote(
-      `没能打开数据目录：${res.data?.error || '系统不允许'}。下一步：点「复制」拿到路径后手动打开。`,
+      `Could not open the data directory: ${res.data?.error || 'not allowed by the system'}. Next: click "Copy" to get the path and open it manually.`,
     );
     return;
   }
-  setSettingsDataNote('已在文件管理器中打开数据目录。');
+  setSettingsDataNote('Opened the data directory in the file manager.');
 }
 
 /* ---------- projects & sidebar tree ---------- */
@@ -1152,9 +1152,9 @@ function renderProjectTree() {
     empty.className = 'tree-empty-projects';
     const addBtn = make('button', 'tree-add-empty');
     addBtn.type = 'button';
-    addBtn.title = '添加项目';
+    addBtn.title = 'Add project';
     addBtn.appendChild(icon('plus'));
-    addBtn.appendChild(make('span', '', '添加项目'));
+    addBtn.appendChild(make('span', '', 'Add project'));
     addBtn.addEventListener('click', () => openAddProjectDialog(addBtn));
     empty.appendChild(addBtn);
     els.projectList.appendChild(empty);
@@ -1174,8 +1174,8 @@ function renderProjectTree() {
     toggle.type = 'button';
     toggle.appendChild(icon('chevron-right', 'tree-toggle-icon'));
     toggle.setAttribute('aria-expanded', String(expanded));
-    toggle.setAttribute('aria-label', `${expanded ? '折叠' : '展开'} ${project.name || project.dir} 的会话列表`);
-    toggle.title = expanded ? '折叠会话列表' : '展开会话列表';
+    toggle.setAttribute('aria-label', `${expanded ? 'Collapse' : 'Expand'} session list for ${project.name || project.dir}`);
+    toggle.title = expanded ? 'Collapse session list' : 'Expand session list';
     toggle.addEventListener('click', (e) => {
       e.stopPropagation();
       toggleProjectExpanded(project.id);
@@ -1190,18 +1190,18 @@ function renderProjectTree() {
     main.appendChild(make('span', 'p-name', project.name || project.dir));
     if (runningCount > 0) {
       const dot = make('span', 'tree-running-dot');
-      dot.setAttribute('aria-label', `${runningCount} 个会话运行中`);
-      dot.title = `${runningCount} 个会话运行中`;
+      dot.setAttribute('aria-label', `${runningCount} running session${runningCount === 1 ? '' : 's'}`);
+      dot.title = `${runningCount} running session${runningCount === 1 ? '' : 's'}`;
       main.appendChild(dot);
     }
     main.addEventListener('click', () => selectProject(project.id, { toggle: true }));
 
     const addBtn = make('button', 'tree-new-session ghost sm');
     addBtn.type = 'button';
-    addBtn.title = '新会话';
-    addBtn.setAttribute('aria-label', `在 ${project.name || project.dir} 新建会话`);
+    addBtn.title = 'New session';
+    addBtn.setAttribute('aria-label', `New session in ${project.name || project.dir}`);
     addBtn.appendChild(icon('message-square-plus'));
-    addBtn.appendChild(make('span', 'btn-label', '新会话'));
+    addBtn.appendChild(make('span', 'btn-label', 'New session'));
     addBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       selectProject(project.id, { toggle: false, show: false });
@@ -1219,7 +1219,7 @@ function renderProjectTree() {
       if (sessions.length === 0) {
         const empty = make('li', 'tree-empty');
         empty.appendChild(icon('message-square'));
-        empty.appendChild(make('span', 'muted small', '还没有会话'));
+        empty.appendChild(make('span', 'muted small', 'No sessions yet'));
         sub.appendChild(empty);
       }
       for (const session of sessions) {
@@ -1235,11 +1235,11 @@ function renderProjectTree() {
         dot.title = label;
         dot.setAttribute('aria-label', label);
         const textWrap = make('span', 'tree-session-body');
-        const title = make('span', 'tree-session-title', session.title || '未命名会话');
+        const title = make('span', 'tree-session-title', session.title || 'Untitled session');
         title.title = session.title || '';
         const timeTxt = formatShortTime(session.updatedAt);
         const turns = session.turnCount ?? 0;
-        const metaText = [`${turns} 轮`, timeTxt].filter(Boolean).join(' · ');
+        const metaText = [`${turns} turn${turns === 1 ? '' : 's'}`, timeTxt].filter(Boolean).join(' · ');
         const meta = make('span', 'tree-session-meta', metaText);
         textWrap.appendChild(title);
         textWrap.appendChild(meta);
@@ -1393,7 +1393,7 @@ async function pickProjectFolder() {
   const btn = els.pickFolderBtn;
   if (btn) {
     btn.disabled = true;
-    setBtnLabel(btn, '等待选择…');
+    setBtnLabel(btn, 'Waiting for selection…');
   }
   const initialDir = pickProjectInitialDir();
   try {
@@ -1415,19 +1415,19 @@ async function pickProjectFolder() {
       body: initialDir ? { initialDir } : {},
     });
     if (res.status === 0) {
-      setAddProjectError('没能连上本地服务，打不开系统文件夹窗口。下一步：确认 LOOM 还开着，或展开「手动输入路径」。');
+      setAddProjectError('Could not reach the local service, so the system folder picker did not open. Next: make sure LOOM is still running, or expand "Enter path manually".');
       return;
     }
     if (!res.ok) {
       const code = res.data?.code;
       if (res.status === 409 || code === 'PICKER_BUSY') {
-        setAddProjectError('文件夹选择窗口已打开，请先完成或取消它。');
+        setAddProjectError('A folder picker window is already open; finish or cancel it first.');
       } else if (res.status === 504 || code === 'PICKER_TIMEOUT') {
-        setAddProjectError('系统文件夹选择窗口超时未响应。下一步：重试，或展开「手动输入路径」。');
+        setAddProjectError('The system folder picker timed out. Next: try again or expand "Enter path manually".');
       } else if (code === 'PICKER_UNSUPPORTED') {
-        setAddProjectError('当前系统不支持系统文件夹选择窗口，可改用手动输入');
+        setAddProjectError('The system folder picker is not supported on this platform; enter the path manually');
       } else {
-        setAddProjectError('无法打开系统文件夹窗口，可改用手动输入');
+        setAddProjectError('Could not open the system folder picker; enter the path manually');
       }
       return;
     }
@@ -1441,7 +1441,7 @@ async function pickProjectFolder() {
     state.pickInFlight = false;
     if (btn) {
       btn.disabled = false;
-      setBtnLabel(btn, '选择文件夹…');
+      setBtnLabel(btn, 'Select folder…');
     }
   }
 }
@@ -1483,17 +1483,17 @@ function setAddProjectError(message) {
 
 function mapAddProjectError(res, data) {
   if (res.status === 409 || data?.code === 'PROJECT_EXISTS') {
-    return '这个项目已经添加过了，左侧列表里应该能找到它。';
+    return 'This project has already been added; it should be in the list on the left.';
   }
   if (res.status === 400) {
     const raw = String(data?.error ?? '');
-    if (/EACCES|EPERM|permission/i.test(raw)) return '这个目录读不了，检查权限。';
-    if (/not a directory/i.test(raw)) return '这个路径不是文件夹，检查路径是否正确。';
-    if (/ENOENT|does not exist|not found/i.test(raw)) return '找不到这个目录，检查路径是否正确。';
-    return '找不到这个目录，检查路径是否正确。';
+    if (/EACCES|EPERM|permission/i.test(raw)) return 'This directory cannot be read; check permissions.';
+    if (/not a directory/i.test(raw)) return 'This path is not a folder; check the path.';
+    if (/ENOENT|does not exist|not found/i.test(raw)) return 'This directory was not found; check the path.';
+    return 'This directory was not found; check the path.';
   }
-  if (res.status >= 500) return '本地服务出错了，没能添加项目。下一步：查看启动窗口里的信息后重试。';
-  return '没能添加这个项目。下一步：检查路径后重试。';
+  if (res.status >= 500) return 'The local service returned an error, so the project was not added. Next: check the message in the launcher window and retry.';
+  return 'Could not add this project. Next: check the path and retry.';
 }
 
 async function submitAddProject(event) {
@@ -1503,13 +1503,13 @@ async function submitAddProject(event) {
   const rawDir = (manual || state.addProjectDir || '').trim().replace(/^"(.*)"$/, '$1');
   const name = els.newProjectName.value.trim();
   if (!rawDir) {
-    setAddProjectError('还没有选择文件夹。下一步：点「选择文件夹…」，或展开「手动输入路径」。');
+    setAddProjectError('No folder selected yet. Next: click "Select folder…" or expand "Enter path manually".');
     (els.pickFolderBtn || els.newProjectDir)?.focus();
     return;
   }
   els.addProjectSubmit.disabled = true;
   const previousLabel = els.addProjectSubmit.textContent;
-  setBtnLabel(els.addProjectSubmit, '正在添加…');
+  setBtnLabel(els.addProjectSubmit, 'Adding…');
   const result = await apiJson('/api/projects', {
     method: 'POST',
     body: name ? { dir: rawDir, name } : { dir: rawDir },
@@ -1517,7 +1517,7 @@ async function submitAddProject(event) {
   els.addProjectSubmit.disabled = false;
   setBtnLabel(els.addProjectSubmit, previousLabel);
   if (result.status === 0) {
-    setAddProjectError('没能连上本地服务。下一步：确认 LOOM 还开着，然后重试。');
+    setAddProjectError('Could not reach the local service. Next: make sure LOOM is still running, then retry.');
     return;
   }
   if (!result.ok) {
@@ -1608,11 +1608,11 @@ function renderProjectOverview() {
   els.overviewPermission.title = humanPermissionDescription(agentId, defaultPermission);
   if (els.projectPermissionChip) els.projectPermissionChip.title = humanPermissionDescription(agentId, defaultPermission);
   els.overviewAgent.textContent = agent
-    ? `${agent.displayName || agent.id}${agent.version ? ` ${agent.version}` : ''} · ${agent.available ? '可用' : '不可用'}`
+    ? `${agent.displayName || agent.id}${agent.version ? ` ${agent.version}` : ''} · ${agent.available ? 'Available' : 'Unavailable'}`
     : agentId;
   if (els.projectAgentChip) {
     els.projectAgentChip.title = agent
-      ? `${agent.displayName || agent.id}${agent.version ? ` ${agent.version}` : ''}${agent.available ? '' : '（不可用）'}`
+      ? `${agent.displayName || agent.id}${agent.version ? ` ${agent.version}` : ''}${agent.available ? '' : ' (unavailable)'}`
       : agentId;
     els.projectAgentChip.classList.toggle('is-unavailable', Boolean(agent && !agent.available));
   }
@@ -1635,19 +1635,19 @@ function renderRunsList(runs, container, { fromUnassigned = false } = {}) {
     const btn = make('button', 'session-item');
     btn.type = 'button';
     const top = make('div', 'session-top');
-    const goal = run.goal || '（没有目标）';
+    const goal = run.goal || '(no goal)';
     top.appendChild(make('span', 'session-goal', goal));
     const badges = make('span', 'session-badges');
-    if (run.legacy) badges.appendChild(make('span', 'badge legacy', '旧版记录'));
+    if (run.legacy) badges.appendChild(make('span', 'badge legacy', 'Legacy record'));
     badges.appendChild(make('span', `status ${statusTone(run.status)}`, statusLabel(run.status)));
     top.appendChild(badges);
     btn.appendChild(top);
     const meta = make('div', 'session-meta');
     const time = formatTime(run.queuedAt ?? run.startedAt);
-    const agentTxt = run.legacy ? '旧版记录' : agentName(run.agent?.id);
-    const dur = typeof run.durationMs === 'number' ? ` · 耗时 ${formatDuration(run.durationMs)}` : '';
+    const agentTxt = run.legacy ? 'Legacy record' : agentName(run.agent?.id);
+    const dur = typeof run.durationMs === 'number' ? ` · took ${formatDuration(run.durationMs)}` : '';
     const fileCount = Array.isArray(run.workspaceChanged?.files) ? run.workspaceChanged.files.length : 0;
-    const filesTxt = fileCount > 0 ? ` · 改动 ${fileCount} 个文件` : '';
+    const filesTxt = fileCount > 0 ? ` · ${fileCount} file${fileCount === 1 ? '' : 's'} changed` : '';
     meta.textContent = `${agentTxt}${time ? ` · ${time}` : ''}${dur}${filesTxt}`;
     btn.appendChild(meta);
     btn.title = goal;
@@ -1736,7 +1736,7 @@ function startNewSession(prefill = '') {
     wantedPermission = typeof prefill.permission === 'string' ? prefill.permission : null;
   }
 
-  els.newSessionTitle.textContent = '新建会话';
+  els.newSessionTitle.textContent = 'New session';
   els.newSessionDir.textContent = project.dir;
   els.newSessionDir.title = project.dir;
   if (els.newSessionCrumb) els.newSessionCrumb.textContent = project.name || project.dir;
@@ -1812,7 +1812,7 @@ function selectAgent(agentId) {
 function renderAgents() {
   els.agentList.replaceChildren();
   if (!state.agents.length) {
-    els.agentList.appendChild(make('p', 'muted small', '没有读取到 agent 列表。下一步：确认 LOOM 服务正常后刷新页面。'));
+    els.agentList.appendChild(make('p', 'muted small', 'Could not load the agent list. Next: make sure the LOOM service is healthy and refresh the page.'));
     return;
   }
   for (const agent of state.agents) {
@@ -1830,7 +1830,7 @@ function renderAgents() {
     const titleRow = make('span', 'config-option-title-row');
     titleRow.appendChild(make('span', 'config-option-title', agent.displayName || agent.id));
     titleRow.appendChild(
-      make('span', `config-option-status${agent.available ? '' : ' is-bad'}`, agent.available ? '可用' : '不可用'),
+      make('span', `config-option-status${agent.available ? '' : ' is-bad'}`, agent.available ? 'Available' : 'Unavailable'),
     );
     body.appendChild(titleRow);
     body.appendChild(
@@ -1838,8 +1838,8 @@ function renderAgents() {
         'span',
         'config-option-desc',
         agent.available
-          ? '在项目目录里运行'
-          : '未检测到，请先安装并登录',
+          ? 'Runs in the project directory'
+          : 'Not detected; install and sign in first',
       ),
     );
     if (!agent.available && typeof agent.reason === 'string' && agent.reason) btn.title = agent.reason;
@@ -1868,7 +1868,7 @@ function buildPermissionOption(profile) {
   const body = make('span', 'config-option-main');
   const titleRow = make('span', 'config-option-title-row');
   titleRow.appendChild(make('span', 'config-option-title', humanPermissionLabel(state.selectedAgentId, profile.id)));
-  if (profile.id === 'default') titleRow.appendChild(make('span', 'config-option-tag', '默认'));
+  if (profile.id === 'default') titleRow.appendChild(make('span', 'config-option-tag', 'Default'));
   body.appendChild(titleRow);
   body.appendChild(make('span', 'config-option-desc', shortPermissionDescription(profile.id, state.selectedAgentId)));
   btn.appendChild(body);
@@ -1881,12 +1881,12 @@ function renderPermissions() {
   els.advancedPermissions.replaceChildren();
   const agent = currentAgent();
   if (!agent) {
-    els.permissionList.appendChild(make('p', 'muted small', '先选择一个可用的 agent。'));
+    els.permissionList.appendChild(make('p', 'muted small', 'Select an available agent first.'));
     return;
   }
   const profiles = Array.isArray(agent.permissionProfiles) ? agent.permissionProfiles : [];
   if (!profiles.length) {
-    els.permissionList.appendChild(make('p', 'muted small', '这个 agent 没有提供权限设置。'));
+    els.permissionList.appendChild(make('p', 'muted small', 'This agent does not provide permission settings.'));
     return;
   }
   if (!profiles.some((p) => p.id === state.selectedPermission)) {
@@ -1906,7 +1906,7 @@ function renderPermissions() {
       make(
         'summary',
         'config-advanced-summary',
-        fullLabel === '完全访问（谨慎）' ? '高级 · 完全访问（谨慎）' : `高级 · ${fullLabel}`,
+        fullLabel === 'Full access (use with care)' ? 'Advanced · Full access (use with care)' : `Advanced · ${fullLabel}`,
       ),
     );
     const body = make('div', 'config-advanced-body');
@@ -1915,8 +1915,8 @@ function renderPermissions() {
         'p',
         'risk-note strong-risk',
         state.selectedAgentId === 'claude-code' || !state.selectedAgentId
-          ? '风险提示：开启后会跳过全部权限检查，不逐条确认即可修改文件、执行命令，且命令可触达项目之外。仅在明确了解后果的任务上使用。'
-          : `风险提示：${humanPermissionDescription(state.selectedAgentId, 'full-access')}仅在明确了解后果的任务上使用。`,
+          ? 'Warning: enabling this skips all permission checks; files can be modified and commands run without per-action confirmation, and commands can reach outside the project. Use only for tasks whose consequences you clearly understand.'
+          : `Warning: ${humanPermissionDescription(state.selectedAgentId, 'full-access')}Use only for tasks whose consequences you clearly understand.`,
       ),
     );
     for (const profile of advanced) body.appendChild(buildPermissionOption(profile));
@@ -1927,7 +1927,7 @@ function renderPermissions() {
 
 function updateAdvancedSummary() {
   const agent = currentAgent();
-  const agentTxt = agent ? agent.displayName || agent.id : '未选择 agent';
+  const agentTxt = agent ? agent.displayName || agent.id : 'No agent selected';
   const permTxt = humanPermissionLabel(state.selectedAgentId, state.selectedPermission);
   const modelTxt = modelDisplayName(agent, state.selectedModel);
   if (els.configSummaryText) {
@@ -1941,15 +1941,15 @@ function updateAdvancedSummary() {
     els.newPermissionChip.disabled = !agent || !agent.available || state.submitting;
     els.newPermissionChip.title = agent
       ? `${humanPermissionDescription(state.selectedAgentId, state.selectedPermission)}`
-      : '选择权限';
+      : 'Choose permission';
   }
   if (els.modelTriggerNew) {
     els.modelTriggerNew.disabled = !agent || !agent.available || state.submitting;
-    els.modelTriggerNew.title = agent ? `${agentTxt} 的模型：${modelTxt}` : '先选择 agent';
+    els.modelTriggerNew.title = agent ? `${agentTxt} model: ${modelTxt}` : 'Select an agent first';
   }
   if (els.newAgentChip) {
     els.newAgentChip.disabled = !agent || !agent.available || state.submitting;
-    els.newAgentChip.title = agent ? `${agentTxt} · ${permTxt}` : '选择 agent 与权限';
+    els.newAgentChip.title = agent ? `${agentTxt} · ${permTxt}` : 'Choose agent and permission';
   }
 }
 
@@ -1958,9 +1958,9 @@ function updatePermissionRiskNote() {
   els.permissionRiskNote.hidden = !isRisk;
   if (isRisk) {
     const label = humanPermissionLabel(state.selectedAgentId, 'full-access');
-    els.permissionRiskNote.textContent = label === '完全访问（谨慎）'
-      ? '已选择「完全访问（谨慎）」：会跳过全部权限检查，仅对明确授权的会话开启。'
-      : `已选择「${label}」：${humanPermissionDescription(state.selectedAgentId, 'full-access')}`;
+    els.permissionRiskNote.textContent = label === 'Full access (use with care)'
+      ? 'Selected "Full access (use with care)": this skips all permission checks; enable only for explicitly authorized sessions.'
+      : `Selected "${label}": ${humanPermissionDescription(state.selectedAgentId, 'full-access')}`;
   }
 }
 
@@ -2031,10 +2031,10 @@ function openModelMenu(trigger, { agent, current, onSelect }) {
     btn.type = 'button';
     btn.setAttribute('role', 'menuitemradio');
     btn.setAttribute('aria-checked', String(selected));
-    const name = make('span', 'model-menu-name', m.displayName || value || '默认模型');
+    const name = make('span', 'model-menu-name', m.displayName || value || 'Default model');
     btn.appendChild(name);
     if (m.isDefault) {
-      btn.appendChild(make('span', 'model-menu-tag', '默认'));
+      btn.appendChild(make('span', 'model-menu-tag', 'Default'));
     } else if (typeof value === 'string' && /^(sonnet|opus|haiku|fable)$/.test(value) && !name.textContent.toLowerCase().includes(value)) {
       btn.appendChild(make('span', 'model-menu-tag', value[0].toUpperCase() + value.slice(1)));
     }
@@ -2070,13 +2070,13 @@ function updateComposerState() {
   if (!state.submitting) els.primaryBtn.disabled = !canStartRun();
   let hint = '';
   if (!state.agents.length) {
-    hint = '没有读取到可用的 agent。下一步：确认 LOOM 服务正常后刷新页面。';
+    hint = 'No available agents were loaded. Next: make sure the LOOM service is healthy and refresh the page.';
   } else if (!agent) {
-    hint = '先选择一个可用的 agent。';
+    hint = 'Select an available agent first.';
   } else if (!agent.available) {
-    hint = '当前没有可用的 agent：请确认 Claude Code 已安装并登录后刷新页面。';
+    hint = 'No agent is currently available: make sure Claude Code is installed and signed in, then refresh the page.';
   } else if (!canStartRun()) {
-    hint = '先选择一个可用的 agent 和权限。';
+    hint = 'Select an available agent and permission first.';
   }
   els.formHint.textContent = hint;
   els.formHint.hidden = !hint;
@@ -2087,8 +2087,8 @@ function setSubmitting(on) {
   state.submitting = on;
   els.goal.disabled = on;
   els.formStatus.hidden = !on;
-  if (on) els.formStatus.textContent = '正在启动 agent，马上进入会话页面…';
-  setBtnLabel(els.primaryBtn, on ? '正在启动…' : '开始');
+  if (on) els.formStatus.textContent = 'Starting the agent; opening the session page…';
+  setBtnLabel(els.primaryBtn, on ? 'Starting…' : 'Start');
   els.primaryBtn.disabled = on || !canStartRun();
   updateAdvancedSummary();
   updateComposerState();
@@ -2124,21 +2124,21 @@ function mapStartSessionError(res, data) {
   const code = typeof data?.code === 'string' ? data.code : '';
   if (res.status === 409 && code === 'PROJECT_BUSY') {
     return {
-      message: '这个项目已经有一个会话在跑了（同一个项目目录同一时刻只能跑一轮）。下一步：打开正在运行的会话，或等它结束后再开始。',
+      message: 'A session is already running for this project (only one turn can run per project directory at a time). Next: open the running session, or wait for it to finish before starting.',
       activeRunId: typeof data.activeRunId === 'string' ? data.activeRunId : null,
       activeSessionId: typeof data.activeSessionId === 'string' ? data.activeSessionId : null,
     };
   }
   if (res.status === 404 && code === 'PROJECT_NOT_FOUND') {
-    return { message: '这个项目找不到了。下一步：返回项目列表重新选择项目。' };
+    return { message: 'This project was not found. Next: go back to the project list and pick another project.' };
   }
   if (res.status === 400) {
-    return { message: '所选 agent 或权限不可用。下一步：重新选择后重试。' };
+    return { message: 'The selected agent or permission is unavailable. Next: choose again and retry.' };
   }
   if (res.status >= 500) {
-    return { message: '本地服务出错了。下一步：查看启动窗口里的信息后重试。' };
+    return { message: 'The local service returned an error. Next: check the message in the launcher window and retry.' };
   }
-  return { message: '没能开始这个会话。下一步：检查目标和所选目录后重试。' };
+  return { message: 'Could not start this session. Next: check the goal and selected directory, then retry.' };
 }
 
 async function submitRun(event) {
@@ -2147,22 +2147,22 @@ async function submitRun(event) {
   clearFormError();
   const project = currentProject();
   if (!project) {
-    setFormError('先选一个项目。下一步：回到项目列表选择一个项目。');
+    setFormError('Select a project first. Next: go back to the project list and pick one.');
     return;
   }
   const goal = els.goal.value.trim();
   if (!goal) {
-    setFormError('先说说要完成什么。下一步：用一句话写下目标再点「开始」。');
+    setFormError('Say what you want to accomplish first. Next: write a one-line goal and click "Start".');
     els.goal.focus();
     return;
   }
   const agent = currentAgent();
   if (!agent || !agent.available) {
-    setFormError('当前没有可用的 agent。下一步：确认 Claude Code 已安装并登录后刷新页面。');
+    setFormError('No agent is currently available. Next: make sure Claude Code is installed and signed in, then refresh the page.');
     return;
   }
   if (!canStartRun()) {
-    setFormError('先选择一个权限再点「开始」。');
+    setFormError('Select a permission before clicking "Start".');
     return;
   }
   setSubmitting(true);
@@ -2178,7 +2178,7 @@ async function submitRun(event) {
   });
   setSubmitting(false);
   if (result.status === 0) {
-    setFormError('没能连上本地服务。下一步：确认 LOOM 还开着，然后重试。');
+    setFormError('Could not reach the local service. Next: make sure LOOM is still running, then retry.');
     return;
   }
   if (!result.ok) {
@@ -2186,9 +2186,9 @@ async function submitRun(event) {
     setFormError(
       info.message,
       info.activeSessionId
-        ? { label: '打开正在运行的会话', onClick: () => openSession(info.activeSessionId) }
+        ? { label: 'Open the running session', onClick: () => openSession(info.activeSessionId) }
         : info.activeRunId
-          ? { label: '打开正在运行的任务', onClick: () => openRun(info.activeRunId, null, { fromUnassigned: false }) }
+          ? { label: 'Open the running task', onClick: () => openRun(info.activeRunId, null, { fromUnassigned: false }) }
           : null,
     );
     return;
@@ -2196,7 +2196,7 @@ async function submitRun(event) {
   const sessionId = result.data?.sessionId;
   const runId = result.data?.runId;
   if (typeof sessionId !== 'string' || !sessionId) {
-    setFormError('本地服务没有返回会话编号。下一步：刷新页面后重试。');
+    setFormError('The local service did not return a session ID. Next: refresh the page and retry.');
     return;
   }
   els.goal.value = '';
@@ -2228,16 +2228,16 @@ function startElapsedTimer(summary) {
 
 function updateRunMeta() {
   const parts = [];
-  if (state.runMeta.dir) parts.push(`目录：${state.runMeta.dir}`);
+  if (state.runMeta.dir) parts.push(`Directory: ${state.runMeta.dir}`);
   if (state.runMeta.agentId) {
     const version = state.runMeta.agentVersion ? ` ${state.runMeta.agentVersion}` : '';
-    parts.push(`agent：${agentName(state.runMeta.agentId)}${version}`);
+    parts.push(`agent: ${agentName(state.runMeta.agentId)}${version}`);
   }
   if (state.runMeta.permission) {
-    parts.push(`权限：${humanPermissionLabel(state.runMeta.agentId, state.runMeta.permission)}`);
+    parts.push(`Permission: ${humanPermissionLabel(state.runMeta.agentId, state.runMeta.permission)}`);
   }
   if (state.elapsedBase && !state.lastSummary) {
-    parts.push(`已运行 ${formatClock(Date.now() - state.elapsedBase)}`);
+    parts.push(`Running for ${formatClock(Date.now() - state.elapsedBase)}`);
   }
   els.runMeta.textContent = parts.join(' · ');
   els.runMeta.title = state.runMeta.dir || '';
@@ -2251,7 +2251,7 @@ function applySummaryMeta(summary) {
     agentVersion: summary.agent?.version ?? state.runMeta.agentVersion ?? null,
     permission: summary.agent?.permission ?? state.runMeta.permission ?? null,
   };
-  els.runGoal.textContent = state.runMeta.goal || '（没有目标）';
+  els.runGoal.textContent = state.runMeta.goal || '(no goal)';
   els.runGoal.title = state.runMeta.goal || '';
   els.legacyBadge.hidden = summary.legacy !== true;
   updateRunMeta();
@@ -2268,8 +2268,8 @@ function resetRunView() {
 
   els.timeline.replaceChildren();
   els.timelineEmpty.hidden = false;
-  els.timelineEmpty.textContent = '正在连接 agent 输出…';
-  els.timelineTitle.textContent = '过程时间线';
+  els.timelineEmpty.textContent = 'Connecting to agent output…';
+  els.timelineTitle.textContent = 'Process timeline';
 
   els.result.hidden = true;
   els.result.className = 'card result';
@@ -2295,7 +2295,7 @@ function resetRunView() {
   els.resultText.dataset.mdText = '';
   els.resultText.innerHTML = '';
   els.diffBox.hidden = true;
-  els.diffTitle.textContent = '改动的文件';
+  els.diffTitle.textContent = 'Changed files';
   els.diffNote.hidden = true;
   els.diffNote.textContent = '';
   els.diffFiles.replaceChildren();
@@ -2306,7 +2306,7 @@ function resetRunView() {
   els.legacyBadge.hidden = true;
   els.stopBtn.hidden = true;
   els.stopBtn.disabled = false;
-  setBtnLabel(els.stopBtn, '停止');
+  setBtnLabel(els.stopBtn, 'Stop');
 }
 
 function setStatus(text, tone) {
@@ -2326,7 +2326,7 @@ function detailIfDifferent(full, summary) {
 function truncNoteFrom(detail) {
   const omitted = detail?.truncated?.omittedBytes;
   if (typeof omitted !== 'number' || omitted <= 0) return '';
-  return `输出较长，已截断显示（省略约 ${formatBytes(omitted)}）。完整内容以 agent 原始输出为准。`;
+  return `Output is long and was truncated (about ${formatBytes(omitted)} omitted). Refer to the agent's raw output for the full content.`;
 }
 
 function describeActivity(p) {
@@ -2340,7 +2340,7 @@ function describeActivity(p) {
       const full = typeof d?.text === 'string' ? d.text : null;
       return {
         tone: 'message',
-        markdown: full !== null && full.trim() !== '' ? full : summary || '（agent 没有文字输出）',
+        markdown: full !== null && full.trim() !== '' ? full : summary || '(no text output from the agent)',
         truncNote,
       };
     }
@@ -2349,9 +2349,9 @@ function describeActivity(p) {
       const full = typeof d?.text === 'string' ? d.text : null;
       return {
         tone: 'thinking',
-        line: `思考：${summary || clip(full ?? '', 120) || '…'}`,
+        line: `Thinking: ${summary || clip(full ?? '', 120) || '…'}`,
         detail: detailIfDifferent(full, summary),
-        detailLabel: '展开思考内容',
+        detailLabel: 'Show thinking',
         truncNote,
       };
     }
@@ -2359,42 +2359,42 @@ function describeActivity(p) {
       const name = typeof d?.name === 'string' ? d.name : '';
       return {
         tone: 'info',
-        line: `使用工具${name ? ` ${name}` : ''}${summary ? ` · ${summary}` : ''}`,
+        line: `Using tool${name ? ` ${name}` : ''}${summary ? ` · ${summary}` : ''}`,
         detail: typeof d?.inputSummary === 'string' && d.inputSummary ? d.inputSummary : null,
-        detailLabel: '查看工具输入',
+        detailLabel: 'View tool input',
       };
     }
     case 'tool_result': {
-      const name = typeof d?.name === 'string' ? d.name : '工具';
+      const name = typeof d?.name === 'string' ? d.name : 'tool';
       const ok = d?.ok !== false;
       const out = typeof d?.outputSummary === 'string' ? d.outputSummary : '';
       const preview = firstLine(out || summary);
       return {
         tone: ok ? 'info' : 'warn',
-        line: `工具结果 · ${name}（${ok ? '返回' : '出错'}）${preview ? `：${clip(preview, 90)}` : ''}`,
+        line: `Tool result · ${name} (${ok ? 'returned' : 'error'})${preview ? `: ${clip(preview, 90)}` : ''}`,
         detail: detailIfDifferent(out, preview) ?? (out ? out : null),
-        detailLabel: '查看工具输出',
+        detailLabel: 'View tool output',
         truncNote,
       };
     }
     case 'command': {
-      const command = typeof d?.command === 'string' && d.command ? d.command : summary || '(命令)';
+      const command = typeof d?.command === 'string' && d.command ? d.command : summary || '(command)';
       const chips = [];
       if (typeof d?.exitCode === 'number') {
         chips.push({ text: `exit ${d.exitCode}`, tone: d.exitCode === 0 ? 'ok' : 'err' });
       } else if (d?.ok === false) {
-        chips.push({ text: '未成功', tone: 'warn' });
+        chips.push({ text: 'Failed', tone: 'warn' });
       }
       const out = typeof d?.output === 'string' ? d.output : '';
       const preview = firstLine(out);
       return {
         tone: 'command',
-        line: `运行命令：${command}`,
+        line: `Running command: ${command}`,
         monoLine: command,
         chips,
         preview: preview ? clip(preview, 120) : '',
         detail: out,
-        detailLabel: '查看命令输出',
+        detailLabel: 'View command output',
         truncNote,
       };
     }
@@ -2402,51 +2402,51 @@ function describeActivity(p) {
       const filePath = typeof d?.path === 'string' && d.path ? d.path : '';
       return {
         tone: 'info',
-        line: `修改文件：${filePath || summary || '(未知路径)'}`,
+        line: `Edited file: ${filePath || summary || '(unknown path)'}`,
         detail: typeof d?.inputSummary === 'string' && d.inputSummary ? d.inputSummary : null,
-        detailLabel: '查看改动摘要',
+        detailLabel: 'View change summary',
       };
     }
     case 'approval':
       return {
         tone: 'warn',
-        line: `请求审批：${summary || '（无说明）'}`,
+        line: `Approval requested: ${summary || '(no description)'}`,
         detail: d ? JSON.stringify(d, null, 2) : null,
-        detailLabel: '查看原始记录',
+        detailLabel: 'View raw record',
       };
     case 'question':
       return {
         tone: 'warn',
-        line: `agent 提问：${summary || '（无内容）'}`,
+        line: `Agent question: ${summary || '(no content)'}`,
         detail: typeof d?.text === 'string' ? d.text : d ? JSON.stringify(d, null, 2) : null,
-        detailLabel: '查看原始记录',
+        detailLabel: 'View raw record',
       };
     case 'status': {
       const isResult = /^result:/.test(summary);
       const line = isResult
         ? d?.isError
-          ? 'agent 报告本次运行出错并结束'
-          : 'agent 报告本次运行结束'
-        : summary || 'agent 状态更新';
+          ? 'agent reported an error and ended the run'
+          : 'agent reported the run ended'
+        : summary || 'agent status update';
       return { tone: d?.isError ? 'warn' : 'muted', line };
     }
     case 'raw': {
-      const stream = d?.stream === 'stderr' ? 'stderr' : '原始输出';
+      const stream = d?.stream === 'stderr' ? 'stderr' : 'raw output';
       const full = typeof d?.text === 'string' ? d.text : null;
       return {
         tone: 'muted',
-        line: `${stream}：${summary || clip(full ?? '', 200)}`,
+        line: `${stream}: ${summary || clip(full ?? '', 200)}`,
         detail: detailIfDifferent(full, summary),
-        detailLabel: '展开原始行',
+        detailLabel: 'Show raw lines',
         truncNote,
       };
     }
     default:
       return {
         tone: 'muted',
-        line: `${kind}：${summary || (d ? clip(JSON.stringify(d), 160) : '')}`.trim(),
+        line: `${kind}: ${summary || (d ? clip(JSON.stringify(d), 160) : '')}`.trim(),
         detail: d && !summary ? JSON.stringify(d, null, 2) : null,
-        detailLabel: '查看原始记录',
+        detailLabel: 'View raw record',
       };
   }
 }
@@ -2455,30 +2455,30 @@ function describeEvent(ev) {
   const p = ev.payload ?? {};
   switch (ev.type) {
     case 'run.queued':
-      return { tone: 'muted', line: '任务已提交' };
+      return { tone: 'muted', line: 'Task submitted' };
     case 'run.started':
-      return { tone: 'info', line: 'agent 进程已启动' };
+      return { tone: 'info', line: 'agent process started' };
     case 'agent.launched': {
       const name = agentName(p.agent?.id);
       const version = p.agent?.version ? ` ${p.agent.version}` : '';
-      const perm = typeof p.permission === 'string' ? ` · 权限：${humanPermissionLabel(p.agent?.id, p.permission)}` : '';
-      return { tone: 'info', line: `已启动 ${name}${version}${perm}` };
+      const perm = typeof p.permission === 'string' ? ` · Permission: ${humanPermissionLabel(p.agent?.id, p.permission)}` : '';
+      return { tone: 'info', line: `Started ${name}${version}${perm}` };
     }
     case 'agent.session':
-      return { tone: 'info', line: `已连接 ${agentName(state.runMeta.agentId)}，开始接收输出` };
+      return { tone: 'info', line: `Connected to ${agentName(state.runMeta.agentId)}, receiving output` };
     case 'agent.activity':
       return describeActivity(p);
     case 'user.message': {
       const st = typeof p.status === 'string' ? p.status : 'queued';
       const label = MESSAGE_STATUS_LABELS[st] ?? st;
-      return { tone: 'muted', line: `追加消息（${label}）：${clip(p.text ?? '', 120)}` };
+      return { tone: 'muted', line: `Follow-up message (${label}): ${clip(p.text ?? '', 120)}` };
     }
     case 'run.finished':
-      return { tone: 'success', line: `agent 正常结束（exit ${p.exitCode ?? 0}）` };
+      return { tone: 'success', line: `agent finished normally (exit ${p.exitCode ?? 0})` };
     case 'run.failed':
-      return { tone: 'error', line: `运行没有完成：${humanFailureSummary(p.error)}` };
+      return { tone: 'error', line: `Run did not finish: ${humanFailureSummary(p.error)}` };
     case 'run.cancelled':
-      return { tone: 'muted', line: '已停止' };
+      return { tone: 'muted', line: 'Stopped' };
     case 'workspace.changed':
     case 'workspace.outside_changed':
       return null;
@@ -2516,9 +2516,9 @@ function buildTimelineItem(entry) {
 
   if (entry.detail !== null && entry.detail !== undefined) {
     const details = make('details', 'tl-details');
-    details.appendChild(make('summary', 'tl-summary', entry.detailLabel || '查看原始记录'));
+    details.appendChild(make('summary', 'tl-summary', entry.detailLabel || 'View raw record'));
     const body = String(entry.detail);
-    details.appendChild(make('pre', 'tl-pre', body === '' ? '（没有输出）' : body));
+    details.appendChild(make('pre', 'tl-pre', body === '' ? '(no output)' : body));
     if (entry.truncNote) details.appendChild(make('p', 'trunc-note', entry.truncNote));
     content.appendChild(details);
   } else if (entry.truncNote) {
@@ -2549,13 +2549,13 @@ function appendTimelineItem(entry) {
 function humanFailureSummary(error) {
   const code = error?.code;
   const reason = error?.reason;
-  if (code === 'SPAWN_FAILED') return '没能启动 agent 进程';
-  if (code === 'ADAPTER_ERROR') return 'agent 输出没能解析';
-  if (reason === 'nonzero_exit') return 'agent 非零退出而结束';
-  if (reason === 'agent_error') return 'agent 报告出错而结束';
-  if (reason === 'killed_by_signal') return 'agent 进程被强制终止';
-  if (code === 'AGENT_ERROR') return 'agent 没有正常结束';
-  return 'agent 没有正常结束';
+  if (code === 'SPAWN_FAILED') return 'could not start the agent process';
+  if (code === 'ADAPTER_ERROR') return 'could not parse agent output';
+  if (reason === 'nonzero_exit') return 'agent exited with a non-zero code';
+  if (reason === 'agent_error') return 'agent reported an error';
+  if (reason === 'killed_by_signal') return 'agent process was killed';
+  if (code === 'AGENT_ERROR') return 'agent did not finish normally';
+  return 'agent did not finish normally';
 }
 
 /* ---------- diff / patch parsing (shared) ---------- */
@@ -2697,7 +2697,7 @@ function renderDiffPre(sectionText) {
     }
   }
   if (lines.length > limit) {
-    appendMeta('meta', `…（diff 较长，只显示前 ${limit} 行；完整内容请导出 patch）`);
+    appendMeta('meta', `… (diff is long; showing the first ${limit} lines; export the patch for the full content)`);
   }
   return pre;
 }
@@ -2705,7 +2705,7 @@ function renderDiffPre(sectionText) {
 function makeDiffStatsEl(added, removed, binary = false) {
   const wrap = make('span', 'diff-stats');
   if (binary) {
-    wrap.textContent = '二进制';
+    wrap.textContent = 'Binary';
   } else {
     wrap.appendChild(make('span', 'diff-add', `+${added}`));
     wrap.appendChild(make('span', 'diff-del', `−${removed}`));
@@ -2713,7 +2713,7 @@ function makeDiffStatsEl(added, removed, binary = false) {
   return wrap;
 }
 
-function makeIconCopyButton(getText, title = '复制路径') {
+function makeIconCopyButton(getText, title = 'Copy path') {
   const btn = make('button', 'icon-btn sm diff-copy-btn');
   btn.type = 'button';
   btn.title = title;
@@ -2753,14 +2753,14 @@ function renderDiffFilesInto({ listEl, titleEl, noteEl, summary, patchText }) {
   let totalRemoved = 0;
   let totalBinary = false;
 
-  if (titleEl) titleEl.textContent = files.length ? `改动的文件（${files.length}）` : '改动的文件';
+  if (titleEl) titleEl.textContent = files.length ? `Changed files (${files.length})` : 'Changed files';
   if (noteEl) {
     if (files.length === 0 && text !== null) {
       noteEl.hidden = false;
-      noteEl.textContent = isManifest ? '非 git 目录：只记录文件清单与哈希（没有 unified diff）；这次没有改动文件。' : '没有改动文件。';
+      noteEl.textContent = isManifest ? 'Not a git directory: only a file list and hashes are recorded (no unified diff); no files changed this time.' : 'No files changed.';
     } else if (isManifest) {
       noteEl.hidden = false;
-      noteEl.textContent = '这个目录不是 git 仓库：没有 unified diff，下面如实展示文件清单与哈希记录。';
+      noteEl.textContent = 'This directory is not a git repository: there is no unified diff; the file list and hashes are shown below.';
     } else {
       noteEl.hidden = true;
       noteEl.textContent = '';
@@ -2769,7 +2769,7 @@ function renderDiffFilesInto({ listEl, titleEl, noteEl, summary, patchText }) {
   listEl.replaceChildren();
 
   if (files.length === 0) {
-    if (text === null) listEl.appendChild(make('li', 'muted small', '没有改动文件。'));
+    if (text === null) listEl.appendChild(make('li', 'muted small', 'No files changed.'));
     return { files: 0, added: 0, removed: 0, binary: false };
   }
 
@@ -2778,7 +2778,7 @@ function renderDiffFilesInto({ listEl, titleEl, noteEl, summary, patchText }) {
 
     const buildHead = (tag) => {
       const head = make(tag, 'diff-file-head');
-      const badge = make('span', `badge ${file.change ?? 'modified'}`, CHANGE_LABELS[file.change] ?? '改动');
+      const badge = make('span', `badge ${file.change ?? 'modified'}`, CHANGE_LABELS[file.change] ?? 'changed');
       head.appendChild(badge);
       const iconWrap = make('span', 'diff-file-icon', '');
       iconWrap.appendChild(icon('file'));
@@ -2788,7 +2788,7 @@ function renderDiffFilesInto({ listEl, titleEl, noteEl, summary, patchText }) {
       head.appendChild(pathEl);
       const copyBtn = makeIconCopyButton(() => file.path || '');
       if (isManifest) {
-        head.appendChild(make('span', 'diff-stats', '哈希清单'));
+        head.appendChild(make('span', 'diff-stats', 'Hash manifest'));
       }
       head.appendChild(copyBtn);
       return { head, badge, copyBtn };
@@ -2799,7 +2799,7 @@ function renderDiffFilesInto({ listEl, titleEl, noteEl, summary, patchText }) {
       const change = entry?.change ?? file.change;
       const { head, badge } = buildHead('summary');
       if (change && change !== file.change) {
-        badge.textContent = CHANGE_LABELS[change] ?? '改动';
+        badge.textContent = CHANGE_LABELS[change] ?? 'changed';
         badge.className = `badge ${change}`;
       }
       const details = make('details', 'diff-details');
@@ -2807,10 +2807,10 @@ function renderDiffFilesInto({ listEl, titleEl, noteEl, summary, patchText }) {
       const before = entry?.before ?? file.sha256Before ?? null;
       const after = entry?.after ?? file.sha256After ?? null;
       const lines = [
-        `路径：${file.path}`,
-        `变更：${CHANGE_LABELS[change] ?? change ?? '未知'}`,
-        `改动前 sha256：${before ?? '（不存在）'}`,
-        `改动后 sha256：${after ?? '（不存在）'}`,
+        `Path: ${file.path}`,
+        `Change: ${CHANGE_LABELS[change] ?? change ?? 'unknown'}`,
+        `Before sha256: ${before ?? '(not present)'}`,
+        `After sha256: ${after ?? '(not present)'}`,
       ];
       const body = make('div', 'diff-body');
       body.appendChild(make('pre', 'diff-manifest-pre', lines.join('\n')));
@@ -2833,7 +2833,7 @@ function renderDiffFilesInto({ listEl, titleEl, noteEl, summary, patchText }) {
         details.appendChild(head);
         const body = make('div', 'diff-body');
         if (stats?.binary) {
-          body.appendChild(make('p', 'diff-binary-note', '二进制文件，没有文本 diff。'));
+          body.appendChild(make('p', 'diff-binary-note', 'Binary file; no text diff.'));
         } else {
           body.appendChild(renderDiffPre(section.text));
         }
@@ -2842,9 +2842,9 @@ function renderDiffFilesInto({ listEl, titleEl, noteEl, summary, patchText }) {
       } else {
         const { head } = buildHead('div');
         if (text === null) {
-          head.insertBefore(make('span', 'diff-stats', '读取中…'), head.lastChild);
+          head.insertBefore(make('span', 'diff-stats', 'Loading…'), head.lastChild);
         } else {
-          head.insertBefore(make('span', 'diff-stats', '无文本差异'), head.lastChild);
+          head.insertBefore(make('span', 'diff-stats', 'No text changes'), head.lastChild);
         }
         const row = make('div', 'diff-file-row');
         row.appendChild(head);
@@ -2898,10 +2898,10 @@ async function openRun(runId, fallback = null, { fromUnassigned = false, initial
   if (!initial) {
     setBackTarget(fromUnassigned || state.view === 'unassigned' ? 'unassigned' : 'project');
   }
-  els.runGoal.textContent = state.runMeta.goal || '载入中…';
-  els.runMeta.textContent = state.runMeta.dir ? `目录：${state.runMeta.dir}` : '';
+  els.runGoal.textContent = state.runMeta.goal || 'Loading…';
+  els.runMeta.textContent = state.runMeta.dir ? `Directory: ${state.runMeta.dir}` : '';
   els.runMeta.title = state.runMeta.dir || '';
-  setStatus('进行中', 'running');
+  setStatus('In progress', 'running');
   setView('run');
   try {
     history.replaceState(null, '', `#${runId}`);
@@ -2928,14 +2928,14 @@ async function openRun(runId, fallback = null, { fromUnassigned = false, initial
   }
 
   if (!summary) {
-    els.runGoal.textContent = fallback?.goal || '找不到这个任务';
-    els.runMeta.textContent = fallback?.dir ? `目录：${fallback.dir}` : '';
-    setStatus('未完成', 'err');
+    els.runGoal.textContent = fallback?.goal || 'Task not found';
+    els.runMeta.textContent = fallback?.dir ? `Directory: ${fallback.dir}` : '';
+    setStatus('Incomplete', 'err');
     els.result.hidden = false;
     els.result.className = 'card result err';
-    els.resultTitle.textContent = '找不到这个任务';
+    els.resultTitle.textContent = 'Task not found';
     els.resultReason.hidden = false;
-    els.resultReason.textContent = '这个任务记录可能已被删除，或者本地服务里的数据目录换了。下一步：返回列表重新选择。';
+    els.resultReason.textContent = 'This task record may have been deleted, or the data directory in the local service changed. Next: go back to the list and pick again.';
     els.liveBox.hidden = true;
     return;
   }
@@ -2952,7 +2952,7 @@ async function openRun(runId, fallback = null, { fromUnassigned = false, initial
   }
 
   if (isActiveStatus(summary.status)) {
-    setStatus('进行中', 'running');
+    setStatus('In progress', 'running');
     const stopVisible = summary.status === 'queued' || summary.status === 'running';
     els.stopBtn.hidden = !stopVisible;
     startElapsedTimer(summary);
@@ -2993,14 +2993,14 @@ function connectSse(runId, token) {
   es.onerror = () => {
     if (state.source !== es) return;
     if (token !== state.openToken || state.currentRunId !== runId) return;
-    if (!state.lastSummary) setStatus('重新连接中…', 'running');
+    if (!state.lastSummary) setStatus('Reconnecting…', 'running');
   };
 }
 
 function handleLiveEvent(ev) {
   if (!ev || typeof ev !== 'object') return;
   if (ev.type === 'run.started' || ev.type === 'run.queued' || ev.type === 'agent.launched') {
-    if (!state.lastSummary) setStatus('进行中', 'running');
+    if (!state.lastSummary) setStatus('In progress', 'running');
   }
   if (ev.type === 'agent.launched' && ev.payload?.agent) {
     const agent = ev.payload.agent;
@@ -3024,50 +3024,50 @@ function resultReason(summary) {
     const reason = err.reason;
     let text;
     if (code === 'SPAWN_FAILED') {
-      text = '没能启动 agent 进程（本机可能没有找到或无法运行 Claude Code）。下一步：确认 Claude Code 已安装并登录后，再新建会话。';
+      text = 'Could not start the agent process (Claude Code may be missing or not runnable on this machine). Next: make sure Claude Code is installed and signed in, then start a new session.';
     } else if (code === 'ADAPTER_ERROR') {
-      text = 'agent 的输出没能解析，任务已停下。它的输出和已产生的改动都留在下面。';
+      text = 'Could not parse the agent output; the task stopped. Its output and any changes made are kept below.';
     } else if (code === 'AGENT_ERROR' && reason === 'nonzero_exit') {
-      text = 'agent 运行失败。它的输出和已产生的改动都留在下面。';
+      text = 'The agent run failed. Its output and any changes made are kept below.';
     } else if (code === 'AGENT_ERROR' && reason === 'agent_error') {
-      text = 'agent 报告本次运行出错而结束。它的输出和已产生的改动都留在下面。';
+      text = 'The agent reported an error and ended the run. Its output and any changes made are kept below.';
     } else if (code === 'AGENT_ERROR' && reason === 'killed_by_signal') {
-      text = 'agent 进程被强制终止了。它的输出和已产生的改动都留在下面。';
+      text = 'The agent process was killed. Its output and any changes made are kept below.';
     } else if (code === 'INTERNAL_ERROR') {
-      text = '壳在收尾时出了点问题。它的输出和已产生的改动都留在下面。';
+      text = 'The shell hit a problem while wrapping up. Its output and any changes made are kept below.';
     } else {
-      text = '任务没有完成。它的输出和已产生的改动都留在下面。';
+      text = 'The task did not finish. Its output and any changes made are kept below.';
     }
     return { text, tech: typeof err.message === 'string' && err.message ? err.message : '' };
   }
   if (summary.status === 'cancelled') {
-    return { text: '你停止了任务，已产生的改动和输出都保留着。', tech: '' };
+    return { text: 'You stopped the task; any changes and output remain.', tech: '' };
   }
   if (summary.status === 'incomplete') {
-    return { text: '这条记录没有走到终态（可能本地服务被关闭或被中断了）。已产生的输出和改动保留着。', tech: '' };
+    return { text: 'This record never reached a terminal state (the local service may have been closed or interrupted). Output and changes remain.', tech: '' };
   }
   if (summary.status === 'budget_exceeded') {
-    return { text: '旧版记录已停止。', tech: '' };
+    return { text: 'The legacy record was stopped.', tech: '' };
   }
   return { text: '', tech: '' };
 }
 
 function buildResultMeta(summary, { legacy = false } = {}) {
   const parts = [];
-  if (summary.goal) parts.push(`目标：${clip(summary.goal, 42)}`);
+  if (summary.goal) parts.push(`Goal: ${clip(summary.goal, 42)}`);
   if (legacy) {
-    if (summary.provider?.name) parts.push(`模型服务：${summary.provider.name}`);
-    parts.push('来源：旧版记录');
+    if (summary.provider?.name) parts.push(`Model service: ${summary.provider.name}`);
+    parts.push('Source: Legacy record');
   } else {
     const agent = agentById(summary.agent?.id);
     const name = agent?.displayName || summary.agent?.id || '—';
     const version = summary.agent?.version ? ` ${summary.agent.version}` : '';
-    parts.push(`agent：${name}${version}`);
-    parts.push(`权限：${humanPermissionLabel(summary.agent?.id, summary.agent?.permission)}`);
+    parts.push(`agent: ${name}${version}`);
+    parts.push(`Permission: ${humanPermissionLabel(summary.agent?.id, summary.agent?.permission)}`);
   }
-  parts.push(`耗时：${formatDuration(summary.durationMs)}`);
-  parts.push(`exit code：${summary.exitCode !== null && summary.exitCode !== undefined ? summary.exitCode : '—'}`);
-  if (summary.clockAnomaly) parts.push('（本机时间有回拨，耗时按 0 计）');
+  parts.push(`Duration: ${formatDuration(summary.durationMs)}`);
+  parts.push(`exit code: ${summary.exitCode !== null && summary.exitCode !== undefined ? summary.exitCode : '—'}`);
+  if (summary.clockAnomaly) parts.push('(system clock moved back; duration counted as 0)');
   return parts.join(' · ');
 }
 
@@ -3081,8 +3081,8 @@ function outsidePathsText(summary) {
     .find((d) => typeof d === 'string' && d);
   return {
     text: paths.length
-      ? `agent 在项目目录外有改动/改了 git（仅记录，不拦截）：${paths.join('、')}`
-      : 'agent 在项目目录外有改动/改了 git（仅记录，不拦截）',
+      ? `agent changed files or git outside the project directory (recorded only, not blocked): ${paths.join(', ')}`
+      : 'agent changed files or git outside the project directory (recorded only, not blocked)',
     title: [paths.join('\n'), detail ?? ''].filter(Boolean).join('\n'),
     gitChanged,
   };
@@ -3106,13 +3106,13 @@ function renderCommandsInto(listEl, commands) {
   listEl.replaceChildren();
   const list = Array.isArray(commands) ? commands : [];
   if (!list.length) {
-    listEl.appendChild(make('li', 'muted small', 'agent 这次没有运行命令（或没有命令输出）。'));
+    listEl.appendChild(make('li', 'muted small', 'The agent did not run any commands this time (or produced no command output).'));
     return;
   }
   for (const cmd of list) {
     const li = make('li', 'command-item');
     const head = make('div', 'command-head');
-    const cmdText = cmd.command || cmd.summary || '(命令)';
+    const cmdText = cmd.command || cmd.summary || '(command)';
     const code = make('code', 'command-text', cmdText);
     code.title = cmdText;
     head.appendChild(code);
@@ -3121,9 +3121,9 @@ function renderCommandsInto(listEl, commands) {
     if (typeof cmd.exitCode === 'number') {
       chips.appendChild(make('span', `chip ${cmd.exitCode === 0 ? 'ok' : 'err'}`, `exit ${cmd.exitCode}`));
     } else if (cmd.ok === false) {
-      chips.appendChild(make('span', 'chip warn', '未成功'));
+      chips.appendChild(make('span', 'chip warn', 'Failed'));
     } else {
-      chips.appendChild(make('span', 'chip', 'exit 未知'));
+      chips.appendChild(make('span', 'chip', 'exit unknown'));
     }
     head.appendChild(chips);
     li.appendChild(head);
@@ -3132,10 +3132,10 @@ function renderCommandsInto(listEl, commands) {
     const omitted = cmd.truncated && typeof cmd.truncated.omittedBytes === 'number' ? cmd.truncated.omittedBytes : 0;
     const details = make('details', 'command-details');
     if (typeof cmd.exitCode === 'number' && cmd.exitCode !== 0) details.open = true;
-    details.appendChild(make('summary', 'command-summary', output ? '查看输出' : '查看输出（没有输出）'));
-    details.appendChild(make('pre', 'command-output', output || '（没有输出）'));
+    details.appendChild(make('summary', 'command-summary', output ? 'View output' : 'View output (no output)'));
+    details.appendChild(make('pre', 'command-output', output || '(no output)'));
     if (omitted > 0) {
-      details.appendChild(make('p', 'trunc-note', `输出较长，已截断显示（省略约 ${formatBytes(omitted)}）。`));
+      details.appendChild(make('p', 'trunc-note', `Output is long and was truncated (about ${formatBytes(omitted)} omitted).`));
     }
     li.appendChild(details);
     listEl.appendChild(li);
@@ -3151,7 +3151,7 @@ function renderResult(summary) {
   const tone = summary.status === 'succeeded' ? 'ok' : summary.status === 'failed' ? 'err' : summary.status === 'cancelled' ? 'muted' : 'warn';
   els.result.hidden = false;
   els.result.className = `card result ${tone}`;
-  els.resultTitle.textContent = RESULT_TITLES[summary.status] ?? '未完成';
+  els.resultTitle.textContent = RESULT_TITLES[summary.status] ?? 'Incomplete';
 
   const info = resultReason(summary);
   els.resultReason.hidden = !info.text;
@@ -3161,7 +3161,7 @@ function renderResult(summary) {
   els.errorDetailText.textContent = info.tech;
 
   els.resultMeta.textContent = buildResultMeta(summary);
-  els.resultMeta.title = summary.goal ? `目标：${summary.goal}` : '';
+  els.resultMeta.title = summary.goal ? `Goal: ${summary.goal}` : '';
 
   renderOutsideNote(summary);
 
@@ -3185,17 +3185,17 @@ function renderLegacyRun(summary) {
   els.result.hidden = false;
   const tone = summary.status === 'succeeded' ? 'ok' : summary.status === 'failed' ? 'err' : 'muted';
   els.result.className = `card result ${tone}`;
-  els.resultTitle.textContent = `旧版记录 · ${statusLabel(summary.status)}`;
+  els.resultTitle.textContent = `Legacy record · ${statusLabel(summary.status)}`;
 
   els.resultReason.hidden = false;
-  els.resultReason.textContent = '这是旧版留下的任务记录，只读展示基本信息；旧版事件格式不再解析时间线和命令输出。';
+  els.resultReason.textContent = 'This is a task record left by the legacy version; only basic info is shown read-only, and the legacy event format no longer parses timeline or command output.';
   const errMsg = summary.error && typeof summary.error.message === 'string' ? summary.error.message : '';
   els.errorDetail.hidden = !errMsg;
   if (!errMsg) els.errorDetail.open = false;
   els.errorDetailText.textContent = errMsg;
 
   els.resultMeta.textContent = buildResultMeta(summary, { legacy: true });
-  els.resultMeta.title = summary.goal ? `目标：${summary.goal}` : '';
+  els.resultMeta.title = summary.goal ? `Goal: ${summary.goal}` : '';
   renderOutsideNote(summary);
 
   if (typeof summary.finalText === 'string' && summary.finalText.trim() !== '') {
@@ -3218,14 +3218,14 @@ function renderLegacyRun(summary) {
   const files = Array.isArray(summary.filesChanged) ? summary.filesChanged : [];
   if (files.length > 0) {
     els.diffBox.hidden = false;
-    els.diffTitle.textContent = `改动的文件（${files.length}）`;
+    els.diffTitle.textContent = `Changed files (${files.length})`;
     els.diffNote.hidden = false;
-    els.diffNote.textContent = '旧版记录：只显示改动的文件清单，不展示 diff 内容。';
+    els.diffNote.textContent = 'Legacy record: only the list of changed files is shown, without diff content.';
     els.diffFiles.replaceChildren();
     for (const f of files) {
       const li = make('li', 'diff-file');
       const head = make('div', 'diff-file-head');
-      head.appendChild(make('span', `badge ${f.change ?? 'modified'}`, CHANGE_LABELS[f.change] ?? '改动'));
+      head.appendChild(make('span', `badge ${f.change ?? 'modified'}`, CHANGE_LABELS[f.change] ?? 'changed'));
       const pathEl = make('span', 'diff-path', f.path || '');
       pathEl.title = f.path || '';
       head.appendChild(pathEl);
@@ -3251,12 +3251,12 @@ function renderDiff(summary) {
   const patchState = patch ? patch.status : 'loading';
   if (patch && (patch.status === 'missing' || patch.status === 'error')) {
     els.diffNote.hidden = false;
-    els.diffNote.textContent = patch.status === 'missing' ? '没有找到可展示的 patch 文件；下面只列出改动的文件。' : '读取 patch 失败；下面只列出改动的文件。';
+    els.diffNote.textContent = patch.status === 'missing' ? 'No patch file available to show; only the changed files are listed below.' : 'Failed to read the patch; only the changed files are listed below.';
   }
   renderDiffFilesInto({ listEl: els.diffFiles, titleEl: els.diffTitle, noteEl: null, summary, patchText });
   if (patchText === null && patchState === 'loading' && els.diffNote.textContent === '') {
     els.diffNote.hidden = false;
-    els.diffNote.textContent = '正在读取 patch…';
+    els.diffNote.textContent = 'Loading patch…';
   }
 }
 
@@ -3323,10 +3323,10 @@ async function recordAction(runId, type) {
 }
 
 function actionErrorText(result) {
-  if (result.status === 409) return '任务还没结束，暂时不能记录这个操作。';
-  if (result.status === 404) return '找不到这个任务的操作日志。';
-  if (result.status === 0) return '没能连上本地服务。';
-  return '本地服务没有接受这个操作。';
+  if (result.status === 409) return 'The task has not finished yet; this action cannot be recorded right now.';
+  if (result.status === 404) return 'Could not find the action log for this task.';
+  if (result.status === 0) return 'Could not reach the local service.';
+  return 'The local service did not accept this action.';
 }
 
 function renderActionsList(runId) {
@@ -3338,11 +3338,11 @@ function renderActionsList(runId) {
   els.actionsBox.hidden = false;
   for (const record of state.actions) {
     const li = document.createElement('li');
-    const label = ACTION_LABELS[record.type] ?? '操作';
+    const label = ACTION_LABELS[record.type] ?? 'action';
     let detail = '';
     if (record.type === 'export_patch') {
       const count = Array.isArray(record.payload?.files) ? record.payload.files.length : 0;
-      detail = `（${count} 个文件）`;
+      detail = ` (${count} file${count === 1 ? '' : 's'})`;
     }
     const time = formatTime(record.ts);
     li.textContent = `${label}${detail}${time ? ` · ${time}` : ''}`;
@@ -3363,14 +3363,14 @@ async function loadActions(runId) {
 async function exportPatch(runId) {
   const patch = await getPatchText(runId);
   if (!patch.ok) {
-    setActionNote('没有可导出的 patch 文件。');
+    setActionNote('No patch file available to export.');
     return;
   }
   const record = await recordAction(runId, 'export_patch');
   if (record.ok) {
-    setActionNote('patch 已导出，并记录到操作记录。');
+    setActionNote('Patch exported and recorded in the action log.');
   } else {
-    setActionNote('patch 已导出，但操作记录没有写入：' + actionErrorText(record));
+    setActionNote('Patch exported, but the action log was not written: ' + actionErrorText(record));
   }
   if (state.currentRunId === runId) {
     if (state.lastSummary && state.lastSummary.runId === runId) renderDiff(state.lastSummary);
@@ -3382,24 +3382,24 @@ async function exportPatch(runId) {
 async function copyPatch(runId) {
   const patch = await getPatchText(runId);
   if (!patch.ok) {
-    setActionNote('没有可复制的 patch 内容。');
+    setActionNote('No patch content to copy.');
     return;
   }
   const copied = await copyToClipboard(patch.text);
-  setActionNote(copied ? 'patch 内容已复制到剪贴板。' : '复制失败，请改用「导出 patch」下载。');
+  setActionNote(copied ? 'Patch content copied to the clipboard.' : 'Copy failed; use "Export patch" to download instead.');
 }
 
 async function markDone(runId) {
   const record = await recordAction(runId, 'mark_done');
-  if (record.ok) setActionNote('已标记完成，并记录到操作记录。');
-  else setActionNote('没能标记完成：' + actionErrorText(record));
+  if (record.ok) setActionNote('Marked done and recorded in the action log.');
+  else setActionNote('Could not mark done: ' + actionErrorText(record));
   await loadActions(runId);
 }
 
 function retrySameGoal(summary) {
   const project = summary.projectId ? state.projects.find((p) => p.id === summary.projectId) : null;
   if (!project) {
-    setActionNote('这个任务没有对应到已添加的项目，请先在左侧添加项目目录，再新建会话。');
+    setActionNote('This task does not match any added project; add the project directory on the left first, then start a new session.');
     return;
   }
   if (state.selectedProjectId !== project.id) {
@@ -3449,14 +3449,14 @@ function renderResultActions(summary) {
   const canRetry = Boolean(summary.goal && summary.projectId && state.projects.some((p) => p.id === summary.projectId));
 
   if (terminal && hasPatch) {
-    els.resultActions.appendChild(makeResultButton('导出 patch', () => exportPatch(runId), { primary: true, iconName: 'download' }));
-    els.resultActions.appendChild(makeResultButton('复制 patch', () => copyPatch(runId), { iconName: 'copy' }));
+    els.resultActions.appendChild(makeResultButton('Export patch', () => exportPatch(runId), { primary: true, iconName: 'download' }));
+    els.resultActions.appendChild(makeResultButton('Copy patch', () => copyPatch(runId), { iconName: 'copy' }));
   }
   if (terminal) {
-    els.resultActions.appendChild(makeResultButton('标记完成', () => markDone(runId), { primary: !hasPatch, iconName: 'check' }));
+    els.resultActions.appendChild(makeResultButton('Mark done', () => markDone(runId), { primary: !hasPatch, iconName: 'check' }));
   }
   if (canRetry) {
-    els.resultActions.appendChild(makeResultButton('用同样目标新建会话', async () => retrySameGoal(summary), { iconName: 'rotate-ccw' }));
+    els.resultActions.appendChild(makeResultButton('New session with same goal', async () => retrySameGoal(summary), { iconName: 'rotate-ccw' }));
   }
   els.resultActions.hidden = els.resultActions.children.length === 0;
 }
@@ -3469,7 +3469,7 @@ function finishRun(runId, summary) {
   applySummaryMeta(summary);
   els.stopBtn.hidden = true;
   els.stopBtn.disabled = false;
-  setBtnLabel(els.stopBtn, '停止');
+  setBtnLabel(els.stopBtn, 'Stop');
   setStatus(statusLabel(summary.status), statusTone(summary.status));
 
   if (summary.legacy) {
@@ -3480,7 +3480,7 @@ function finishRun(runId, summary) {
 
   if (!els.timeline.children.length) {
     els.timelineEmpty.hidden = false;
-    els.timelineEmpty.textContent = '这次没有过程记录。';
+    els.timelineEmpty.textContent = 'No process recorded for this run.';
   }
 
   if (summary.workspaceChanged) state.patch = { runId, status: 'loading', text: null };
@@ -3523,17 +3523,17 @@ async function stopRun() {
   if (!runId || state.legacyMode) return;
   if (state.lastSummary) return;
   els.stopBtn.disabled = true;
-  setBtnLabel(els.stopBtn, '正在停止…');
+  setBtnLabel(els.stopBtn, 'Stopping…');
   const result = await apiJson(`/api/runs/${runId}/cancel`, { method: 'POST', body: {} });
   if (result.status === 0) {
     els.stopBtn.disabled = false;
-    setBtnLabel(els.stopBtn, '停止');
-    setStatus('停止失败，请重试', 'err');
+    setBtnLabel(els.stopBtn, 'Stop');
+    setStatus('Stop failed; try again', 'err');
     return;
   }
   if (result.status === 202) {
-    setBtnLabel(els.stopBtn, '正在停止…');
-    setStatus('正在停止…', 'running');
+    setBtnLabel(els.stopBtn, 'Stopping…');
+    setStatus('Stopping…', 'running');
     return;
   }
   if (result.ok) {
@@ -3545,12 +3545,12 @@ async function stopRun() {
   }
   if (result.status === 409) {
     els.stopBtn.hidden = true;
-    setStatus('已结束', 'muted');
+    setStatus('Finished', 'muted');
     return;
   }
   els.stopBtn.disabled = false;
-  setBtnLabel(els.stopBtn, '停止');
-  setStatus('停止失败，请重试', 'err');
+  setBtnLabel(els.stopBtn, 'Stop');
+  setStatus('Stop failed; try again', 'err');
 }
 
 function backFromRun() {
@@ -3592,7 +3592,7 @@ function renderSessionHeader() {
     els.sessionTitleInput.readOnly = true;
     els.sessionTitleInput.hidden = true;
     els.sessionTitleText.hidden = false;
-    els.sessionTitleText.textContent = session.title || '未命名会话';
+    els.sessionTitleText.textContent = session.title || 'Untitled session';
     els.sessionTitleText.title = session.title || '';
   }
   els.sessionTitleEdit.hidden = Boolean(state.editingTitle);
@@ -3602,13 +3602,13 @@ function renderSessionHeader() {
 
   const project = state.projects.find((p) => p.id === session.projectId) ?? null;
   if (els.sessionProjectName) els.sessionProjectName.textContent = project?.name || project?.dir || '';
-  if (els.sessionCrumbTitle) els.sessionCrumbTitle.textContent = session.title || '未命名会话';
-  if (els.newSessionCrumb) els.newSessionCrumb.textContent = project?.name || project?.dir || '项目';
+  if (els.sessionCrumbTitle) els.sessionCrumbTitle.textContent = session.title || 'Untitled session';
+  if (els.newSessionCrumb) els.newSessionCrumb.textContent = project?.name || project?.dir || 'Project';
 
   const dir = sessionProjectDir(session);
   const agentTxt = agentName(session.agent);
   const permTxt = humanPermissionLabel(session.agent, session.permission);
-  els.sessionMeta.textContent = `agent：${agentTxt} · 权限：${permTxt}`;
+  els.sessionMeta.textContent = `agent: ${agentTxt} · Permission: ${permTxt}`;
   els.sessionMeta.title = dir;
   if (els.sessionDetailDir) {
     els.sessionDetailDir.textContent = dir || '—';
@@ -3622,7 +3622,7 @@ function renderSessionHeader() {
   els.sessionStatus.textContent = statusLabel(status);
   els.sessionStatus.className = `status sr-only ${statusTone(status)}`;
   const turns = session.turnCount ?? session.turns?.length ?? 0;
-  els.sessionTurnCount.textContent = `${turns} 轮`;
+  els.sessionTurnCount.textContent = `${turns} turn${turns === 1 ? '' : 's'}`;
   if (els.sessionAgentLabel) els.sessionAgentLabel.textContent = agentTxt;
   if (els.sessionUpdated) els.sessionUpdated.textContent = session.updatedAt ? formatTime(session.updatedAt) : '';
   if (els.composerAgentName) els.composerAgentName.textContent = agentTxt;
@@ -3652,8 +3652,8 @@ function updateSessionModelControls() {
     const disabled = Boolean(session.running || state.sendingTurn);
     els.modelTriggerSession.disabled = disabled;
     els.modelTriggerSession.title = session.running
-      ? '这一轮运行中，结束或停止后可切换模型（下一轮生效）'
-      : '选择模型（下一轮生效）';
+      ? 'This turn is running; you can change the model after it ends or stops (takes effect next turn)'
+      : 'Choose model (takes effect next turn)';
   }
 }
 
@@ -3669,12 +3669,12 @@ async function updateSessionModel(value) {
   });
   if (state.currentSession !== session) return;
   if (result.status === 0) {
-    setTurnError('没能连上本地服务，模型没有保存。下一步：确认 LOOM 还开着后重试。');
+    setTurnError('Could not reach the local service; model was not saved. Next: make sure LOOM is still running and retry.');
     updateSessionModelControls();
     return;
   }
   if (!result.ok) {
-    setTurnError('没能保存模型选择。下一步：确认本地服务正常后重试。');
+    setTurnError('Could not save the model choice. Next: make sure the local service is healthy and retry.');
     updateSessionModelControls();
     return;
   }
@@ -3698,36 +3698,36 @@ function updateSessionComposerState() {
   if (els.composerMode) {
     if (canAppend) {
       els.composerMode.hidden = false;
-      els.composerMode.textContent = '追加消息先排队';
+      els.composerMode.textContent = 'Follow-ups are queued';
     } else if (running && !followupSupported) {
       els.composerMode.hidden = false;
-      els.composerMode.textContent = '不支持运行中追加';
+      els.composerMode.textContent = 'No mid-run follow-ups';
     } else {
       els.composerMode.hidden = true;
       els.composerMode.textContent = '';
     }
   }
   if (canAppend) {
-    els.turnGoal.placeholder = '这一轮还在跑，可以接着说（消息先排队）';
+    els.turnGoal.placeholder = 'This turn is still running; you can keep talking (messages are queued)';
     els.turnHint.textContent =
-      'agent 正在运行中：现在发送会进入上方排队区，由它在当前这一轮接着处理；也可以随时点「停止」（未送达的排队消息会暂停留在排队区）。';
+      'The agent is running: messages sent now go to the queue above and are handled within this turn; you can also click "Stop" at any time (undelivered queued messages stay paused in the queue).';
   } else if (running && !followupSupported) {
     const hint = followupUnsupportedHint(session.agent);
     els.turnGoal.placeholder = hint;
     els.turnHint.textContent = hint;
   } else if (running) {
-    els.turnGoal.placeholder = '正在停止中…';
-    els.turnHint.textContent = 'agent 正在停止中…等这一轮结束后可以继续聊。';
+    els.turnGoal.placeholder = 'Stopping…';
+    els.turnHint.textContent = 'The agent is stopping… wait for this turn to end before continuing.';
   } else if (!resumable) {
-    els.turnGoal.placeholder = '首轮还没有成功，暂时不能续聊';
-    els.turnHint.textContent = '首轮还没有成功（没有可续聊的 agent 会话 id），暂时不能续聊；可以新建一个会话。';
+    els.turnGoal.placeholder = 'The first turn has not succeeded yet; follow-ups are unavailable';
+    els.turnHint.textContent = 'The first turn has not succeeded yet (no agent session ID to resume); follow-ups are unavailable—start a new session instead.';
   } else {
-    els.turnGoal.placeholder = '继续说点什么…';
+    els.turnGoal.placeholder = 'Say something more…';
     if (!followupSupported) {
-      const name = agentById(session.agent)?.displayName || session.agent || '这个 agent';
-      els.turnHint.textContent = `发送后会以同一会话继续（沿用第一次的权限）；${name} 暂不支持运行中追加，本轮结束后可继续聊天。`;
+      const name = agentById(session.agent)?.displayName || session.agent || 'this agent';
+      els.turnHint.textContent = `Sent messages continue in the same session (keeping the first turn's permission); ${name} does not support appending while running, but you can continue chatting after this turn ends.`;
     } else {
-      els.turnHint.textContent = '发送后会以同一会话继续（沿用第一次的权限）；运行中可以继续追加，追加的消息会排队由 agent 在本轮内处理。';
+      els.turnHint.textContent = 'Sent messages continue in the same session (keeping the first turn\'s permission); while running you can append more messages, which are queued for the agent to handle within this turn.';
     }
   }
   els.turnGoal.title = els.turnHint.textContent;
@@ -3736,12 +3736,12 @@ function updateSessionComposerState() {
 function updateActiveTurnDuration() {
   const session = state.currentSession;
   if (!session || !session.running) {
-    if (els.sessionRunningText && session && !session.running) els.sessionRunningText.textContent = '运行中';
+    if (els.sessionRunningText && session && !session.running) els.sessionRunningText.textContent = 'Running';
     return;
   }
   const view = [...state.turnViews.values()].find((v) => v.active);
   if (!view) {
-    if (els.sessionRunningText) els.sessionRunningText.textContent = '运行中';
+    if (els.sessionRunningText) els.sessionRunningText.textContent = 'Running';
     return;
   }
   let base = view.startedAtMs;
@@ -3752,7 +3752,7 @@ function updateActiveTurnDuration() {
   }
   const elapsed = formatClock(Date.now() - base);
   if (els.sessionRunningText) {
-    els.sessionRunningText.textContent = `运行中 · 第 ${view.turnIndex} 轮 · 工作了 ${elapsed}`;
+    els.sessionRunningText.textContent = `Running · Turn ${view.turnIndex} · working for ${elapsed}`;
   }
   if (!view.finalized) renderTurnSummaryRow(view);
 }
@@ -3865,19 +3865,19 @@ function activeRunIdForQueue() {
 }
 
 const MESSAGE_STATUS_LABELS = {
-  queued: '排队中',
-  sending: '发送中',
-  delivered: '已送达',
-  failed: '发送失败',
-  cancelled: '已取消（随停止取消）',
+  queued: 'Queued',
+  sending: 'Sending',
+  delivered: 'Delivered',
+  failed: 'Send failed',
+  cancelled: 'Cancelled (with stop)',
 };
 
 function queueCardDisplayState(card, q) {
-  if (card.state === 'sending') return { key: 'sending', label: '发送中' };
-  if (q.paused || card.state === 'cancelled') return { key: 'paused', label: '已暂停' };
-  if (card.state === 'delivered') return { key: 'delivered', label: '已送达' };
-  if (card.state === 'failed') return { key: 'failed', label: '发送失败' };
-  return { key: 'queued', label: '排队中' };
+  if (card.state === 'sending') return { key: 'sending', label: 'Sending' };
+  if (q.paused || card.state === 'cancelled') return { key: 'paused', label: 'Paused' };
+  if (card.state === 'delivered') return { key: 'delivered', label: 'Delivered' };
+  if (card.state === 'failed') return { key: 'failed', label: 'Send failed' };
+  return { key: 'queued', label: 'Queued' };
 }
 
 function queueStateIcon(key) {
@@ -3919,7 +3919,7 @@ function renderQueueTray() {
   const q = session ? queueFor(session.id) : null;
   if (els.sessionQueueCount) {
     const pending = session && session.running && q ? q.cards.filter((c) => c.state !== 'delivered').length : 0;
-    els.sessionQueueCount.textContent = pending > 0 ? `· ${pending} 条排队` : '';
+    els.sessionQueueCount.textContent = pending > 0 ? `· ${pending} queued` : '';
   }
   if (!q || q.cards.length === 0) {
     els.queueTray.hidden = true;
@@ -3934,13 +3934,13 @@ function renderQueueTray() {
   if (q.cards.length <= 2) q.expanded = false;
   const paused = q.paused;
   els.queueTray.hidden = false;
-  els.queueStatus.textContent = paused ? `已暂停 · ${q.cards.length} 条未发送` : `${q.cards.length} 条等待发送`;
+  els.queueStatus.textContent = paused ? `Paused · ${q.cards.length} unsent` : `${q.cards.length} waiting to send`;
   els.queueStatus.className = `queue-status${paused ? ' paused' : ''}`;
   els.queueResumeBtn.hidden = !paused;
   const visible = q.expanded ? q.cards : q.cards.slice(0, 2);
   if (els.queueToggleBtn) {
     els.queueToggleBtn.hidden = q.cards.length <= 2;
-    const labelText = q.expanded ? '收起' : `展开全部 ${q.cards.length} 条`;
+    const labelText = q.expanded ? 'Collapse' : `Show all ${q.cards.length}`;
     els.queueToggleBtn.replaceChildren(icon(q.expanded ? 'chevron-up' : 'chevron-down'), make('span', 'btn-label', labelText));
   }
   els.queueList.replaceChildren();
@@ -3965,25 +3965,25 @@ function renderQueueTray() {
     meta.appendChild(statusEl);
     body.appendChild(meta);
     if (card.state === 'failed' && card.error) body.appendChild(make('span', 'queue-card-error', card.error));
-    if (card.state === 'cancelled') body.appendChild(make('span', 'queue-card-note', '停止时未送达，已撤回'));
+    if (card.state === 'cancelled') body.appendChild(make('span', 'queue-card-note', 'Not delivered before stop; withdrawn'));
     li.appendChild(body);
 
     const actions = make('div', 'queue-card-actions');
     if (card.state !== 'sending' && card.state !== 'delivered') {
       if (card.state === 'failed') {
-        actions.appendChild(queueActionButton('rotate-ccw', '重试', () => retryQueueCard(card)));
+        actions.appendChild(queueActionButton('rotate-ccw', 'Retry', () => retryQueueCard(card)));
       } else {
-        actions.appendChild(queueActionButton('send', '立即发送', () => sendCardNow(card)));
+        actions.appendChild(queueActionButton('send', 'Send now', () => sendCardNow(card)));
       }
       const menu = make('details', 'menu card-menu');
       const sum = make('summary', 'icon-btn sm');
-      sum.title = '更多操作';
-      sum.setAttribute('aria-label', '更多操作');
+      sum.title = 'More actions';
+      sum.setAttribute('aria-label', 'More actions');
       sum.appendChild(icon('more-horizontal'));
       menu.appendChild(sum);
       const panel = make('div', 'menu-panel menu-panel-compact');
       panel.appendChild(
-        queueMenuItem('pencil', '编辑', () => {
+        queueMenuItem('pencil', 'Edit', () => {
           menu.open = false;
           editQueueCard(card);
         }),
@@ -3991,7 +3991,7 @@ function renderQueueTray() {
       panel.appendChild(
         queueMenuItem(
           'trash',
-          '删除',
+          'Delete',
           () => {
             menu.open = false;
             deleteQueueCard(card);
@@ -4083,10 +4083,10 @@ async function sendQueueCard(card, runId) {
   card.state = 'failed';
   card.error =
     result.status === 409
-      ? '这一轮已经结束，未发送'
+      ? 'This turn has ended; not sent'
       : result.status === 0
-        ? '连不上本地服务，未发送'
-        : result.data?.error || '发送失败';
+        ? 'Cannot reach the local service; not sent'
+        : result.data?.error || 'Send failed';
   renderQueueTray();
 }
 
@@ -4160,14 +4160,14 @@ async function resumeQueue() {
     return;
   }
   if (session.running) {
-    setTurnError('正在停止当前这一轮，等它结束后再点「恢复发送」，或直接发送新消息。');
+    setTurnError('Stopping the current turn; wait for it to end, then click "Resume sending" or send a new message.');
     return;
   }
   if (!session.resumable) {
     q.paused = true;
     for (const c of q.cards) c.paused = true;
     renderQueueTray();
-    setTurnError('首轮还没有成功（没有 Claude 会话 id），不能续聊发送排队消息；可以新建会话。');
+    setTurnError('The first turn has not succeeded yet (no Claude session ID); cannot resume to send queued messages—start a new session instead.');
     return;
   }
   const first = q.cards[0];
@@ -4246,11 +4246,11 @@ async function sendCardNow(card) {
     return;
   }
   if (session.running) {
-    setTurnError('agent 正在停止中，稍后再试。');
+    setTurnError('The agent is stopping; try again shortly.');
     return;
   }
   if (!session.resumable) {
-    setTurnError('首轮还没有成功（没有 Claude 会话 id），不能续聊发送这条消息。');
+    setTurnError('The first turn has not succeeded yet (no Claude session ID); cannot resume to send this message.');
     return;
   }
   const res = await startNewTurnForSession(session, card.text, { resumePaused: false });
@@ -4261,14 +4261,14 @@ async function sendCardNow(card) {
     if (!q.paused) drainQueue();
   } else {
     card.state = 'failed';
-    card.error = res.error || '发送失败';
+    card.error = res.error || 'Send failed';
     renderQueueTray();
   }
 }
 
 /* ---------- user messages ---------- */
 
-function createUserMessageEl(text, { label = '你', appendedSeq = null, time = null, messageId = null, status = null } = {}) {
+function createUserMessageEl(text, { label = 'You', appendedSeq = null, time = null, messageId = null, status = null } = {}) {
   const box = make('div', appendedSeq !== null ? 'turn-user-msg appended' : 'turn-user-msg goal');
   const bubble = make('div', 'user-bubble');
   const textEl = make('div', 'user-text');
@@ -4277,7 +4277,7 @@ function createUserMessageEl(text, { label = '你', appendedSeq = null, time = n
   box.appendChild(bubble);
   const meta = make('div', 'turn-user-meta');
   if (appendedSeq !== null) {
-    meta.appendChild(make('span', 'turn-user-seq', `追加 #${appendedSeq}`));
+    meta.appendChild(make('span', 'turn-user-seq', `Follow-up #${appendedSeq}`));
     meta.appendChild(make('span', 'turn-user-label', label));
   }
   if (time) meta.appendChild(make('span', 'turn-user-time', formatShortTime(time)));
@@ -4303,7 +4303,7 @@ function ensureDeliveredBubble(view, p, ts) {
   }
   view.appendedCount += 1;
   const bubble = createUserMessageEl(text, {
-    label: '你',
+    label: 'You',
     appendedSeq: view.appendedCount,
     time: ts || new Date().toISOString(),
     messageId: messageId || null,
@@ -4409,7 +4409,7 @@ function createTurnView(turn, index) {
   // 1) user messages: goal first, delivered follow-ups appended after it.
   const messagesBox = make('div', 'turn-messages');
   const goalMsg = createUserMessageEl(typeof turn.goal === 'string' ? turn.goal : '', {
-    label: '你',
+    label: 'You',
     time: turn.createdAt || turn.startedAt || null,
   });
   const goalTextEl = goalMsg.querySelector('.user-text');
@@ -4436,9 +4436,9 @@ function createTurnView(turn, index) {
   const processPanel = make('div', 'turn-process');
   processPanel.hidden = true;
   const processMeta = make('div', 'turn-process-meta');
-  processMeta.textContent = `运行记录 ${turn.runId}`;
+  processMeta.textContent = `Run record ${turn.runId}`;
   const timeline = make('ol', 'turn-timeline timeline');
-  const empty = make('p', 'turn-timeline-empty muted small', '等待 agent 输出…');
+  const empty = make('p', 'turn-timeline-empty muted small', 'Waiting for agent output…');
   processPanel.appendChild(processMeta);
   processPanel.appendChild(timeline);
   processPanel.appendChild(empty);
@@ -4467,7 +4467,7 @@ function createTurnView(turn, index) {
 
   const techDetails = make('details', 'tech-detail');
   techDetails.hidden = true;
-  techDetails.appendChild(make('summary', 'tl-summary', '技术详情'));
+  techDetails.appendChild(make('summary', 'tl-summary', 'Technical details'));
   const techDetailText = make('pre', 'tl-pre', '');
   techDetails.appendChild(techDetailText);
   article.appendChild(techDetails);
@@ -4480,7 +4480,7 @@ function createTurnView(turn, index) {
 
   const diffDetails = make('details', 'turn-diff-box');
   diffDetails.hidden = true;
-  const diffSummary = make('summary', 'turn-extra-summary', '本轮改动');
+  const diffSummary = make('summary', 'turn-extra-summary', 'Changes this turn');
   diffDetails.appendChild(diffSummary);
   const diffNote = make('p', 'sub-note', '');
   diffNote.hidden = true;
@@ -4578,23 +4578,23 @@ function renderTurnSummaryRow(view) {
   if (running) {
     const elapsed = formatClock(Date.now() - (view.startedAtMs ?? Date.now()));
     view.summaryStatus.className = 'turn-summary-status running';
-    view.summaryMeta.textContent = `第 ${view.turnIndex} 轮 · 运行中 · 工作了 ${elapsed}`;
+    view.summaryMeta.textContent = `Turn ${view.turnIndex} · Running · working for ${elapsed}`;
     const toggleParts = [];
-    if (s.steps > 0) toggleParts.push(`${s.steps} 步`);
-    if (s.commands > 0) toggleParts.push(`${s.commands} 条命令`);
-    view.summaryToggleText.textContent = toggleParts.length ? `查看过程 (${toggleParts.join(' · ')})` : '查看过程';
+    if (s.steps > 0) toggleParts.push(`${s.steps} step${s.steps === 1 ? '' : 's'}`);
+    if (s.commands > 0) toggleParts.push(`${s.commands} command${s.commands === 1 ? '' : 's'}`);
+    view.summaryToggleText.textContent = toggleParts.length ? `View process (${toggleParts.join(' · ')})` : 'View process';
     view.summaryRow.setAttribute('aria-expanded', String(view.expanded));
     return;
   }
   const summary = view.summary;
   const st = summary?.status ?? 'incomplete';
   const tone = statusTone(st);
-  const statusText = STATUS_LABELS[st] ?? '未完成';
-  const parts = [make('span', 'turn-summary-round', `第 ${view.turnIndex} 轮`), make('span', `turn-summary-state ${tone}`, statusText)];
-  if (summary) parts.push(make('span', '', `工作了 ${formatWorkDuration(summary.durationMs)}`));
+  const statusText = STATUS_LABELS[st] ?? 'Incomplete';
+  const parts = [make('span', 'turn-summary-round', `Turn ${view.turnIndex}`), make('span', `turn-summary-state ${tone}`, statusText)];
+  if (summary) parts.push(make('span', '', `worked for ${formatWorkDuration(summary.durationMs)}`));
   if (st !== 'failed') {
-    parts.push(make('span', '', s.files > 0 ? `改动 ${s.files} 个文件` : '无改动'));
-    if (s.commands > 0) parts.push(make('span', '', `命令 ${s.commands} 条`));
+    parts.push(make('span', '', s.files > 0 ? `${s.files} file${s.files === 1 ? '' : 's'} changed` : 'No changes'));
+    if (s.commands > 0) parts.push(make('span', '', `${s.commands} command${s.commands === 1 ? '' : 's'}`));
   } else if (view.reasonText) {
     parts.push(make('span', 'turn-summary-reason', view.reasonText));
   }
@@ -4607,17 +4607,17 @@ function renderTurnSummaryRow(view) {
   view.summaryMeta.classList.toggle('is-failed', st === 'failed');
   view.summaryStatus.className = `turn-summary-status ${tone}`;
   const toggleParts = [];
-  if (s.steps > 0) toggleParts.push(`${s.steps} 步`);
-  if (s.commands > 0) toggleParts.push(`${s.commands} 条命令`);
-  view.summaryToggleText.textContent = toggleParts.length ? `查看过程 (${toggleParts.join(' · ')})` : '查看过程';
+  if (s.steps > 0) toggleParts.push(`${s.steps} step${s.steps === 1 ? '' : 's'}`);
+  if (s.commands > 0) toggleParts.push(`${s.commands} command${s.commands === 1 ? '' : 's'}`);
+  view.summaryToggleText.textContent = toggleParts.length ? `View process (${toggleParts.join(' · ')})` : 'View process';
   view.summaryRow.setAttribute('aria-expanded', String(view.expanded));
   if (summary) {
     const a = summary.agent ?? {};
-    view.summaryRow.title = `agent：${agentName(a.id)}${a.version ? ` ${a.version}` : ''} · 权限：${humanPermissionLabel(a.id, a.permission)}`;
+    view.summaryRow.title = `agent: ${agentName(a.id)}${a.version ? ` ${a.version}` : ''} · Permission: ${humanPermissionLabel(a.id, a.permission)}`;
     let exitHuman = '';
-    if (summary.exitCode !== null && summary.exitCode !== undefined) exitHuman = summary.exitCode === 0 ? '成功' : '失败';
+    if (summary.exitCode !== null && summary.exitCode !== undefined) exitHuman = summary.exitCode === 0 ? 'succeeded' : 'failed';
     if (view.processMeta) {
-      view.processMeta.textContent = `运行记录 ${view.runId}${exitHuman ? ` · ${exitHuman}` : ''}`;
+      view.processMeta.textContent = `Run record ${view.runId}${exitHuman ? ` · ${exitHuman}` : ''}`;
       view.processMeta.title = summary.exitCode !== null && summary.exitCode !== undefined ? `exit ${summary.exitCode}` : '';
     }
   } else {
@@ -4667,7 +4667,7 @@ function ensureSubagentStep(view, toolUseId) {
   if (found) return found;
   return addActivityStep(view, {
     kind: 'subagent',
-    summary: '子代理',
+    summary: 'Subagent',
     detail: { toolUseId, description: '', prompt: '' },
   });
 }
@@ -4737,7 +4737,7 @@ function addActivityStep(target, p) {
       type: 'tool',
       toolClass: d.toolClass === 'command' ? 'command' : 'tool',
       toolUseId: typeof d.toolUseId === 'string' ? d.toolUseId : null,
-      name: typeof d.name === 'string' && d.name ? d.name : '工具',
+      name: typeof d.name === 'string' && d.name ? d.name : 'tool',
       summary: typeof p.summary === 'string' ? p.summary : '',
       inputSummary: typeof d.inputSummary === 'string' ? d.inputSummary : '',
       description: typeof d.description === 'string' ? d.description : '',
@@ -4784,7 +4784,7 @@ function addActivityStep(target, p) {
       ...base,
       type: 'tool_result',
       toolUseId,
-      name: result.name || '工具',
+      name: result.name || 'tool',
       ok: result.ok,
       output: result.output,
       truncated: result.truncated,
@@ -4894,15 +4894,15 @@ function workRunSentence(view, steps) {
     }
   }
   const parts = [];
-  if (counts.read) parts.push(`读了 ${counts.read} 个文件`);
-  if (counts.edit) parts.push(`改了 ${counts.edit} 个文件`);
-  if (counts.search) parts.push(`搜了 ${counts.search} 次`);
-  if (counts.command) parts.push(`跑了 ${counts.command} 条命令`);
-  if (counts.tool) parts.push(`调用了 ${counts.tool} 个工具`);
-  if (counts.think) parts.push(`思考 ${counts.think} 次`);
-  if (counts.failed) parts.push(`失败 ${counts.failed} 次`);
-  if (counts.interrupted) parts.push(`中断 ${counts.interrupted} 步`);
-  if (!parts.length) parts.push(`${steps.length} 步`);
+  if (counts.read) parts.push(`read ${counts.read} file${counts.read === 1 ? '' : 's'}`);
+  if (counts.edit) parts.push(`edited ${counts.edit} file${counts.edit === 1 ? '' : 's'}`);
+  if (counts.search) parts.push(`searched ${counts.search} time${counts.search === 1 ? '' : 's'}`);
+  if (counts.command) parts.push(`ran ${counts.command} command${counts.command === 1 ? '' : 's'}`);
+  if (counts.tool) parts.push(`called ${counts.tool} tool${counts.tool === 1 ? '' : 's'}`);
+  if (counts.think) parts.push(`thought ${counts.think} time${counts.think === 1 ? '' : 's'}`);
+  if (counts.failed) parts.push(`failed ${counts.failed} time${counts.failed === 1 ? '' : 's'}`);
+  if (counts.interrupted) parts.push(`interrupted ${counts.interrupted} step${counts.interrupted === 1 ? '' : 's'}`);
+  if (!parts.length) parts.push(`${steps.length} step${steps.length === 1 ? '' : 's'}`);
   return parts.join(' · ');
 }
 
@@ -4912,14 +4912,14 @@ function buildStepContent(view, step, tag = 'div') {
     if (view.finalized && !step.inSubagent && sameReplyText(step.text, finalText)) {
       const node = make(tag, 'tl-item message dup');
       const content = make('div', 'tl-content');
-      content.appendChild(make('div', 'tl-dup-final', '与上方最终回复相同，已合并显示'));
+      content.appendChild(make('div', 'tl-dup-final', 'Same as the final reply above; merged'));
       node.appendChild(content);
       return node;
     }
     const node = make(tag, 'tl-item message');
     const content = make('div', 'tl-content');
     const body = make('div', 'tl-md md-body');
-    setMarkdown(body, step.text && step.text.trim() !== '' ? step.text : '（agent 没有文字输出）');
+    setMarkdown(body, step.text && step.text.trim() !== '' ? step.text : '(no text output from the agent)');
     content.appendChild(body);
     if (step.truncNote) content.appendChild(make('p', 'trunc-note', step.truncNote));
     node.appendChild(content);
@@ -4934,19 +4934,19 @@ function buildStepContent(view, step, tag = 'div') {
     const cmdCount = childSteps.filter((s) => s.type === 'command' || s.toolClass === 'command').length;
     const summaryEl = make('summary', 'subagent-summary');
     summaryEl.appendChild(icon('chevron-right', 'subagent-chevron'));
-    summaryEl.appendChild(make('span', 'subagent-label', '子代理'));
+    summaryEl.appendChild(make('span', 'subagent-label', 'Subagent'));
     const desc = step.description || step.summary || '';
     if (desc) summaryEl.appendChild(make('span', 'subagent-desc', clip(desc, 120)));
     if (step.subagentType) summaryEl.appendChild(make('span', 'subagent-type', step.subagentType));
-    const countParts = [`${childSteps.length} 步`];
-    if (cmdCount > 0) countParts.push(`${cmdCount} 条命令`);
+    const countParts = [`${childSteps.length} step${childSteps.length === 1 ? '' : 's'}`];
+    if (cmdCount > 0) countParts.push(`${cmdCount} command${cmdCount === 1 ? '' : 's'}`);
     summaryEl.appendChild(make('span', 'subagent-counts', `· ${countParts.join(' · ')}`));
     if (step.status === 'error' || (step.result && step.result.ok === false)) {
-      summaryEl.appendChild(make('span', 'chip err', '出错'));
+      summaryEl.appendChild(make('span', 'chip err', 'Error'));
     } else if (step.result) {
-      summaryEl.appendChild(make('span', 'chip ok', '完成'));
+      summaryEl.appendChild(make('span', 'chip ok', 'Done'));
     } else if (!view.finalized) {
-      summaryEl.appendChild(make('span', 'chip', '进行中'));
+      summaryEl.appendChild(make('span', 'chip', 'In progress'));
     }
     details.appendChild(summaryEl);
     const body = make('div', 'subagent-body');
@@ -4954,7 +4954,7 @@ function buildStepContent(view, step, tag = 'div') {
       make(
         'p',
         'subagent-note',
-        '子代理是一次性任务：不能直接向子代理发消息或单独恢复；可继续当前会话让主代理再派发。',
+        'Subagents are one-shot tasks: you cannot message a subagent directly or resume it on its own; continue the current session and let the main agent dispatch again.',
       ),
     );
     if (childSteps.length) {
@@ -4963,13 +4963,13 @@ function buildStepContent(view, step, tag = 'div') {
       body.appendChild(list);
     } else {
       body.appendChild(
-        make('p', 'muted small subagent-empty', view.finalized ? '子代理没有记录到内部过程。' : '等待子代理输出…'),
+        make('p', 'muted small subagent-empty', view.finalized ? 'No internal process was recorded for this subagent.' : 'Waiting for subagent output…'),
       );
     }
     if (step.result && typeof step.result.output === 'string' && step.result.output.trim() !== '') {
       const resDetails = make('details', 'tl-details subagent-result');
       bindDetailsOpen(view, resDetails, `subagent-result:${step.id}`);
-      resDetails.appendChild(make('summary', 'tl-summary', '子代理返回结果'));
+      resDetails.appendChild(make('summary', 'tl-summary', 'Subagent result'));
       resDetails.appendChild(make('pre', 'tl-pre', step.result.output));
       body.appendChild(resDetails);
     }
@@ -4984,8 +4984,8 @@ function buildStepContent(view, step, tag = 'div') {
     const details = make('details', 'tl-details thinking-details');
     bindDetailsOpen(view, details, `think:${step.id}`);
     const summaryText = firstLine(step.summary || step.text) || '…';
-    details.appendChild(make('summary', 'tl-summary', `思考：${clip(summaryText, 100)}`));
-    details.appendChild(make('pre', 'tl-pre', step.text || '（没有内容）'));
+    details.appendChild(make('summary', 'tl-summary', `Thinking: ${clip(summaryText, 100)}`));
+    details.appendChild(make('pre', 'tl-pre', step.text || '(no content)'));
     if (step.truncNote) details.appendChild(make('p', 'trunc-note', step.truncNote));
     content.appendChild(details);
     node.appendChild(content);
@@ -4999,17 +4999,17 @@ function buildStepContent(view, step, tag = 'div') {
     const hasDetail = Boolean(output) || Boolean(step.truncated && step.truncated.omittedBytes > 0);
     const renderHead = (headEl) => {
       if (step.description) headEl.appendChild(make('span', 'tl-command-desc', step.description));
-      const cmdEl = make('code', 'command-text', step.command || step.inputSummary || step.summary || '(命令)');
+      const cmdEl = make('code', 'command-text', step.command || step.inputSummary || step.summary || '(command)');
       cmdEl.title = step.command || step.inputSummary || '';
       headEl.appendChild(cmdEl);
       if (typeof step.exitCode === 'number') {
-        const exitChip = make('span', `chip ${step.exitCode === 0 ? 'ok' : 'err'}`, step.exitCode === 0 ? '成功' : '失败');
+        const exitChip = make('span', `chip ${step.exitCode === 0 ? 'ok' : 'err'}`, step.exitCode === 0 ? 'success' : 'failed');
         exitChip.title = `exit ${step.exitCode}`;
         headEl.appendChild(exitChip);
       } else if (step.status === 'pending') {
-        headEl.appendChild(make('span', 'chip', '进行中'));
+        headEl.appendChild(make('span', 'chip', 'In progress'));
       } else if (failed) {
-        headEl.appendChild(make('span', 'chip err', '失败'));
+        headEl.appendChild(make('span', 'chip err', 'Failed'));
       }
       return headEl;
     };
@@ -5026,12 +5026,12 @@ function buildStepContent(view, step, tag = 'div') {
         const shown = expanded || !isLong ? output : output.slice(0, limit);
         const outWrap = make('div', 'command-output-wrap');
         const outBar = make('div', 'command-output-bar');
-        outBar.appendChild(make('span', 'command-output-label', '输出'));
-        outBar.appendChild(makeCopyButton(() => output, { label: '复制输出' }));
+        outBar.appendChild(make('span', 'command-output-label', 'Output'));
+        outBar.appendChild(makeCopyButton(() => output, { label: 'Copy output' }));
         outWrap.appendChild(outBar);
         outWrap.appendChild(make('pre', 'command-output', shown + (isLong && !expanded ? '\n…' : '')));
         if (isLong) {
-          const btn = make('button', 'ghost sm output-toggle', expanded ? '收起输出' : '展开全部输出');
+          const btn = make('button', 'ghost sm output-toggle', expanded ? 'Collapse output' : 'Show all output');
           btn.type = 'button';
           btn.addEventListener('click', () => {
             if (view.expandedOutputs.has(outKey)) view.expandedOutputs.delete(outKey);
@@ -5060,28 +5060,28 @@ function buildStepContent(view, step, tag = 'div') {
     const line = make('div', 'tl-line');
     let label;
     if (step.type === 'tool_result') {
-      label = `工具结果 · ${step.name || '工具'}（${step.ok === false ? '出错' : '返回'}）`;
+      label = `Tool result · ${step.name || 'tool'} (${step.ok === false ? 'error' : 'returned'})`;
     } else if (isEdit) {
-      label = `修改文件：${step.path || step.summary || '(未知路径)'}`;
+      label = `Edited file: ${step.path || step.summary || '(unknown path)'}`;
     } else {
-      label = `使用工具 ${step.name || '工具'}${step.inputSummary ? ` · ${clip(step.inputSummary, 120)}` : ''}`;
+      label = `Using tool ${step.name || 'tool'}${step.inputSummary ? ` · ${clip(step.inputSummary, 120)}` : ''}`;
     }
     line.appendChild(make('span', 'tl-text', label));
     if (step.type === 'tool' && step.status === 'pending' && step.toolClass !== 'command') {
-      line.appendChild(make('span', 'chip', '进行中'));
+      line.appendChild(make('span', 'chip', 'In progress'));
     }
     if (step.type === 'tool' && step.result) {
-      line.appendChild(make('span', `chip ${step.result.ok ? 'ok' : 'err'}`, step.result.ok ? '完成' : '出错'));
+      line.appendChild(make('span', `chip ${step.result.ok ? 'ok' : 'err'}`, step.result.ok ? 'Done' : 'Error'));
     }
     content.appendChild(line);
     const output = step.type === 'tool_result' ? step.output : step.result?.output;
     const detailParts = [];
-    if (step.inputSummary) detailParts.push(`输入：${step.inputSummary}`);
+    if (step.inputSummary) detailParts.push(`Input: ${step.inputSummary}`);
     if (output) detailParts.push(output);
     if (detailParts.length) {
       const details = make('details', 'tl-details');
       bindDetailsOpen(view, details, `tool:${step.id}`);
-      details.appendChild(make('summary', 'tl-summary', step.type === 'tool_result' ? '查看工具输出' : '查看工具详情'));
+      details.appendChild(make('summary', 'tl-summary', step.type === 'tool_result' ? 'View tool output' : 'View tool details'));
       details.appendChild(make('pre', 'tl-pre', detailParts.join('\n\n')));
       const tr = step.truncated || step.result?.truncated;
       if (tr && tr.omittedBytes > 0) details.appendChild(make('p', 'trunc-note', truncNoteFromOmitted(tr.omittedBytes)));
@@ -5099,13 +5099,13 @@ function buildStepContent(view, step, tag = 'div') {
       make(
         'span',
         'tl-text',
-        step.type === 'question' ? `agent 提问：${cleaned || '（无内容）'}` : `agent 请求审批：${cleaned || '（无说明）'}`,
+        step.type === 'question' ? `Agent question: ${cleaned || '(no content)'}` : `Agent approval request: ${cleaned || '(no description)'}`,
       ),
     );
     content.appendChild(line);
     const details = make('details', 'tl-details');
     bindDetailsOpen(view, details, `approval:${step.id}`);
-    details.appendChild(make('summary', 'tl-summary', '查看原始记录'));
+    details.appendChild(make('summary', 'tl-summary', 'View raw record'));
     let text = '';
     try {
       text = JSON.stringify(step.detail ?? {}, null, 2);
@@ -5121,12 +5121,12 @@ function buildStepContent(view, step, tag = 'div') {
     const node = make(tag, 'tl-item muted');
     const content = make('div', 'tl-content');
     const line = make('div', 'tl-line');
-    line.appendChild(make('span', 'tl-text', `stderr：${clip(step.text || step.summary || '', 200)}`));
+    line.appendChild(make('span', 'tl-text', `stderr: ${clip(step.text || step.summary || '', 200)}`));
     content.appendChild(line);
     if (step.text && step.text.trim() !== '' && normalizeReplyText(step.text) !== normalizeReplyText(step.summary)) {
       const details = make('details', 'tl-details');
       bindDetailsOpen(view, details, `raw:${step.id}`);
-      details.appendChild(make('summary', 'tl-summary', '展开原始行'));
+      details.appendChild(make('summary', 'tl-summary', 'Show raw lines'));
       details.appendChild(make('pre', 'tl-pre', step.text));
       if (step.truncNote) details.appendChild(make('p', 'trunc-note', step.truncNote));
       content.appendChild(details);
@@ -5139,7 +5139,7 @@ function buildStepContent(view, step, tag = 'div') {
   const node = make(tag, 'tl-item muted');
   const content = make('div', 'tl-content');
   const line = make('div', 'tl-line');
-  line.appendChild(make('span', 'tl-text', `${step.kind || 'unknown'}${step.summary ? `：${step.summary}` : ''}`));
+  line.appendChild(make('span', 'tl-text', `${step.kind || 'unknown'}${step.summary ? `: ${step.summary}` : ''}`));
   content.appendChild(line);
   node.appendChild(content);
   return node;
@@ -5172,7 +5172,7 @@ function renderProcess(view) {
   view.timeline.hidden = !hasSteps;
   view.timelineEmpty.hidden = hasSteps;
   if (!hasSteps) {
-    view.timelineEmpty.textContent = view.finalized ? '这一轮没有过程记录。' : '等待 agent 输出…';
+    view.timelineEmpty.textContent = view.finalized ? 'No process recorded for this turn.' : 'Waiting for agent output…';
   }
   view.processPanel.scrollTop = prevScroll;
 }
@@ -5303,7 +5303,7 @@ function renderTurnExtras(view, summary) {
       if (patch && (patch.status === 'missing' || patch.status === 'error')) {
         view.diffNote.hidden = false;
         view.diffNote.textContent =
-          patch.status === 'missing' ? '没有找到可展示的 patch 文件；下面只列出改动的文件。' : '读取 patch 失败；下面只列出改动的文件。';
+          patch.status === 'missing' ? 'No patch file available to show; only the changed files are listed below.' : 'Failed to read the patch; only the changed files are listed below.';
       } else {
         view.diffNote.hidden = true;
         view.diffNote.textContent = '';
@@ -5327,7 +5327,7 @@ function renderTurnExtras(view, summary) {
       const copyBtn = make('button', 'ghost sm');
       copyBtn.type = 'button';
       copyBtn.appendChild(icon('copy'));
-      copyBtn.appendChild(make('span', 'copy-label', '复制 patch'));
+      copyBtn.appendChild(make('span', 'copy-label', 'Copy patch'));
       copyBtn.addEventListener('click', () => copyTurnPatch(view, copyBtn));
       view.actions.appendChild(copyBtn);
       view.actions.hidden = false;
@@ -5338,7 +5338,7 @@ function renderTurnExtras(view, summary) {
 function updateTurnDiffSummary(view, wc, stats) {
   if (!view.diffSummary) return;
   const count = Array.isArray(wc?.files) ? wc.files.length : 0;
-  const parts = [make('span', 'diff-summary-label', '本轮改动'), make('span', 'diff-summary-count', `${count} 个文件`)];
+  const parts = [make('span', 'diff-summary-label', 'Changes this turn'), make('span', 'diff-summary-count', `${count} file${count === 1 ? '' : 's'}`)];
   if (stats && (stats.added > 0 || stats.removed > 0)) {
     parts.push(make('span', 'diff-summary-add', `+${stats.added}`));
     parts.push(make('span', 'diff-summary-del', `−${stats.removed}`));
@@ -5428,7 +5428,7 @@ function finalizeTurnView(view, summary, { live = false } = {}) {
     }
     reconcileQueueFromSummary(summary, view);
     els.sessionStopBtn.disabled = false;
-    setBtnLabel(els.sessionStopBtn, '停止');
+    setBtnLabel(els.sessionStopBtn, 'Stop');
     renderSessionHeader();
     scheduleSidebarRefresh(true);
   } else {
@@ -5449,14 +5449,14 @@ async function exportTurnPatch(view, summary) {
     }
   }
   if (!patch || patch.status !== 'ok') {
-    view.actionNote.textContent = '没有可导出的 patch 文件。';
+    view.actionNote.textContent = 'No patch file available to export.';
     view.actionNote.hidden = false;
     return;
   }
   const record = await recordAction(view.runId, 'export_patch');
   view.actionNote.textContent = record.ok
-    ? 'patch 已导出，并记录到操作记录。'
-    : 'patch 已导出，但操作记录没有写入：' + actionErrorText(record);
+    ? 'Patch exported and recorded in the action log.'
+    : 'Patch exported, but the action log was not written: ' + actionErrorText(record);
   view.actionNote.hidden = false;
   triggerDownload(patch.text, `loom-${view.runId}.patch`);
 }
@@ -5469,14 +5469,14 @@ async function copyTurnPatch(view, btn = null) {
     state.sessionPatches.set(view.runId, patch);
   }
   if (!patch || patch.status !== 'ok') {
-    view.actionNote.textContent = '没有可复制的 patch 内容。';
+    view.actionNote.textContent = 'No patch content to copy.';
     view.actionNote.hidden = false;
-    if (btn) flashCopied(btn, false, '复制 patch');
+    if (btn) flashCopied(btn, false, 'Copy patch');
     return;
   }
   const copied = await copyToClipboard(patch.text);
-  if (btn) flashCopied(btn, copied, '复制 patch');
-  view.actionNote.textContent = copied ? 'patch 内容已复制到剪贴板。' : '复制失败，请改用「导出 patch」下载。';
+  if (btn) flashCopied(btn, copied, 'Copy patch');
+  view.actionNote.textContent = copied ? 'Patch content copied to the clipboard.' : 'Copy failed; use "Export patch" to download instead.';
   view.actionNote.hidden = false;
 }
 
@@ -5531,12 +5531,12 @@ async function loadTurnReplay(view, token) {
     res = await fetch(`/api/runs/${view.runId}/events`);
   } catch {
     view.timelineEmpty.hidden = false;
-    view.timelineEmpty.textContent = '没能读取这一轮的运行记录（本地服务不可用）。';
+    view.timelineEmpty.textContent = 'Could not load the run record for this turn (local service unavailable).';
     return;
   }
   if (!res.ok) {
     view.timelineEmpty.hidden = false;
-    view.timelineEmpty.textContent = '找不到这一轮的运行记录（可能已被删除）。';
+    view.timelineEmpty.textContent = 'Could not find the run record for this turn (it may have been deleted).';
     setTurnStatus(view, 'missing');
     return;
   }
@@ -5548,7 +5548,7 @@ async function loadTurnReplay(view, token) {
     finalizeTurnView(view, summary, { live: false });
   } else if (events.length === 0) {
     view.timelineEmpty.hidden = false;
-    view.timelineEmpty.textContent = '这一轮没有过程记录。';
+    view.timelineEmpty.textContent = 'No process recorded for this turn.';
   } else if (!view.finalized) {
     view.timelineEmpty.hidden = true;
   }
@@ -5589,7 +5589,7 @@ function connectTurnSse(view, token) {
     if (view.source !== es) return;
     if (token !== state.sessionToken) return;
     if (!view.finalized && els.sessionRunningText && state.currentSession?.running) {
-      els.sessionRunningText.textContent = '重新连接中…';
+      els.sessionRunningText.textContent = 'Reconnecting…';
     }
   };
 }
@@ -5612,7 +5612,7 @@ async function openSession(sessionId, { liveRunId = null } = {}) {
   saveSession(sessionId);
   renderProjectTree();
   setBackTarget('project');
-  els.sessionTitleText.textContent = '载入中…';
+  els.sessionTitleText.textContent = 'Loading…';
   els.sessionTitleText.title = '';
   els.sessionTitleText.hidden = false;
   els.sessionTitleInput.value = '';
@@ -5623,9 +5623,9 @@ async function openSession(sessionId, { liveRunId = null } = {}) {
   els.sessionTitleCancel.hidden = true;
   els.sessionTitleError.hidden = true;
   els.sessionMeta.textContent = '';
-  els.sessionStatus.textContent = '载入中';
+  els.sessionStatus.textContent = 'Loading';
   els.sessionStatus.className = 'status sr-only';
-  if (els.sessionCrumbTitle) els.sessionCrumbTitle.textContent = '载入中…';
+  if (els.sessionCrumbTitle) els.sessionCrumbTitle.textContent = 'Loading…';
   els.sessionTurnCount.textContent = '';
   if (els.sessionAgentLabel) els.sessionAgentLabel.textContent = '';
   if (els.sessionUpdated) els.sessionUpdated.textContent = '';
@@ -5654,15 +5654,15 @@ async function openSession(sessionId, { liveRunId = null } = {}) {
   const data = await getJson(`/api/sessions/${encodeURIComponent(sessionId)}`);
   if (token !== state.sessionToken || state.selectedSessionId !== sessionId) return;
   if (!data || !Array.isArray(data.turns)) {
-    els.sessionTitleText.textContent = '找不到这个会话';
-    els.sessionMeta.textContent = '会话记录可能被删除，或本地服务的数据目录换过了。';
+    els.sessionTitleText.textContent = 'Session not found';
+    els.sessionMeta.textContent = 'The session record may have been deleted, or the local service data directory changed.';
     els.sessionTurns.replaceChildren(
       makeStateBlock({
         kind: 'error',
         iconName: 'alert-triangle',
-        title: '找不到这个会话',
-        text: '会话记录可能被删除，或本地服务的数据目录换过了。下一步：返回项目重新选择。',
-        action: { label: '返回项目', onClick: backFromSession, primary: false, icon: 'arrow-left' },
+        title: 'Session not found',
+        text: 'The session record may have been deleted, or the local service data directory changed. Next: go back to the project and pick again.',
+        action: { label: 'Back to project', onClick: backFromSession, primary: false, icon: 'arrow-left' },
       }),
     );
     return;
@@ -5684,8 +5684,8 @@ async function openSession(sessionId, { liveRunId = null } = {}) {
       makeStateBlock({
         kind: 'empty',
         iconName: 'message-square',
-        title: '这个会话还没有轮次',
-        text: '在下面写一句话，让 agent 开始这一轮。',
+        title: 'This session has no turns yet',
+        text: 'Write a message below to start this turn with the agent.',
       }),
     );
   }
@@ -5786,7 +5786,7 @@ function cancelTitleEdit() {
   els.sessionTitleInput.readOnly = true;
   els.sessionTitleInput.hidden = true;
   els.sessionTitleText.hidden = false;
-  els.sessionTitleText.textContent = state.currentSession.title || '未命名会话';
+  els.sessionTitleText.textContent = state.currentSession.title || 'Untitled session';
   els.sessionTitleEdit.hidden = false;
   els.sessionTitleSave.hidden = true;
   els.sessionTitleCancel.hidden = true;
@@ -5798,7 +5798,7 @@ async function saveTitleEdit() {
   if (!session) return;
   const title = els.sessionTitleInput.value.trim();
   if (!title) {
-    els.sessionTitleError.textContent = '标题不能为空。';
+    els.sessionTitleError.textContent = 'Title cannot be empty.';
     els.sessionTitleError.hidden = false;
     els.sessionTitleInput.focus();
     return;
@@ -5812,9 +5812,9 @@ async function saveTitleEdit() {
   if (state.currentSession !== session) return;
   if (!result.ok) {
     const data = result.data ?? {};
-    if (result.status === 404) els.sessionTitleError.textContent = '找不到这个会话，标题没有保存。';
-    else if (result.status === 400) els.sessionTitleError.textContent = '标题太长或格式不对（不能为空，最多 200 字）。';
-    else els.sessionTitleError.textContent = '没能保存标题。下一步：确认本地服务正常后重试。';
+    if (result.status === 404) els.sessionTitleError.textContent = 'Session not found; title was not saved.';
+    else if (result.status === 400) els.sessionTitleError.textContent = 'Title is too long or invalid (must be non-empty, at most 200 characters).';
+    else els.sessionTitleError.textContent = 'Could not save the title. Next: make sure the local service is healthy and retry.';
     els.sessionTitleError.hidden = false;
     return;
   }
@@ -5840,20 +5840,20 @@ async function stopSessionRun() {
   const session = state.currentSession;
   if (!session || !session.activeRunId) return;
   const runId = session.activeRunId;
-  // Stop pauses auto-sending: undelivered tray cards stay in the tray as 已暂停.
+  // Stop pauses auto-sending: undelivered tray cards stay in the tray as Paused.
   pauseQueue();
   els.sessionStopBtn.disabled = true;
-  setBtnLabel(els.sessionStopBtn, '正在停止…');
+  setBtnLabel(els.sessionStopBtn, 'Stopping…');
   const result = await apiJson(`/api/runs/${encodeURIComponent(runId)}/cancel`, { method: 'POST', body: {} });
   els.sessionStopBtn.disabled = false;
-  setBtnLabel(els.sessionStopBtn, '停止');
+  setBtnLabel(els.sessionStopBtn, 'Stop');
   if (result.status === 0) {
-    setTurnError('没能连上本地服务，停止失败。下一步：确认 LOOM 还开着后重试。');
+    setTurnError('Could not reach the local service; stop failed. Next: make sure LOOM is still running and retry.');
     return;
   }
   if (result.status === 202) {
-    setBtnLabel(els.sessionStopBtn, '正在停止…');
-    els.sessionStatus.textContent = '正在停止…';
+    setBtnLabel(els.sessionStopBtn, 'Stopping…');
+    els.sessionStatus.textContent = 'Stopping…';
     return;
   }
   if (result.ok) {
@@ -5868,7 +5868,7 @@ async function stopSessionRun() {
     return;
   }
   if (result.status === 404) {
-    setTurnError('找不到正在运行的这一轮（可能已经结束）。');
+    setTurnError('Could not find the running turn (it may have already ended).');
     els.sessionStopBtn.hidden = true;
     return;
   }
@@ -5876,7 +5876,7 @@ async function stopSessionRun() {
     els.sessionStopBtn.hidden = true;
     return;
   }
-  setTurnError('停止失败，请重试。');
+  setTurnError('Stop failed; try again.');
 }
 
 function setTurnError(message, action = null) {
@@ -5901,24 +5901,24 @@ function mapTurnError(result) {
   const code = typeof data.code === 'string' ? data.code : '';
   if (result.status === 409 && code === 'PROJECT_BUSY') {
     return {
-      message: '这个项目已经有会话在运行（同一个项目目录同一时刻只能跑一轮）。下一步：打开正在运行的会话，或等它结束后再继续。',
+      message: 'A session is already running for this project (only one turn can run per project directory at a time). Next: open the running session, or wait for it to finish before continuing.',
       activeSessionId: typeof data.activeSessionId === 'string' ? data.activeSessionId : null,
       activeRunId: typeof data.activeRunId === 'string' ? data.activeRunId : null,
     };
   }
   if (result.status === 409 && code === 'SESSION_NOT_RESUMABLE') {
-    return { message: '这个会话还不能续聊：第一轮还没有成功，或没有 Claude 会话 id。下一步：等首轮成功后再试，或新建会话。' };
+    return { message: 'This session cannot continue yet: the first turn has not succeeded or there is no Claude session ID. Next: wait for the first turn to succeed, or start a new session.' };
   }
   if (result.status === 404) {
-    return { message: '找不到这个会话或项目（记录可能被删除）。下一步：返回项目列表重新选择。' };
+    return { message: 'Could not find this session or project (the record may have been deleted). Next: go back to the project list and pick again.' };
   }
   if (result.status === 400) {
-    return { message: '续聊请求不合法（例如目标为空）。下一步：写一句话再发送。' };
+    return { message: 'Invalid follow-up request (for example, the goal is empty). Next: write a message and send it.' };
   }
   if (result.status >= 500) {
-    return { message: '本地服务出错了。下一步：查看启动窗口里的信息后重试。' };
+    return { message: 'The local service returned an error. Next: check the message in the launcher window and retry.' };
   }
-  return { message: '没能发送这一轮。下一步：检查本地服务后重试。' };
+  return { message: 'Could not send this turn. Next: check the local service and retry.' };
 }
 
 async function startNewTurnForSession(session, goal, { resumePaused = true } = {}) {
@@ -5937,7 +5937,7 @@ async function startNewTurnForSession(session, goal, { resumePaused = true } = {
   }
   if (token !== state.sessionToken || state.currentSession !== session) return { ok: false, stale: true };
   if (result.status === 0) {
-    const message = '没能连上本地服务。下一步：确认 LOOM 还开着，然后重试。';
+    const message = 'Could not reach the local service. Next: make sure LOOM is still running, then retry.';
     setTurnError(message);
     updateSessionComposerState();
     return { ok: false, error: message };
@@ -5947,9 +5947,9 @@ async function startNewTurnForSession(session, goal, { resumePaused = true } = {
     setTurnError(
       info.message,
       info.activeSessionId && info.activeSessionId !== session.id
-        ? { label: '打开正在运行的会话', onClick: () => openSession(info.activeSessionId) }
+        ? { label: 'Open the running session', onClick: () => openSession(info.activeSessionId) }
         : info.activeRunId && info.activeRunId !== session.activeRunId
-          ? { label: '打开正在运行的任务', onClick: () => openRun(info.activeRunId, null, { fromUnassigned: false }) }
+          ? { label: 'Open the running task', onClick: () => openRun(info.activeRunId, null, { fromUnassigned: false }) }
           : null,
     );
     updateSessionComposerState();
@@ -5959,7 +5959,7 @@ async function startNewTurnForSession(session, goal, { resumePaused = true } = {
   const runId = result.data?.runId;
   const turnIndex = Number.isInteger(result.data?.turnIndex) ? result.data.turnIndex : session.turns.length + 1;
   if (typeof runId !== 'string' || !runId) {
-    const message = '本地服务没有返回这一轮的编号。下一步：刷新页面后重试。';
+    const message = 'The local service did not return a turn ID. Next: refresh the page and retry.';
     setTurnError(message);
     updateSessionComposerState();
     return { ok: false, error: message };
@@ -5987,7 +5987,7 @@ async function startNewTurnForSession(session, goal, { resumePaused = true } = {
   view.startedAtMs = Date.now();
   state.turnViews.set(runId, view);
   els.sessionStopBtn.disabled = false;
-  setBtnLabel(els.sessionStopBtn, '停止');
+  setBtnLabel(els.sessionStopBtn, 'Stop');
   els.sessionTurns.appendChild(view.article);
   state.followBottom = true;
   scrollTurnsToBottom(true);
@@ -6025,7 +6025,7 @@ async function submitTurn(event) {
   if (!session) return;
   const goal = els.turnGoal.value.trim();
   if (!goal) {
-    setTurnError('先写下要接着说/追加什么。下一步：输入一句话再点「发送」。');
+    setTurnError('Write what you want to add first. Next: type a message and click "Send".');
     els.turnGoal.focus();
     return;
   }
@@ -6036,7 +6036,7 @@ async function submitTurn(event) {
       return;
     }
     if (!session.activeRunId) {
-      setTurnError('agent 正在停止中…等这一轮结束后再发送。');
+      setTurnError('The agent is stopping… wait for this turn to end before sending.');
       return;
     }
     // Running turn: the message enters the composer tray, not the transcript.
@@ -6044,7 +6044,7 @@ async function submitTurn(event) {
     return;
   }
   if (!session.resumable) {
-    setTurnError('这个会话还不能续聊：第一轮还没有成功（没有 agent 会话 id）。');
+    setTurnError('This session cannot continue yet: the first turn has not succeeded (no agent session ID).');
     return;
   }
   const res = await startNewTurnForSession(session, goal);
@@ -6069,18 +6069,18 @@ async function exportSessionPatch() {
     if (state.currentSession && state.turnViews.get(view.runId) === view) renderTurnExtras(view, view.summary);
   }
   if (!patch || patch.status !== 'ok') {
-    view.actionNote.textContent = '没有可导出的 patch 文件。';
+    view.actionNote.textContent = 'No patch file available to export.';
     view.actionNote.hidden = false;
-    flashCopied(btn, false, '导出 patch');
+    flashCopied(btn, false, 'Export patch');
     return;
   }
   const record = await recordAction(view.runId, 'export_patch');
   view.actionNote.textContent = record.ok
-    ? 'patch 已导出，并记录到操作记录。'
-    : 'patch 已导出，但操作记录没有写入：' + actionErrorText(record);
+    ? 'Patch exported and recorded in the action log.'
+    : 'Patch exported, but the action log was not written: ' + actionErrorText(record);
   view.actionNote.hidden = false;
   triggerDownload(patch.text, `loom-${view.runId}.patch`);
-  flashCopied(btn, true, '导出 patch');
+  flashCopied(btn, true, 'Export patch');
 }
 
 function newGoalMinHeight() {
@@ -6151,7 +6151,7 @@ function wire() {
       event.preventDefault();
       const dir = state.settings?.dataDir || '';
       const ok = await copyToClipboard(dir);
-      flashCopied(els.settingsCopyDir, ok, '复制');
+      flashCopied(els.settingsCopyDir, ok, 'Copy');
     });
   }
   if (els.settingsOpenDir) els.settingsOpenDir.addEventListener('click', openDataDir);
@@ -6266,7 +6266,7 @@ function wire() {
     els.sessionCopyDirBtn.addEventListener('click', async () => {
       const dir = state.currentSession ? sessionProjectDir(state.currentSession) : '';
       const ok = await copyToClipboard(dir || '');
-      flashCopied(els.sessionCopyDirBtn, ok, '复制路径');
+      flashCopied(els.sessionCopyDirBtn, ok, 'Copy path');
     });
   }
   if (els.sessionSettingsBtn) {
@@ -6377,9 +6377,9 @@ function wire() {
       if (!state.addProjectDir) return;
       const ok = await copyToClipboard(state.addProjectDir);
       flashIconButton(els.newProjectDirCopy, ok);
-      els.newProjectDirCopy.title = ok ? '已复制' : '复制失败';
+      els.newProjectDirCopy.title = ok ? 'Copied' : 'Copy failed';
       setTimeout(() => {
-        if (els.newProjectDirCopy) els.newProjectDirCopy.title = '复制路径';
+        if (els.newProjectDirCopy) els.newProjectDirCopy.title = 'Copy path';
       }, 1500);
     });
   }
@@ -6424,7 +6424,7 @@ function wire() {
     if (!codeEl) return;
     const text = codeEl.textContent ?? '';
     const ok = await copyToClipboard(text);
-    flashCopied(btn, ok, '复制');
+    flashCopied(btn, ok, 'Copy');
   });
 }
 

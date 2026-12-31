@@ -1,94 +1,94 @@
-# LOOM C1 指标与否决线
+# LOOM C1 metrics and kill criteria
 
-状态：v0（2026-12-29 起；2026-12-30 最终定调：本地桌面壳——一个会话 = 一个外部 agent，壳只包装 / 展示 / 留档；**同日修订：项目 → 多个会话（多轮对话线程）→ 每轮一次 agent 运行（turn/run）；新增会话级与轮次级口径**）  
-关联：`docs/prd.md`（取舍与范围）· `docs/problem.md`（问题）· `docs/experience.md`（体验验收）
+Status: v0 (since 2026-12-29; final decision 2026-12-30: local desktop shell — one session = one external agent, the shell only wraps / displays / archives; **revised the same day: project → multiple sessions (multi-turn conversation threads) → one agent run per turn (turn/run); added session-level and turn-level definitions**)
+Related: `docs/prd.md` (trade-offs and scope) · `docs/problem.md` (problem) · `docs/experience.md` (experience acceptance)
 
-## 口径
+## Definitions
 
-- **项目（工作区）**：本机的一个目录。
-- **会话（session）**：项目里的一个多轮对话线程，绑定一个外部 agent（Claude Code / Codex / DSH 之一）。
-- **轮（turn / run）**：会话里的一次 agent 运行；由一条用户消息触发——新会话首轮、空闲续聊、或运行中排队的消息在本轮结束后自动发出的下一轮。运行中**直送**的消息进入当前轮，不另开一轮。
-- **已结束会话**：至少有一轮且当前无运行中轮次（全部轮次已结束）的会话。
-- **被接受会话（有用会话）**：用户标记「接受 / 已用」或导出该会话 patch，且会话累计有实际改动（改动文件数 ≥ 1）。
-- **续聊轮**：会话内第 2 轮及以后的轮次。
-- **内测**：5-8 名目标用户，每人 ≥ 3 个会话（其中至少 1 个会话有 ≥ 2 轮续聊），至少 2 名用户用过 ≥ 2 种 agent，周期 2 周。
-- **人工操作**：点击 + 输入次数，不含写目标 / 写消息内容本身（agent 有默认，不计）。
-  - **首次新会话**（含添加项目：选目录 1 次）：≤ 5 次；
-  - **已有项目新会话**：新建会话(1) + 开始(1) + 导出 / 标记接受(1) = ≤ 3 次；
-  - **续聊轮**：聚焦输入框（如有）+ 发送 = ≤ 2 次；
-  - **运行中追加消息**：点「发送」= 1 次（写消息内容不计；排队后的自动发送不计人工操作）。
-- **每会话用户手填字段数**：除首轮一句话目标外手动填写的字段数（agent 有默认值）；目标为 **0**。
-- **agent 执行时长**：一轮从开始到该轮结束的墙钟时间（由 agent 与任务决定，单独记录，不归因于壳）。
-- **壳操作时长**：分首轮与续聊——
-  - 首轮壳操作时长 = 从首次打开（含首次添加项目 / 新建会话）到点「开始」的时长，加上轮结束到接受 / 导出所花时长；
-  - 续聊壳操作时长 = 上一轮结束到点「发送」的时长（不含写消息内容；指壳上的操作与等待）。
+- **Project (workspace)**: one local directory.
+- **Session**: a multi-turn conversation thread inside a project, bound to one external agent (one of Claude Code / Codex / DSH).
+- **Turn (turn / run)**: one agent run inside a session, triggered by one user message — the first turn of a new session, an idle follow-up, or the next turn auto-sent when a message queued during a run fires after the current turn ends. A **direct-sent** message during a run enters the current turn and does not start a new turn.
+- **Ended session**: a session with at least one turn and no turn currently running (all turns ended).
+- **Accepted session (useful session)**: the user marks "accept / used" or exports that session's patch, and the session has cumulative actual changes (number of changed files ≥ 1).
+- **Follow-up turn**: turn 2 and later within a session.
+- **Internal trial**: 5–8 target users, ≥ 3 sessions each (of which at least 1 session has ≥ 2 follow-up turns), at least 2 users having used ≥ 2 kinds of agents, 2-week period.
+- **Manual operations**: clicks + inputs, excluding writing the goal / message content itself (the agent has a default, not counted).
+  - **First new session** (including add project: picking a directory = 1): ≤ 5;
+  - **New session in an existing project**: new session (1) + start (1) + export / mark accepted (1) = ≤ 3;
+  - **Follow-up turn**: focus input box (if any) + send = ≤ 2;
+  - **In-run appended message**: click "Send" = 1 (writing message content not counted; automatic send after queueing not counted as manual operation).
+- **User-filled fields per session**: number of fields filled manually other than the first-turn one-sentence goal (the agent has a default); target is **0**.
+- **Agent execution time**: wall-clock time of a turn from start to end of that turn (determined by the agent and task, recorded separately, not attributed to the shell).
+- **Shell operation time**: split into first turn and follow-up —
+  - First-turn shell operation time = time from first open (including first adding a project / creating a session) to clicking "Start", plus the time from turn end to accepting / exporting;
+  - Follow-up shell operation time = time from the previous turn's end to clicking "Send" (excluding writing message content; refers to operations and waiting on the shell).
 
-## 北极星
+## North star
 
-**每周被用户接受的有用会话数**（保持）。目标：第 2 周内测用户人均 ≥ 2 个会话 / 周。
+**Number of useful sessions accepted by users per week** (kept). Target: week 2 average ≥ 2 sessions / week per internal trial user.
 
-## 会话级指标（第一层）
+## Session-level metrics (layer one)
 
-| 指标 | 定义 | 2 周目标 |
+| Metric | Definition | 2-week target |
 | --- | --- | --- |
-| 首个有用会话时间（端到端） | 首次打开（含首次添加项目）→ 第一个被接受会话的中位数；同时报告 agent 执行时长与首轮壳操作时长 | C1 小任务参考 ≤ 10 分钟（含 agent 执行，不单独归因壳） |
-| 首轮壳操作时长 | 首次打开（含添加项目 / 新建会话）→ 点「开始」，加轮结束 → 接受 / 导出的中位数 | ≤ 1 分钟（否决线 > 3 分钟） |
-| 续聊壳操作时长 | 上一轮结束 → 点「发送」的中位数（不含写消息内容） | ≤ 30 秒 |
-| 多轮会话占比 | 轮数 ≥ 2 的会话 ÷ 有 ≥ 1 轮结束的会话 | ≥ 40% |
-| 平均轮数 | 全部会话轮数 ÷ 会话数 | ≥ 1.5 轮 / 会话 |
-| 会话被接受率 | 被接受会话 ÷ 已结束会话 | ≥ 70%，并按 agent 分列 |
-| 每会话手填字段数 | 除首轮一句话目标外用户手填的字段数 | = 0（100% 的会话） |
-| 人工操作数 | 新会话（已有项目 ≤ 3；首次含添加项目 ≤ 5）；续聊轮 ≤ 2 | 中位数达标，P90 ≤ 5（新会话） |
-| 留档完整率 | 会话可回看且**每轮 events / meta / 完整 agent 输出 / 本轮 diff / 会话 patch** 全部齐备的比例（抽查 5 个会话，含多轮会话 ≥ 2 个） | 100%（5 / 5） |
-| 留档回看率（观测） | 第 2 周至少回看过 1 次历史会话的用户比例 | ≥ 50%（壳「留档」价值是否被用到的信号） |
-| 跨 agent 使用（观测） | 用过 ≥ 2 种外部 agent 的用户数 / 全部用户 | 至少 2 名用户；不设硬门槛 |
-| 无越界写入 | 事后 diff 观察：改动文件全部在项目目录内的会话比例（外部 agent 权限配置 + 事后 diff 观察，非 LOOM 拦截门） | 100%；越界如实记录并归因 |
-| 无自动提交 | 事后 diff / git 状态观察：会话期间无 commit / push 的比例 | 100%；如实记录并归因 |
-| 留存信号 | 第 2 周仍完成 ≥ 2 个会话的用户；7 日内做第 2 个会话的用户 | ≥ 50%；≥ 60% |
+| Time to first useful session (end-to-end) | First open (including first adding a project) → median of the first accepted session; also report agent execution time and first-turn shell operation time | C1 small-task reference ≤ 10 minutes (including agent execution, not attributed to the shell separately) |
+| First-turn shell operation time | First open (including add project / new session) → click "Start", plus turn end → accept / export; median | ≤ 1 minute (kill line > 3 minutes) |
+| Follow-up shell operation time | Previous turn end → click "Send"; median (excluding writing message content) | ≤ 30 seconds |
+| Multi-turn session share | Sessions with turns ≥ 2 ÷ sessions with ≥ 1 ended turn | ≥ 40% |
+| Average turns | Total turns across all sessions ÷ sessions | ≥ 1.5 turns / session |
+| Session acceptance rate | Accepted sessions ÷ ended sessions | ≥ 70%, broken down by agent |
+| User-filled fields per session | Fields filled manually by the user other than the first-turn one-sentence goal | = 0 (100% of sessions) |
+| Manual operations | New session (existing project ≤ 3; first time including add project ≤ 5); follow-up turn ≤ 2 | Median meets target, P90 ≤ 5 (new session) |
+| Archive completeness rate | Proportion of sessions that are reviewable with **per-turn events / meta / full agent output / this turn's diff / session patch** all present (spot-check 5 sessions, including ≥ 2 multi-turn sessions) | 100% (5 / 5) |
+| Archive review rate (observed) | Proportion of users who reviewed at least 1 historical session in week 2 | ≥ 50% (signal of whether the shell's "archive" value is used) |
+| Cross-agent usage (observed) | Users who used ≥ 2 kinds of external agents ÷ all users | At least 2 users; no hard threshold |
+| No out-of-bounds writes | Post-hoc diff observation: proportion of sessions whose changed files are all inside the project directory (external agent permission configuration + post-hoc diff observation, not a LOOM interception gate) | 100%; out-of-bounds recorded faithfully and attributed |
+| No auto-commit | Post-hoc diff / git status observation: proportion of sessions with no commit / push during the session | 100%; recorded faithfully and attributed |
+| Retention signals | Users still completing ≥ 2 sessions in week 2; users doing a 2nd session within 7 days | ≥ 50%; ≥ 60% |
 
-## 轮次级指标（turn / run）
+## Turn-level metrics (turn / run)
 
-| 指标 | 定义 | 2 周目标 |
+| Metric | Definition | 2-week target |
 | --- | --- | --- |
-| 轮正常完成率（观测） | 已完成轮 ÷ 已结束轮（含首轮与续聊） | 只观测、分 agent 列，不设壳的硬指标 |
-| **续聊成功率** | 续聊轮（第 2 轮起）中状态为「已完成」的比例 | ≥ 70% |
-| **运行中追加消息送达率** | 运行中发送的消息中，最终成功「已送达」（离队进入当前轮或成为下一轮用户消息）的比例；分母不含用户主动撤回 / 清除的；发送失败必须保留卡可重试，不得静默丢失 | ≥ 95%；静默丢失 = 0 |
-| 队列消息状态正确率 | 抽查运行中追加消息：卡片在输入区 tray、不进时间线；状态按 `等待发送` → `发送中…` → `已送达`；失败为 `发送失败 · 重试` 且保留；停止后未送达卡为 `已返回 · 未发送`，tray 头 `队列已暂停 · N 条未发送`，`全部继续` 后按原顺序发出；`编辑` 不丢原草稿 | 100%（走查 / 埋点） |
-| 默认视图合规率 | 抽查会话：**已结束的轮**默认只显示 最终输出 → 结果行（`已完成 · 工作了 X · 改动 N 个文件 · 命令 N 条`）；**运行中的轮**默认展开实时过程；用户消息与错误不折叠；「查看过程」按 work run 分类计数、内部组默认折叠、命令输出截断按需展开；展开状态按会话记忆、重开默认折叠；**最终输出只出现一次**（流式预览去重）；「本轮改动」diff 卡默认折叠、按文件 rollup（`+N −M`、复制路径） | 100% |
-| 续聊上下文丢失 / resume 失败 | 续聊轮因 agent 会话接不上 / 上下文丢失而失败的次数 | = 0（硬指标，出现 ≥ 2 次先修续聊、不加功能） |
-| 停止有效 | 点「停止」后 ≤ 3 秒终止当前轮 agent 进程、不再产生新改动、已产生改动仍可查看与导出的比例 | 100% |
-| 输出流延迟 | agent 输出产生到界面显示：P50 / P95 | P50 ≤ 500 毫秒，P95 ≤ 2 秒（建议值，待实测） |
-| Markdown 渲染正确率 | 抽查会话（含多轮）中 agent 输出的标题 / 列表 / 表格 / 粗斜体 / 行内代码 / 代码块 / 链接 / 引用全部渲染、不露原始标记；用户消息纯文本保留换行；diff / 命令输出等宽纯文本；流式无闪烁、回放一致的比例 | 100%（拒绝原始标记裸露与 HTML 注入） |
+| Turn normal completion rate (observed) | Completed turns ÷ ended turns (including first turns and follow-ups) | Observed only, listed by agent, no hard metric for the shell |
+| **Follow-up success rate** | Proportion of follow-up turns (turn 2 onward) with status "Completed" | ≥ 70% |
+| **In-run appended message delivery rate** | Among messages sent while running, the proportion that eventually succeed as "Delivered" (left the queue into the current turn or became the next turn's user message); the denominator excludes user-initiated withdrawals / clears; send failures must keep the card and be retryable, never silently lost | ≥ 95%; silent loss = 0 |
+| Queue message state correctness rate | Spot-check in-run appended messages: cards in the input-area tray, not in the timeline; states follow `Waiting to send` → `Sending…` → `Delivered`; failures are `Send failed · retry` and kept; undelivered cards after stop are `Returned · not sent`, tray header `Queue paused · N unsent`, `Resume all` sends in the original order; `Edit` does not lose the original draft | 100% (walkthrough / instrumentation) |
+| Default view compliance rate | Spot-check sessions: **ended turns** show only final output → result line (`Completed · worked X · N files changed · N commands`) by default; **running turns** expand the real-time process by default; user messages and errors are not collapsed; "View process" counts by work run category, inner groups collapsed by default, command output truncated and expandable on demand; expansion state remembered per session, collapsed by default on reopen; **final output appears only once** (streaming preview dedup); "Changes in this turn" diff card collapsed by default, per-file rollup (`+N −M`, copy path) | 100% |
+| Follow-up context loss / resume failure | Number of follow-up turns that failed because the agent session could not be reattached / context was lost | = 0 (hard metric; if ≥ 2 occurrences, fix follow-ups first, add no features) |
+| Stop is effective | Proportion of stops where within ≤ 3 seconds after clicking "Stop" the current turn's agent process is terminated, no new changes are produced, and already-produced changes remain viewable and exportable | 100% |
+| Output stream latency | Agent output produced to interface display: P50 / P95 | P50 ≤ 500 ms, P95 ≤ 2 s (suggested values, to be measured) |
+| Markdown rendering correctness rate | Proportion of spot-checked sessions (including multi-turn) where agent output's headings / lists / tables / bold-italic / inline code / code blocks / links / quotes are all rendered without exposing raw markup; user messages are plain text with line breaks preserved; diff / command output are monospace plain text; streaming has no flicker and replay is consistent | 100% (reject exposed raw markup and HTML injection) |
 
-## 埋点最小集（必须能算出来）
+## Minimal instrumentation set (must be computable)
 
-- **会话级事件**：项目添加（目录、是否重复）、项目展开 / 折叠、会话新建（目标、项目、agent 选择 / 默认）、会话打开 / 重新打开、会话接受 / 导出 patch、会话标题与轮数、会话创建 / 最后活动时间。
-- **轮级事件**：轮开始（轮号、是否续聊、是否由排队消息触发）、agent 输出事件（带时间戳；区分最终输出、中间文本、thinking、工具调用、命令与输出）、轮结束（状态、agent 退出码、耗时）、停止点击 / 停止生效时间、续聊发送、续聊恢复结果（成功 / 失败原因）、**运行中追加消息（入 tray、发送方式：排队 / 直送、状态迁移 等待发送 / 发送中 / 已送达 / 发送失败 / 已撤回 / 已返回 · 未发送、`发送现在` / `编辑` / `删除` / `重试` / `全部继续` / `全部清除`）**、「查看过程」展开 / 收起、「本轮改动」展开、复制点击、本轮改动文件清单（是否含项目目录外文件）、人工操作计数（新会话 / 续聊 / 运行中追加分列）、Markdown 渲染冒烟结果（是否出现过原始标记裸露）。
-- **每轮保存**：events、meta（轮号、起止时间、耗时、状态、agent 退出信息）、完整 agent 输出、本轮改动清单与 diff、本轮 patch。
-- **每会话保存**：项目、标题 / 首轮目标、agent、轮数、创建与最后活动时间、累计 diff 与 patch、是否被接受。
+- **Session-level events**: project added (directory, duplicate or not), project expanded / collapsed, session created (goal, project, agent selection / default), session opened / reopened, session accepted / patch exported, session title and turn count, session creation / last activity time.
+- **Turn-level events**: turn started (turn number, whether follow-up, whether triggered by a queued message), agent output events (timestamped; distinguishing final output, intermediate text, thinking, tool calls, commands and output), turn ended (status, agent exit code, duration), stop click / stop effective time, follow-up send, follow-up resume result (success / failure reason), **in-run appended messages (entering tray, send mode: queue / direct send, state transitions Waiting to send / Sending / Delivered / Send failed / Cancelled / Returned · not sent, `Send now` / `Edit` / `Delete` / `Retry` / `Resume all` / `Clear all`)**, "View process" expand / collapse, "Changes in this turn" expand, copy clicks, this turn's changed file list (whether it contains files outside the project directory), manual operation count (new session / follow-up / in-run append listed separately), Markdown rendering smoke result (whether raw markup was ever exposed).
+- **Saved per turn**: events, meta (turn number, start and end time, duration, status, agent exit info), full agent output, this turn's change list and diff, this turn's patch.
+- **Saved per session**: project, title / first-turn goal, agent, turn count, creation and last activity time, cumulative diff and patch, whether accepted.
 
-## 旧 C1 证据缺口状态（2026-12-31 收口）
+## Old C1 evidence gap status (closed 2026-12-31)
 
-- 原 C1 剩余的**真人录屏、费用估算、py-duration 失败分析**三项证据缺口在壳化后**不再单独补**：由老板本人试用 + 现有实测数据替代。
-- **py-duration 失败分析作废**：壳化后 LOOM 不设步数 / 时间预算（归 agent 与用户），对应场景已不存在。
-- 不改历史归档；本文件与 `docs/experience.md` 的口径为现行。空载内存口径以 `docs/experience.md`「空载内存口径」为准（进程树私有工作集 ≤ 300 MB，实测约 113 MB 达标，442 MB 口径作废）。
+- The remaining three evidence gaps from the original C1 — **real-person screen recording, cost estimate, py-duration failure analysis** — are **no longer filled separately** after the shell pivot: they are replaced by the owner's own trial + existing measured data.
+- **py-duration failure analysis is void**: after the shell pivot LOOM sets no step / time budgets (they belong to the agent and the user), so the corresponding scenario no longer exists.
+- Historical archives are not changed; the definitions in this file and `docs/experience.md` are current. The idle memory definition follows `docs/experience.md` "Idle memory definition" (process tree private working set ≤ 300 MB, measured ~113 MB passes, the 442 MB definition is void).
 
-## 否决线（触发即回炉，不加功能）
+## Kill criteria (trigger = go back to the drawing board, add no features)
 
-满足任一，停止扩展，回到「壳到底有没有用」本身重审：
+If any one holds, stop expanding and re-examine "is the shell actually useful?" itself:
 
-1. 第 2 周人均有用会话 < 1 个；
-2. 首轮壳操作时长中位数 > 3 分钟；
-3. 会话被接受率 < 50%；
-4. ≥ 60% 的达标用户自述"还不如直接用 agent 自己的界面 / 终端"；
-5. 留档抽查不完整（会话不能 100% 回看每轮 events / meta / 输出 / diff / patch）；
-6. 续聊轮出现 ≥ 2 次上下文丢失 / resume 失败 → 先修续聊，不加功能；
-6b. 运行中追加消息送达率 < 80%，或出现队列消息静默丢失（未发出、也未留在 tray 可重试 / 可继续）≥ 2 次 → 先修队列 tray，不加功能；
-7. 第 2 周回看历史会话的用户 < 20% 且用过 ≥ 2 种 agent 的用户 < 20% → 壳的「留档 + 跨 agent」价值不成立，收窄或停；
-8. 硬停：LOOM 自身执行了 commit / push 或把代码上传云端（LOOM 自身行为必须为 0）。
+1. Week 2 average useful sessions per user < 1;
+2. First-turn shell operation time median > 3 minutes;
+3. Session acceptance rate < 50%;
+4. ≥ 60% of qualified users say "I'd be better off using the agent's own interface / terminal";
+5. Archive spot-checks incomplete (a session cannot 100% review per-turn events / meta / output / diff / patch);
+6. Follow-up turns show ≥ 2 context losses / resume failures → fix follow-ups first, add no features;
+6b. In-run appended message delivery rate < 80%, or queued messages are silently lost (neither sent nor kept in the tray to retry / resume) ≥ 2 times → fix the queue tray first, add no features;
+7. Users reviewing historical sessions in week 2 < 20% and users having used ≥ 2 kinds of agents < 20% → the shell's "archive + cross-agent" value doesn't hold; narrow or stop;
+8. Hard stop: LOOM itself executed commit / push or uploaded code to the cloud (LOOM's own behavior must be 0).
 
-## 复盘节奏
+## Review cadence
 
-- 每完成 1 个用户的首 3 个会话（至少 1 个含续聊）做一次小复盘（被接受率、端到端与壳操作时长拆分、多轮会话占比、续聊成功率、人工操作数、手填字段数、agent 名）；
-- 第 1 周结束看趋势（哪种 agent、哪类任务被接受得多，续聊是否自然发生），第 2 周结束做去留决定：继续、收窄到单一 agent / 单一任务类型，或停；
-- 结论记录到 `docs/discovery/`，不改历史数据。
+- After each user's first 3 sessions (at least 1 with a follow-up), do a small review (acceptance rate, end-to-end and shell operation time split, multi-turn session share, follow-up success rate, manual operation count, user-filled field count, agent name);
+- At the end of week 1 look at trends (which agent, which task types get accepted more, whether follow-ups happen naturally), and at the end of week 2 make the go/no-go decision: continue, narrow to a single agent / single task type, or stop;
+- Conclusions are recorded in `docs/discovery/`, historical data is not changed.
