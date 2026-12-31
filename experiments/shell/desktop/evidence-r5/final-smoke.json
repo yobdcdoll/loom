@@ -1,0 +1,69 @@
+{
+  "checkedAt": "2026-12-31T04:39:05.138Z",
+  "exe": "D:\\workspace\\orca-workspace\\loom\\loom-r5-build\\desktop\\dist-portable\\LOOM\\LOOM.exe",
+  "exeSha256": "88a1a74a85a5b4c806fa0905f6882f6e50ebfc6c5d4a8e33f39704d06f643f87",
+  "ready": {
+    "readyMs": 522,
+    "sidecarReadyMs": 297
+  },
+  "nativeDialog": {
+    "width": 960,
+    "ok": true,
+    "printWindow": true,
+    "height": 540,
+    "title": "选择文件夹",
+    "file": "D:\\workspace\\orca-workspace\\loom\\loom-r5-build\\experiments\\shell\\desktop\\evidence-r5\\13-final-native-folder-dialog.png"
+  },
+  "cancel": {
+    "ok": true,
+    "title": "选择文件夹",
+    "closed": true
+  },
+  "afterCancel": {
+    "input": "",
+    "errorHidden": true,
+    "dialogOpen": true,
+    "btn": "选择文件夹…"
+  },
+  "select": {
+    "ok": true,
+    "title": "选择文件夹",
+    "closed": true
+  },
+  "afterPick": {
+    "input": "C:\\Users\\rose\\AppData\\Local\\Temp\\loom-desktop-e2e\\py-slugify",
+    "errorHidden": true
+  },
+  "agents": [
+    {
+      "id": "claude-code",
+      "text": "Claude Code 可用 在项目目录里运行",
+      "disabled": false
+    },
+    {
+      "id": "codex",
+      "text": "Codex 可用 在项目目录里运行",
+      "disabled": false
+    }
+  ],
+  "checks": {
+    "nativeDialogOpened": true,
+    "cancelReturnsNoError": true,
+    "pickedAndFilled": true,
+    "bothAgentsVisible": true,
+    "cleanupOk": true
+  },
+  "trackedStatus": [
+    {
+      "pid": 37996,
+      "alive": false
+    },
+    {
+      "pid": 31592,
+      "alive": false
+    }
+  ],
+  "leftoverCount": 0,
+  "pidFileExistsAfter": false,
+  "pass": true
+}

@@ -19,7 +19,7 @@ while (-not (Test-Path $StopFile)) {
     $id = [int]$p.ProcessId
     $g = $gp[$id]
     $cmd = $null
-    if ($p.CommandLine -and $p.Name -match 'node|claude|loom|msedgewebview|conhost') {
+    if ($p.CommandLine -and $p.Name -match 'node|claude|codex|loom|msedgewebview|conhost') {
       $cmd = $p.CommandLine
       if ($cmd.Length -gt 300) { $cmd = $cmd.Substring(0, 300) }
     }

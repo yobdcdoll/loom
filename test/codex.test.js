@@ -481,6 +481,55 @@ test('stderr handler: ignores stdin/approval warnings, keeps other lines capped 
   assert.equal(events[0].payload.detail.text, 'real error line');
   assert.equal(events[1].payload.detail.text, 'partial tail');
   assert.equal(events[0].payload.kind, 'raw');
+  assert.equal(h.stats().ignored, 3);
+});
+
+test('stderr handler: MCP startup/teardown noise suppressed from timeline, saved to artifact; real errors kept', (t) => {
+  const events = [];
+  const artifactsDir = path.join(tempRoot(t, 'loom-codex-noise-'), 'artifacts');
+  const h = codex.createStderrHandler({ onEvent: (e) => events.push(e), artifactsDir });
+  h.feed('2026-12-31T03:10:17.769961Z  WARN codex_mcp_startup: MCP server unavailable server_name="amap-maps" reason="initialization failed"\n');
+  h.feed('2026-12-31T03:11:01.597093Z ERROR codex_mcp::connection_manager: MCP tool call failed during startup server=node_repl tool="turn_ended"\n');
+  h.feed('2026-12-31T03:11:01.597166Z ERROR codex_mcp::connection_manager: MCP tool call failed during startup server=cua_repl (environment local) tool="turn_ended"\n');
+  // Genuine errors must NOT be swallowed: other tool, other module, plain text.
+  h.feed('2026-12-31T03:10:56.605203Z ERROR codex_app_server::bespoke_event_handling: client approval request failed\n');
+  h.feed('2026-12-31T03:10:56.656702Z ERROR codex_core::tools::router: error=exec_command failed: CreateProcess { message: "Rejected" }\n');
+  h.feed('2026-12-31T03:11:02.000000Z ERROR codex_mcp::connection_manager: MCP tool call failed during startup server=node_repl tool="shell"\n');
+  h.feed('codex: something broke\n');
+  h.flush();
+  const texts = events.map((e) => e.payload.detail.text);
+  assert.equal(texts.length, 4, `unexpected events: ${JSON.stringify(texts)}`);
+  assert.ok(texts.every((x) => !/codex_mcp_startup: MCP server unavailable|turn_ended/.test(x)));
+  assert.ok(texts.some((x) => /codex_app_server::bespoke_event_handling/.test(x)));
+  assert.ok(texts.some((x) => /codex_core::tools::router/.test(x)));
+  // An MCP error for a real tool ("shell") is not the benign turn_ended teardown — kept.
+  assert.ok(texts.some((x) => /tool="shell"/.test(x)));
+  assert.ok(texts.includes('codex: something broke'));
+  const stats = h.stats();
+  assert.equal(stats.mcpNoise, 3);
+  assert.equal(stats.emitted, 4);
+  assert.equal(stats.mcpNoiseArtifact, 'artifacts/stderr-mcp-noise.log');
+  const artifact = fs.readFileSync(path.join(artifactsDir, 'stderr-mcp-noise.log'), 'utf8');
+  const lines = artifact.trim().split('\n');
+  assert.equal(lines.length, 3);
+  assert.match(lines[0], /WARN codex_mcp_startup: MCP server unavailable/);
+  assert.match(lines[1], /tool="turn_ended"/);
+  assert.match(lines[2], /cua_repl/);
+});
+
+test('stderr handler: debug flag re-emits MCP noise as raw while still logging artifact', (t) => {
+  const events = [];
+  const artifactsDir = path.join(tempRoot(t, 'loom-codex-noise-debug-'), 'artifacts');
+  const h = codex.createStderrHandler({ onEvent: (e) => events.push(e), artifactsDir, debug: true });
+  const noise = '2026-12-31T03:10:17.769961Z  WARN codex_mcp_startup: MCP server unavailable server_name="amap-maps" reason="initialization failed"';
+  h.feed(`${noise}\n`);
+  h.flush();
+  assert.equal(events.length, 1);
+  assert.equal(events[0].payload.kind, 'raw');
+  assert.equal(events[0].payload.detail.stream, 'stderr');
+  assert.equal(events[0].payload.detail.text, noise);
+  assert.equal(h.stats().mcpNoise, 1);
+  assert.equal(fs.readFileSync(path.join(artifactsDir, 'stderr-mcp-noise.log'), 'utf8'), `${noise}\n`);
 });
 
 // ---------------------------------------------------------------------------
@@ -499,6 +548,11 @@ const resumeId = resumeIdx >= 0 ? args[resumeIdx + 1] : null;
 const thread = resumeId || 'thread-fake-001';
 emit({ type: 'thread.started', thread_id: thread });
 emit({ type: 'turn.started' });
+if (prompt.includes('mcp-noise')) {
+  process.stderr.write('2026-12-31T03:10:17.769961Z  WARN codex_mcp_startup: MCP server unavailable server_name="amap-maps" reason="initialization failed"\\n');
+  process.stderr.write('2026-12-31T03:11:01.597093Z ERROR codex_mcp::connection_manager: MCP tool call failed during startup server=node_repl tool="turn_ended"\\n');
+  process.stderr.write('2026-12-31T03:10:56.656702Z ERROR codex_core::tools::router: error=exec_command failed: fake boom\\n');
+}
 if (prompt.includes('slow')) {
   emit({ type: 'item.completed', item: { id: 'm0', type: 'agent_message', text: 'working slowly', phase: 'commentary' } });
   setInterval(() => {}, 1000);
@@ -627,6 +681,40 @@ test('runner E2E (fake codex): events v1, command/reasoning/message mapping, pat
   assert.equal(meta.agent.providerHandle.nativeSessionId, 'thread-fake-001');
   assert.equal(meta.agent.providerHandle.command, process.execPath);
   assert.equal(meta.usage.total_tokens, 14);
+});
+
+test('runner E2E (fake codex): MCP stderr noise kept out of events timeline, preserved in artifacts/stderr-mcp-noise.log', async (t) => {
+  const scriptPath = writeScript(t, FAKE_CODEX);
+  const run = async (env = {}) => {
+    const dir = makeTempDir(t, 'loom-codex-noise-dir-');
+    const dataDir = makeTempDir(t, 'loom-codex-noise-data-');
+    const adapter = makeCodexAdapter({ scriptPath, env });
+    return runTask({ goal: 'mcp-noise please', dir, dataDir, agentId: 'codex', adapter });
+  };
+  const result = await run();
+  assert.equal(result.summary.status, 'succeeded');
+  const stderrRaws = result.events.filter(
+    (e) => e.type === 'agent.activity' && e.payload.kind === 'raw' && e.payload.detail?.stream === 'stderr',
+  );
+  assert.equal(stderrRaws.length, 1, JSON.stringify(stderrRaws.map((e) => e.payload.detail.text)));
+  assert.match(stderrRaws[0].payload.detail.text, /ERROR codex_core::tools::router/);
+  const eventsText = fs.readFileSync(result.logPath, 'utf8');
+  assert.ok(!eventsText.includes('codex_mcp_startup'), 'MCP startup noise leaked into events.jsonl');
+  assert.ok(!eventsText.includes('tool=\\"turn_ended\\"') && !eventsText.includes('tool="turn_ended"'), 'turn_ended noise leaked into events.jsonl');
+  const noiseLog = fs.readFileSync(path.join(result.runDir, 'artifacts', 'stderr-mcp-noise.log'), 'utf8');
+  const noiseLines = noiseLog.trim().split('\n');
+  assert.equal(noiseLines.length, 2);
+  assert.match(noiseLines[0], /WARN codex_mcp_startup: MCP server unavailable/);
+  assert.match(noiseLines[1], /tool="turn_ended"/);
+
+  // Debug opt-in (LOOM_CODEX_DEBUG_STDERR=1) restores raw emission for diagnosis.
+  const dbg = await run({ LOOM_CODEX_DEBUG_STDERR: '1' });
+  assert.equal(dbg.summary.status, 'succeeded');
+  const dbgTexts = dbg.events
+    .filter((e) => e.type === 'agent.activity' && e.payload.kind === 'raw' && e.payload.detail?.stream === 'stderr')
+    .map((e) => e.payload.detail.text);
+  assert.equal(dbgTexts.length, 3, JSON.stringify(dbgTexts));
+  assert.ok(dbgTexts.some((x) => /codex_mcp_startup/.test(x)));
 });
 
 test('runner E2E (fake codex): oversized command output capped in events + artifacts; prompt/model/sandbox flags passed', async (t) => {
