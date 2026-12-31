@@ -22,3 +22,6 @@ experiments/shell/e2e-sessions/server.log
 experiments/shell/e2e-s7/work/
 experiments/shell/e2e-s7/data/
 experiments/shell/e2e-s7/server.log
+
+# Round 4 evidence runtime state (copied server data + temp logs)
+experiments/shell/round4/work/

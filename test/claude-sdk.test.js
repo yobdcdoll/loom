@@ -5,6 +5,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
+import { EventLog } from '../src/events.js';
+import { replayEvents } from '../src/replay.js';
 import sdkAdapter, {
   createEventNormalizer,
   createPermissionHandler,
@@ -860,4 +862,150 @@ test('detect: unresolved entry reports unavailable with reason; permissionProfil
   assert.deepEqual(Object.keys(sdkAdapter.permissionProfiles), ['default', 'read-only', 'full-access']);
   assert.equal(sdkAdapter.id, 'claude-code');
   assert.equal(sdkAdapter.displayName, 'Claude Code');
+});
+
+test('normalizer: subagent (Agent tool) keeps parentToolUseId/toolUseId, stream path too, main finalText only', () => {
+  const { normalizer, events, feed, acts } = collectNormalizer();
+  const AGENT_ID = 'toolu_agent_1';
+  const SUB_BASH = 'toolu_sub_bash_1';
+  const withParent = (msg, parent) => ({ ...msg, parent_tool_use_id: parent });
+  const subStream = (event, parent) => ({
+    type: 'stream_event',
+    event,
+    session_id: SESSION_ID,
+    parent_tool_use_id: parent,
+    uuid: 'u',
+  });
+
+  feed(INIT);
+  // 1) Main assistant calls the Agent tool.
+  feed(
+    assistantFrame('msg_main_1', [
+      { type: 'text', text: '先派一个子代理看看测试。' },
+      {
+        type: 'tool_use',
+        id: AGENT_ID,
+        name: 'Agent',
+        input: {
+          description: '确认测试结构',
+          prompt: '在项目里找测试文件并说明结构',
+          subagent_type: 'Explore',
+          run_in_background: false,
+        },
+      },
+    ]),
+  );
+
+  // 2) Subagent thinking via streaming deltas only (aggregated stream_event path).
+  feed(
+    subStream({ type: 'message_start', message: { id: 'msg_sub_stream', model: MODEL } }, AGENT_ID),
+    subStream({ type: 'content_block_start', index: 0, content_block: { type: 'thinking', thinking: '' } }, AGENT_ID),
+    subStream({ type: 'content_block_delta', index: 0, delta: { type: 'thinking_delta', thinking: '先看 tests 目录' } }, AGENT_ID),
+    subStream({ type: 'content_block_stop', index: 0 }, AGENT_ID),
+    subStream({ type: 'message_stop' }, AGENT_ID),
+  );
+
+  // 3) Subagent assistant frame (thinking + Bash tool_use) carries parent_tool_use_id.
+  feed(
+    withParent(
+      assistantFrame('msg_sub_2', [
+        { type: 'thinking', thinking: '列一下 tests' },
+        { type: 'tool_use', id: SUB_BASH, name: 'Bash', input: { command: 'ls tests' } },
+      ]),
+      AGENT_ID,
+    ),
+  );
+  // 4) Subagent tool_result frame (parent set) -> command activity.
+  feed(
+    withParent(
+      userToolResult(SUB_BASH, 'test_slugify.py\n'),
+      AGENT_ID,
+    ),
+  );
+  // 5) Subagent final text message.
+  feed(
+    withParent(
+      assistantFrame('msg_sub_3', [{ type: 'text', text: '找到 tests/test_slugify.py。' }]),
+      AGENT_ID,
+    ),
+  );
+  // 6) Main thread receives the Agent tool_result, then writes the final answer.
+  feed(
+    userToolResult(AGENT_ID, '找到 tests/test_slugify.py。'),
+    assistantFrame('msg_main_2', [{ type: 'text', text: '主代理最终回答。' }]),
+    resultMsg({ result: '主代理最终回答。' }),
+  );
+
+  const subagent = acts('subagent');
+  assert.equal(subagent.length, 1);
+  assert.equal(subagent[0].payload.parentToolUseId, null);
+  assert.equal(subagent[0].payload.toolUseId, AGENT_ID);
+  assert.equal(subagent[0].payload.detail.description, '确认测试结构');
+  assert.equal(subagent[0].payload.detail.prompt, '在项目里找测试文件并说明结构');
+  assert.equal(subagent[0].payload.detail.subagentType, 'Explore');
+  assert.equal(subagent[0].payload.detail.runInBackground, false);
+  assert.equal(subagent[0].payload.detail.toolUseId, AGENT_ID);
+
+  // Stream-aggregated subagent thinking kept its parent.
+  const streamThinking = acts('thinking').find((e) => e.payload.detail.text === '先看 tests 目录');
+  assert.ok(streamThinking, 'stream-only thinking block was emitted');
+  assert.equal(streamThinking.payload.parentToolUseId, AGENT_ID);
+
+  // Frame-based subagent thinking / tool_use / command / message all carry the parent.
+  const frameThinking = acts('thinking').find((e) => e.payload.detail.text === '列一下 tests');
+  assert.equal(frameThinking.payload.parentToolUseId, AGENT_ID);
+  const subToolUse = acts('tool_use').find((e) => e.payload.detail.toolUseId === SUB_BASH);
+  assert.equal(subToolUse.payload.parentToolUseId, AGENT_ID);
+  assert.equal(subToolUse.payload.toolUseId, SUB_BASH);
+  const subCommand = acts('command').find((e) => e.payload.detail.toolUseId === SUB_BASH);
+  assert.equal(subCommand.payload.parentToolUseId, AGENT_ID);
+  assert.equal(subCommand.payload.toolUseId, SUB_BASH);
+  assert.equal(subCommand.payload.detail.exitCode, 0);
+
+  const subMessage = acts('message').find((e) => e.payload.detail.text === '找到 tests/test_slugify.py。');
+  assert.equal(subMessage.payload.parentToolUseId, AGENT_ID);
+
+  // Main-thread tool_result for the Agent call is not parented; main text stays parent null.
+  const agentResult = acts('tool_result').find((e) => e.payload.detail.toolUseId === AGENT_ID);
+  assert.equal(agentResult.payload.parentToolUseId, null);
+  assert.equal(agentResult.payload.detail.name, 'Agent');
+  assert.equal(agentResult.payload.detail.ok, true);
+  const mainMessages = acts('message').filter((e) => e.payload.parentToolUseId === null);
+  assert.deepEqual(
+    mainMessages.map((e) => e.payload.detail.text),
+    ['先派一个子代理看看测试。', '主代理最终回答。'],
+  );
+
+  // Result finalText is the main result only.
+  const status = acts('status').at(-1);
+  assert.equal(status.payload.detail.finalText, '主代理最终回答。');
+
+  normalizer.flush();
+  // No duplicate emissions after flush (all blocks were already emitted once).
+  assert.equal(acts('thinking').length, 2);
+  assert.equal(acts('message').length, 3);
+
+  // Replay: main counters exclude parented activities; subagents counted separately.
+  const log = new EventLog({ runId: 'run_subagent_test' });
+  log.append('run.queued', {
+    task: { goal: 'g', agent: { id: 'claude-code' }, permission: 'default' },
+    workspace: { dir: '/proj', baselineHead: null },
+    origin: 'test',
+  });
+  log.append('run.started', {});
+  log.append('agent.launched', { agent: { id: 'claude-code', version: '9.9.9' }, cwd: '/proj', permission: 'default' });
+  for (const ev of events) log.append(ev.type, ev.payload);
+  log.append('run.finished', { finalText: '主代理最终回答。', exitCode: 0 });
+  const summary = replayEvents(log.events);
+  assert.equal(summary.status, 'succeeded');
+  assert.equal(summary.finalText, '主代理最终回答。');
+  assert.equal(summary.subagentCount, 1);
+  assert.equal(summary.subagentActivityCount, 5);
+  assert.equal(summary.activityCount, 5); // 2 main messages + subagent call + main tool_result + status
+  assert.equal(summary.kindCounts.subagent, 1);
+  assert.equal(summary.kindCounts.message, 2);
+  assert.deepEqual(summary.commands, [], 'subagent commands do not pollute the main command list');
+  assert.equal(summary.subagentCommands.length, 1);
+  assert.equal(summary.subagentCommands[0].parentToolUseId, AGENT_ID);
+  assert.equal(summary.subagentCommands[0].command, 'ls tests');
 });

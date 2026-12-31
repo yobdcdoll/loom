@@ -164,6 +164,8 @@ function formatShortTime(ts) {
 const els = {
   main: $('main'),
   addToggle: $('add-project-toggle'),
+  addProjectDialog: $('add-project-dialog'),
+  addProjectClose: $('add-project-close'),
   addForm: $('add-project-form'),
   newProjectDir: $('new-project-dir'),
   newProjectName: $('new-project-name'),
@@ -198,11 +200,14 @@ const els = {
   newSessionCrumb: $('new-session-crumb'),
   newSessionTitle: $('new-session-title'),
   newSessionDir: $('new-session-dir'),
+  newSessionScroll: $('new-session-scroll'),
   runForm: $('run-form'),
   goal: $('goal'),
   goalSamples: $('goal-samples'),
   newAgentChip: $('new-agent-chip'),
   newAgentChipName: $('new-agent-chip-name'),
+  newPermissionChip: $('new-permission-chip'),
+  newPermissionChipName: $('new-permission-chip-name'),
   modelTriggerNew: $('model-trigger-new'),
   modelTriggerNewName: $('model-trigger-new-name'),
   configSummary: $('config-summary'),
@@ -304,6 +309,19 @@ const els = {
   viewUnassigned: $('view-unassigned'),
   unassignedList: $('unassigned-list'),
   unassignedEmpty: $('unassigned-empty'),
+
+  settingsBtn: $('settings-btn'),
+  settingsDialog: $('settings-dialog'),
+  settingsClose: $('settings-close'),
+  themeOptions: $('theme-options'),
+  settingsDefaultAgent: $('settings-default-agent'),
+  settingsDefaultModel: $('settings-default-model'),
+  settingsDataDir: $('settings-data-dir'),
+  settingsCopyDir: $('settings-copy-dir'),
+  settingsOpenDir: $('settings-open-dir'),
+  settingsDataNote: $('settings-data-note'),
+  settingsVersion: $('settings-version'),
+  settingsError: $('settings-error'),
 };
 
 /* ---------- constants & state ---------- */
@@ -374,6 +392,7 @@ const SAMPLE_GOALS = [
 })();
 
 const EXPANDED_KEY = 'loom.expandedProjects';
+const THEME_MODES = ['system', 'dark', 'light'];
 
 const state = {
   agents: [],
@@ -424,6 +443,13 @@ const state = {
   elapsedTimer: null,
 
   submitting: false,
+
+  // settings + theme
+  settings: null,
+  themeMode: 'system',
+  themeMedia: null,
+  settingsTrigger: null,
+  addProjectTrigger: null,
 };
 
 /* ---------- small helpers ---------- */
@@ -761,6 +787,262 @@ async function apiJson(url, { method = 'GET', body } = {}) {
   }
 }
 
+/* ---------- theme + settings (round 4) ---------- */
+
+function themeMediaQuery() {
+  try {
+    return typeof window.matchMedia === 'function' ? window.matchMedia('(prefers-color-scheme: light)') : null;
+  } catch {
+    return null;
+  }
+}
+
+function resolveTheme(mode) {
+  if (mode === 'light' || mode === 'dark') return mode;
+  const mq = themeMediaQuery();
+  return mq && mq.matches ? 'light' : 'dark';
+}
+
+function renderThemeOptions() {
+  if (!els.themeOptions) return;
+  const current = THEME_MODES.includes(state.themeMode) ? state.themeMode : 'system';
+  for (const btn of els.themeOptions.querySelectorAll('[data-theme-value]')) {
+    const on = btn.dataset.themeValue === current;
+    btn.classList.toggle('is-selected', on);
+    btn.setAttribute('aria-checked', String(on));
+    btn.tabIndex = on ? 0 : -1;
+  }
+}
+
+function applyTheme(mode, { cache = true } = {}) {
+  const clean = THEME_MODES.includes(mode) ? mode : 'system';
+  state.themeMode = clean;
+  const resolved = resolveTheme(clean);
+  document.documentElement.dataset.theme = resolved;
+  document.documentElement.dataset.themeMode = clean;
+  if (cache) {
+    try {
+      localStorage.setItem('baton.themeMode', clean);
+      localStorage.setItem('baton.theme', resolved);
+    } catch {
+      /* ignore */
+    }
+  }
+  renderThemeOptions();
+}
+
+function wireThemeMedia() {
+  const mq = themeMediaQuery();
+  if (!mq || state.themeMedia === mq) return;
+  state.themeMedia = mq;
+  const onChange = () => {
+    if (state.themeMode === 'system') applyTheme('system');
+  };
+  if (typeof mq.addEventListener === 'function') mq.addEventListener('change', onChange);
+  else if (typeof mq.addListener === 'function') mq.addListener(onChange);
+}
+
+function setSettingsError(message) {
+  if (!els.settingsError) return;
+  els.settingsError.textContent = message || '';
+  els.settingsError.hidden = !message;
+}
+
+function setSettingsDataNote(message) {
+  if (!els.settingsDataNote) return;
+  els.settingsDataNote.textContent = message || '';
+  els.settingsDataNote.hidden = !message;
+}
+
+function renderSettingsUi() {
+  renderThemeOptions();
+  const st = state.settings;
+  const agents = state.agents.length ? state.agents : [];
+  if (els.settingsDefaultAgent) {
+    els.settingsDefaultAgent.replaceChildren();
+    for (const agent of agents) {
+      const opt = document.createElement('option');
+      opt.value = agent.id;
+      opt.textContent = `${agent.displayName || agent.id}${agent.available ? '' : '（不可用）'}`;
+      els.settingsDefaultAgent.appendChild(opt);
+    }
+    const wantAgent = st?.defaultAgent || agents[0]?.id || '';
+    if (wantAgent && agents.some((a) => a.id === wantAgent)) els.settingsDefaultAgent.value = wantAgent;
+  }
+  if (els.settingsDefaultModel) {
+    els.settingsDefaultModel.replaceChildren();
+    const agentId = els.settingsDefaultAgent?.value || st?.defaultAgent || agents[0]?.id || null;
+    const agent = agentById(agentId);
+    const models = agentModels(agent);
+    for (const m of models) {
+      const value = normalizeModelValue(m.value) ?? '';
+      const opt = document.createElement('option');
+      opt.value = value;
+      opt.textContent = `${m.displayName || value || '默认模型'}${m.isDefault ? '（默认）' : ''}`;
+      els.settingsDefaultModel.appendChild(opt);
+    }
+    const wantModel = normalizeModelValue(st?.defaultModel) ?? '';
+    if ([...els.settingsDefaultModel.options].some((o) => o.value === wantModel)) {
+      els.settingsDefaultModel.value = wantModel;
+    }
+  }
+  if (els.settingsDataDir) {
+    const dir = st?.dataDir || '';
+    els.settingsDataDir.textContent = dir;
+    els.settingsDataDir.title = dir;
+  }
+  if (els.settingsVersion) els.settingsVersion.textContent = st?.version ? `v${st.version}` : '—';
+}
+
+async function loadSettings() {
+  const data = await getJson('/api/settings');
+  if (data && typeof data === 'object' && typeof data.theme === 'string') {
+    state.settings = data;
+    applyTheme(data.theme);
+  } else {
+    applyTheme(state.themeMode || 'system');
+  }
+  renderSettingsUi();
+  return state.settings;
+}
+
+async function refreshSettings() {
+  const data = await getJson('/api/settings');
+  if (data && typeof data === 'object' && typeof data.theme === 'string') {
+    state.settings = data;
+    applyTheme(data.theme);
+  }
+  renderSettingsUi();
+  return state.settings;
+}
+
+async function setThemeMode(value) {
+  if (!THEME_MODES.includes(value)) return;
+  const prev = state.settings?.theme || state.themeMode || 'system';
+  setSettingsError('');
+  applyTheme(value);
+  if (state.settings) state.settings.theme = value;
+  if (prev === value) return;
+  const res = await apiJson('/api/settings', { method: 'PATCH', body: { theme: value } });
+  if (res.status === 0) {
+    applyTheme(prev);
+    if (state.settings) state.settings.theme = prev;
+    setSettingsError('没能连上本地服务，主题没有保存。下一步：确认 LOOM 还开着后重试。');
+    return;
+  }
+  if (!res.ok) {
+    applyTheme(prev);
+    if (state.settings) state.settings.theme = prev;
+    setSettingsError('主题保存失败：' + (res.data?.error || '本地服务返回错误。'));
+    return;
+  }
+  if (res.data && typeof res.data === 'object') {
+    state.settings = { ...(state.settings || {}), ...res.data };
+  }
+  renderSettingsUi();
+}
+
+async function updateSettingsFields(patch) {
+  setSettingsError('');
+  const prev = state.settings ? { ...state.settings } : null;
+  const res = await apiJson('/api/settings', { method: 'PATCH', body: patch });
+  if (res.status === 0) {
+    if (prev) state.settings = prev;
+    renderSettingsUi();
+    setSettingsError('没能连上本地服务，设置没有保存。下一步：确认 LOOM 还开着后重试。');
+    return false;
+  }
+  if (!res.ok) {
+    if (prev) state.settings = prev;
+    renderSettingsUi();
+    setSettingsError('设置没有保存：' + (res.data?.error || '参数不合法。'));
+    return false;
+  }
+  state.settings = { ...(state.settings || {}), ...(res.data && typeof res.data === 'object' ? res.data : {}) };
+  if (res.data?.theme) applyTheme(res.data.theme);
+  renderSettingsUi();
+  return true;
+}
+
+async function onDefaultAgentChange() {
+  if (!els.settingsDefaultAgent) return;
+  const agentId = els.settingsDefaultAgent.value;
+  const agent = agentById(agentId);
+  const defaultModel = agent ? normalizeModelValue(agentDefaultModel(agent)) : null;
+  const prev = state.settings ? { ...state.settings } : null;
+  if (state.settings) {
+    state.settings.defaultAgent = agentId;
+    state.settings.defaultModel = defaultModel;
+  }
+  renderSettingsUi();
+  const ok = await updateSettingsFields({ defaultAgent: agentId, defaultModel });
+  if (!ok && prev) {
+    state.settings = prev;
+    renderSettingsUi();
+  }
+}
+
+async function onDefaultModelChange() {
+  if (!els.settingsDefaultModel) return;
+  const raw = els.settingsDefaultModel.value;
+  const value = raw === '' ? null : raw;
+  const ok = await updateSettingsFields({ defaultModel: value });
+  if (!ok) renderSettingsUi();
+}
+
+function openSettingsDialog(trigger = null) {
+  if (!els.settingsDialog) return;
+  state.settingsTrigger = trigger || document.activeElement;
+  setSettingsError('');
+  setSettingsDataNote('');
+  if (els.settingsDialog.open) return;
+  if (typeof els.settingsDialog.showModal === 'function') els.settingsDialog.showModal();
+  else els.settingsDialog.setAttribute('open', '');
+  renderSettingsUi();
+  refreshSettings().then(() => {
+    try {
+      els.themeOptions?.querySelector('.is-selected')?.focus();
+    } catch {
+      /* ignore */
+    }
+  });
+}
+
+function closeSettingsDialog() {
+  if (!els.settingsDialog) return;
+  if (els.settingsDialog.open) els.settingsDialog.close();
+}
+
+function onSettingsClosed() {
+  setSettingsError('');
+  setSettingsDataNote('');
+  const t = state.settingsTrigger;
+  state.settingsTrigger = null;
+  if (t && t !== document.body && typeof t.focus === 'function' && document.contains(t)) {
+    try {
+      t.focus();
+    } catch {
+      /* ignore */
+    }
+  }
+}
+
+async function openDataDir() {
+  setSettingsDataNote('');
+  const res = await apiJson('/api/settings/open-data-dir', { method: 'POST', body: {} });
+  if (res.status === 0) {
+    setSettingsDataNote('没能连上本地服务。下一步：确认 LOOM 还开着后重试。');
+    return;
+  }
+  if (!res.ok) {
+    setSettingsDataNote(
+      `没能打开数据目录：${res.data?.error || '系统不允许'}。下一步：点「复制」拿到路径后手动打开。`,
+    );
+    return;
+  }
+  setSettingsDataNote('已在文件管理器中打开数据目录。');
+}
+
 /* ---------- projects & sidebar tree ---------- */
 
 async function loadProjects() {
@@ -782,7 +1064,7 @@ function renderProjectTree() {
     addBtn.title = '添加项目';
     addBtn.appendChild(icon('plus'));
     addBtn.appendChild(make('span', '', '添加项目'));
-    addBtn.addEventListener('click', () => openAddProjectForm(true));
+    addBtn.addEventListener('click', () => openAddProjectDialog(addBtn));
     empty.appendChild(addBtn);
     els.projectList.appendChild(empty);
     updateProjectEmptyState();
@@ -945,13 +1227,46 @@ function scheduleSidebarRefresh(immediate = false) {
   else setTimeout(run, 250);
 }
 
-function openAddProjectForm(open) {
-  els.addForm.hidden = !open;
-  els.addToggle.setAttribute('aria-expanded', String(open));
-  if (open) {
-    setAddProjectError('');
-    els.newProjectDir.focus();
+function openAddProjectDialog(trigger = null) {
+  if (!els.addProjectDialog) return;
+  state.addProjectTrigger = trigger || document.activeElement;
+  setAddProjectError('');
+  if (!els.addProjectDialog.open) {
+    if (typeof els.addProjectDialog.showModal === 'function') els.addProjectDialog.showModal();
+    else els.addProjectDialog.setAttribute('open', '');
   }
+  els.addToggle?.setAttribute('aria-expanded', 'true');
+  try {
+    els.newProjectDir.focus();
+    els.newProjectDir.select();
+  } catch {
+    /* ignore */
+  }
+}
+
+function closeAddProjectDialog() {
+  if (!els.addProjectDialog) return;
+  if (els.addProjectDialog.open) els.addProjectDialog.close();
+  else els.addToggle?.setAttribute('aria-expanded', 'false');
+}
+
+function onAddProjectClosed() {
+  els.addToggle?.setAttribute('aria-expanded', 'false');
+  const t = state.addProjectTrigger;
+  state.addProjectTrigger = null;
+  if (t && t !== document.body && typeof t.focus === 'function' && document.contains(t)) {
+    try {
+      t.focus();
+    } catch {
+      /* ignore */
+    }
+  }
+}
+
+// Backwards-compatible helper (true opens the modal, false closes it).
+function openAddProjectForm(open) {
+  if (open) openAddProjectDialog(null);
+  else closeAddProjectDialog();
 }
 
 function setAddProjectError(message) {
@@ -966,10 +1281,14 @@ function setAddProjectError(message) {
 
 function mapAddProjectError(res, data) {
   if (res.status === 409 || data?.code === 'PROJECT_EXISTS') {
-    return '这个目录已经添加过了，左侧项目列表里应该能找到它。';
+    return '这个项目已经添加过了，左侧列表里应该能找到它。';
   }
   if (res.status === 400) {
-    return '这个目录不存在、不是文件夹或无法访问。下一步：检查路径（可以直接粘贴资源管理器地址栏里的完整路径）后重试。';
+    const raw = String(data?.error ?? '');
+    if (/EACCES|EPERM|permission/i.test(raw)) return '这个目录读不了，检查权限。';
+    if (/not a directory/i.test(raw)) return '这个路径不是文件夹，检查路径是否正确。';
+    if (/ENOENT|does not exist|not found/i.test(raw)) return '找不到这个目录，检查路径是否正确。';
+    return '找不到这个目录，检查路径是否正确。';
   }
   if (res.status >= 500) return '本地服务出错了，没能添加项目。下一步：查看启动窗口里的信息后重试。';
   return '没能添加这个项目。下一步：检查路径后重试。';
@@ -981,7 +1300,7 @@ async function submitAddProject(event) {
   const rawDir = els.newProjectDir.value.trim().replace(/^"(.*)"$/, '$1');
   const name = els.newProjectName.value.trim();
   if (!rawDir) {
-    setAddProjectError('先填一个本地目录路径。下一步：输入文件夹完整路径后再点「添加」。');
+    setAddProjectError('路径不能为空。下一步：输入文件夹完整路径后再点「添加项目」。');
     els.newProjectDir.focus();
     return;
   }
@@ -1005,7 +1324,7 @@ async function submitAddProject(event) {
   els.newProjectDir.value = '';
   els.newProjectName.value = '';
   els.newProjectDir.title = '';
-  openAddProjectForm(false);
+  closeAddProjectDialog();
   await loadProjects();
   const newId = result.data?.id;
   if (newId && state.projects.some((p) => p.id === newId)) selectProject(newId, { toggle: false });
@@ -1223,12 +1542,15 @@ function startNewSession(prefill = '') {
   closeModelMenu();
   setConfigPanelOpen(false);
   els.goal.value = goalText;
+  if (els.newSessionScroll) els.newSessionScroll.scrollTop = 0;
   clearFormError();
   clearFormStatus();
   setSubmitting(false);
 
+  const settings = state.settings && typeof state.settings === 'object' ? state.settings : {};
   const preferred =
     (wantedAgent && state.agents.find((a) => a.id === wantedAgent && a.available)) ||
+    state.agents.find((a) => a.id === settings.defaultAgent && a.available) ||
     state.agents.find((a) => a.id === project.defaultAgent && a.available) ||
     state.agents.find((a) => a.id === 'claude-code' && a.available) ||
     state.agents.find((a) => a.available) ||
@@ -1240,7 +1562,15 @@ function startNewSession(prefill = '') {
     wantedPermission && profiles.some((p) => p.id === wantedPermission)
       ? wantedPermission
       : defaultPermissionFor(preferred);
-  state.selectedModel = agentDefaultModel(preferred);
+  // Default model from settings.json when it still exists in the agent's list.
+  const settingModel = normalizeModelValue(settings.defaultModel);
+  const settingsModelValid =
+    !wantedAgent &&
+    settingModel !== null &&
+    preferred &&
+    preferred.id === settings.defaultAgent &&
+    agentModels(preferred).some((m) => normalizeModelValue(m?.value) === settingModel);
+  state.selectedModel = settingsModelValid ? settingModel : agentDefaultModel(preferred);
 
   renderAgents();
   renderPermissions();
@@ -1395,6 +1725,13 @@ function updateAdvancedSummary() {
   }
   if (els.newAgentChipName) els.newAgentChipName.textContent = agentTxt;
   if (els.modelTriggerNewName) els.modelTriggerNewName.textContent = modelTxt;
+  if (els.newPermissionChipName) els.newPermissionChipName.textContent = permTxt;
+  if (els.newPermissionChip) {
+    els.newPermissionChip.disabled = !agent || !agent.available || state.submitting;
+    els.newPermissionChip.title = agent
+      ? `${humanPermissionDescription(state.selectedAgentId, state.selectedPermission)}`
+      : '选择权限';
+  }
   if (els.modelTriggerNew) {
     els.modelTriggerNew.disabled = !agent || !agent.available || state.submitting;
     els.modelTriggerNew.title = agent ? `${agentTxt} 的模型：${modelTxt}` : '先选择 agent';
@@ -1424,6 +1761,7 @@ function setConfigPanelOpen(open) {
     els.configSummary.classList.toggle('is-open', next);
   }
   if (els.newAgentChip) els.newAgentChip.setAttribute('aria-expanded', String(next));
+  if (els.newPermissionChip) els.newPermissionChip.setAttribute('aria-expanded', String(next));
   if (next) closeModelMenu();
 }
 
@@ -3964,6 +4302,8 @@ function createTurnView(turn, index) {
     steps: [],
     nextStepId: 1,
     toolStepByUseId: new Map(),
+    subagentByToolUseId: new Map(),
+    inSubagent: false,
     stats: { steps: 0, commands: 0, files: 0 },
     filePaths: new Set(),
     openKeys: new Set(),
@@ -4061,12 +4401,62 @@ function bindDetailsOpen(view, details, key) {
   });
 }
 
-function addActivityStep(view, p) {
+function ensureSubagentStep(view, toolUseId) {
+  if (!(view.subagentByToolUseId instanceof Map)) view.subagentByToolUseId = new Map();
+  const found = view.subagentByToolUseId.get(toolUseId);
+  if (found) return found;
+  return addActivityStep(view, {
+    kind: 'subagent',
+    summary: '子代理',
+    detail: { toolUseId, description: '', prompt: '' },
+  });
+}
+
+function addActivityStep(target, p) {
+  const owner = target.idOwner || target;
   const kind = typeof p.kind === 'string' && p.kind ? p.kind : 'unknown';
   const d = p.detail && typeof p.detail === 'object' && !Array.isArray(p.detail) ? p.detail : {};
   const detailText = typeof d.text === 'string' ? d.text : '';
   const truncNote = truncNoteFromOmitted(d.truncated?.omittedBytes);
-  const base = { id: `s${view.nextStepId++}`, kind };
+  const base = {
+    id: `s${owner.nextStepId++}`,
+    kind,
+    inSubagent: Boolean(target.inSubagent || target.isSubagentTarget),
+  };
+
+  if (kind === 'subagent') {
+    const toolUseId =
+      typeof d.toolUseId === 'string' && d.toolUseId
+        ? d.toolUseId
+        : typeof p.toolUseId === 'string' && p.toolUseId
+          ? p.toolUseId
+          : null;
+    const step = {
+      ...base,
+      type: 'subagent',
+      toolUseId,
+      description: typeof d.description === 'string' ? d.description : '',
+      prompt: typeof d.prompt === 'string' ? d.prompt : '',
+      subagentType: typeof d.subagentType === 'string' ? d.subagentType : '',
+      runInBackground: d.runInBackground === true,
+      summary: typeof p.summary === 'string' ? p.summary : '',
+      status: 'pending',
+      result: null,
+      steps: [],
+      toolStepByUseId: new Map(),
+      subagentByToolUseId: new Map(),
+      nextStepId: 1,
+      filePaths: new Set(),
+      isSubagentTarget: true,
+      idOwner: owner,
+    };
+    if (toolUseId) {
+      target.toolStepByUseId.set(toolUseId, step);
+      if (target.subagentByToolUseId instanceof Map) target.subagentByToolUseId.set(toolUseId, step);
+    }
+    target.steps.push(step);
+    return step;
+  }
 
   if (kind === 'tool_use') {
     const step = {
@@ -4081,8 +4471,8 @@ function addActivityStep(view, p) {
       status: 'pending',
       result: null,
     };
-    if (step.toolUseId) view.toolStepByUseId.set(step.toolUseId, step);
-    view.steps.push(step);
+    if (step.toolUseId) target.toolStepByUseId.set(step.toolUseId, step);
+    target.steps.push(step);
     return step;
   }
   if (kind === 'file_edit') {
@@ -4098,24 +4488,24 @@ function addActivityStep(view, p) {
       status: 'pending',
       result: null,
     };
-    if (step.path) view.filePaths.add(step.path);
-    if (step.toolUseId) view.toolStepByUseId.set(step.toolUseId, step);
-    view.steps.push(step);
+    if (step.path) target.filePaths.add(step.path);
+    if (step.toolUseId) target.toolStepByUseId.set(step.toolUseId, step);
+    target.steps.push(step);
     return step;
   }
   if (kind === 'tool_result') {
     const toolUseId = typeof d.toolUseId === 'string' ? d.toolUseId : null;
-    const target = toolUseId ? view.toolStepByUseId.get(toolUseId) : null;
+    const targetStep = toolUseId ? target.toolStepByUseId.get(toolUseId) : null;
     const result = {
       ok: d.ok !== false,
       output: typeof d.outputSummary === 'string' ? d.outputSummary : '',
       truncated: d.truncated && typeof d.truncated === 'object' ? d.truncated : null,
       name: typeof d.name === 'string' && d.name ? d.name : null,
     };
-    if (target) {
-      target.result = result;
-      target.status = result.ok ? 'ok' : 'error';
-      return target;
+    if (targetStep) {
+      targetStep.result = result;
+      targetStep.status = result.ok ? 'ok' : 'error';
+      return targetStep;
     }
     const step = {
       ...base,
@@ -4128,12 +4518,12 @@ function addActivityStep(view, p) {
       summary: typeof p.summary === 'string' ? p.summary : '',
       status: result.ok ? 'ok' : 'error',
     };
-    view.steps.push(step);
+    target.steps.push(step);
     return step;
   }
   if (kind === 'command') {
     const toolUseId = typeof d.toolUseId === 'string' ? d.toolUseId : null;
-    const target = toolUseId ? view.toolStepByUseId.get(toolUseId) : null;
+    const targetStep = toolUseId ? target.toolStepByUseId.get(toolUseId) : null;
     const exitCode = typeof d.exitCode === 'number' ? d.exitCode : null;
     const fields = {
       toolClass: 'command',
@@ -4146,12 +4536,12 @@ function addActivityStep(view, p) {
       description: typeof d.description === 'string' ? d.description : '',
       result: null,
     };
-    if (target) {
-      Object.assign(target, fields);
-      return target;
+    if (targetStep) {
+      Object.assign(targetStep, fields);
+      return targetStep;
     }
     const step = { ...base, type: 'command', toolUseId, name: 'Bash', summary: typeof p.summary === 'string' ? p.summary : '', inputSummary: '', ...fields };
-    view.steps.push(step);
+    target.steps.push(step);
     return step;
   }
   if (kind === 'message' || kind === 'thinking' || kind === 'reasoning') {
@@ -4162,21 +4552,21 @@ function addActivityStep(view, p) {
       summary: typeof p.summary === 'string' ? p.summary : '',
       truncNote,
     };
-    view.steps.push(step);
+    target.steps.push(step);
     return step;
   }
   if (kind === 'approval' || kind === 'question') {
     const step = { ...base, type: kind, summary: typeof p.summary === 'string' ? p.summary : '', detail: d };
-    view.steps.push(step);
+    target.steps.push(step);
     return step;
   }
   if (kind === 'raw') {
     const step = { ...base, type: 'raw', text: detailText, summary: typeof p.summary === 'string' ? p.summary : '', truncNote };
-    view.steps.push(step);
+    target.steps.push(step);
     return step;
   }
   const step = { ...base, type: 'unknown', summary: typeof p.summary === 'string' ? p.summary : '', detail: d };
-  view.steps.push(step);
+  target.steps.push(step);
   return step;
 }
 
@@ -4246,7 +4636,7 @@ function workRunSentence(view, steps) {
 function buildStepContent(view, step, tag = 'div') {
   if (step.type === 'message') {
     const finalText = view.finalized && view.summary ? String(view.summary.finalText ?? '') : '';
-    if (view.finalized && sameReplyText(step.text, finalText)) {
+    if (view.finalized && !step.inSubagent && sameReplyText(step.text, finalText)) {
       const node = make(tag, 'tl-item message dup');
       const content = make('div', 'tl-content');
       content.appendChild(make('div', 'tl-dup-final', '与上方最终回复相同，已合并显示'));
@@ -4259,6 +4649,52 @@ function buildStepContent(view, step, tag = 'div') {
     setMarkdown(body, step.text && step.text.trim() !== '' ? step.text : '（agent 没有文字输出）');
     content.appendChild(body);
     if (step.truncNote) content.appendChild(make('p', 'trunc-note', step.truncNote));
+    node.appendChild(content);
+    return node;
+  }
+  if (step.type === 'subagent') {
+    const node = make(tag, 'tl-item subagent');
+    const content = make('div', 'tl-content');
+    const details = make('details', 'subagent-step');
+    bindDetailsOpen(view, details, `subagent:${step.id}`);
+    const childSteps = Array.isArray(step.steps) ? step.steps : [];
+    const cmdCount = childSteps.filter((s) => s.type === 'command' || s.toolClass === 'command').length;
+    const summaryEl = make('summary', 'subagent-summary');
+    summaryEl.appendChild(icon('chevron-right', 'subagent-chevron'));
+    summaryEl.appendChild(make('span', 'subagent-label', '子代理'));
+    const desc = step.description || step.summary || '';
+    if (desc) summaryEl.appendChild(make('span', 'subagent-desc', clip(desc, 120)));
+    if (step.subagentType) summaryEl.appendChild(make('span', 'subagent-type', step.subagentType));
+    const countParts = [`${childSteps.length} 步`];
+    if (cmdCount > 0) countParts.push(`${cmdCount} 条命令`);
+    summaryEl.appendChild(make('span', 'subagent-counts', `· ${countParts.join(' · ')}`));
+    if (step.status === 'error' || (step.result && step.result.ok === false)) {
+      summaryEl.appendChild(make('span', 'chip err', '出错'));
+    } else if (step.result) {
+      summaryEl.appendChild(make('span', 'chip ok', '完成'));
+    } else if (!view.finalized) {
+      summaryEl.appendChild(make('span', 'chip', '进行中'));
+    }
+    details.appendChild(summaryEl);
+    const body = make('div', 'subagent-body');
+    if (childSteps.length) {
+      const list = make('ol', 'subagent-timeline timeline');
+      renderProcessSteps(view, childSteps, list);
+      body.appendChild(list);
+    } else {
+      body.appendChild(
+        make('p', 'muted small subagent-empty', view.finalized ? '子代理没有记录到内部过程。' : '等待子代理输出…'),
+      );
+    }
+    if (step.result && typeof step.result.output === 'string' && step.result.output.trim() !== '') {
+      const resDetails = make('details', 'tl-details subagent-result');
+      bindDetailsOpen(view, resDetails, `subagent-result:${step.id}`);
+      resDetails.appendChild(make('summary', 'tl-summary', '子代理返回结果'));
+      resDetails.appendChild(make('pre', 'tl-pre', step.result.output));
+      body.appendChild(resDetails);
+    }
+    details.appendChild(body);
+    content.appendChild(details);
     node.appendChild(content);
     return node;
   }
@@ -4429,10 +4865,8 @@ function buildStepContent(view, step, tag = 'div') {
   return node;
 }
 
-function renderProcess(view) {
-  const prevScroll = view.processPanel.scrollTop;
-  view.timeline.replaceChildren();
-  const groups = groupSteps(view.steps);
+function renderProcessSteps(view, steps, container) {
+  const groups = groupSteps(steps);
   for (const group of groups) {
     if (group.type === 'work') {
       const li = make('li', 'work-run-item');
@@ -4443,11 +4877,17 @@ function renderProcess(view) {
       for (const step of group.steps) body.appendChild(buildStepContent(view, step, 'div'));
       details.appendChild(body);
       li.appendChild(details);
-      view.timeline.appendChild(li);
+      container.appendChild(li);
     } else {
-      view.timeline.appendChild(buildStepContent(view, group.step, 'li'));
+      container.appendChild(buildStepContent(view, group.step, 'li'));
     }
   }
+}
+
+function renderProcess(view) {
+  const prevScroll = view.processPanel.scrollTop;
+  view.timeline.replaceChildren();
+  renderProcessSteps(view, view.steps, view.timeline);
   const hasSteps = view.steps.length > 0;
   view.timeline.hidden = !hasSteps;
   view.timelineEmpty.hidden = hasSteps;
@@ -4492,9 +4932,18 @@ function applyTurnEvent(view, ev, { live = false } = {}) {
     const p = ev.payload && typeof ev.payload === 'object' ? ev.payload : {};
     const kind = typeof p.kind === 'string' ? p.kind : 'unknown';
     if (kind === 'status') return;
-    view.stats.steps += 1;
-    if (kind === 'command') view.stats.commands += 1;
-    addActivityStep(view, p);
+    const parentToolUseId =
+      typeof p.parentToolUseId === 'string' && p.parentToolUseId ? p.parentToolUseId : null;
+    if (parentToolUseId) {
+      // Subagent internal activity: nested under its Agent call, never counted
+      // as a main-thread step / command.
+      const target = ensureSubagentStep(view, parentToolUseId);
+      addActivityStep(target, p);
+    } else {
+      view.stats.steps += 1;
+      if (kind === 'command') view.stats.commands += 1;
+      addActivityStep(view, p);
+    }
     view.stats.files = view.workspaceChanged
       ? Array.isArray(view.workspaceChanged.files)
         ? view.workspaceChanged.files.length
@@ -5379,13 +5828,44 @@ function flashIconButton(btn, ok) {
 /* ---------- wiring ---------- */
 
 function wire() {
-  els.addToggle.addEventListener('click', () => {
-    openAddProjectForm(els.addForm.hidden);
-  });
-  els.emptyAddProject.addEventListener('click', () => openAddProjectForm(true));
-  els.addProjectCancel.addEventListener('click', () => openAddProjectForm(false));
+  els.addToggle.addEventListener('click', () => openAddProjectDialog(els.addToggle));
+  els.emptyAddProject.addEventListener('click', () => openAddProjectDialog(els.emptyAddProject));
+  els.addProjectCancel.addEventListener('click', closeAddProjectDialog);
+  if (els.addProjectClose) els.addProjectClose.addEventListener('click', closeAddProjectDialog);
+  if (els.addProjectDialog) {
+    els.addProjectDialog.addEventListener('click', (event) => {
+      if (event.target === els.addProjectDialog) closeAddProjectDialog();
+    });
+    els.addProjectDialog.addEventListener('close', onAddProjectClosed);
+  }
   els.addForm.addEventListener('submit', submitAddProject);
   els.unassignedBtn.addEventListener('click', showUnassigned);
+
+  if (els.settingsBtn) els.settingsBtn.addEventListener('click', () => openSettingsDialog(els.settingsBtn));
+  if (els.settingsClose) els.settingsClose.addEventListener('click', closeSettingsDialog);
+  if (els.settingsDialog) {
+    els.settingsDialog.addEventListener('click', (event) => {
+      if (event.target === els.settingsDialog) closeSettingsDialog();
+    });
+    els.settingsDialog.addEventListener('close', onSettingsClosed);
+  }
+  if (els.themeOptions) {
+    els.themeOptions.addEventListener('click', (event) => {
+      const btn = event.target instanceof Element ? event.target.closest('[data-theme-value]') : null;
+      if (btn) setThemeMode(btn.dataset.themeValue);
+    });
+  }
+  if (els.settingsDefaultAgent) els.settingsDefaultAgent.addEventListener('change', onDefaultAgentChange);
+  if (els.settingsDefaultModel) els.settingsDefaultModel.addEventListener('change', onDefaultModelChange);
+  if (els.settingsCopyDir) {
+    els.settingsCopyDir.addEventListener('click', async (event) => {
+      event.preventDefault();
+      const dir = state.settings?.dataDir || '';
+      const ok = await copyToClipboard(dir);
+      flashCopied(els.settingsCopyDir, ok, '复制');
+    });
+  }
+  if (els.settingsOpenDir) els.settingsOpenDir.addEventListener('click', openDataDir);
 
   els.overviewNewSessionBtn.addEventListener('click', () => startNewSession(''));
   els.backFromNew.addEventListener('click', () => {
@@ -5405,6 +5885,11 @@ function wire() {
   }
   if (els.newAgentChip) {
     els.newAgentChip.addEventListener('click', () => {
+      setConfigPanelOpen(Boolean(els.configPanel?.hidden));
+    });
+  }
+  if (els.newPermissionChip) {
+    els.newPermissionChip.addEventListener('click', () => {
       setConfigPanelOpen(Boolean(els.configPanel?.hidden));
     });
   }
@@ -5518,7 +6003,9 @@ function wire() {
       const path = typeof event.composedPath === 'function' ? event.composedPath() : [];
       const inPanel = path.includes(els.configPanel);
       const inSummary = els.configSummary && path.includes(els.configSummary);
-      const inChip = els.newAgentChip && path.includes(els.newAgentChip);
+      const inChip =
+        (els.newAgentChip && path.includes(els.newAgentChip)) ||
+        (els.newPermissionChip && path.includes(els.newPermissionChip));
       if (!inPanel && !inSummary && !inChip) setConfigPanelOpen(false);
     }
     if (target.closest('[data-close-menu]')) {
@@ -5690,6 +6177,7 @@ async function pickInitialProject() {
 
 async function init() {
   wire();
+  wireThemeMedia();
   // Light boot skeleton in the sidebar while projects/sessions load.
   if (els.projectList) {
     for (let i = 0; i < 5; i += 1) {
@@ -5698,7 +6186,8 @@ async function init() {
       els.projectList.appendChild(sk);
     }
   }
-  await Promise.all([loadAgents(), loadProjects()]);
+  await Promise.all([loadAgents(), loadSettings(), loadProjects()]);
+  renderSettingsUi();
   await loadUnassigned({ showView: false });
   startSidebarPolling();
 

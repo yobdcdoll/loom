@@ -161,6 +161,134 @@
   color-scheme: dark;
 }
 
+/* Light theme: docs/ui-craft.md §2.2 tokens (same semantic set; values tuned
+   so every text pairing stays >= 4.5:1 on the light surfaces). */
+:root[data-theme="light"] {
+  --bg-app: #F4F5F6;
+  --bg-sidebar: #FAFAFA;
+  --bg-surface: #FFFFFF;
+  --bg-surface-2: #F6F7F8;
+  --bg-raised: #FFFFFF;
+  --bg-hover: #F1F2F4;
+  --bg-active: #E9EBEF;
+  --bg-selected: #E9F3F0;
+
+  --border: #E4E6EA;
+  --border-strong: #D2D5DB;
+  --border-subtle: #EFF0F3;
+
+  --text: #17191C;
+  --text-2: #4B5563;
+  --text-muted: #5C6370;
+  --text-placeholder: #7A828F;
+  --text-disabled: #B5BAC3;
+
+  --accent: #B06A2C;
+  --accent-hover: #965A24;
+  --accent-soft: rgba(176, 106, 44, 0.12);
+  --accent-border: rgba(176, 106, 44, 0.34);
+  --accent-text: #8A5322;
+
+  --btn-primary-bg: #1D1F23;
+  --btn-primary-hover: #111214;
+  --btn-primary-active: #2B2E34;
+  --btn-primary-text: #FFFFFF;
+
+  --success: #1F7A4D;
+  --success-bg: #E7F4EC;
+  --success-border: #B7DCC6;
+  --success-text: #1C6B45;
+  --warn: #9A620E;
+  --warn-bg: #FBF1E3;
+  --warn-border: #EBD1A8;
+  --warn-text: #8A5A12;
+  --danger: #B4422F;
+  --danger-bg: #FBEDEA;
+  --danger-border: #EFC7BF;
+  --danger-text: #A33D2C;
+  --stopped: #6B655E;
+  --stopped-bg: #F0EEEA;
+  --stopped-border: #DDD9D1;
+  --stopped-text: #6B655E;
+
+  --diff-add-bg: #EAF5EE;
+  --diff-add-gutter: #CFE8D8;
+  --diff-add-text: #1F6B45;
+  --diff-del-bg: #FBEDEA;
+  --diff-del-gutter: #F2D3CC;
+  --diff-del-text: #A33D2C;
+  --diff-hunk-bg: #F4F3EF;
+  --diff-gutter-text: #8B857D;
+
+  --shadow-xs: 0 1px 2px rgba(28, 25, 23, 0.05);
+  --shadow-sm: 0 1px 2px rgba(28, 25, 23, 0.05), 0 2px 6px rgba(28, 25, 23, 0.04);
+  --shadow-md: 0 2px 4px rgba(28, 25, 23, 0.05), 0 10px 28px rgba(28, 25, 23, 0.1);
+  --shadow-composer: 0 -1px 0 var(--border), 0 -8px 20px rgba(28, 25, 23, 0.04);
+  --focus-ring: 0 0 0 2px var(--bg-app), 0 0 0 4px rgba(176, 106, 44, 0.55);
+  color-scheme: light;
+}
+
+/* CSS-only fallback while the mode is "system" (before/without JS theme resolution). */
+@media (prefers-color-scheme: light) {
+  :root[data-theme="system"] {
+    --bg-app: #F4F5F6;
+    --bg-sidebar: #FAFAFA;
+    --bg-surface: #FFFFFF;
+    --bg-surface-2: #F6F7F8;
+    --bg-raised: #FFFFFF;
+    --bg-hover: #F1F2F4;
+    --bg-active: #E9EBEF;
+    --bg-selected: #E9F3F0;
+    --border: #E4E6EA;
+    --border-strong: #D2D5DB;
+    --border-subtle: #EFF0F3;
+    --text: #17191C;
+    --text-2: #4B5563;
+    --text-muted: #5C6370;
+    --text-placeholder: #7A828F;
+    --text-disabled: #B5BAC3;
+    --accent: #B06A2C;
+    --accent-hover: #965A24;
+    --accent-soft: rgba(176, 106, 44, 0.12);
+    --accent-border: rgba(176, 106, 44, 0.34);
+    --accent-text: #8A5322;
+    --btn-primary-bg: #1D1F23;
+    --btn-primary-hover: #111214;
+    --btn-primary-active: #2B2E34;
+    --btn-primary-text: #FFFFFF;
+    --success: #1F7A4D;
+    --success-bg: #E7F4EC;
+    --success-border: #B7DCC6;
+    --success-text: #1C6B45;
+    --warn: #9A620E;
+    --warn-bg: #FBF1E3;
+    --warn-border: #EBD1A8;
+    --warn-text: #8A5A12;
+    --danger: #B4422F;
+    --danger-bg: #FBEDEA;
+    --danger-border: #EFC7BF;
+    --danger-text: #A33D2C;
+    --stopped: #6B655E;
+    --stopped-bg: #F0EEEA;
+    --stopped-border: #DDD9D1;
+    --stopped-text: #6B655E;
+    --diff-add-bg: #EAF5EE;
+    --diff-add-gutter: #CFE8D8;
+    --diff-add-text: #1F6B45;
+    --diff-del-bg: #FBEDEA;
+    --diff-del-gutter: #F2D3CC;
+    --diff-del-text: #A33D2C;
+    --diff-hunk-bg: #F4F3EF;
+    --diff-gutter-text: #8B857D;
+    --shadow-xs: 0 1px 2px rgba(28, 25, 23, 0.05);
+    --shadow-sm: 0 1px 2px rgba(28, 25, 23, 0.05), 0 2px 6px rgba(28, 25, 23, 0.04);
+    --shadow-md: 0 2px 4px rgba(28, 25, 23, 0.05), 0 10px 28px rgba(28, 25, 23, 0.1);
+    --shadow-composer: 0 -1px 0 var(--border), 0 -8px 20px rgba(28, 25, 23, 0.04);
+    --focus-ring: 0 0 0 2px var(--bg-app), 0 0 0 4px rgba(176, 106, 44, 0.55);
+    color-scheme: light;
+  }
+}
+
 /* Light theme (v0.1) is registered in docs/ui-craft.md §2.2: every component
    consumes the semantic tokens below, so only this block needs new values. */
 
@@ -1082,13 +1210,21 @@ h6 {
   color: var(--text-2);
 }
 
-.unassigned-item {
+.sidebar-foot {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 8px;
+}
+
+.unassigned-item,
+.settings-item {
   display: flex;
   align-items: center;
   gap: 8px;
   width: 100%;
   min-height: 32px;
-  margin-top: auto;
   padding: 4px 8px;
   border-radius: var(--radius-sm);
   color: var(--text-muted);
@@ -1097,10 +1233,26 @@ h6 {
   text-align: left;
 }
 
+.settings-item {
+  transition:
+    background-color var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease);
+}
+
 .unassigned-item:hover,
-.unassigned-item.active {
+.unassigned-item.active,
+.settings-item:hover {
   background: var(--bg-hover);
   color: var(--text-2);
+}
+
+.unassigned-item .p-name,
+.settings-item .p-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .unassigned-item .p-name {
@@ -1564,7 +1716,33 @@ textarea:disabled {
   line-height: var(--lh-title);
 }
 
-.new-session-shell {
+/* New-session page: scrolling content on top, composer anchored to the bottom
+   (same controls as the session composer). */
+.view.view-new-session {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 0;
+  overflow: hidden;
+}
+
+.new-session-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 24px 24px 16px;
+}
+
+.new-session-dock {
+  flex: none;
+  position: relative;
+  z-index: 20;
+  padding: 8px 0 12px;
+  background: var(--bg-app);
+}
+
+.new-session-dock-inner {
   position: relative;
 }
 
@@ -1604,12 +1782,37 @@ textarea:disabled {
 }
 
 #goal-samples {
-  margin-top: 12px;
+  margin-top: 16px;
 }
 
 .new-session-config {
-  position: relative;
+  display: flex;
+  justify-content: center;
   margin-top: 8px;
+}
+
+.new-session-config .config-panel {
+  position: absolute;
+  top: auto;
+  left: 24px;
+  bottom: calc(100% + 6px);
+  max-height: calc(100dvh - 140px);
+  overflow-y: auto;
+}
+
+.permission-chip-btn {
+  transition:
+    background-color var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease);
+}
+
+.permission-chip-btn:hover {
+  background: var(--bg-hover);
+  color: var(--text-2);
+}
+
+.permission-chip-btn:disabled {
+  opacity: 0.45;
 }
 
 .config-summary {
@@ -2593,6 +2796,92 @@ details[open] > .advanced-summary::before {
   flex-direction: column;
   gap: 2px;
   padding: 4px 0 6px 18px;
+}
+
+/* Subagent call row: collapsed by default, expands nested inner process in place. */
+.subagent-step {
+  border-radius: var(--radius-sm);
+  margin: 2px 0;
+}
+
+.subagent-summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-height: 28px;
+  padding: 3px 6px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  list-style: none;
+  font-size: var(--fs-body-sm);
+  line-height: var(--lh-body-sm);
+  color: var(--text-2);
+}
+
+.subagent-summary:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.subagent-summary::-webkit-details-marker {
+  display: none;
+}
+
+.subagent-chevron {
+  color: var(--text-muted);
+  transition: transform var(--dur-fast) var(--ease);
+}
+
+.subagent-step[open] > .subagent-summary .subagent-chevron {
+  transform: rotate(90deg);
+}
+
+.subagent-label {
+  font-weight: 500;
+  color: var(--text);
+}
+
+.subagent-desc {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.subagent-type {
+  padding: 1px 5px;
+  border-radius: var(--radius-xs);
+  background: var(--bg-surface-2);
+  border: 1px solid var(--border-subtle);
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--text-muted);
+}
+
+.subagent-counts {
+  color: var(--text-muted);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+}
+
+.subagent-body {
+  margin: 4px 0 6px 8px;
+  padding-left: 12px;
+  border-left: 1px solid var(--border-strong);
+}
+
+.subagent-timeline {
+  gap: 2px;
+}
+
+.subagent-empty {
+  margin: 4px 0;
+}
+
+.subagent-result {
+  margin-top: 4px;
 }
 
 .tl-item {
@@ -4251,12 +4540,245 @@ details.menu > summary::-webkit-details-marker {
 }
 
 /* ========================================================================
+   Modals (add project / settings) — native <dialog>
+   ======================================================================== */
+
+dialog.modal {
+  padding: 0;
+  margin: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--bg-raised);
+  color: var(--text);
+  box-shadow: var(--shadow-md);
+  max-width: calc(100vw - 24px);
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+}
+
+dialog.modal::backdrop {
+  background: rgba(0, 0, 0, 0.55);
+}
+
+:root[data-theme="light"] dialog.modal::backdrop {
+  background: rgba(28, 25, 23, 0.35);
+}
+
+@media (prefers-color-scheme: light) {
+  :root[data-theme="system"] dialog.modal::backdrop {
+    background: rgba(28, 25, 23, 0.35);
+  }
+}
+
+.add-project-dialog {
+  width: 480px;
+}
+
+.modal-form {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.modal-title {
+  margin: 0;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.modal-sub {
+  margin: 0;
+  font-size: var(--fs-body-sm);
+  line-height: var(--lh-body-sm);
+  color: var(--text-muted);
+}
+
+.add-project-dialog .field {
+  margin-bottom: 0;
+  gap: 6px;
+}
+
+.add-project-dialog input[type='text'] {
+  height: 36px;
+}
+
+.modal-error {
+  margin: 0;
+}
+
+.modal-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.settings-dialog {
+  width: 560px;
+}
+
+.settings-dialog > .modal-head {
+  height: 48px;
+  padding: 0 16px 0 20px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.settings-body {
+  padding: 16px 20px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-height: calc(100dvh - 120px);
+  overflow-y: auto;
+}
+
+.settings-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.settings-heading {
+  margin: 0;
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.settings-note {
+  margin: 0;
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  color: var(--text-muted);
+}
+
+.segmented {
+  display: inline-flex;
+  align-self: flex-start;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface-2);
+}
+
+.segmented-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  color: var(--text-2);
+  font-size: var(--fs-body-sm);
+  line-height: var(--lh-body-sm);
+  transition:
+    background-color var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease);
+}
+
+.segmented-item:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.segmented-item.is-selected {
+  background: var(--bg-selected);
+  color: var(--text);
+}
+
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 40px;
+}
+
+.settings-label {
+  font-size: var(--fs-body-sm);
+  line-height: var(--lh-body-sm);
+  color: var(--text);
+}
+
+.settings-select {
+  height: 32px;
+  min-width: 180px;
+  max-width: 300px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface-2);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: var(--fs-body-sm);
+  line-height: var(--lh-body-sm);
+}
+
+.settings-select:focus-visible {
+  border-color: var(--accent-border);
+}
+
+.settings-dir-row {
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+
+.settings-dir {
+  flex: 1 1 220px;
+  min-width: 0;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+  word-break: break-all;
+}
+
+.settings-dir-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
+.settings-about {
+  margin: 0;
+  font-size: var(--fs-body-sm);
+  line-height: var(--lh-body-sm);
+  color: var(--text);
+}
+
+/* ========================================================================
    Responsive: narrow → sidebar becomes a compact top strip
    ======================================================================== */
 
 @media (max-width: 960px) {
   .view {
     padding: 20px 16px 32px;
+  }
+
+  .view.view-new-session {
+    padding: 0;
+  }
+
+  .new-session-scroll {
+    padding: 20px 16px 16px;
+  }
+
+  .new-session-config .config-panel {
+    left: 16px;
   }
 
   .session-topbar-row,
@@ -4306,8 +4828,17 @@ details.menu > summary::-webkit-details-marker {
     padding: 14px 12px 24px;
   }
 
-  .view-session {
+  .view-session,
+  .view.view-new-session {
     padding: 0;
+  }
+
+  .new-session-scroll {
+    padding: 14px 12px 12px;
+  }
+
+  .new-session-config .config-panel {
+    left: 12px;
   }
 
   .session-topbar {
@@ -4399,8 +4930,9 @@ details.menu > summary::-webkit-details-marker {
     min-height: 48px;
   }
 
-  .view.view-new-session {
+  .new-session-scroll {
     padding-top: 8px;
+    padding-bottom: 8px;
   }
 
   .view-new-session .page-topbar {

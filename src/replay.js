@@ -213,6 +213,9 @@ function replayV1(sorted) {
     outsideChanges: [],
     activityCount: 0,
     kindCounts: {},
+    subagentCount: 0,
+    subagentActivityCount: 0,
+    subagentCommands: [],
     usage: null,
     queuedAt: null,
     startedAt: null,
@@ -279,6 +282,20 @@ function replayV1(sorted) {
       }
       case 'agent.activity': {
         const kind = typeof p.kind === 'string' ? p.kind : 'raw';
+        const parentToolUseId =
+          typeof p.parentToolUseId === 'string' && p.parentToolUseId ? p.parentToolUseId : null;
+        if (kind === 'subagent') summary.subagentCount += 1;
+        if (parentToolUseId) {
+          // Subagent internal activity (nested under the Agent tool_use call).
+          // It never contributes to the main-thread step / command counters.
+          summary.subagentActivityCount += 1;
+          if (kind === 'command') {
+            const nested = normalizeCommandActivity(event);
+            nested.parentToolUseId = parentToolUseId;
+            summary.subagentCommands.push(nested);
+          }
+          break;
+        }
         summary.activityCount += 1;
         summary.kindCounts[kind] = (summary.kindCounts[kind] ?? 0) + 1;
         if (kind === 'command') summary.commands.push(normalizeCommandActivity(event));
