@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Run full test suite
+        run: npm test
+
+  version-check:
+    name: Version check
+    if: github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Resolve base VERSION
+        run: |
+          BASE_FILE="$RUNNER_TEMP/base-version.txt"
+          if git show "${{ github.event.pull_request.base.sha }}:VERSION" > "$BASE_FILE" 2>/dev/null; then
+            echo "base VERSION: $(tr -d '\r\n' < "$BASE_FILE")"
+          else
+            : > "$BASE_FILE"
+            echo "base has no VERSION (first introduction)"
+          fi
+          echo "BASE_FILE=$BASE_FILE" >> "$GITHUB_ENV"
+      - name: Check VERSION rules (0.0.N, +1 per feature PR, single source copies)
+        env:
+          VERSION_CHECK_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+        run: node scripts/check-version.mjs --base-file "$BASE_FILE"

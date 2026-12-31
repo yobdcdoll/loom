@@ -2,10 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { EventEmitter } from 'node:events';
 
 import { createWebServer } from '../src/web/server.js';
 import {
   createDirectoryPicker,
+  killProcessTree,
   getWindowsPickerScript,
   buildPickerArgs,
   encodePowerShellCommand,
@@ -196,6 +198,131 @@ test('pick-directory API: cancel returns 200 {path:null} without error', async (
   const res = await pick(base);
   assert.equal(res.status, 200);
   assert.deepEqual(res.body, { path: null });
+});
+
+test('pick-directory unit: POSIX spawns detached and timeout kills the whole process group', async (t) => {
+  const child = new EventEmitter();
+  child.pid = 42424;
+  child.exitCode = null;
+  child.signalCode = null;
+  child.stdout = new EventEmitter();
+  child.stderr = new EventEmitter();
+  child.kills = [];
+  child.kill = (signal) => {
+    child.kills.push(signal);
+    return true;
+  };
+
+  const savedKill = process.kill;
+  const groupKills = [];
+  process.kill = (pid, signal) => {
+    groupKills.push([pid, signal]);
+    setImmediate(() => child.emit('close', null, signal));
+    return true;
+  };
+  t.after(() => {
+    process.kill = savedKill;
+  });
+
+  let spawnCall = null;
+  const picker = createDirectoryPicker({
+    platform: 'linux',
+    env: { LOOM_PICK_DIR_SCRIPT: '/tmp/fake-picker.js' },
+    timeoutMs: 40,
+    spawnImpl: (command, args, options) => {
+      spawnCall = { command, args, options };
+      return child;
+    },
+  });
+
+  const pending = picker.pick({});
+  await assert.rejects(pending, (err) => {
+    assert.equal(err.status, 504);
+    assert.equal(err.code, 'PICKER_TIMEOUT');
+    return true;
+  });
+
+  assert.equal(spawnCall.options.shell, false);
+  assert.equal(spawnCall.options.detached, true, 'POSIX picker leads its own process group');
+  assert.deepEqual(groupKills, [[-42424, 'SIGKILL']], 'negative pid signals the whole process group');
+  assert.deepEqual(child.kills, ['SIGKILL'], 'direct child also receives SIGKILL');
+});
+
+test('pick-directory unit: killProcessTree POSIX group kill + fallback, Windows taskkill unchanged', async () => {
+  const alive = (pid) => {
+    const child = new EventEmitter();
+    child.pid = pid;
+    child.exitCode = null;
+    child.signalCode = null;
+    child.kills = [];
+    child.kill = (signal) => {
+      child.kills.push(signal);
+      return true;
+    };
+    return child;
+  };
+
+  const savedKill = process.kill;
+  try {
+    // POSIX: kill(-pid) first, then direct child as fallback.
+    const groupCalls = [];
+    process.kill = (pid, signal) => {
+      groupCalls.push([pid, signal]);
+      return true;
+    };
+    const c1 = alive(5555);
+    await killProcessTree(c1, { platform: 'linux', useProcessGroup: true });
+    assert.deepEqual(groupCalls, [[-5555, 'SIGKILL']]);
+    assert.deepEqual(c1.kills, ['SIGKILL']);
+
+    // Group already gone (ESRCH): still falls back to child.kill.
+    process.kill = (pid, signal) => {
+      if (pid < 0) throw Object.assign(new Error('ESRCH'), { code: 'ESRCH' });
+      groupCalls.push([pid, signal]);
+    };
+    const c2 = alive(6666);
+    await killProcessTree(c2, { platform: 'darwin', useProcessGroup: true });
+    assert.deepEqual(c2.kills, ['SIGKILL']);
+
+    // Without a process group (e.g. non-detached child) only the child is killed.
+    process.kill = () => {
+      throw new Error('group kill must not run when useProcessGroup is false');
+    };
+    const c3 = alive(7777);
+    await killProcessTree(c3, { platform: 'linux', useProcessGroup: false });
+    assert.deepEqual(c3.kills, ['SIGKILL']);
+
+    // Already exited: no signals at all.
+    process.kill = () => {
+      throw new Error('should not signal an exited child');
+    };
+    const exited = alive(8888);
+    exited.exitCode = 0;
+    await killProcessTree(exited, { platform: 'linux' });
+    assert.deepEqual(exited.kills, []);
+  } finally {
+    process.kill = savedKill;
+  }
+
+  // Windows path stays taskkill /PID <pid> /T /F.
+  const winCalls = [];
+  const winChild = alive(9999);
+  const killer = new EventEmitter();
+  await new Promise((resolve) => {
+    killProcessTree(winChild, {
+      platform: 'win32',
+      spawnImpl: (command, args, options) => {
+        winCalls.push({ command, args, options });
+        setImmediate(() => killer.emit('close', 0));
+        return killer;
+      },
+    }).then(resolve);
+  });
+  assert.equal(winCalls.length, 1);
+  assert.equal(winCalls[0].command, 'taskkill.exe');
+  assert.deepEqual(winCalls[0].args, ['/PID', '9999', '/T', '/F']);
+  assert.equal(winCalls[0].options.shell, false);
+  assert.deepEqual(winChild.kills, []);
 });
 
 test('pick-directory API: non-zero exit / malformed output / missing command -> 500 PICKER_FAILED', async (t) => {
