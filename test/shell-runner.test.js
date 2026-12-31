@@ -23,9 +23,9 @@ emit({ type: 'result', subtype: 'success', is_error: false, session_id: 'sess-ok
 `;
 
 test('run success: fake Claude stream -> event sequence, summary, workspace.changed, patch, meta', async (t) => {
-  const dir = makeTempDir(t, 'baton-run-');
+  const dir = makeTempDir(t, 'loom-run-');
   const scriptPath = writeScript(t, SUCCESS_SCRIPT);
-  const dataDir = makeTempDir(t, 'baton-data-');
+  const dataDir = makeTempDir(t, 'loom-data-');
   const adapter = makeFakeAdapter({ scriptPath });
 
   const result = await runTask({
@@ -122,7 +122,7 @@ test('run success: fake Claude stream -> event sequence, summary, workspace.chan
 });
 
 test('run success: outside-project write is recorded as workspace.outside_changed fact, never fails the run', async (t) => {
-  const dir = makeTempDir(t, 'baton-outside-');
+  const dir = makeTempDir(t, 'loom-outside-');
   const scriptPath = writeScript(
     t,
     `
@@ -134,7 +134,7 @@ emit({ type: 'system', subtype: 'init', session_id: 'sess-out', model: 'm' });
 emit({ type: 'result', subtype: 'success', is_error: false, session_id: 'sess-out', result: 'ok', usage: {} });
 `,
   );
-  const dataDir = makeTempDir(t, 'baton-data-');
+  const dataDir = makeTempDir(t, 'loom-data-');
   const result = await runTask({ goal: 'touch outside', dir, dataDir, adapter: makeFakeAdapter({ scriptPath }) });
   const { events, summary } = result;
   assert.equal(summary.status, 'succeeded');
@@ -151,7 +151,7 @@ emit({ type: 'result', subtype: 'success', is_error: false, session_id: 'sess-ou
 });
 
 test('run failure: agent result is_error -> run.failed AGENT_ERROR (agent_error) even on exit 0', async (t) => {
-  const dir = makeTempDir(t, 'baton-iserr-');
+  const dir = makeTempDir(t, 'loom-iserr-');
   const scriptPath = writeScript(
     t,
     `
@@ -160,7 +160,7 @@ emit({ type: 'system', subtype: 'init', session_id: 'sess-err', model: 'm' });
 emit({ type: 'result', subtype: 'error_max_turns', is_error: true, session_id: 'sess-err', result: 'Reached max turns', usage: { input_tokens: 1 } });
 `,
   );
-  const dataDir = makeTempDir(t, 'baton-data-');
+  const dataDir = makeTempDir(t, 'loom-data-');
   const result = await runTask({ goal: 'x', dir, dataDir, adapter: makeFakeAdapter({ scriptPath }) });
   assert.equal(result.summary.status, 'failed');
   assert.equal(result.summary.exitCode, 0);
@@ -175,9 +175,9 @@ emit({ type: 'result', subtype: 'error_max_turns', is_error: true, session_id: '
 });
 
 test('run failure: non-zero exit -> run.failed AGENT_ERROR (nonzero_exit) with exitCode', async (t) => {
-  const dir = makeTempDir(t, 'baton-nz-');
+  const dir = makeTempDir(t, 'loom-nz-');
   const scriptPath = writeScript(t, 'process.exit(3);\n');
-  const dataDir = makeTempDir(t, 'baton-data-');
+  const dataDir = makeTempDir(t, 'loom-data-');
   const result = await runTask({ goal: 'x', dir, dataDir, adapter: makeFakeAdapter({ scriptPath }) });
   assert.equal(result.summary.status, 'failed');
   assert.equal(result.summary.exitCode, 3);
@@ -189,8 +189,8 @@ test('run failure: non-zero exit -> run.failed AGENT_ERROR (nonzero_exit) with e
 });
 
 test('spawn failures: unavailable detect() and ENOENT spawn -> run.failed SPAWN_FAILED (no run.started)', async (t) => {
-  const dir = makeTempDir(t, 'baton-spawn-');
-  const dataDir = makeTempDir(t, 'baton-data-');
+  const dir = makeTempDir(t, 'loom-spawn-');
+  const dataDir = makeTempDir(t, 'loom-data-');
 
   const unavailable = makeFakeAdapter({
     scriptPath: writeScript(t, ''),
@@ -220,8 +220,8 @@ test('spawn failures: unavailable detect() and ENOENT spawn -> run.failed SPAWN_
 });
 
 test('adapter failures: createParser() throwing or parser.feed() throwing -> run.failed ADAPTER_ERROR', async (t) => {
-  const dir = makeTempDir(t, 'baton-adapter-');
-  const dataDir = makeTempDir(t, 'baton-data-');
+  const dir = makeTempDir(t, 'loom-adapter-');
+  const dataDir = makeTempDir(t, 'loom-data-');
 
   const noParser = makeFakeAdapter({
     scriptPath: writeScript(t, ''),
@@ -259,8 +259,8 @@ test('adapter failures: createParser() throwing or parser.feed() throwing -> run
 });
 
 test('cancel: abort kills the whole process tree, keeps events, records workspace.changed then run.cancelled', async (t) => {
-  const dir = makeTempDir(t, 'baton-cancel-');
-  const dataDir = makeTempDir(t, 'baton-data-');
+  const dir = makeTempDir(t, 'loom-cancel-');
+  const dataDir = makeTempDir(t, 'loom-data-');
   const scriptPath = writeScript(
     t,
     `
@@ -323,8 +323,8 @@ setInterval(() => {}, 1000);
 });
 
 test('resumeArgs are appended and resumeOf/parentRunId are recorded in run.queued', async (t) => {
-  const dir = makeTempDir(t, 'baton-resume-');
-  const dataDir = makeTempDir(t, 'baton-data-');
+  const dir = makeTempDir(t, 'loom-resume-');
+  const dataDir = makeTempDir(t, 'loom-data-');
   const scriptPath = writeScript(
     t,
     `
@@ -352,8 +352,8 @@ emit({ type: 'result', subtype: 'success', is_error: false, session_id: 'sess-re
 });
 
 test('persistence cap fallback: oversized adapter events and finalText are capped again in the runner', async (t) => {
-  const dir = makeTempDir(t, 'baton-cap-');
-  const dataDir = makeTempDir(t, 'baton-data-');
+  const dir = makeTempDir(t, 'loom-cap-');
+  const dataDir = makeTempDir(t, 'loom-data-');
   const bigOutput = 'A'.repeat(20000);
   const bigFinal = 'F'.repeat(20000);
   const adapter = makeFakeAdapter({
@@ -422,8 +422,8 @@ test('persistence cap fallback: oversized adapter events and finalText are cappe
 });
 
 test('runTask validates inputs before creating a run directory', async (t) => {
-  const dir = makeTempDir(t, 'baton-validate-');
-  const dataDir = makeTempDir(t, 'baton-data-');
+  const dir = makeTempDir(t, 'loom-validate-');
+  const dataDir = makeTempDir(t, 'loom-data-');
 
   await assert.rejects(() => runTask({ goal: '', dir, dataDir }), (err) => err.code === 'INVALID_GOAL');
   await assert.rejects(() => runTask({ goal: 'x', dir: path.join(dir, 'missing'), dataDir }), (err) => err.code === 'INVALID_DIR');
@@ -441,15 +441,15 @@ test('workspace: git project diff patch + post-run git mutation audit (fact only
     t.skip('git is not available');
     return;
   }
-  const dir = makeTempDir(t, 'baton-git-');
-  const dataDir = makeTempDir(t, 'baton-data-');
+  const dir = makeTempDir(t, 'loom-git-');
+  const dataDir = makeTempDir(t, 'loom-data-');
   const g = (...args) => {
     const r = spawnSync('git', ['-C', dir, ...args], { encoding: 'utf8' });
     assert.equal(r.status, 0, `git ${args.join(' ')} failed: ${r.stderr}`);
   };
   g('init', '-q');
   g('config', 'user.email', 'test@example.com');
-  g('config', 'user.name', 'Baton Test');
+  g('config', 'user.name', 'Loom Test');
   fs.writeFileSync(path.join(dir, 'a.txt'), 'v1\n');
   g('add', 'a.txt');
   g('commit', '-q', '-m', 'init');

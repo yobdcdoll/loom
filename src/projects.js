@@ -1,5 +1,5 @@
 /**
- * Workspace/project persistence store (BATON B light workbench).
+ * Workspace/project persistence store (LOOM B light workbench).
  *
  * Storage: `<dataDir>/projects.json`
  *   { "version": 1, "projects": [

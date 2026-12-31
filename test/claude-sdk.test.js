@@ -82,7 +82,7 @@ function collectNormalizer({ artifactsDir = null } = {}) {
   return { normalizer, events, feed, acts };
 }
 
-function tempDir(t, prefix = 'baton-sdk-artifacts-') {
+function tempDir(t, prefix = 'loom-sdk-artifacts-') {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
   t.after(() => {
     try {
@@ -556,7 +556,7 @@ test('runSession: builds query() options for new session (default profile), cons
     goal: 'do sdk thing',
     cwd: '/proj',
     permission: 'default',
-    sessionId: 'baton-uuid-new',
+    sessionId: 'loom-uuid-new',
     model: 'model-x',
     onEvent: (ev) => events.push(ev),
     onSpawn: (info) => spans.push(info),
@@ -575,7 +575,7 @@ test('runSession: builds query() options for new session (default profile), cons
   assert.equal(promptMsgs[0].parent_tool_use_id, null);
 
   assert.equal(options.cwd, '/proj');
-  assert.equal(options.sessionId, 'baton-uuid-new');
+  assert.equal(options.sessionId, 'loom-uuid-new');
   assert.equal(options.resume, undefined);
   assert.equal(options.includePartialMessages, true);
   assert.equal(options.permissionMode, 'acceptEdits');
@@ -786,14 +786,14 @@ test('runSession: failure paths (is_error result, nonzero exit without result, m
   assert.equal(nonzero.errorKind, null);
   assert.match(nonzero.error, /exited with code 2/);
 
-  // Missing entry (BATON_CLAUDE_BIN points nowhere): no query call at all.
+  // Missing entry (LOOM_CLAUDE_BIN points nowhere): no query call at all.
   let queryCalled = false;
   const missing = await runSession({
     goal: 'g',
     cwd: '/proj',
     onEvent: () => {},
     deps: {
-      env: { BATON_CLAUDE_BIN: path.join(os.tmpdir(), 'baton-no-such-claude-entry-xyz') },
+      env: { LOOM_CLAUDE_BIN: path.join(os.tmpdir(), 'loom-no-such-claude-entry-xyz') },
       query: () => {
         queryCalled = true;
         throw new Error('should not be called');
@@ -850,7 +850,7 @@ test('runSession: failure paths (is_error result, nonzero exit without result, m
 
 test('detect: unresolved entry reports unavailable with reason; permissionProfiles shape', () => {
   const missing = sdkAdapter.detect({
-    env: { PATH: '', BATON_CLAUDE_BIN: path.join(os.tmpdir(), 'baton-no-claude-entity') },
+    env: { PATH: '', LOOM_CLAUDE_BIN: path.join(os.tmpdir(), 'loom-no-claude-entity') },
     platform: process.platform,
   });
   assert.equal(missing.id, 'claude-code');

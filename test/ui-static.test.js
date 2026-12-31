@@ -108,7 +108,7 @@ test('shell UI static assets: required S6 shell surfaces exist and retired verif
   assert.ok(!/from ['"](?!\.)/.test(markdown), 'markdown.js must not import external packages');
 
   // Sidebar tree + localStorage + scroll.
-  assert.ok(app.includes('baton.expandedProjects'));
+  assert.ok(app.includes('loom.expandedProjects'));
   assert.ok(app.includes('localStorage'));
   assert.ok(css.includes('.tree-session'));
   assert.ok(css.includes('.turn-card'));
@@ -338,9 +338,9 @@ test('B3 new-session page + model selector + composer static contract', () => {
 });
 
 test('shell trial launcher + docs are for the multi-session shell build (serve, no provider flag, no verification step)', () => {
-  const launcher = read('scripts/start-baton.mjs');
-  const cmd = read('start-baton.cmd');
-  const ps1 = read('start-baton.ps1');
+  const launcher = read('scripts/start-loom.mjs');
+  const cmd = read('start-loom.cmd');
+  const ps1 = read('start-loom.ps1');
   const envExample = read('.env.example');
   const doc = read('docs/architecture/boss-trial.md');
 
@@ -351,12 +351,12 @@ test('shell trial launcher + docs are for the multi-session shell build (serve, 
   assert.ok(!launcher.includes("'--provider'"), 'shell launcher must not pass the retired --provider flag');
   assert.ok(launcher.includes('/api/health'));
   assert.ok(launcher.includes('/api/agents'));
-  assert.ok(launcher.includes('baton-trial'));
-  assert.ok(launcher.includes('.baton'));
+  assert.ok(launcher.includes('loom-trial'));
+  assert.ok(launcher.includes('.loom'));
   assert.ok(!/console\.(log|error)\([^)]*process\.env/.test(launcher), 'launcher must not print env values');
 
-  assert.ok(cmd.includes('scripts/start-baton.mjs'));
-  assert.ok(ps1.includes('scripts\\start-baton.mjs'));
+  assert.ok(cmd.includes('scripts/start-loom.mjs'));
+  assert.ok(ps1.includes('scripts\\start-loom.mjs'));
   assert.ok(envExample.includes('ANTHROPIC_BASE_URL'));
   assert.ok(envExample.includes('.gitignore'));
 

@@ -13,7 +13,7 @@ import {
   PROJECTS_FILE_NAME,
 } from '../src/projects.js';
 
-function tempDir(t, prefix = 'baton-projects-') {
+function tempDir(t, prefix = 'loom-projects-') {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
   t.after(() => {
     try {
@@ -26,9 +26,9 @@ function tempDir(t, prefix = 'baton-projects-') {
 }
 
 test('projects: add / get / list / find with defaultAgent defaulting to claude-code', (t) => {
-  const dataDir = tempDir(t, 'baton-proj-data-');
-  const projDir = tempDir(t, 'baton-proj-dir-');
-  const projDir2 = tempDir(t, 'baton-proj-dir2-');
+  const dataDir = tempDir(t, 'loom-proj-data-');
+  const projDir = tempDir(t, 'loom-proj-dir-');
+  const projDir2 = tempDir(t, 'loom-proj-dir2-');
 
   const a = addProject(dataDir, { dir: projDir });
   const b = addProject(dataDir, { dir: projDir2, name: '  My Project  ', defaultAgent: 'claude-code' });
@@ -42,7 +42,7 @@ test('projects: add / get / list / find with defaultAgent defaulting to claude-c
 
   const byDir = findProjectByDir(dataDir, projDir);
   assert.equal(byDir.id, a.id);
-  assert.equal(findProjectByDir(dataDir, tempDir(t, 'baton-other-')), null);
+  assert.equal(findProjectByDir(dataDir, tempDir(t, 'loom-other-')), null);
 
   const list = listProjects(dataDir);
   assert.equal(list.length, 2);
@@ -63,8 +63,8 @@ test('projects: add / get / list / find with defaultAgent defaulting to claude-c
 });
 
 test('projects: duplicate dirs are rejected (case-insensitive on win32) and dir layout is lexical', (t) => {
-  const dataDir = tempDir(t, 'baton-proj-data-');
-  const projDir = tempDir(t, 'baton-proj-dir-');
+  const dataDir = tempDir(t, 'loom-proj-data-');
+  const projDir = tempDir(t, 'loom-proj-dir-');
   const first = addProject(dataDir, { dir: projDir });
 
   assert.throws(
@@ -89,8 +89,8 @@ test('projects: duplicate dirs are rejected (case-insensitive on win32) and dir 
 });
 
 test('projects: invalid dirs and bad inputs are rejected with typed errors', (t) => {
-  const dataDir = tempDir(t, 'baton-proj-data-');
-  const projDir = tempDir(t, 'baton-proj-dir-');
+  const dataDir = tempDir(t, 'loom-proj-data-');
+  const projDir = tempDir(t, 'loom-proj-dir-');
   const filePath = path.join(projDir, 'a-file.txt');
   fs.writeFileSync(filePath, 'x');
 
@@ -109,9 +109,9 @@ test('projects: invalid dirs and bad inputs are rejected with typed errors', (t)
 });
 
 test('projects: updateProject changes name/defaultAgent/dir and rejects duplicates/unknown ids', (t) => {
-  const dataDir = tempDir(t, 'baton-proj-data-');
-  const d1 = tempDir(t, 'baton-proj-dir-');
-  const d2 = tempDir(t, 'baton-proj-dir-');
+  const dataDir = tempDir(t, 'loom-proj-data-');
+  const d1 = tempDir(t, 'loom-proj-dir-');
+  const d2 = tempDir(t, 'loom-proj-dir-');
   const p1 = addProject(dataDir, { dir: d1 });
   const p2 = addProject(dataDir, { dir: d2 });
 
@@ -131,17 +131,17 @@ test('projects: updateProject changes name/defaultAgent/dir and rejects duplicat
   );
   assert.throws(() => updateProject(dataDir, p1.id, { defaultAgent: '  ' }), TypeError);
 
-  const movedDir = tempDir(t, 'baton-proj-moved-');
+  const movedDir = tempDir(t, 'loom-proj-moved-');
   const moved = updateProject(dataDir, p1.id, { dir: movedDir });
   assert.equal(moved.dir, path.resolve(movedDir));
   assert.equal(findProjectByDir(dataDir, movedDir).id, p1.id);
 });
 
 test('projects: ordering is updatedAt DESC, createdAt DESC, id ASC (newest activity first)', (t) => {
-  const dataDir = tempDir(t, 'baton-proj-data-');
-  const d1 = tempDir(t, 'baton-proj-dir-');
-  const d2 = tempDir(t, 'baton-proj-dir-');
-  const d3 = tempDir(t, 'baton-proj-dir-');
+  const dataDir = tempDir(t, 'loom-proj-data-');
+  const d1 = tempDir(t, 'loom-proj-dir-');
+  const d2 = tempDir(t, 'loom-proj-dir-');
+  const d3 = tempDir(t, 'loom-proj-dir-');
   const store = {
     version: 1,
     projects: [
@@ -155,8 +155,8 @@ test('projects: ordering is updatedAt DESC, createdAt DESC, id ASC (newest activ
 });
 
 test('projects: legacy stored entries without defaultAgent normalize to claude-code', (t) => {
-  const dataDir = tempDir(t, 'baton-proj-data-');
-  const d1 = tempDir(t, 'baton-proj-dir-');
+  const dataDir = tempDir(t, 'loom-proj-data-');
+  const d1 = tempDir(t, 'loom-proj-dir-');
   const store = {
     version: 1,
     projects: [
@@ -170,8 +170,8 @@ test('projects: legacy stored entries without defaultAgent normalize to claude-c
 });
 
 test('projects: corrupt stores throw PROJECT_STORE_CORRUPT and are never overwritten', (t) => {
-  const dataDir = tempDir(t, 'baton-proj-data-');
-  const goodDir = tempDir(t, 'baton-proj-dir-');
+  const dataDir = tempDir(t, 'loom-proj-data-');
+  const goodDir = tempDir(t, 'loom-proj-dir-');
   const file = path.join(dataDir, PROJECTS_FILE_NAME);
   const badPayloads = [
     'not json at all',

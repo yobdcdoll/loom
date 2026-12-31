@@ -115,8 +115,8 @@ function makeSdkHarness({ messages = [], exitCode = 0, detect, entry = FAKE_ENTR
 }
 
 test('sdk adapter + runner success: events, approval, artifacts, patch, meta.providerHandle, live===replay', async (t) => {
-  const dir = makeTempDir(t, 'baton-sdk-run-');
-  const dataDir = makeTempDir(t, 'baton-sdk-data-');
+  const dir = makeTempDir(t, 'loom-sdk-run-');
+  const dataDir = makeTempDir(t, 'loom-sdk-data-');
   const harness = makeSdkHarness({
     messages: [
       INIT,
@@ -245,8 +245,8 @@ test('sdk adapter + runner success: events, approval, artifacts, patch, meta.pro
 });
 
 test('sdk adapter + runner (model + read-only): queryOptions.model passthrough, meta.agent.model/requestedModel, read-only canUseTool denies writes', async (t) => {
-  const dir = makeTempDir(t, 'baton-sdk-model-');
-  const dataDir = makeTempDir(t, 'baton-sdk-data-');
+  const dir = makeTempDir(t, 'loom-sdk-model-');
+  const dataDir = makeTempDir(t, 'loom-sdk-data-');
   const harness = makeSdkHarness({
     messages: [INIT, assistantFrame('msg_m', [{ type: 'text', text: 'model done' }]), resultMsg({ result: 'model done' })],
   });
@@ -286,8 +286,8 @@ test('sdk adapter + runner (model + read-only): queryOptions.model passthrough, 
 });
 
 test('sdk adapter + runner: result is_error -> run.failed AGENT_ERROR(agent_error); nonzero exit w/o result -> nonzero_exit', async (t) => {
-  const dir = makeTempDir(t, 'baton-sdk-fail-');
-  const dataDir = makeTempDir(t, 'baton-sdk-data-');
+  const dir = makeTempDir(t, 'loom-sdk-fail-');
+  const dataDir = makeTempDir(t, 'loom-sdk-data-');
 
   const errHarness = makeSdkHarness({
     messages: [INIT, resultMsg({ subtype: 'error_max_turns', is_error: true, result: undefined, errors: ['Reached max turns'] })],
@@ -318,8 +318,8 @@ test('sdk adapter + runner: result is_error -> run.failed AGENT_ERROR(agent_erro
 });
 
 test('sdk adapter + runner: spawn failures (detect unavailable, pre-spawn query throw) and adapter error after spawn', async (t) => {
-  const dir = makeTempDir(t, 'baton-sdk-spawn-');
-  const dataDir = makeTempDir(t, 'baton-sdk-data-');
+  const dir = makeTempDir(t, 'loom-sdk-spawn-');
+  const dataDir = makeTempDir(t, 'loom-sdk-data-');
 
   const unavailable = makeSdkHarness({ detect: { id: 'claude-code', available: false, reason: 'claude executable not found on PATH' } });
   const r1 = await runTask({ goal: 'x', dir, dataDir, adapter: unavailable.adapter });
@@ -373,8 +373,8 @@ test('sdk adapter + runner: spawn failures (detect unavailable, pre-spawn query 
 });
 
 test('sdk adapter + runner: cancellation interrupts query, aborts, kills tree, records cancelled with workspace.changed', async (t) => {
-  const dir = makeTempDir(t, 'baton-sdk-cancel-');
-  const dataDir = makeTempDir(t, 'baton-sdk-data-');
+  const dir = makeTempDir(t, 'loom-sdk-cancel-');
+  const dataDir = makeTempDir(t, 'loom-sdk-data-');
   const harness = makeSdkHarness({
     exitCode: null,
     messages: [
@@ -431,9 +431,9 @@ test('sdk adapter + runner: cancellation interrupts query, aborts, kills tree, r
   assert.equal(meta.status, 'cancelled');
 });
 
-test('sdk adapter + runner: resume passes options.resume and records resumeOf.parentRunId; new run gets BATON session UUID', async (t) => {
-  const dir = makeTempDir(t, 'baton-sdk-resume-');
-  const dataDir = makeTempDir(t, 'baton-sdk-data-');
+test('sdk adapter + runner: resume passes options.resume and records resumeOf.parentRunId; new run gets LOOM session UUID', async (t) => {
+  const dir = makeTempDir(t, 'loom-sdk-resume-');
+  const dataDir = makeTempDir(t, 'loom-sdk-data-');
 
   const resumed = makeSdkHarness({
     messages: [
@@ -472,19 +472,19 @@ test('sdk adapter + runner: resume passes options.resume and records resumeOf.pa
   assert.equal(meta2.agent.providerHandle.nativeSessionId, 'sess-sdk-runner-1');
 });
 
-test('registry selection: SDK is primary; BATON_CLAUDE_BIN / BATON_CLAUDE_IMPL=direct select the direct fallback', () => {
+test('registry selection: SDK is primary; LOOM_CLAUDE_BIN / LOOM_CLAUDE_IMPL=direct select the direct fallback', () => {
   const primary = selectAdapter('claude-code', { env: {} });
   assert.equal(typeof primary.runSession, 'function');
   assert.equal(typeof primary.buildLaunch, 'undefined');
 
-  const viaBin = selectAdapter('claude-code', { env: { BATON_CLAUDE_BIN: 'C:/x/claude.js' } });
+  const viaBin = selectAdapter('claude-code', { env: { LOOM_CLAUDE_BIN: 'C:/x/claude.js' } });
   assert.equal(typeof viaBin.buildLaunch, 'function');
   assert.equal(typeof viaBin.runSession, 'undefined');
 
-  const viaDirect = selectAdapter('claude-code', { env: { BATON_CLAUDE_IMPL: 'direct' } });
+  const viaDirect = selectAdapter('claude-code', { env: { LOOM_CLAUDE_IMPL: 'direct' } });
   assert.equal(typeof viaDirect.buildLaunch, 'function');
 
-  const viaSdk = selectAdapter('claude-code', { env: { BATON_CLAUDE_IMPL: 'sdk', BATON_CLAUDE_BIN: 'C:/x/claude.js' } });
+  const viaSdk = selectAdapter('claude-code', { env: { LOOM_CLAUDE_IMPL: 'sdk', LOOM_CLAUDE_BIN: 'C:/x/claude.js' } });
   assert.equal(typeof viaSdk.runSession, 'function');
 
   assert.equal(selectAdapter('nope', { env: {} }), null);

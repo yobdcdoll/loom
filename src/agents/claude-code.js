@@ -1,5 +1,5 @@
 /**
- * BATON agent adapter for Claude Code (`claude` CLI, stream-json output).
+ * LOOM agent adapter for Claude Code (`claude` CLI, stream-json output).
  *
  * Implements the Agent Adapter interface from
  * docs/architecture/adr-agent-shell.md §1 (v2/v3: Claude Code only in phase 1).
@@ -22,7 +22,7 @@
  *     through process.execPath) is resolved instead.
  *
  * Normalized events produced by createParser().feed()/end() are
- * `{ type, payload }` without the BATON envelope; the runner adds
+ * `{ type, payload }` without the LOOM envelope; the runner adds
  * `{v, seq, ts, runId}`. Types follow ADR §3:
  *   agent.session  payload { sessionId, model? }
  *   agent.activity payload { kind, summary, detail? }
@@ -161,7 +161,7 @@ function resolvePackageEntry(installRoot, P) {
  *
  * Windows: `claude` / `claude.cmd` on PATH are npm shims that Node 24 cannot
  * spawn with shell:false (EINVAL), so we resolve the real entry:
- *   1. BATON_CLAUDE_BIN override (.js -> process.execPath; .cmd -> resolve shim target)
+ *   1. LOOM_CLAUDE_BIN override (.js -> process.execPath; .cmd -> resolve shim target)
  *   2. `claude.exe` on PATH
  *   3. `<PATH dir with claude.cmd|claude>/node_modules/@anthropic-ai/claude-code`
  *      via package.json `bin` (real .exe, or .js run with process.execPath)
@@ -173,7 +173,11 @@ function resolvePackageEntry(installRoot, P) {
 export function resolveExecutable({ env = process.env, platform = process.platform } = {}) {
   const isWin = platform === 'win32';
   const P = isWin ? path.win32 : path.posix;
-  const override = env.BATON_CLAUDE_BIN;
+  // LOOM_CLAUDE_BIN first; deprecated legacy BATON_CLAUDE_BIN accepted as fallback.
+  const override =
+    typeof env.LOOM_CLAUDE_BIN === 'string' && env.LOOM_CLAUDE_BIN.trim() !== ''
+      ? env.LOOM_CLAUDE_BIN
+      : env.BATON_CLAUDE_BIN;
   if (typeof override === 'string' && override.trim() !== '') {
     const raw = override.trim();
     const lower = raw.toLowerCase();
@@ -236,9 +240,9 @@ export function resolveExecutable({ env = process.env, platform = process.platfo
 
 function unresolvedReason(bin) {
   if (bin && bin.via === 'shim-only') {
-    return `Found only the ${bin.shim} shim (not spawnable with shell:false); no real claude.exe/cli.js resolved. Set BATON_CLAUDE_BIN to the real entry.`;
+    return `Found only the ${bin.shim} shim (not spawnable with shell:false); no real claude.exe/cli.js resolved. Set LOOM_CLAUDE_BIN to the real entry.`;
   }
-  return 'claude executable not found on PATH (install Claude Code or set BATON_CLAUDE_BIN).';
+  return 'claude executable not found on PATH (install Claude Code or set LOOM_CLAUDE_BIN).';
 }
 
 /**

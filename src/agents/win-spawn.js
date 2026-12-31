@@ -1,8 +1,8 @@
 /**
- * BATON Windows spawn layer (ADR v4 §0).
+ * LOOM Windows spawn layer (ADR v4 §0).
  *
  * The SDK cannot find Windows `.cmd` shims and Node 24 refuses to spawn them
- * with shell:false (EINVAL), so BATON resolves the real Claude Code entry
+ * with shell:false (EINVAL), so LOOM resolves the real Claude Code entry
  * itself and plugs it into the SDK via `spawnClaudeCodeProcess`:
  *
  *   - `resolveClaudeEntry()` scans PATH / PATHEXT / common npm install roots
@@ -110,7 +110,7 @@ function resolvePackageEntry(installRoot, P, via) {
  * Resolve a real Claude Code entry (never `.cmd` / `.bat`).
  *
  * Order:
- *   1. BATON_CLAUDE_BIN override (.cmd is resolved through its sibling package;
+ *   1. LOOM_CLAUDE_BIN override (.cmd is resolved through its sibling package;
  *      .js runs under process.execPath; anything else must be an existing file)
  *   2. PATH: `claude.exe` (win) / `claude` (posix)
  *   3. PATH dirs that hold `claude.cmd` / `claude`: follow
@@ -124,7 +124,11 @@ export function resolveClaudeEntry({ env = process.env, platform = process.platf
   const isWin = platform === 'win32';
   const P = isWin ? path.win32 : path.posix;
 
-  const override = env.BATON_CLAUDE_BIN;
+  // LOOM_CLAUDE_BIN first; deprecated legacy BATON_CLAUDE_BIN accepted as fallback.
+  const override =
+    typeof env.LOOM_CLAUDE_BIN === 'string' && env.LOOM_CLAUDE_BIN.trim() !== ''
+      ? env.LOOM_CLAUDE_BIN
+      : env.BATON_CLAUDE_BIN;
   if (typeof override === 'string' && override.trim() !== '') {
     const raw = override.trim();
     const lower = raw.toLowerCase();
@@ -258,7 +262,7 @@ export function spawnClaude(options = {}, deps = {}) {
   }
   if (!entry) {
     const err = new Error(
-      'claude executable not found on PATH or known install locations (claude.cmd alone is not spawnable; set BATON_CLAUDE_BIN to the real claude.exe/cli.js)',
+      'claude executable not found on PATH or known install locations (claude.cmd alone is not spawnable; set LOOM_CLAUDE_BIN to the real claude.exe/cli.js)',
     );
     err.code = 'CLAUDE_ENTRY_NOT_FOUND';
     throw err;

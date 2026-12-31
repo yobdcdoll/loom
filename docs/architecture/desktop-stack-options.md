@@ -1,9 +1,9 @@
-# BATON Desktop 技术栈选项与代价（一页）
+# LOOM Desktop 技术栈选项与代价（一页）
 
 状态：D3 交付物之一，选项与量级估算；**壳已拍板为 Tauri 2 薄壳、核心语言留 TS/Node、Windows 优先（见 §E）**；性能目标待 D13–D14 实测校准。
 日期：2026-12-29 · 作者：builder（同日补充：纳入 Rust 系方案；记录老板拍板）
 
-前提：BATON 最终形态是高性能 desktop app；spike 阶段只做「本地进程 + 可嵌入」的后端与最小 Web UI，不做打包与桌面壳。
+前提：LOOM 最终形态是高性能 desktop app；spike 阶段只做「本地进程 + 可嵌入」的后端与最小 Web UI，不做打包与桌面壳。
 
 ## 共同前提
 

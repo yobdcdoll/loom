@@ -1,4 +1,4 @@
-# BATON C1 hero-flow 证据包与演示口径（D10–D12）
+# LOOM C1 hero-flow 证据包与演示口径（D10–D12）
 
 状态：**spike 证据汇总，不是 C1 正式验收结论**。本文如实区分两类证据：
 - **真实 LLM 实跑**（本地网关 anthropic provider，`opencode-go/deepseek-v4.1-flash[1m]`，单次运行、不重跑掩盖失败）；
@@ -48,7 +48,7 @@ experiments/hero-flow/
 | **py-duration** | `budget_exceeded`（`maxSteps=20`） | 0 / 0 | 20（20 / 20 / 3） | 78380 / 1638 / **80018** | 36.68s | `duration.py:modified`、`out.txt:added` | apply 0、patch/hash 匹配，但 2 次 verify 均 exit 1 → `ok=false`（如实记录） | **未一次通过**：20 步内未收尾，预算硬上限终止；模型留下调试文件 `out.txt`（越出允许修改范围，但仍在任务目录内）；**保留该次日志，未重跑** |
 
 - 费用口径：本地网关无公开按 token 价目，`meta.json.estimatedCost` 记录 `estimatedAmount: null`（N/A，需按网关账单核对；原始 in/out/total tokens 已记录，补价目表后可直接换算）。**E1 的“估算费用”仍缺**。
-- py-duration 的失败发生在实现阶段（未进入验证），所以 `verifyAttempts=0`、无 `handoff`；终态事件 `budget.exceeded{limit:"maxSteps",limitValue:20,observed:20,attempt:0}`，无 `run.finished`。`baton replay`/`analyze` 均按失败处理，没有把它算成成功样例。
+- py-duration 的失败发生在实现阶段（未进入验证），所以 `verifyAttempts=0`、无 `handoff`；终态事件 `budget.exceeded{limit:"maxSteps",limitValue:20,observed:20,attempt:0}`，无 `run.finished`。`loom replay`/`analyze` 均按失败处理，没有把它算成成功样例。
 - 真实 run 的 `actions.jsonl` 由修复前的 harness 用 CLI 生成，仅含 `verify_rerun×2` + `export_patch`；`accept_diff`/`mark_done` 因 harness 的 Windows cmd JSON 引号问题未写入（`actions-run.json` 记录了失败）。这是 harness 缺陷，不是内核问题；`scripted-cli` 与 Web 路径的 `accept_diff`/`mark_done` 已修复并验证通过。
 
 ## 3. Scripted 离线演示
@@ -62,7 +62,7 @@ experiments/hero-flow/
 
 ## 4. UI 走查与截图（浏览器自动化）
 
-工具：`agent-browser` 0.45.1（Chrome 159，headless/CDP），驱动真实 `baton serve --provider scripted`；Session `baton-hero-29064903a7e6`。全部步骤为**浏览器自动化**（模拟人类操作），不是真人录屏/真人点击。
+工具：`agent-browser` 0.45.1（Chrome 159，headless/CDP），驱动真实 `loom serve --provider scripted`；Session `loom-hero-29064903a7e6`。全部步骤为**浏览器自动化**（模拟人类操作），不是真人录屏/真人点击。
 
 | 截图（`experiments/hero-flow/screenshots/`） | 覆盖点 |
 |---|---|
@@ -173,7 +173,7 @@ node experiments/d4-pre/run-all.mjs
 
 Web 演示手动启动：
 ```bash
-node bin/baton.js serve --provider anthropic --port 3717 --data-dir .baton
-# 离线演示：node bin/baton.js serve --provider scripted --script experiments/hero-flow/web-scripts/retry.json --data-dir .baton
+node bin/loom.js serve --provider anthropic --port 3717 --data-dir .loom
+# 离线演示：node bin/loom.js serve --provider scripted --script experiments/hero-flow/web-scripts/retry.json --data-dir .loom
 ```
 浏览器打开 `http://127.0.0.1:3717`，按 `docs/architecture/web-ui.md` §2 步骤操作。

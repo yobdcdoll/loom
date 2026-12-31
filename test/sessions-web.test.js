@@ -148,8 +148,8 @@ function readMeta(dataDir, runId) {
 }
 
 test('sessions API: create session (turn 1), list, detail, rename, resume (turn 2+), metadata + resume args', async (t) => {
-  const dataDir = makeTempDir(t, 'baton-ses-web-data-');
-  const projDir = makeTempDir(t, 'baton-ses-web-proj-');
+  const dataDir = makeTempDir(t, 'loom-ses-web-data-');
+  const projDir = makeTempDir(t, 'loom-ses-web-proj-');
   const { adapter, calls } = makeFakeSessionAdapter(t);
   const { base } = await startServer(t, { dataDir, adapter });
 
@@ -196,7 +196,7 @@ test('sessions API: create session (turn 1), list, detail, rename, resume (turn 
   assert.equal(sessionAfter1.lastStatus, 'succeeded');
   assert.deepEqual(sessionAfter1.runs, [run1]);
 
-  // Turn 1 run artifacts: events + meta carry session/turn fields; SDK session id was BATON-generated.
+  // Turn 1 run artifacts: events + meta carry session/turn fields; SDK session id was LOOM-generated.
   const run1Events = readEvents(path.join(dataDir, 'runs', run1, 'events.jsonl'));
   assert.equal(run1Events[0].type, 'run.queued');
   assert.equal(run1Events[0].payload.sessionId, sessionId);
@@ -301,8 +301,8 @@ test('sessions API: create session (turn 1), list, detail, rename, resume (turn 
 });
 
 test('sessions API: multiple sessions per project; busy 409 carries activeRunId + activeSessionId; stop works per turn', async (t) => {
-  const dataDir = makeTempDir(t, 'baton-ses-web-data-');
-  const projDir = makeTempDir(t, 'baton-ses-web-proj-');
+  const dataDir = makeTempDir(t, 'loom-ses-web-data-');
+  const projDir = makeTempDir(t, 'loom-ses-web-proj-');
   const { adapter } = makeFakeSessionAdapter(t);
   const { base } = await startServer(t, { dataDir, adapter });
   const project = (await api(base, '/api/projects', { method: 'POST', body: { dir: projDir } })).body;
@@ -376,8 +376,8 @@ test('sessions API: multiple sessions per project; busy 409 carries activeRunId 
 });
 
 test('sessions API: first turn failure -> no claudeSessionId -> 409 SESSION_NOT_RESUMABLE; validation errors', async (t) => {
-  const dataDir = makeTempDir(t, 'baton-ses-web-data-');
-  const projDir = makeTempDir(t, 'baton-ses-web-proj-');
+  const dataDir = makeTempDir(t, 'loom-ses-web-data-');
+  const projDir = makeTempDir(t, 'loom-ses-web-proj-');
   const { adapter } = makeFakeSessionAdapter(t);
   const { base } = await startServer(t, { dataDir, adapter });
   const project = (await api(base, '/api/projects', { method: 'POST', body: { dir: projDir } })).body;
@@ -439,8 +439,8 @@ test('sessions API: first turn failure -> no claudeSessionId -> 409 SESSION_NOT_
 });
 
 test('sessions API: agents models shape; session/turns model validation, persistence, inherit/override + PATCH', async (t) => {
-  const dataDir = makeTempDir(t, 'baton-ses-web-data-');
-  const projDir = makeTempDir(t, 'baton-ses-web-proj-');
+  const dataDir = makeTempDir(t, 'loom-ses-web-data-');
+  const projDir = makeTempDir(t, 'loom-ses-web-proj-');
   const { adapter, calls } = makeFakeSessionAdapter(t);
   const { base } = await startServer(t, { dataDir, adapter });
   const project = (await api(base, '/api/projects', { method: 'POST', body: { dir: projDir } })).body;
@@ -547,7 +547,7 @@ test('sessions API: agents models shape; session/turns model validation, persist
 });
 
 test('GET /api/agents: models from adapter.listModels (sdk source) and fallback when it throws', async (t) => {
-  const dataDir = makeTempDir(t, 'baton-agents-data-');
+  const dataDir = makeTempDir(t, 'loom-agents-data-');
   const sdkAdapter = {
     id: 'claude-code',
     displayName: 'Claude Code (sdk models)',
@@ -604,8 +604,8 @@ test('GET /api/agents: models from adapter.listModels (sdk source) and fallback 
 });
 
 test('sessions API: corrupt sessions.json surfaces 500 and never silently resets', async (t) => {
-  const dataDir = makeTempDir(t, 'baton-ses-web-data-');
-  const projDir = makeTempDir(t, 'baton-ses-web-proj-');
+  const dataDir = makeTempDir(t, 'loom-ses-web-data-');
+  const projDir = makeTempDir(t, 'loom-ses-web-proj-');
   const { adapter } = makeFakeSessionAdapter(t);
   const { base } = await startServer(t, { dataDir, adapter });
   const project = (await api(base, '/api/projects', { method: 'POST', body: { dir: projDir } })).body;

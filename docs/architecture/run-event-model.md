@@ -1,7 +1,7 @@
-# BATON run / task / event 契约 v0
+# LOOM run / task / event 契约 v0
 
 状态：**契约 v0（已拍板）**。2026-12-29 老板拍板：独立评审 `event-model-review.md` 的 5 条建议**全收**；核心语言留 **TS/Node**；首发平台 **Windows 优先**；desktop 壳 **Tauri 2 薄壳**（不影响本步）。仍属单向门、本文件只记录已拍板内容与明确延后的条目。
-实现：`src/run-state.js`、`src/events.js`、`src/replay.js`、`src/task.js`、`src/workspace.js`、`src/actions.js`、`src/agent-loop.js`、`src/runner.js`、`src/transport.js`、`src/tools/*`、`src/providers/*`、`src/web/server.js`、`bin/baton.js`。
+实现：`src/run-state.js`、`src/events.js`、`src/replay.js`、`src/task.js`、`src/workspace.js`、`src/actions.js`、`src/agent-loop.js`、`src/runner.js`、`src/transport.js`、`src/tools/*`、`src/providers/*`、`src/web/server.js`、`bin/loom.js`。
 验证：`test/*.test.js`（node --test）；D4 前演练与分析：`experiments/d4-pre/`。
 
 ## 0. 拍板记录（2026-12-29）
@@ -119,7 +119,7 @@
 - `events.jsonl` 终态后只读；用户动作与结果追加到独立日志 `<dataDir>/runs/<runId>/actions.jsonl`，每行：
   `{ v:1, seq, ts, runId, type, actor, payload }`（`seq` 按 actions 文件从 1 递增；文件不存在视为空）。
 - 冻结 action 类型：`verify_rerun`（在任务目录内实际复跑该 run 的验证命令，记录 `{command, ok, exitCode, stdout, stderr, truncated, timedOut, durationMs}`）、`export_patch`（记录 `{patchFile:"workspace.patch", patchSha256, files:[{path,change}]}`）、`accept_diff`、`mark_done`（记录调用方 payload）。
-- action 只在 run 终态后接受（非终态/不存在/未知类型拒绝）；CLI：`baton action --run <id> --type <type> [--payload '<json>'] [--actor user]`、`baton actions --run <id>`；Web API：`GET/POST /api/runs/:id/actions`。
+- action 只在 run 终态后接受（非终态/不存在/未知类型拒绝）；CLI：`loom action --run <id> --type <type> [--payload '<json>'] [--actor user]`、`loom actions --run <id>`；Web API：`GET/POST /api/runs/:id/actions`。
 - 重跑 / 改一步 = 新 run：`runTask({parentRunId, origin})` / CLI `--parent-run-id` / `--origin`；旧 run 日志永不修改。
 
 ### 3.4 单写者与崩溃尾部（点 5）
@@ -158,7 +158,7 @@
 - `stopReason ∈ final | error | cancelled | maxSteps | maxMs | maxTokens | null`。
 - `tokensUsed = inputTokens + outputTokens`（累计冻结 usage）。
 - `durationMs = max(0, endedAt − startedAt)`；`clockAnomaly` 标记负差。
-- CLI：`baton replay --file events.jsonl [--json]` 输出同一结构；`baton run --json` 输出 `{runId, logPath, summary}`。
+- CLI：`loom replay --file events.jsonl [--json]` 输出同一结构；`loom run --json` 输出 `{runId, logPath, summary}`。
 
 ## 6. 场景无关的边界
 
@@ -182,7 +182,7 @@
 |---|---|---|
 | 壳与后端：同进程 vs 子进程/sidecar | 核心为可 import 的库；CLI 与 Web 服务是本地进程；Web 服务可作为 sidecar 运行 | 同进程延迟低但生命周期/崩溃耦合；sidecar 隔离好但需 IPC/生命周期管理。**提案，待拍板** |
 | 事件传输：HTTP+SSE / stdio NDJSON / IPC / WebSocket | 已有 stdio NDJSON 与本地 HTTP+SSE（带 seq 游标续传）；传输层可替换 | SSE 单向适合投影；控制通道（取消/审批）目前走 HTTP POST；WebSocket/IPC 是否统一双向待定。**提案，待拍板** |
-| 本地数据目录 | 默认 `.baton/`（cwd 相对，gitignore），`--data-dir` 可改；run 目录含 `events.jsonl`、`workspace.patch`、可选 `actions.jsonl` | 项目级（便于随任务目录管理）vs 用户级 appData（贴合 desktop 历史）需定。**提案，待拍板** |
+| 本地数据目录 | 默认 `.loom/`（cwd 相对，gitignore），`--data-dir` 可改；run 目录含 `events.jsonl`、`workspace.patch`、可选 `actions.jsonl` | 项目级（便于随任务目录管理）vs 用户级 appData（贴合 desktop 历史）需定。**提案，待拍板** |
 | 对外 API 形态 | `runTask()` 进程内 async API + CLI + 本地 HTTP JSON/SSE（`src/web/server.js`） | 直接库调用 vs HTTP/IPC 服务层（Tauri/其他壳反向影响）。**提案，待拍板** |
 | 控制通道 | 进程内 `AbortSignal` + HTTP `POST /api/runs/:id/cancel` | 暂停/恢复、审批点未建模（见 §10）。**提案，待拍板** |
 | 安全边界 | 仅 127.0.0.1 + 目录/命令约束（非 OS 沙箱）；无认证 | desktop 壳内本地信任模型；若暴露非回环地址需另定鉴权。**提案，待拍板** |

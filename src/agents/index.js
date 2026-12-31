@@ -2,7 +2,7 @@
  * Agent adapter registry (ADR v4).
  *
  * Primary `claude-code` adapter: @anthropic-ai/claude-agent-sdk query() +
- * BATON Windows spawn layer (src/agents/claude-sdk.js).
+ * LOOM Windows spawn layer (src/agents/claude-sdk.js).
  * Fallback `claude-code-direct`: the hand-written spawn + stream-json parser
  * (src/agents/claude-code.js), kept and tested since S1/S2.
  *
@@ -15,11 +15,13 @@
  *   - listAgents() returns the user-visible primary adapters only ([claude-code]).
  *   - getAgent(id) looks up any registered adapter (including claude-code-direct).
  *   - selectAdapter(id, {env}) is what the runner/CLI use for defaults:
- *       BATON_CLAUDE_IMPL=direct  -> direct fallback
- *       BATON_CLAUDE_IMPL=sdk     -> SDK primary (even if BATON_CLAUDE_BIN is set)
- *       BATON_CLAUDE_BIN set      -> direct fallback (legacy CLI override semantics
+ *       LOOM_CLAUDE_IMPL=direct  -> direct fallback
+ *       LOOM_CLAUDE_IMPL=sdk     -> SDK primary (even if LOOM_CLAUDE_BIN is set)
+ *       LOOM_CLAUDE_BIN set      -> direct fallback (legacy CLI override semantics
  *                                    used by S2 scripts/tests)
  *       otherwise                 -> SDK primary
+ *   Compatibility: deprecated legacy names BATON_CLAUDE_IMPL / BATON_CLAUDE_BIN are
+ *   still read as a fallback when the LOOM_* variable is absent (rename BATON -> LOOM).
  */
 
 import claudeSdk from './claude-sdk.js';
@@ -72,11 +74,19 @@ export function listAgents() {
 
 export function selectAdapter(agentId = DEFAULT_AGENT_ID, { env = process.env } = {}) {
   if (agentId === 'claude-code') {
-    const impl = typeof env.BATON_CLAUDE_IMPL === 'string' ? env.BATON_CLAUDE_IMPL.trim().toLowerCase() : '';
+    // LOOM_* takes precedence; legacy BATON_* names are accepted as a deprecated fallback.
+    const firstEnv = (names) => {
+      for (const n of names) {
+        const v = env[n];
+        if (typeof v === 'string' && v.trim() !== '') return v;
+      }
+      return '';
+    };
+    const impl = firstEnv(['LOOM_CLAUDE_IMPL', 'BATON_CLAUDE_IMPL']).trim().toLowerCase();
     if (impl === 'direct') return getAgent('claude-code-direct') ?? getAgent('claude-code');
     if (impl === 'sdk') return getAgent('claude-code');
-    const override = env.BATON_CLAUDE_BIN;
-    if (typeof override === 'string' && override.trim() !== '') {
+    const override = firstEnv(['LOOM_CLAUDE_BIN', 'BATON_CLAUDE_BIN']);
+    if (override !== '') {
       return getAgent('claude-code-direct') ?? getAgent('claude-code');
     }
     return getAgent('claude-code');

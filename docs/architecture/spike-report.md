@@ -1,7 +1,7 @@
-# BATON C1 spike 收口报告（D14，供 lead 评审）
+# LOOM C1 spike 收口报告（D14，供 lead 评审）
 
 状态：**spike 收口材料，不是 C1 正式验收结论**。所有数据来自本仓库内的可复跑脚本与证据；失败与缺口如实列出，未重跑挑样本、未伪造截图/日志。证据与明细见各节链接。
-日期：2026-12-29 · 分支 `yobdcdoll/baton-spike-d1d3` · 本地提交（未 push/合并）
+日期：2026-12-29 · 分支 `yobdcdoll/loom-spike-d1d3` · 本地提交（未 push/合并）
 口径更正（2026-12-29，依 qa 终验 `docs/discovery/qa-spike-final.md`）：§5 空载内存改为私有工作集/私有提交双口径（原 WorkingSetSize 直接相加 442 MB 含共享页重复计数，不作预算口径）；「带 node.exe 便携目录 96.67 MB」标注为尺寸估算、非已验证自包含发行包。分支说明：本 spike 分支基于 main `c2151c5`/`950f884`（原 `master` 已改名 `main`），**尚未 rebase 到 main 的 `c8e05c1`/`e115a3a`**（`docs/problem.md`、`docs/experience.md`、`docs/metrics.md`、`docs/prd.md` 等文档在主工作区/main 上，不在 spike 分支 commit 中是因为未 rebase，不是遗漏）；报告对它们只读引用。
 
 ## 1. 做了什么（D1–D14）
@@ -19,7 +19,7 @@
 
 **当前架构/目录**（零运行时依赖 Node 24 ESM）：
 - `src/` 内核：`run-state` 状态机 · `events` 追加式 JSONL（`v=1`、半行容忍）· `replay` 确定性摘要 · `agent-loop` 两角色 step 循环 · `runner` 生命周期/workspace/动作编排 · `workspace` 快照与 A4/A5 审计 · `actions` 终态后日志 · `verifier` 可替换验证策略 · `tools/`（`run_command`、`read_file`/`write_file`/`list_files`）· `providers/`（`anthropic`、`scripted`）· `web/`（`node:http` 服务 + 静态 UI）。
-- `bin/baton.js`：`run` / `replay` / `action(s)` / `serve`。
+- `bin/loom.js`：`run` / `replay` / `action(s)` / `serve`。
 - `fixtures/`：三个 C1 小仓库（py-slugify、py-duration、node-cart，入库、字节精确）。
 - `test/`：112 个 `node --test` 用例（契约/角色/对抗/provider mock/文件工具/Web API+SSE/CLI）。
 - `experiments/`：`d4-pre/`（C1 演练/clean replay/三边界）· `hero-flow/`（真实 LLM 证据、UI 走查、截图/录屏）· `tauri-measure/`（测量版，独立于产品代码）。
@@ -43,7 +43,7 @@
 | **py-duration** | **`budget_exceeded`（maxSteps=20）** | 0 次（未收尾） | `duration.py` + 多写 `out.txt`（在任务目录内但越允许范围） | apply/hash 匹配但 verify ×2 exit 1（ok=false） | exit 1 |
 
 - Scripted 离线演示：CLI（`evidence/scripted-cli/`）验证失败→重试→通过（verifyAttempts=2、handoffs=3）；Web（`evidence/scripted-web/`）成功+重试、异常失败（不谎报）、取消三场景。
-- UI 走查：`agent-browser` 0.45.1 + Chrome 159 驱动 `baton serve --provider scripted`；`experiments/hero-flow/screenshots/` 13 张截图（空状态、运行中实现者/验证者/handoff/「自动再试一次（1/2）」、成功页验证面板+diff 摘要+操作、异常失败页、取消、历史重看、复跑验证/导出 patch/标记完成）+ `web-walkthrough.{webm,mp4,gif}` 录屏。
+- UI 走查：`agent-browser` 0.45.1 + Chrome 159 驱动 `loom serve --provider scripted`；`experiments/hero-flow/screenshots/` 13 张截图（空状态、运行中实现者/验证者/handoff/「自动再试一次（1/2）」、成功页验证面板+diff 摘要+操作、异常失败页、取消、历史重看、复跑验证/导出 patch/标记完成）+ `web-walkthrough.{webm,mp4,gif}` 录屏。
 - 操作/TTFV（详见 `hero-flow-evidence.md` §5/§6）：自动化模拟操作计数 A6：成功+重试=1（提交）、失败=1、取消=2；脚本/后台动作不计入人工。TTFV：真实 LLM CLI 事件代理 py-slugify 16.15s、node-cart 17.15s；scripted Web 成功+重试墙钟 8.4s（含注入延迟，仅演示）；py-duration 无成功 T1。
 
 ## 3. A1–A7 / M1–M3 / E1 当前状态（不夸大；C1 **不宣称正式 PASS**）
@@ -102,7 +102,7 @@
 
 待拍单向门（沿用 `run-event-model.md` / `desktop-stack-options.md`）：
 1. **C1 验收口径**：A4/A5 残余限制是否作为可接受例外由 lead/老板书面确认，或要求 OS 级沙箱/更强隔离后再验收；是否需要补「基线验证事件/结构化测试计数/环境采集（OS/运行时版本已写入 hero meta 但未进事件 schema）/费用字段」。
-2. **桌面壳与进程模型**：空载内存口径需 `experience.md` 定义（建议：进程树空闲 5 分钟私有工作集中位数/P90 并报告私有提交；不采用跨进程 WorkingSetSize 直接相加）。按现有 60 s 数据私有工作集 113 MB / 私有提交 189 MB 均在 300 MB 内，「超预算 +47%」不成立，不作为调优或换壳依据；仍需补 5 分钟稳定值与真实任务内存峰值。壳与后端同进程 vs sidecar、事件传输（SSE/WS/IPC/stdio）、本地数据目录（项目级 `.baton` vs 用户级 appData）仍待拍。
+2. **桌面壳与进程模型**：空载内存口径需 `experience.md` 定义（建议：进程树空闲 5 分钟私有工作集中位数/P90 并报告私有提交；不采用跨进程 WorkingSetSize 直接相加）。按现有 60 s 数据私有工作集 113 MB / 私有提交 189 MB 均在 300 MB 内，「超预算 +47%」不成立，不作为调优或换壳依据；仍需补 5 分钟稳定值与真实任务内存峰值。壳与后端同进程 vs sidecar、事件传输（SSE/WS/IPC/stdio）、本地数据目录（项目级 `.loom` vs 用户级 appData）仍待拍。
 3. **核心语言切换**：Node 上已积累真实 LLM/工具/UI 契约与测试；若倾向 Rust core，建议尽快按契约夹具 + JSON Schema 对拍迁移，越晚成本越高。
 4. **D10+ 下一步**：多 agent 协作拓扑/handoff 扩展、connector 路线（MCP vs 自研）、暂停/恢复语义、审批点、多 run 索引/事件压缩等。
 
@@ -133,7 +133,7 @@ cd experiments/tauri-measure/src-tauri && cargo build --release && cd ..
 node experiments/tauri-measure/measure.mjs --phase all --runs 20 --idle-seconds 60
 
 # Web demo 手动启动
-node bin/baton.js serve --provider anthropic --port 3717 --data-dir .baton
+node bin/loom.js serve --provider anthropic --port 3717 --data-dir .loom
 ```
 
 ## 附录索引

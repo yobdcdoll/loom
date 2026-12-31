@@ -2,11 +2,11 @@
 
 - 日期：2026-12-29
 - 角色：验证 worker（只读演练，不改契约、不改 `src/` 语义）
-- 关联：`docs/architecture/run-event-model.md`（D1–D3 提案）· `docs/discovery/qa-c1-acceptance.md`（A1–A7 / M1–M3 / E1）· `docs/experience.md` · `docs/metrics.md` · 独立评审 `D:/workspace/orca-workspace/baton/oyster/event-model-review.md`（只读）
+- 关联：`docs/architecture/run-event-model.md`（D1–D3 提案）· `docs/discovery/qa-c1-acceptance.md`（A1–A7 / M1–M3 / E1）· `docs/experience.md` · `docs/metrics.md` · 独立评审 `D:/workspace/orca-workspace/loom/oyster/event-model-review.md`（只读）
 - 证据与复跑：`experiments/d4-pre/`（说明见 `experiments/d4-pre/README.md`）
-- 基线提交：分支 `yobdcdoll/baton-d4pre-verify` @ `2d3eae1`（未改 `src/`、未改 `fixtures/` 原文件、未碰 `docs/discovery/`）
+- 基线提交：分支 `yobdcdoll/loom-d4pre-verify` @ `2d3eae1`（未改 `src/`、未改 `fixtures/` 原文件、未碰 `docs/discovery/`）
 
-> 说明：本 worktree 分支不含 `fixtures/py-slugify` 与 `docs/discovery/qa-c1-acceptance.md`、`docs/experience.md`、`docs/metrics.md`；本次从同机主 checkout `D:/workspace/baton/` 只读引用（未修改原文件），演练脚本只把 fixture 复制到 `os.tmpdir()` 临时目录并在结束后清理。脚本已内置 fixture 路径回退。
+> 说明：本 worktree 分支不含 `fixtures/py-slugify` 与 `docs/discovery/qa-c1-acceptance.md`、`docs/experience.md`、`docs/metrics.md`；本次从同机主 checkout `D:/workspace/loom/` 只读引用（未修改原文件），演练脚本只把 fixture 复制到 `os.tmpdir()` 临时目录并在结束后清理。脚本已内置 fixture 路径回退。
 
 ---
 
@@ -14,10 +14,10 @@
 
 **支持评审「D4 开工前必须补最小验证」的判断，也支持其「先拍死 4–5 个契约点再放行 D4」的顺序。**
 
-1. **C1 序列可被现有内核跑出事件日志，但只是 scripted provider 模拟**：现有 D1–D3 内核没有 verifier / 编排器 / 自动重试逻辑；本演练用固定 script 让一次 `baton run` 依次产生「实现 → 验证失败 → 再实现 → 验证通过 → final」。它证明事件/工具链能承载这些过程，不证明内核原生具备 C1 语义。
+1. **C1 序列可被现有内核跑出事件日志，但只是 scripted provider 模拟**：现有 D1–D3 内核没有 verifier / 编排器 / 自动重试逻辑；本演练用固定 script 让一次 `loom run` 依次产生「实现 → 验证失败 → 再实现 → 验证通过 → final」。它证明事件/工具链能承载这些过程，不证明内核原生具备 C1 语义。
 2. **只读事件日志 + workspace 快照无法独立计算 A1–A7 / E1**：35 个字段行中仅 3 个可完全算出（事件日志本身、token 总数、fixture 路径），10 个部分可算，4 个需外部 git，18 个不可算/需录屏或人工。**A1–A7 没有一条能仅凭日志+快照独立判 PASS/FAIL**；最难补的是基线红、文件/diff/git 事实源、终态后复跑与人工操作、验证结论语义。
 3. **三个边界实测均复现评审高/中风险**：
-   - 末尾撕裂半行：`readEvents`/`baton replay` 直接抛错（exit 2），**整条 run 不可回放**（连已有终态的完整 run 也会被拖垮）；只有干净行边界的半截日志才能读到 `running`。
+   - 末尾撕裂半行：`readEvents`/`loom replay` 直接抛错（exit 2），**整条 run 不可回放**（连已有终态的完整 run 也会被拖垮）；只有干净行边界的半截日志才能读到 `running`。
    - 同 runId 双写：两个进程各自 seq 1..6 都“成功”，共享文件交错成 `1,1,2,2,…,6,6`，回放因 `non-monotonic seq` 拒绝整条 run。
    - 墙钟回拨：回放不报错、仍按 seq 顺序出摘要，但 `durationMs` 为负（本次 `-29900ms`）、`endedAt < startedAt`，无告警无夹零。
 
@@ -46,7 +46,7 @@
 
 ### 2.1 红基线
 
-在临时副本 `…\Temp\baton-d4pre-c1-EJkoAs\py-slugify`（未改原始 fixture）上执行 fixture README 自带验证命令：
+在临时副本 `…\Temp\loom-d4pre-c1-EJkoAs\py-slugify`（未改原始 fixture）上执行 fixture README 自带验证命令：
 
 ```
 command: python -m unittest discover -s tests -v
@@ -57,11 +57,11 @@ FAILED (failures=5)        # 2 个 ok、5 个 FAIL（test_basic / test_keeps_dig
 
 证据：`experiments/d4-pre/evidence/c1-drill/baseline-red.txt`、`baseline-snapshot.json`。
 
-### 2.2 scripted 序列（一次 `baton run`，固定脚本，非内核原生重试）
+### 2.2 scripted 序列（一次 `loom run`，固定脚本，非内核原生重试）
 
 - 命令（脚本生成的完整命令见 `evidence/c1-drill/cli-run.txt`）：
   ```bash
-  node bin/baton.js run \
+  node bin/loom.js run \
     --goal "Implement slugify(text) in slugify.py so the fixture test suite passes." \
     --dir <tmp-copy>/py-slugify \
     --provider scripted \
@@ -187,9 +187,9 @@ FAILED (failures=5)        # 2 个 ok、5 个 FAIL（test_basic / test_keeps_dig
 ### 4a. 半行崩溃（末尾撕裂）
 
 - 脚本：`experiments/d4-pre/boundary-crash-tail.mjs`；证据：`experiments/d4-pre/evidence/boundary-crash-tail/`（含 `clean-running.jsonl`、`torn-tail.jsonl`、`complete.jsonl`、`complete-torn-tail.jsonl`、`results.json`）。
-- 做法：用 `EventLog` 写出合法事件前缀（4 条、停在 `running`），复制后追加无换行截断半行 `{"seq":5,…,"type":"tool.result","payload":{"step":2,"ok":tr`；另做一个完整 `succeeded` run 再追加同一截断半行。分别用 `readEvents` / `replayEvents` 和 `baton replay --file … --json` 读取。
+- 做法：用 `EventLog` 写出合法事件前缀（4 条、停在 `running`），复制后追加无换行截断半行 `{"seq":5,…,"type":"tool.result","payload":{"step":2,"ok":tr`；另做一个完整 `succeeded` run 再追加同一截断半行。分别用 `readEvents` / `replayEvents` 和 `loom replay --file … --json` 读取。
 
-| 文件 | 事件 | readEvents | replay 摘要 | `baton replay` exit |
+| 文件 | 事件 | readEvents | replay 摘要 | `loom replay` exit |
 |---|---|---|---|---|
 | `clean-running.jsonl`（干净截断在行边界） | 4 条合法 running 事件 | ok(4) | `status: running`，`stopReason: null`，`endedAt: null`，`durationMs: null` | 0 |
 | `torn-tail.jsonl`（running 前缀 + 撕裂半行） | 第 5 行半行 | **抛错**：`…:5: invalid JSON event line (Unexpected end of JSON input)` | **抛错** | **2**（stderr `error: Error: …:5: invalid JSON event line…`） |
@@ -210,7 +210,7 @@ FAILED (failures=5)        # 2 个 ok、5 个 FAIL（test_basic / test_keeps_dig
     1,1,2,2,3,3,4,4,5,5,6,6   # 重复 seq：1,2,3,4,5,6
     ```
     行内容为 A/B 交错（如两行 `run.queued` 目标分别 writer A/B，两行 `llm.responded` text writer-A/writer-B）。
-  - `readEvents` 能解析 12 条，但 `replayEvents` **抛错**：`non-monotonic seq at index 1: expected 2, got 1`；`baton replay` exit **2**。
+  - `readEvents` 能解析 12 条，但 `replayEvents` **抛错**：`non-monotonic seq at index 1: expected 2, got 1`；`loom replay` exit **2**。
 - 补充（源码走读）：`runTask` 先 `existsSync(logPath)` 检查非空再 `new EventLog(...).append('run.queued')`，两者之间存在 TOCTOU 窗口；`EventLog` 没有独占创建（`wx`）、文件锁或跨进程 seq 协调。本次未稳定命中“两个 runTask 同时通过 existsSync”的微小窗口，用两个 EventLog 写者确定性复现了同一后果（交叉写坏 seq）。
 - 影响：同 runId 两个写者（重试/双开/崩溃残留再跑）会永久破坏该 run 日志，回放整条失败；需独占创建占位 run 目录（`mkdir`/`wx`）+ 单写者约定，或写前校验/文件锁。
 
@@ -222,7 +222,7 @@ FAILED (failures=5)        # 2 个 ok、5 个 FAIL（test_basic / test_keeps_dig
   - 事件 11 条，seq 1..11 连续合法，`seqOrderOk: true`。
   - ts 在 seq 4 → seq 5 处倒退：`2026-12-29T10:00:00.070Z` → `2026-12-29T09:59:30.000Z`（**-30070ms**，1 处倒退）。
   - 摘要：`startedAt = 2026-12-29T10:00:00.010Z`，`endedAt = 2026-12-29T09:59:30.110Z`，**`durationMs = -29900`**；`endedBeforeStarted: true`；`status: succeeded`，`stopReason: final`。
-  - `baton replay --file … --json` exit **0**，输出同一份负时长摘要，无任何告警/夹零/标记。
+  - `loom replay --file … --json` exit **0**，输出同一份负时长摘要，无任何告警/夹零/标记。
 - **顺序**：事件仍按文件/seq 顺序处理（未按 ts 排序，也未校验 ts 单调），所以 `llm.responded(seq4) → tool.called(seq5)` 的逻辑顺序不受影响；但 `ts` 序列、时间线展示和 `durationMs` 异常。
 - 影响：消费者若直接用 `durationMs` 或按 `ts` 排序/渲染时间线，会出现负耗时、倒序；`maxMs` 预算以同一墙钟计（回拨会让 deadline 更远/回拨后计时失真）。需明确“按 seq 不按 ts”的约定、负 duration 夹零或记录单调时钟。
 

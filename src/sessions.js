@@ -1,5 +1,5 @@
 /**
- * Session store (BATON shell S6): one project can hold many sessions, and one
+ * Session store (LOOM shell S6): one project can hold many sessions, and one
  * session can hold many turns (each turn = one run linked by runId).
  *
  * Storage: `<dataDir>/sessions.json`

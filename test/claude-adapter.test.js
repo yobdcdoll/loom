@@ -377,7 +377,7 @@ test('classifyExit covers cancelled > agent_error > exit code / signal precedenc
 });
 
 test('buildLaunch builds both permission profiles, passes goal/model, and validates inputs', () => {
-  const env = { BATON_CLAUDE_BIN: 'C:/fake/bin/claude.exe', PATH: '' };
+  const env = { LOOM_CLAUDE_BIN: 'C:/fake/bin/claude.exe', PATH: '' };
   const base = buildLaunch({ goal: 'fix it', cwd: 'C:/proj', env, platform: 'win32' });
   assert.equal(base.command, 'C:/fake/bin/claude.exe');
   assert.deepEqual(base.args, [
@@ -417,7 +417,7 @@ test('buildLaunch builds both permission profiles, passes goal/model, and valida
     () =>
       buildLaunch({
         goal: 'x',
-        env: { BATON_CLAUDE_BIN: 'C:/where/claude.cmd' },
+        env: { LOOM_CLAUDE_BIN: 'C:/where/claude.cmd' },
         platform: 'win32',
       }),
     (err) => err.code === 'AGENT_NOT_AVAILABLE',
@@ -433,7 +433,7 @@ test('resumeArgs returns --resume <id> and validates sessionId', () => {
 
 test('detect reports availability, version, and failure reasons', () => {
   // Use the running node binary as a stand-in for an executable that answers --version.
-  const ok = detect({ env: { BATON_CLAUDE_BIN: process.execPath }, platform: process.platform });
+  const ok = detect({ env: { LOOM_CLAUDE_BIN: process.execPath }, platform: process.platform });
   assert.equal(ok.id, 'claude-code');
   assert.equal(ok.available, true);
   assert.equal(ok.command, process.execPath);
@@ -441,7 +441,7 @@ test('detect reports availability, version, and failure reasons', () => {
   assert.ok(ok.versionRaw.length > 0);
 
   const missing = detect({
-    env: { BATON_CLAUDE_BIN: path.join(os.tmpdir(), 'baton-no-such-claude-exe') },
+    env: { LOOM_CLAUDE_BIN: path.join(os.tmpdir(), 'loom-no-such-claude-exe') },
     platform: process.platform,
   });
   assert.equal(missing.available, false);
@@ -453,7 +453,7 @@ test('detect reports availability, version, and failure reasons', () => {
 });
 
 test('resolveExecutable resolves real entries (.exe / package.json bin .js) and never returns a .cmd shim', (t) => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'baton-claude-bin-'));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'loom-claude-bin-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
 
   if (process.platform === 'win32') {
@@ -483,7 +483,7 @@ test('resolveExecutable resolves real entries (.exe / package.json bin .js) and 
     assert.equal(resolvedJs.via, 'node-bin');
 
     // A .cmd override resolves the real entry beside it (or reports shim-only); it is never returned for spawn.
-    const viaOverride = resolveExecutable({ env: { BATON_CLAUDE_BIN: path.join(winNpm, 'claude.cmd') }, platform: 'win32' });
+    const viaOverride = resolveExecutable({ env: { LOOM_CLAUDE_BIN: path.join(winNpm, 'claude.cmd') }, platform: 'win32' });
     assert.equal(viaOverride.command, exe);
     assert.ok(!viaOverride.command.toLowerCase().endsWith('.cmd'));
 

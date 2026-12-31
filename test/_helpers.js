@@ -6,8 +6,8 @@ import claudeAdapter from '../src/agents/claude-code.js';
 /**
  * Create a temp dir under its own isolated parent directory.
  */
-export function makeTempDir(t, prefix = 'baton-test-') {
-  const parent = fs.mkdtempSync(path.join(os.tmpdir(), 'baton-root-'));
+export function makeTempDir(t, prefix = 'loom-test-') {
+  const parent = fs.mkdtempSync(path.join(os.tmpdir(), 'loom-root-'));
   const dir = path.join(parent, 'task');
   fs.mkdirSync(dir);
   t.after(() => {
@@ -25,7 +25,7 @@ export function makeTempDir(t, prefix = 'baton-test-') {
  * it never shows up in workspace.changed) and return its absolute path.
  */
 export function writeScript(t, source, name = 'agent.js') {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'baton-script-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'loom-script-'));
   const file = path.join(dir, name);
   fs.writeFileSync(file, source, 'utf8');
   t.after(() => {

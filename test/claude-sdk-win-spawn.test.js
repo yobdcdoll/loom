@@ -13,7 +13,7 @@ import {
   clearTrackedProcesses,
 } from '../src/agents/win-spawn.js';
 
-function tempRoot(t, prefix = 'baton-win-spawn-') {
+function tempRoot(t, prefix = 'loom-win-spawn-') {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
   t.after(() => {
     try {
@@ -104,26 +104,26 @@ test('resolveClaudeEntry (win32): direct claude.exe on PATH, APPDATA npm root, h
   assert.equal(resolveClaudeEntry({ env: { PATH: shimOnly }, platform: 'win32' }), null);
 });
 
-test('resolveClaudeEntry: BATON_CLAUDE_BIN overrides (.cmd -> package beside it, .js -> node-bin, missing -> null)', { skip: process.platform !== 'win32' }, (t) => {
+test('resolveClaudeEntry: LOOM_CLAUDE_BIN overrides (.cmd -> package beside it, .js -> node-bin, missing -> null)', { skip: process.platform !== 'win32' }, (t) => {
   const root = tempRoot(t);
   const pkgRoot = makePackage(root, { bin: { claude: 'bin/claude.exe' }, files: ['bin/claude.exe'] });
   const shim = path.join(root, 'claude.cmd');
   fs.writeFileSync(shim, '@echo off\r\n');
 
-  const fromShim = resolveClaudeEntry({ env: { PATH: '', BATON_CLAUDE_BIN: shim }, platform: 'win32' });
+  const fromShim = resolveClaudeEntry({ env: { PATH: '', LOOM_CLAUDE_BIN: shim }, platform: 'win32' });
   assert.equal(fromShim.command, path.join(pkgRoot, 'bin', 'claude.exe'));
   assert.equal(fromShim.via, 'env-shim-package');
   assert.ok(!fromShim.command.toLowerCase().endsWith('.cmd'));
 
   const jsFile = path.join(root, 'cli.js');
   fs.writeFileSync(jsFile, '// fake');
-  const fromJs = resolveClaudeEntry({ env: { PATH: '', BATON_CLAUDE_BIN: jsFile }, platform: 'win32' });
+  const fromJs = resolveClaudeEntry({ env: { PATH: '', LOOM_CLAUDE_BIN: jsFile }, platform: 'win32' });
   assert.equal(fromJs.command, process.execPath);
   assert.deepEqual(fromJs.prefixArgs, [jsFile]);
   assert.equal(fromJs.kind, 'node-bin');
   assert.equal(fromJs.via, 'env');
 
-  assert.equal(resolveClaudeEntry({ env: { PATH: '', BATON_CLAUDE_BIN: path.join(root, 'nope.exe') }, platform: 'win32' }), null);
+  assert.equal(resolveClaudeEntry({ env: { PATH: '', LOOM_CLAUDE_BIN: path.join(root, 'nope.exe') }, platform: 'win32' }), null);
 });
 
 test('resolveClaudeEntry (posix): plain claude on PATH', { skip: process.platform === 'win32' }, (t) => {
@@ -154,7 +154,7 @@ test('spawnClaude: invokes child_process.spawn with shell:false + resolved entry
       command: 'C:/ignored/claude.cmd', // SDK-side hint is ignored; our entry is used
       args: ['--output-format', 'stream-json', '--verbose'],
       cwd: '/fake/project',
-      env: { BATON_TEST_ENV: 'yes' },
+      env: { LOOM_TEST_ENV: 'yes' },
     },
     {
       entry,
@@ -170,7 +170,7 @@ test('spawnClaude: invokes child_process.spawn with shell:false + resolved entry
   assert.equal(calls[0].command, '/fake/node');
   assert.deepEqual(calls[0].args, ['/fake/cli.js', '--output-format', 'stream-json', '--verbose']);
   assert.equal(calls[0].options.cwd, '/fake/project');
-  assert.equal(calls[0].options.env.BATON_TEST_ENV, 'yes');
+  assert.equal(calls[0].options.env.LOOM_TEST_ENV, 'yes');
   assert.equal(calls[0].options.shell, false);
   assert.equal(calls[0].options.windowsHide, true);
   assert.deepEqual(calls[0].options.stdio, ['pipe', 'pipe', 'pipe']);
@@ -202,7 +202,7 @@ test('spawnClaude: refuses .cmd shims and missing entries (throws CLAUDE_ENTRY_N
   assert.throws(
     () =>
       spawnClaude(
-        { command: shim, args: [], cwd: root, env: { PATH: '', BATON_CLAUDE_BIN: shim } },
+        { command: shim, args: [], cwd: root, env: { PATH: '', LOOM_CLAUDE_BIN: shim } },
         {
           spawn: () => {
             spawned = true;

@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 import { makeTempDir, writeScript } from './_helpers.js';
 
-const BIN = fileURLToPath(new URL('../bin/baton.js', import.meta.url));
+const BIN = fileURLToPath(new URL('../bin/loom.js', import.meta.url));
 
 const FAKE_CLAUDE = `
 const fs = require('fs');
@@ -42,9 +42,9 @@ function runCli(args, { env = {}, cwd } = {}) {
 test('cli: --help prints thin-shell usage; unknown command exits 2', (t) => {
   const help = runCli(['--help']);
   assert.equal(help.status, 0);
-  assert.match(help.stdout, /baton run --goal/);
-  assert.match(help.stdout, /baton projects add/);
-  assert.match(help.stdout, /baton serve/);
+  assert.match(help.stdout, /loom run --goal/);
+  assert.match(help.stdout, /loom projects add/);
+  assert.match(help.stdout, /loom serve/);
   assert.match(help.stdout, /export_patch/);
   assert.doesNotMatch(help.stdout, /--verify-cmd/);
 
@@ -54,8 +54,8 @@ test('cli: --help prints thin-shell usage; unknown command exits 2', (t) => {
 });
 
 test('cli: projects add / list (human + json) and duplicate/invalid errors', (t) => {
-  const dataDir = makeTempDir(t, 'baton-cli-data-');
-  const projDir = makeTempDir(t, 'baton-cli-proj-');
+  const dataDir = makeTempDir(t, 'loom-cli-data-');
+  const projDir = makeTempDir(t, 'loom-cli-proj-');
 
   const add = runCli(['projects', 'add', '--dir', projDir, '--name', 'Proj One', '--data-dir', dataDir, '--json']);
   assert.equal(add.status, 0, add.stderr);
@@ -85,12 +85,12 @@ test('cli: projects add / list (human + json) and duplicate/invalid errors', (t)
 });
 
 test('cli: run --json with a fake claude executable resolves through the real adapter, then replay matches', (t) => {
-  const dataDir = makeTempDir(t, 'baton-cli-data-');
-  const projDir = makeTempDir(t, 'baton-cli-proj-');
+  const dataDir = makeTempDir(t, 'loom-cli-data-');
+  const projDir = makeTempDir(t, 'loom-cli-proj-');
   const fakeClaude = writeScript(t, FAKE_CLAUDE, 'fake-claude.js');
 
   const res = runCli(['run', '--goal', 'make file via cli', '--dir', projDir, '--data-dir', dataDir, '--json'], {
-    env: { BATON_CLAUDE_BIN: fakeClaude },
+    env: { LOOM_CLAUDE_BIN: fakeClaude },
   });
   assert.equal(res.status, 0, res.stderr);
   const out = JSON.parse(res.stdout);
@@ -135,10 +135,10 @@ test('cli: run --json with a fake claude executable resolves through the real ad
 });
 
 test('cli: run human/ndjson transports and failure exit codes', (t) => {
-  const dataDir = makeTempDir(t, 'baton-cli-data-');
-  const projDir = makeTempDir(t, 'baton-cli-proj-');
+  const dataDir = makeTempDir(t, 'loom-cli-data-');
+  const projDir = makeTempDir(t, 'loom-cli-proj-');
   const fakeClaude = writeScript(t, FAKE_CLAUDE, 'fake-claude.js');
-  const env = { BATON_CLAUDE_BIN: fakeClaude };
+  const env = { LOOM_CLAUDE_BIN: fakeClaude };
 
   const human = runCli(['run', '--goal', 'human mode', '--dir', projDir, '--data-dir', dataDir], { env });
   assert.equal(human.status, 0, human.stderr);
@@ -171,7 +171,7 @@ test('cli: run human/ndjson transports and failure exit codes', (t) => {
 
   // Unavailable agent binary -> SPAWN_FAILED, exit 1.
   const unavailable = runCli(['run', '--goal', 'nope', '--dir', projDir, '--data-dir', dataDir, '--json'], {
-    env: { BATON_CLAUDE_BIN: path.join(projDir, 'no-such-claude-binary') },
+    env: { LOOM_CLAUDE_BIN: path.join(projDir, 'no-such-claude-binary') },
   });
   assert.equal(unavailable.status, 1);
   const unOut = JSON.parse(unavailable.stdout);
@@ -188,8 +188,8 @@ test('cli: run human/ndjson transports and failure exit codes', (t) => {
 });
 
 test('cli: replay reads legacy v0 logs; action export_patch works on a new run', (t) => {
-  const dataDir = makeTempDir(t, 'baton-cli-data-');
-  const projDir = makeTempDir(t, 'baton-cli-proj-');
+  const dataDir = makeTempDir(t, 'loom-cli-data-');
+  const projDir = makeTempDir(t, 'loom-cli-proj-');
   const fakeClaude = writeScript(t, FAKE_CLAUDE, 'fake-claude.js');
 
   const legacyFile = path.join(projDir, 'legacy-events.jsonl');
@@ -228,7 +228,7 @@ test('cli: replay reads legacy v0 logs; action export_patch works on a new run',
   assert.match(replayLegacyHuman.stdout, /legacy prototype v0/);
 
   const run = runCli(['run', '--goal', 'action target', '--dir', projDir, '--data-dir', dataDir, '--json'], {
-    env: { BATON_CLAUDE_BIN: fakeClaude },
+    env: { LOOM_CLAUDE_BIN: fakeClaude },
   });
   assert.equal(run.status, 0, run.stderr);
   const out = JSON.parse(run.stdout);

@@ -158,8 +158,8 @@ test('run-state: user.message is passive — only allowed while running', () => 
 // ---------------------------------------------------------------------------
 
 test('follow-up while running: queued -> delivered; result with pending keeps same query; result with empty queue closes input', async (t) => {
-  const dir = makeTempDir(t, 'baton-follow-sdk-');
-  const dataDir = makeTempDir(t, 'baton-follow-data-');
+  const dir = makeTempDir(t, 'loom-follow-sdk-');
+  const dataDir = makeTempDir(t, 'loom-follow-data-');
   const firstReady = deferred();
   const releaseFirst = deferred();
   const secondTaken = deferred();
@@ -241,8 +241,8 @@ test('follow-up while running: queued -> delivered; result with pending keeps sa
 });
 
 test('result with empty queue ends the query immediately and closes the prompt stream', async (t) => {
-  const dir = makeTempDir(t, 'baton-follow-sdk-');
-  const dataDir = makeTempDir(t, 'baton-follow-data-');
+  const dir = makeTempDir(t, 'loom-follow-sdk-');
+  const dataDir = makeTempDir(t, 'loom-follow-data-');
   const observed = { endedAfterResult: false };
   const { state, spawnClaude, wrapQuery } = makeSpawnMock();
   const query = wrapQuery((params) => ({
@@ -271,8 +271,8 @@ test('result with empty queue ends the query immediately and closes the prompt s
 });
 
 test('delivered follow-up folded into the same single result still ends the query (real SDK: one result, num_turns++)', async (t) => {
-  const dir = makeTempDir(t, 'baton-follow-sdk-');
-  const dataDir = makeTempDir(t, 'baton-follow-data-');
+  const dir = makeTempDir(t, 'loom-follow-sdk-');
+  const dataDir = makeTempDir(t, 'loom-follow-data-');
   const firstReady = deferred();
   const taken = deferred();
   const observed = { prompts: [], ended: false };
@@ -319,8 +319,8 @@ test('delivered follow-up folded into the same single result still ends the quer
 });
 
 test('two queued follow-ups deliver in order and are processed in the same query', async (t) => {
-  const dir = makeTempDir(t, 'baton-follow-sdk-');
-  const dataDir = makeTempDir(t, 'baton-follow-data-');
+  const dir = makeTempDir(t, 'loom-follow-sdk-');
+  const dataDir = makeTempDir(t, 'loom-follow-data-');
   const firstReady = deferred();
   const releaseFirst = deferred();
   const observed = { prompts: [], texts: [] };
@@ -386,8 +386,8 @@ test('two queued follow-ups deliver in order and are processed in the same query
 });
 
 test('stop: delivered follow-up stays delivered, undelivered queued follow-up becomes cancelled; interrupt + kill still happen', async (t) => {
-  const dir = makeTempDir(t, 'baton-follow-sdk-');
-  const dataDir = makeTempDir(t, 'baton-follow-data-');
+  const dir = makeTempDir(t, 'loom-follow-sdk-');
+  const dataDir = makeTempDir(t, 'loom-follow-data-');
   const firstReady = deferred();
   const keepTaken = deferred();
   const { state, spawnClaude, wrapQuery } = makeSpawnMock();
@@ -540,9 +540,9 @@ async function api(base, pathname, { method = 'GET', body } = {}) {
 }
 
 test('API POST /api/runs/:id/messages: active enqueue, invalid text 400, inactive 409 RUN_NOT_ACTIVE, parallel run unaffected', async (t) => {
-  const dataDir = makeTempDir(t, 'baton-follow-web-data-');
-  const dir1 = makeTempDir(t, 'baton-follow-proj1-');
-  const dir2 = makeTempDir(t, 'baton-follow-proj2-');
+  const dataDir = makeTempDir(t, 'loom-follow-web-data-');
+  const dir1 = makeTempDir(t, 'loom-follow-proj1-');
+  const dir2 = makeTempDir(t, 'loom-follow-proj2-');
   const gates = new Map(); // goal -> { ready, release, state }
   const { state, spawnClaude, wrapQuery } = makeSpawnMock();
 

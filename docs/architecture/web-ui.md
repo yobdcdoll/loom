@@ -1,4 +1,4 @@
-# BATON 最小 Web UI 运行说明（D4–D6 / 契约 v0）
+# LOOM 最小 Web UI 运行说明（D4–D6 / 契约 v0）
 
 状态：spike 运行说明（可逆实现，不是对外契约拍板）。零运行时依赖：`node:http` + 静态 HTML/CSS/JS（`src/web/`），绑定 `127.0.0.1`。
 事件模型见 `docs/architecture/run-event-model.md`。
@@ -21,7 +21,7 @@
 密钥不进代码/事件/日志/错误消息；模型名按契约记录在 `run.queued.provider.model`（供证据包/成本统计），UI 不展示。
 
 ```bash
-node bin/baton.js serve --provider anthropic --port 3717 --data-dir .baton
+node bin/loom.js serve --provider anthropic --port 3717 --data-dir .loom
 # 打开 http://127.0.0.1:3717
 ```
 
@@ -34,11 +34,11 @@ node bin/baton.js serve --provider anthropic --port 3717 --data-dir .baton
 cat > script.json <<'EOF'
 [
   { "type": "tool_call", "name": "list_files", "arguments": {} },
-  { "type": "tool_call", "name": "write_file", "arguments": { "path": "notes/hello.txt", "content": "hello baton" } },
+  { "type": "tool_call", "name": "write_file", "arguments": { "path": "notes/hello.txt", "content": "hello loom" } },
   { "type": "text", "text": "已写入 notes/hello.txt。" }
 ]
 EOF
-node bin/baton.js serve --provider scripted --script script.json --port 3717 --data-dir .baton
+node bin/loom.js serve --provider scripted --script script.json --port 3717 --data-dir .loom
 ```
 
 注意：scripted provider 每次新 run 从脚本第一条重新开始；脚本耗尽则任务失败（`scripted provider exhausted`）。
@@ -89,22 +89,22 @@ UI 走查截图/录屏与自动化操作记录见 `docs/architecture/hero-flow-e
 
 ```bash
 # 单次运行（C1：必须给 --verify-cmd）
-node bin/baton.js run --goal "<目标>" --dir <任务目录> --verify-cmd "<验证命令>" \
+node bin/loom.js run --goal "<目标>" --dir <任务目录> --verify-cmd "<验证命令>" \
   [--provider scripted|anthropic] [--script file.json] [--verify-retries 2] \
   [--max-steps 20] [--max-ms 600000] [--max-tokens N] [--roles '{"implementer":"implementer","verifier":"verifier"}'] \
-  [--parent-run-id id] [--origin cli] [--data-dir .baton] [--transport human|ndjson] [--json]
+  [--parent-run-id id] [--origin cli] [--data-dir .loom] [--transport human|ndjson] [--json]
 
 # 回放事件日志
-node bin/baton.js replay --file <events.jsonl> [--json]
+node bin/loom.js replay --file <events.jsonl> [--json]
 
 # 终态后的动作（写入独立 actions.jsonl；events.jsonl 只读）
-node bin/baton.js action --run <runId> --type verify_rerun|export_patch|accept_diff|mark_done \
-  [--payload '{"k":"v"}'] [--actor user] [--timeout-ms 30000] [--data-dir .baton] [--json]
-node bin/baton.js actions --run <runId> [--data-dir .baton] [--json]
+node bin/loom.js action --run <runId> --type verify_rerun|export_patch|accept_diff|mark_done \
+  [--payload '{"k":"v"}'] [--actor user] [--timeout-ms 30000] [--data-dir .loom] [--json]
+node bin/loom.js actions --run <runId> [--data-dir .loom] [--json]
 
 # Web 服务
-node bin/baton.js serve --port 3717 --host 127.0.0.1 --provider anthropic|scripted [--script file.json] \
-  [--data-dir .baton] [--max-steps 20] [--max-ms 600000] [--tool-timeout-ms 30000]
+node bin/loom.js serve --port 3717 --host 127.0.0.1 --provider anthropic|scripted [--script file.json] \
+  [--data-dir .loom] [--max-steps 20] [--max-ms 600000] [--tool-timeout-ms 30000]
 ```
 
 ## 5. 数据布局与测试

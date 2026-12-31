@@ -107,7 +107,7 @@ async function waitTerminal(base, runId, { timeoutMs = 10_000 } = {}) {
 }
 
 test('web: health, agents listing, static UI', async (t) => {
-  const dataDir = makeTempDir(t, 'baton-web-data-');
+  const dataDir = makeTempDir(t, 'loom-web-data-');
   const adapter = makeRouterAdapter(t);
   const { base } = await startServer(t, { dataDir, adapter });
 
@@ -140,8 +140,8 @@ test('web: health, agents listing, static UI', async (t) => {
 });
 
 test('web: projects CRUD via API', async (t) => {
-  const dataDir = makeTempDir(t, 'baton-web-data-');
-  const dirA = makeTempDir(t, 'baton-proj-');
+  const dataDir = makeTempDir(t, 'loom-web-data-');
+  const dirA = makeTempDir(t, 'loom-proj-');
   const adapter = makeRouterAdapter(t);
   const { base } = await startServer(t, { dataDir, adapter });
 
@@ -172,8 +172,8 @@ test('web: projects CRUD via API', async (t) => {
 });
 
 test('web: POST /api/runs by projectId E2E (SSE live, summary, patch, actions)', async (t) => {
-  const dataDir = makeTempDir(t, 'baton-web-data-');
-  const dirA = makeTempDir(t, 'baton-proj-');
+  const dataDir = makeTempDir(t, 'loom-web-data-');
+  const dirA = makeTempDir(t, 'loom-proj-');
   const adapter = makeRouterAdapter(t);
   const { base } = await startServer(t, { dataDir, adapter });
 
@@ -250,8 +250,8 @@ test('web: POST /api/runs by projectId E2E (SSE live, summary, patch, actions)',
 });
 
 test('web: POST /api/runs validation errors', async (t) => {
-  const dataDir = makeTempDir(t, 'baton-web-data-');
-  const dirA = makeTempDir(t, 'baton-proj-');
+  const dataDir = makeTempDir(t, 'loom-web-data-');
+  const dirA = makeTempDir(t, 'loom-proj-');
   const adapter = makeRouterAdapter(t);
   const { base } = await startServer(t, { dataDir, adapter });
 
@@ -274,9 +274,9 @@ test('web: POST /api/runs validation errors', async (t) => {
 });
 
 test('web: PROJECT_BUSY 409 for same dir, parallel dirs allowed, lock released after cancel/terminal', async (t) => {
-  const dataDir = makeTempDir(t, 'baton-web-data-');
-  const dirA = makeTempDir(t, 'baton-proj-a-');
-  const dirB = makeTempDir(t, 'baton-proj-b-');
+  const dataDir = makeTempDir(t, 'loom-web-data-');
+  const dirA = makeTempDir(t, 'loom-proj-a-');
+  const dirB = makeTempDir(t, 'loom-proj-b-');
   const adapter = makeRouterAdapter(t);
   const { base } = await startServer(t, { dataDir, adapter });
 
@@ -332,8 +332,8 @@ test('web: PROJECT_BUSY 409 for same dir, parallel dirs allowed, lock released a
 });
 
 test('web: cancel during run -> SSE ends with run.cancelled summary and run.cancelled terminal event', async (t) => {
-  const dataDir = makeTempDir(t, 'baton-web-data-');
-  const dirA = makeTempDir(t, 'baton-proj-');
+  const dataDir = makeTempDir(t, 'loom-web-data-');
+  const dirA = makeTempDir(t, 'loom-proj-');
   const adapter = makeRouterAdapter(t);
   const { base } = await startServer(t, { dataDir, adapter });
 
@@ -402,9 +402,9 @@ function writeLegacyRun(dataDir, runId, events) {
 }
 
 test('web: legacy v0 logs are readable with legacy:true and grouped by workspace.dir / unassigned', async (t) => {
-  const dataDir = makeTempDir(t, 'baton-web-data-');
-  const projDir = makeTempDir(t, 'baton-proj-');
-  const otherDir = makeTempDir(t, 'baton-other-');
+  const dataDir = makeTempDir(t, 'loom-web-data-');
+  const projDir = makeTempDir(t, 'loom-proj-');
+  const otherDir = makeTempDir(t, 'loom-other-');
   const adapter = makeRouterAdapter(t);
   const { base } = await startServer(t, { dataDir, adapter });
 
@@ -447,8 +447,8 @@ test('web: legacy v0 logs are readable with legacy:true and grouped by workspace
 });
 
 test('web: new run created with raw dir is attributed to a registered project by workspace.dir', async (t) => {
-  const dataDir = makeTempDir(t, 'baton-web-data-');
-  const dirA = makeTempDir(t, 'baton-proj-');
+  const dataDir = makeTempDir(t, 'loom-web-data-');
+  const dirA = makeTempDir(t, 'loom-proj-');
   const adapter = makeRouterAdapter(t);
   const { base } = await startServer(t, { dataDir, adapter });
   const project = (await api(base, '/api/projects', { method: 'POST', body: { dir: dirA } })).body;

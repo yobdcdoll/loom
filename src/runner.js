@@ -3,7 +3,7 @@
  *
  * Two adapter shapes are supported:
  *   - session adapters (primary: claude-sdk.js): adapter.runSession({...})
- *     drives the Claude Agent SDK query() + BATON Windows spawn layer; events
+ *     drives the Claude Agent SDK query() + LOOM Windows spawn layer; events
  *     arrive via onEvent and the session returns the outcome.
  *   - direct adapters (fallback: claude-code.js): buildLaunch() -> spawn() ->
  *     createParser() -> classifyExit() (S1/S2 hand-written path, kept intact).
@@ -21,7 +21,7 @@
  *   8. meta.json maintained from start (sessionId recorded as soon as agent.session arrives)
  *   9. summary = replayEvents(readEvents(events.jsonl))  (live summary === replay summary)
  *
- * Deliberately absent (ADR v3): step/time/token budgets, BATON verification
+ * Deliberately absent (ADR v3): step/time/token budgets, LOOM verification
  * gate, retries, roles/handoff, per-command or per-workspace interception.
  * The only way a run is cut short is the caller aborting `signal` (user Stop) —
  * the process tree is killed (Windows taskkill /T /F; POSIX process group).
@@ -38,7 +38,25 @@ import { initWorkspace, computeWorkspaceChanges, auditOutsideChanges, sha256Text
 import { capEventPayload, capStderrLine } from './event-caps.js';
 import { selectAdapter, DEFAULT_AGENT_ID } from './agents/index.js';
 
-export const DEFAULT_DATA_DIR = '.baton';
+export const DEFAULT_DATA_DIR = '.loom';
+export const LEGACY_DATA_DIR = '.baton';
+
+/**
+ * Default data directory with rename compatibility: use `.loom` when present or
+ * fresh; if only the legacy `.baton` directory exists (created before the
+ * BATON -> LOOM rename), keep using it so existing projects/sessions are kept.
+ */
+export function resolveDefaultDataDir(baseDir = process.cwd()) {
+  try {
+    const next = path.resolve(baseDir, DEFAULT_DATA_DIR);
+    const legacy = path.resolve(baseDir, LEGACY_DATA_DIR);
+    if (fs.existsSync(next)) return DEFAULT_DATA_DIR;
+    if (fs.existsSync(legacy)) return LEGACY_DATA_DIR;
+  } catch {
+    /* fall through to the new default */
+  }
+  return DEFAULT_DATA_DIR;
+}
 export const DEFAULT_PERMISSION = 'default';
 
 /**
@@ -153,11 +171,11 @@ function killProcessTree(child) {
  * @param {object} [options.adapter]        explicit adapter (tests); otherwise registry lookup
  * @param {'default'|'full-access'|string} [options.permission]
  * @param {string} [options.model]
- * @param {string} [options.dataDir]        default '.baton'
+ * @param {string} [options.dataDir]        default '.loom'
  * @param {string} [options.runId]
  * @param {string|null} [options.parentRunId]
  * @param {string|{sessionId:string}|null} [options.resumeOf]
- * @param {string|null} [options.sessionId]       BATON session id (ses_...) for multi-turn sessions
+ * @param {string|null} [options.sessionId]       LOOM session id (ses_...) for multi-turn sessions
  * @param {number|null} [options.turnIndex]       1-based turn number inside the session
  * @param {string|null} [options.claudeSessionId] preselected Claude session UUID for a fresh session turn 1
  * @param {string} [options.origin]         e.g. 'cli' | 'web' | 'run'
@@ -175,7 +193,7 @@ export async function runTask(options = {}) {
     agentId = DEFAULT_AGENT_ID,
     permission = DEFAULT_PERMISSION,
     model,
-    dataDir = DEFAULT_DATA_DIR,
+    dataDir = resolveDefaultDataDir(),
     runId = newRunId(),
     parentRunId = null,
     resumeOf = null,
@@ -423,7 +441,7 @@ export async function runTask(options = {}) {
       return finalize();
     }
 
-    // BATON owns a stable session UUID: first launch passes sessionId,
+    // LOOM owns a stable session UUID: first launch passes sessionId,
     // resume passes resume=<sessionId> (never --continue).
     const newSessionId = resumeRef?.sessionId ?? effectiveClaudeSessionId ?? crypto.randomUUID();
     meta.agent.sessionId = newSessionId;

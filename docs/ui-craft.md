@@ -1,15 +1,15 @@
-# BATON UI 工艺规范（第二轮：深色近单色，对齐 T3 / Orca 观感）
+# LOOM UI 工艺规范（第二轮：深色近单色，对齐 T3 / Orca 观感）
 
 日期：2026-12-30 ｜ 作者：product ｜ 状态：活文档（product 维护）· 只改表现层，不改流程 / 功能  
 前置：`docs/ui-polish.md`（第一轮 P0 已做）。本文件解决「比之前好一点但没到精致」——**换气质，不是补条目**。  
-基准截图：T3 `D:/workspace/t3code/.github/readme/hero.webp`；Orca `git show HEAD:docs/assets/readme-hero.jpg` 与 `chat-or-terminal.poster.jpg`（已导出 hero.jpg / chat.jpg）；现状对照 `baton-spike-d1d3/experiments/shell/ui-polish/after/01–14*.png`。
+基准截图：T3 `D:/workspace/t3code/.github/readme/hero.webp`；Orca `git show HEAD:docs/assets/readme-hero.jpg` 与 `chat-or-terminal.poster.jpg`（已导出 hero.jpg / chat.jpg）；现状对照 `loom-spike-d1d3/experiments/shell/ui-polish/after/01–14*.png`。
 
 ---
 
 ## 0. 一句话方向
 
-**BATON 要像 Orca / T3 那样的深色近单色工作台：近黑分层表面 + 发丝细边 + 亮墨文字 + 一条低饱和琥珀只做小标记。**  
-主参照 **Orca 本体**（左侧项目/会话树 + 主区会话，密度与信息结构最像 BATON）；**T3 Code 只借输入区与折叠状态行**（`Worked for 2m 14s ›`、大圆角 composer、`3 changed files +71 −2 · Open diff` 汇总卡、右侧弹层菜单）。**不做营销风大留白**，不做渐变 / 玻璃 / 彩虹 / 大色块。
+**LOOM 要像 Orca / T3 那样的深色近单色工作台：近黑分层表面 + 发丝细边 + 亮墨文字 + 一条低饱和琥珀只做小标记。**  
+主参照 **Orca 本体**（左侧项目/会话树 + 主区会话，密度与信息结构最像 LOOM）；**T3 Code 只借输入区与折叠状态行**（`Worked for 2m 14s ›`、大圆角 composer、`3 changed files +71 −2 · Open diff` 汇总卡、右侧弹层菜单）。**不做营销风大留白**，不做渐变 / 玻璃 / 彩虹 / 大色块。
 
 从参照截图看到的共同气质（照做）：
 
@@ -175,7 +175,7 @@
 - 图标圈 44×44：`--bg-surface-2` 底 + 1px `--border` + 20px 琥珀线性图标；下 20px。
 - 标题 `--type-display`「还没有项目」/「这个项目还没有会话」；下 8px 说明 `--type-body-sm` `--text-2` 最多两行：「添加一个本地代码目录，我会记住它。」/「说一件事，让 agent 开始干活。」。
 - 主按钮 = 中性亮面 md（高 32、padding 0 14、radius 8、icon 16）；下 16px 三个示例 chips（高 28、radius 8、`--bg-surface-2`、1px `--border`、13/20 `--text-2`，hover `--bg-hover`）。
-- **删除**任何开发说明（`%USERPROFILE%\.baton-trial…` 等）；无视觉重心之外的装饰。
+- **删除**任何开发说明（`%USERPROFILE%\.loom-trial…` 等）；无视觉重心之外的装饰。
 - 加载：44 圆骨架 + 60%/40% 两条骨架。
 
 ### ①b 新建会话页（2026-12-31 老板：composer 锚定页面底部，类似 Orca / T3；上方为内容区）
@@ -193,7 +193,7 @@
 ### ② 左栏「项目 → 会话」树（Orca 式）
 
 - 宽 **272**（240–280 内可拖，可收起为 56 仅图标）；底 `--bg-sidebar`；右 1px `--border`；padding 12 8。
-- 品牌行高 36：20px 圆角 5 品牌点（`--accent` 底 + 两条白竖条）+ `BATON` 14.5/20 600；右 Secondary sm「添加项目」（icon 16 + 文字；点击**打开「添加项目」对话框**，见 ②b，不再内联输入）；最右 ghost 28 gear「设置」（tooltip，打开设置，见 ⑧）。
+- 品牌行高 36：20px 圆角 5 品牌点（`--accent` 底 + 两条白竖条）+ `LOOM` 14.5/20 600；右 Secondary sm「添加项目」（icon 16 + 文字；点击**打开「添加项目」对话框**，见 ②b，不再内联输入）；最右 ghost 28 gear「设置」（tooltip，打开设置，见 ⑧）。
 - 分组标题：11/16 600 `--text-muted` + `letter-spacing: .06em`（「项目」）；上 12 下 4；左 8。
 - 项目行高 32（padding 0 8，gap 6，radius 6）：chevron 16 `--text-muted` + folder 16 + 名称 13.5/20 500 截断（tooltip 全名）；hover `--bg-hover`，右侧显「新会话」按钮（icon+文字 sm，或带 tooltip 的图标按钮）+ ⋯；选中 `--bg-selected`，名称 `--text`。
 - **会话卡**（高 52，padding `6 8 6 28`，两行，radius 6）：第 1 行 = 6px 状态点 + 标题 13.5/20 500 亮色截断（hover tooltip 全名；未查看的已结束 600）；第 2 行 = 11.5/16 `--text-muted` mono-ish：`5 轮 · 11:55`（时间/计数），靠左缩进到标题；当前会话 = `--bg-selected` 圆角填充 + 左 2px `--accent` 细条（y 8–44，radius 1）；hover `--bg-hover`。
@@ -241,7 +241,7 @@
       2. **模型选择器**（T3 式，与 agent chip 并排）：h28、透明底、hover `--bg-hover`、radius 8、padding 0 8、`模型名 ▾` 13/20 `--text-2`（`▾` 用 16 chevron-down，不是字符）；**随所选 coding agent 变化**——Claude Code 列 SDK 可用模型 / 别名的友好名（如 `默认（Opus 5.5）`、`Sonnet`、`Haiku`，以 provider 实际返回为准，不写死型号），Codex / DSH 各列各自可用模型；**切换 agent 时立即重置为新 agent 的列表并选其默认模型**；点开为紧凑浮层（宽 260、`--bg-raised`、radius 12、`--shadow-md`，行高 32–36、选中右侧 `✓` `--accent`、选中态 `--bg-selected`，当前项顶部标注「默认」）；无可用模型列表的 agent 显示只读 `默认`；
       3. 会话页额外：权限只读 chip（12/18 `--text-muted`，人话档位；点击看详情，不在会话中改）。
     - **右组**：模式提示（运行中显示 `排队/直送` segmented h28，空闲不显示）→ `↵` 提示 11/16 `--text-muted` → **圆形发送按钮 32×32 `--radius-full` `--btn-primary-bg` 底、`--btn-primary-text` 箭头 16**；新建会话页同一位置换成 **「开始」md（h32、icon 16 + 文字）**；运行中主发送钮仍可用（追加），停止在状态条上。
-  - **模型记忆**：新建会话时选择后写入会话；续聊 / 重开该会话沿用同一模型（工具行显示 `Claude Code · Opus 5.5`）；换模型在该会话底部选择器改，下一轮生效；新会话默认 = 该 agent 的默认模型。BATON 只展示和传递用户选的模型名，不写参数调节（温度 / 思考档位等）——那是 v0.1 的事。
+  - **模型记忆**：新建会话时选择后写入会话；续聊 / 重开该会话沿用同一模型（工具行显示 `Claude Code · Opus 5.5`）；换模型在该会话底部选择器改，下一轮生效；新会话默认 = 该 agent 的默认模型。LOOM 只展示和传递用户选的模型名，不写参数调节（温度 / 思考档位等）——那是 v0.1 的事。
   - 不放大段说明；快捷键底部提示只在 hover 时以 tooltip 出现。
 - **底部避让（qa 点 1）**：composer 外层 sticky bottom 0，渐变 `linear-gradient(to top, var(--bg-app) 72%, transparent)` 高 28；内容滚动区 `padding-bottom: 156px`；**滚到底时最后一条结果行 / diff 卡底距 composer 顶 ≥ 24px**。**删除浮在内容上的跳底大 pill**——脱离跟随时的「↓ 回到最新」改为 composer 右上角外侧的小圆图标按钮（28，仅脱离时出现，不遮正文；有新内容显示小圆点）。
 - 切走 / 最小化不中断；输入法 composing 时 Enter 不提交。
@@ -270,7 +270,7 @@
 - 颜色：默认 `currentColor`；弱化 `--text-muted`；hover/选中 `--text`；危险 `--danger-text`。
 - 对齐：图标与 13/20 文本垂直居中偏 0.5px，图标与文字 gap 6（按钮内）/ 8（菜单）；图标按钮点击区 ≥ 28×28。
 - 必备图标：plus、send（线形箭头）、stop（圆角方块）、back、chevron-{down,right,left,up}、folder、folder-open、message-square、copy、check、x、alert-triangle、info、download、pencil、trash、more-horizontal、rotate-ccw、clock、file、diff、wrap-text、arrow-down、loader-ring（CSS）、gear、sun、moon、monitor、search、external-link。
-- 品牌点：20×20 圆角 5，`--accent` 实心 + 两条 2×10 白色圆角竖条（baton 接力棒意象）；不用紫色四点。
+- 品牌点：20×20 圆角 5，`--accent` 实心 + 两条 2×10 白色圆角竖条（loom 接力棒意象）；不用紫色四点。
 
 ### ⑧ 设置页（最小范围，2026-12-31 老板：以后可能会有设置页）
 
@@ -279,7 +279,7 @@
   1. **外观 · 主题**：三选一 segmented（跟随系统 / 深色 / 浅色），**默认深色**；即时生效；选「跟随系统」时跟 `prefers-color-scheme`。一行说明 12/18 muted：`跟随系统会在系统切换深/浅色时自动切换`。
   2. **默认 · 默认 agent 与默认模型**：新建会话预选的 agent 下拉（Claude Code / Codex / DSH，未检测到置灰注明）+ 该 agent 的默认模型下拉（随默认 agent 变，切 agent 重置——与 composer 模型选择器同一语义）；一行说明：`新会话用这套默认值，可在输入框底部临时改。`
   3. **数据 · 数据目录**：显示留档 / 配置所在目录（mono 13 路径，中间截断 + ghost 复制）+ Secondary sm「打开目录」（系统文件管理器打开）；v0 不提供更改目录。
-  4. **关于**：`BATON <版本号>`；开源许可入口（含 Geist / Geist Mono 的 OFL.txt）；不做检查更新。
+  4. **关于**：`LOOM <版本号>`；开源许可入口（含 Geist / Geist Mono 的 OFL.txt）；不做检查更新。
 - **v0 不做 / 延后**：各 agent 配置（Codex / DSH 接入后再扩：可执行路径、默认权限、环境变量）、模型参数（温度 / 思考档位）、快捷键自定义、通知开关、账号 / 登录、语言切换、数据导出 / 清理、更改数据目录、检查更新。
 - 交互：所有设置即时保存、无「保存」按钮；每行控件 hover / focus 可见；Esc 关闭并回焦点到触发处。
 
@@ -304,7 +304,7 @@
 
 | 图 | 仍显粗糙 | 本规范改法 |
 | --- | --- | --- |
-| 01-empty | 空态顶在 y≈70 且左偏；下方仍挂 `%USERPROFILE%\.baton-trial` 开发语 | ① 居中光学 44%、删开发语 |
+| 01-empty | 空态顶在 y≈70 且左偏；下方仍挂 `%USERPROFILE%\.loom-trial` 开发语 | ① 居中光学 44%、删开发语 |
 | 全部 | 亮底 + 默认靛蓝按钮 / 淡紫选中 / 淡绿 pill，默认组件味 | §0 §2 深色近单色 + 琥珀小标记 + 中性亮面主按钮 |
 | 04-session | 每轮一张白卡 + 左 2px 彩条 = 叠盒子；一轮里「已完成」两处、轮号两处；卡底空 40px | ③ 连续文档流 + 发丝线；状态/轮次只一处；20/24 节奏 |
 | 04/06 | 0 值照念：`改动 0 个文件 · 命令 0 条`、`查看过程 (1 步 · 0 条命令)` | ③ 0 值省略，无改动写「无改动」 |
@@ -312,7 +312,7 @@
 | 08-running-tray | tray 信息过载（时间戳 + #1 + pill + 4 个文字按钮 + 红字删除）；失败卡整张红底红框；卡影叠成补丁；「展开全部 / 清空」纯文字；跳底 pill 压内容 | ④ tray 限高 2 卡、仅 2px 左边、主操作图标 + ⋯ 菜单、头行收进 ⋯、回到底部移到 composer 外 |
 | 06-diff | 露 `diff --git/index/---/+++` 原始头；「导出 patch」在顶栏与卡脚重复；mono 用 Consolas 细碎；composer 盖住最后两行 | ⑤ 从 `@@` 起显示；只留顶栏导出；mono 13/21 Geist Mono；④ 底部 156 留白 + 24 间距 |
 | 全部 | 字重偏重无 400 呼吸；无西文字体；中英混排间距不一 | §1 Geist 400/500/600 + 中文 400/600 + 数字 tabular + 统一「数字前后不空格、中英之间不手动加空格」 |
-| 左栏 | 选中整行淡紫过显；logo 紫底四点占位；「项目」与「添加项目」同排局促 | ② 选中 `--bg-selected` 圆角填充 + 2px 琥珀细条；琥珀 baton 品牌点；品牌行放「添加项目」 |
+| 左栏 | 选中整行淡紫过显；logo 紫底四点占位；「项目」与「添加项目」同排局促 | ② 选中 `--bg-selected` 圆角填充 + 2px 琥珀细条；琥珀 loom 品牌点；品牌行放「添加项目」 |
 | 全部 | 图标实心/线性混用、尺寸 14/16/20 混 | ⑦ 只 16 / 20，线形 stroke 1.5 |
 | 全部 | 圆角 12/10/8/6、阴影轻重不一 | §3 圆角 4/6/8/12、阴影 xs/sm/md 三档 |
 

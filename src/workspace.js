@@ -512,7 +512,7 @@ function buildPatchText(workspace, files) {
   }
 
   // Non-git workspace: deterministic hash manifest (not a unified diff).
-  const lines = ['# BATON workspace patch manifest (non-git workspace; hash summary only)'];
+  const lines = ['# LOOM workspace patch manifest (non-git workspace; hash summary only)'];
   for (const file of files) {
     lines.push(`diff --git a/${file.path} b/${file.path}`);
     lines.push(`change: ${file.change}`);

@@ -1,4 +1,6 @@
-# BATON runtime data (event logs, run artifacts)
+# LOOM runtime data (event logs, run artifacts)
+.loom/
+# Legacy data dir from before the BATON -> LOOM rename (kept ignored for compatibility)
 .baton/
 node_modules/
 # Local secrets/config (never commit real credentials; .env.example is the template)

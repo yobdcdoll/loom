@@ -1,5 +1,5 @@
 /**
- * Local Web server for the BATON thin shell (ADR v3, zero dependencies).
+ * Local Web server for the LOOM thin shell (ADR v3, zero dependencies).
  *
  * - Binds 127.0.0.1 by default; no auth (local desktop-style shell).
  * - Each session = one external agent CLI subprocess (Claude Code) wrapped by
@@ -31,7 +31,7 @@
  *   GET  /                               -> static UI (index.html / app.js / styles.css / markdown.js)
  *
  * Sessions (S6): a project can hold many sessions; a session holds turns
- * (each turn is one run in `runs`, ordered). Turn 1 generates a BATON-owned
+ * (each turn is one run in `runs`, ordered). Turn 1 generates a LOOM-owned
  * Claude session UUID and stores it in session.claudeSessionId on success;
  * turn N resumes it with resumeOf { sessionId: claudeSessionId, parentRunId }.
  * The per-project directory mutex still allows only one active run per
@@ -51,7 +51,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { readEvents } from '../events.js';
 import { replayEvents } from '../replay.js';
-import { runTask, newRunId, normalizeDirKey, getActiveRun, DEFAULT_DATA_DIR } from '../runner.js';
+import { runTask, newRunId, normalizeDirKey, getActiveRun, DEFAULT_DATA_DIR, resolveDefaultDataDir } from '../runner.js';
 import { isTerminalState } from '../run-state.js';
 import { formatSseEvent, formatSseSummary, SSE_HEADERS } from '../transport.js';
 import { performAction, readActions, runDirFor } from '../actions.js';
@@ -357,7 +357,7 @@ function syntheticFailedSummary(runId, goal, err, agentId = DEFAULT_AGENT_ID, pe
 }
 
 export function createWebServer({
-  dataDir = DEFAULT_DATA_DIR,
+  dataDir = resolveDefaultDataDir(),
   agents = agentRegistry,
   publicDir = PUBLIC_DIR,
 } = {}) {

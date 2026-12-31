@@ -252,7 +252,7 @@ test('replay legacy v0: budget_exceeded and failed logs remain readable', () => 
 });
 
 test('EventLog: envelope v=1, monotonic seq, single writer, terminal irreversibility', (t) => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'baton-events-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'loom-events-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const file = path.join(dir, 'events.jsonl');
   const seen = [];
@@ -285,7 +285,7 @@ test('EventLog: envelope v=1, monotonic seq, single writer, terminal irreversibi
 });
 
 test('readEvents: torn last line is dropped with truncatedTail; bad middle/terminated lines throw', (t) => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'baton-events-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'loom-events-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const good = JSON.stringify({ v: 1, seq: 1, ts: '2026-12-30T00:00:00.000Z', runId: 'r', type: 'run.queued', payload: {} });
 

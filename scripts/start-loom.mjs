@@ -1,24 +1,24 @@
 #!/usr/bin/env node
 /**
- * BATON thin-shell trial launcher (Windows double-click via start-baton.cmd,
- * or PowerShell start-baton.ps1).
+ * LOOM thin-shell trial launcher (Windows double-click via start-loom.cmd,
+ * or PowerShell start-loom.ps1).
  *
  * What it does:
  *   1. loads optional local config from .env if present:
  *        - <repo>/.env   (highest priority)
- *        - %USERPROFILE%/.baton/.env
+ *        - %USERPROFILE%/.loom/.env
  *      (keys such as ANTHROPIC_BASE_URL / ANTHROPIC_AUTH_TOKEN / ANTHROPIC_API_KEY /
  *       ANTHROPIC_MODEL / ANTHROPIC_DEFAULT_SONNET_MODEL for the Claude Code CLI
  *       subprocess; without a .env file the current process environment is used,
  *       and Claude Code's own login configuration also works on its own).
  *      Values are NEVER printed (only key names + file path). .env is gitignored.
  *   2. prepares isolated trial copies of the bundled fixtures under the trial
- *      directory (default: %USERPROFILE%/baton-trial) without overwriting
+ *      directory (default: %USERPROFILE%/loom-trial) without overwriting
  *      existing copies (so edits are never clobbered), with a git baseline when
  *      git is available;
- *   3. picks a free port (default 3717; if occupied by another BATON, opens the
+ *   3. picks a free port (default 3717; if occupied by another LOOM, opens the
  *      existing page; otherwise picks the next free port);
- *   4. spawns `node bin/baton.js serve --port <port> --data-dir <trial>/data`,
+ *   4. spawns `node bin/loom.js serve --port <port> --data-dir <trial>/data`,
  *      waits for /api/health, checks /api/agents (Claude Code availability),
  *      then opens the browser;
  *   5. prints how to stop (Ctrl+C / close the window).
@@ -27,7 +27,7 @@
  * one external agent (Claude Code) subprocess wrapped by the shell.
  *
  * Usage:
- *   node scripts/start-baton.mjs [--port 3717] [--trial-dir <dir>] [--data-dir <dir>]
+ *   node scripts/start-loom.mjs [--port 3717] [--trial-dir <dir>] [--data-dir <dir>]
  *                                [--no-open] [--prepare-only] [--help]
  */
 
@@ -40,7 +40,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const BATON_BIN = path.join(REPO_ROOT, 'bin', 'baton.js');
+const LOOM_BIN = path.join(REPO_ROOT, 'bin', 'loom.js');
 
 const TRIAL_TASKS = [
   {
@@ -66,23 +66,23 @@ const TRIAL_TASKS = [
 function printHelp() {
   process.stdout.write(
     [
-      'BATON（壳版）一键试用启动器',
+      'LOOM（壳版）一键试用启动器',
       '',
       '用法：',
-      '  start-baton.cmd                    双击或命令行启动（默认端口 3717）',
-      '  start-baton.cmd --port 3800        指定起始端口',
-      '  start-baton.cmd --no-open          启动但不自动打开浏览器',
-      '  start-baton.cmd --prepare-only     只准备试用目录并打印样例，不启动服务',
-      '  start-baton.cmd --trial-dir <目录> 指定试用目录（默认 %USERPROFILE%\\baton-trial）',
+      '  start-loom.cmd                    双击或命令行启动（默认端口 3717）',
+      '  start-loom.cmd --port 3800        指定起始端口',
+      '  start-loom.cmd --no-open          启动但不自动打开浏览器',
+      '  start-loom.cmd --prepare-only     只准备试用目录并打印样例，不启动服务',
+      '  start-loom.cmd --trial-dir <目录> 指定试用目录（默认 %USERPROFILE%\\loom-trial）',
       '',
-      '配置：可选。优先读取 仓库根目录\\.env 和 %USERPROFILE%\\.baton\\.env，找不到则使用当前环境变量；',
+      '配置：可选。优先读取 仓库根目录\\.env 和 %USERPROFILE%\\.loom\\.env，找不到则使用当前环境变量；',
       '.env 已加入 .gitignore，启动器只显示读了哪些键，不打印值。',
       'Claude Code 使用本机 claude.exe 自己的登录配置；如需自定义网关，可在 .env 写',
       'ANTHROPIC_BASE_URL / ANTHROPIC_AUTH_TOKEN 或 ANTHROPIC_API_KEY / ANTHROPIC_MODEL，示例见仓库根目录 .env.example。',
       '',
-      '说明：BATON 是套在 Claude Code 外面的本地壳：左侧添加项目目录，新建一句话目标的任务，',
+      '说明：LOOM 是套在 Claude Code 外面的本地壳：左侧添加项目目录，新建一句话目标的任务，',
       '实时看 Claude Code 的过程，结束后看每文件 diff 与它自己跑的命令/测试输出，导出 patch。',
-      'BATON 不设步数/时间预算、不做独立验证；测试由 Claude Code 自己跑，壳展示它的输出。',
+      'LOOM 不设步数/时间预算、不做独立验证；测试由 Claude Code 自己跑，壳展示它的输出。',
       '',
       '停止：在启动窗口按 Ctrl+C，或直接关闭该窗口。',
       '',
@@ -110,7 +110,7 @@ function parseArgs(argv) {
       i += 1;
     } else if (a.startsWith('--data-dir=')) out.dataDir = path.resolve(a.slice('--data-dir='.length));
     else if (a.trim() !== '') {
-      process.stderr.write(`[BATON] 未知参数：${a}（用 --help 查看用法）\n`);
+      process.stderr.write(`[LOOM] 未知参数：${a}（用 --help 查看用法）\n`);
       out.help = true;
     }
   }
@@ -150,8 +150,12 @@ function parseEnvFile(file) {
  */
 function loadLocalEnv() {
   const candidates = [];
-  const userEnv = path.join(os.homedir(), '.baton', '.env');
+  // Precedence (lowest -> highest): legacy ~/.baton/.env (compat, pre-rename) <
+  // ~/.loom/.env < <repo>/.env; process env is the final fallback.
+  const legacyUserEnv = path.join(os.homedir(), '.baton', '.env');
+  const userEnv = path.join(os.homedir(), '.loom', '.env');
   const repoEnv = path.join(REPO_ROOT, '.env');
+  if (fs.existsSync(legacyUserEnv)) candidates.push(legacyUserEnv);
   if (fs.existsSync(userEnv)) candidates.push(userEnv);
   if (fs.existsSync(repoEnv)) candidates.push(repoEnv);
 
@@ -186,12 +190,33 @@ function tryGitBaseline(dir) {
     run(['config', 'core.autocrlf', 'false']);
     const add = run(['add', '-A']);
     if (add.status !== 0) return { ok: false, reason: 'git add 失败' };
-    const commit = run(['-c', 'user.name=BATON', '-c', 'user.email=baton@local', 'commit', '-m', 'baseline']);
+    const commit = run(['-c', 'user.name=LOOM', '-c', 'user.email=loom@local', 'commit', '-m', 'baseline']);
     if (commit.status !== 0) return { ok: false, reason: 'git commit 失败' };
     return { ok: true };
   } catch (err) {
     return { ok: false, reason: err?.message ?? String(err) };
   }
+}
+
+/**
+ * Trial directory: default ~/loom-trial. Rename compatibility: if the new
+ * directory does not exist yet but the legacy ~/baton-trial (pre-rename) does,
+ * migrate it (rename) so trial copies/data from before the rename are kept; if
+ * the rename fails, keep using the legacy directory in place.
+ */
+function resolveTrialDir(explicit) {
+  if (explicit) return explicit;
+  const next = path.join(os.homedir(), 'loom-trial');
+  const legacy = path.join(os.homedir(), 'baton-trial');
+  if (!fs.existsSync(next) && fs.existsSync(legacy)) {
+    try {
+      fs.renameSync(legacy, next);
+      return next;
+    } catch {
+      return legacy;
+    }
+  }
+  return next;
 }
 
 function prepareTrial(trialDir) {
@@ -211,7 +236,7 @@ function prepareTrial(trialDir) {
     results.push({ ...task, dir: dstDir, copied, existed, git });
   }
   const lines = [
-    'BATON（壳版）试用任务清单（由 start-baton 自动生成）',
+    'LOOM（壳版）试用任务清单（由 start-loom 自动生成）',
     '',
     '每个样例都在自己的副本目录里进行；原始 fixtures/ 不会被改动。',
     '这些样例初始测试是失败的（故意的）：Claude Code 要改代码让它通过。',
@@ -222,7 +247,7 @@ function prepareTrial(trialDir) {
     '  3. 点「开始」：实时看 Claude Code 的过程；结束后看每文件 diff 和它自己跑的命令/测试输出。',
     '  4. 需要的话点「停止」「导出 patch」「标记完成」；历史任务随时可以点开重看。',
     '',
-    '说明：BATON 不设步数/时间预算、不做独立验证，测试由 Claude Code 自己跑，壳只展示它的输出。',
+    '说明：LOOM 不设步数/时间预算、不做独立验证，测试由 Claude Code 自己跑，壳只展示它的输出。',
     '页面里没有「验证命令」输入框，也没有预算/计划卡。',
     '',
   ];
@@ -234,8 +259,8 @@ function prepareTrial(trialDir) {
     lines.push(`想自己手动跑测试（可选）：cd "${r.dir}" && ${r.manualTest}`);
     lines.push('');
   }
-  lines.push('重置：关闭 BATON 后删除整个试用目录（默认 %USERPROFILE%\\baton-trial），再双击 start-baton.cmd 即可重新生成干净副本。');
-  lines.push('只清历史：关闭 BATON 后删除试用目录下的 data 文件夹。');
+  lines.push('重置：关闭 LOOM 后删除整个试用目录（默认 %USERPROFILE%\\loom-trial），再双击 start-loom.cmd 即可重新生成干净副本。');
+  lines.push('只清历史：关闭 LOOM 后删除试用目录下的 data 文件夹。');
   lines.push('');
   try {
     fs.writeFileSync(path.join(trialDir, 'TRIAL-TASKS.txt'), lines.join('\n'), 'utf8');
@@ -344,11 +369,11 @@ async function main() {
   }
 
   process.stdout.write('==============================================\n');
-  process.stdout.write(' BATON（壳版）本地试用启动器\n');
+  process.stdout.write(' LOOM（壳版）本地试用启动器\n');
   process.stdout.write('==============================================\n');
   process.stdout.write(`Node：${process.version}（${process.execPath}）\n`);
 
-  const trialDir = args.trialDir ?? path.join(os.homedir(), 'baton-trial');
+  const trialDir = resolveTrialDir(args.trialDir);
   const dataDir = args.dataDir ?? path.join(trialDir, 'data');
 
   // ---- 1) optional local config: .env preferred over process env ----
@@ -357,7 +382,7 @@ async function main() {
     process.stdout.write(`配置文件：${envInfo.loadedFiles.join(' , ')}\n`);
     process.stdout.write(`已读取键（值不显示）：${maskKeyList([...envInfo.applied.keys()]) || '(无)'}\n`);
   } else {
-    process.stdout.write('配置文件：未找到 .env（仓库根目录或 %USERPROFILE%\\.baton\\.env），将使用当前环境变量与 Claude Code 自身登录配置。\n');
+    process.stdout.write('配置文件：未找到 .env（仓库根目录或 %USERPROFILE%\\.loom\\.env），将使用当前环境变量与 Claude Code 自身登录配置。\n');
   }
   process.stdout.write('agent：Claude Code（本机 claude.exe；壳只负责包装、展示和留档，不直接调用模型服务）\n');
 
@@ -377,13 +402,13 @@ async function main() {
     return 0;
   }
 
-  // ---- 3) pick port: reuse existing BATON if the preferred port is already ours ----
+  // ---- 3) pick port: reuse existing LOOM if the preferred port is already ours ----
   const preferredPort = args.port;
   if (!(await isPortFree(preferredPort))) {
     const existing = await probeHealth(preferredPort);
     if (existing) {
       const url = `http://127.0.0.1:${preferredPort}`;
-      process.stdout.write(`\n检测到端口 ${preferredPort} 上已经有一个 BATON 在运行：${url}\n`);
+      process.stdout.write(`\n检测到端口 ${preferredPort} 上已经有一个 LOOM 在运行：${url}\n`);
       if (!args.noOpen) openBrowser(url);
       process.stdout.write('已为你打开页面（没有重复启动第二个服务）。\n');
       return 0;
@@ -396,7 +421,7 @@ async function main() {
       }
     }
     if (freePort === null) {
-      process.stderr.write(`\n[BATON] 端口 ${preferredPort} 被占用，且附近找不到空闲端口。请关闭占用端口的程序或用 --port 换一个端口。\n`);
+      process.stderr.write(`\n[LOOM] 端口 ${preferredPort} 被占用，且附近找不到空闲端口。请关闭占用端口的程序或用 --port 换一个端口。\n`);
       return 1;
     }
     process.stdout.write(`\n提示：端口 ${preferredPort} 被其他程序占用，自动改用端口 ${freePort}。\n`);
@@ -414,10 +439,10 @@ async function main() {
   const url = `http://127.0.0.1:${port}`;
 
   // ---- 4) start the shell server and wait until it is ready ----
-  process.stdout.write(`\n正在启动 BATON 壳服务（端口 ${port}）…\n`);
+  process.stdout.write(`\n正在启动 LOOM 壳服务（端口 ${port}）…\n`);
   const child = spawn(
     process.execPath,
-    [BATON_BIN, 'serve', '--port', String(port), '--data-dir', dataDir],
+    [LOOM_BIN, 'serve', '--port', String(port), '--data-dir', dataDir],
     { cwd: REPO_ROOT, env: process.env, stdio: 'inherit' },
   );
 
@@ -440,7 +465,7 @@ async function main() {
 
   if (!ready) {
     if (!exitInfo) {
-      process.stderr.write('\n[BATON] 服务在 20 秒内没有就绪，已停止启动。\n');
+      process.stderr.write('\n[LOOM] 服务在 20 秒内没有就绪，已停止启动。\n');
       try {
         child.kill();
       } catch {
@@ -448,13 +473,13 @@ async function main() {
       }
       return 1;
     }
-    process.stderr.write(`\n[BATON] 服务启动失败（退出码 ${exitInfo.code ?? exitInfo.signal ?? '未知'}）。\n`);
-    process.stderr.write('处理：确认 Node.js 24+ 可用，并查看上面的报错信息；也可以先运行 start-baton.cmd --prepare-only 检查试用目录。\n');
+    process.stderr.write(`\n[LOOM] 服务启动失败（退出码 ${exitInfo.code ?? exitInfo.signal ?? '未知'}）。\n`);
+    process.stderr.write('处理：确认 Node.js 24+ 可用，并查看上面的报错信息；也可以先运行 start-loom.cmd --prepare-only 检查试用目录。\n');
     return 1;
   }
 
   process.stdout.write('\n==============================================\n');
-  process.stdout.write(` BATON（壳版）已启动：${url}\n`);
+  process.stdout.write(` LOOM（壳版）已启动：${url}\n`);
   process.stdout.write('==============================================\n');
   process.stdout.write(`数据目录：${dataDir}（项目列表与历史任务保存在这里；重复启动不会丢数据）\n`);
   await printAgentStatus(url);
@@ -463,7 +488,7 @@ async function main() {
   process.stdout.write('  1. 左侧点「＋ 添加项目」，填入一个本地目录路径（例如上面的样例目录）。\n');
   process.stdout.write('  2. 点「新建任务」，写一句话目标，agent 选 Claude Code，权限档用默认，点「开始」。\n');
   process.stdout.write('  3. 实时看时间线；结束后看每文件 diff 和 Claude Code 自己跑的命令/测试输出，可导出 patch。\n');
-  process.stdout.write('  说明：BATON 不设步数/时间预算、不做独立验证；测试由 Claude Code 自己跑，壳只展示它的输出。\n');
+  process.stdout.write('  说明：LOOM 不设步数/时间预算、不做独立验证；测试由 Claude Code 自己跑，壳只展示它的输出。\n');
 
   printTrialTasks(prepared);
 
@@ -492,7 +517,7 @@ async function main() {
     process.once('SIGINT', stop);
     process.once('SIGTERM', stop);
     child.once('exit', (code, signal) => {
-      process.stdout.write(`\n[BATON] 服务已停止（${code === null ? signal ?? '已关闭' : `退出码 ${code}`}）。\n`);
+      process.stdout.write(`\n[LOOM] 服务已停止（${code === null ? signal ?? '已关闭' : `退出码 ${code}`}）。\n`);
       resolve(code === null || typeof code !== 'number' ? 0 : code);
     });
   });
@@ -503,6 +528,6 @@ main()
     process.exitCode = typeof code === 'number' ? code : 0;
   })
   .catch((err) => {
-    process.stderr.write(`[BATON] 启动器出错：${err?.message ?? String(err)}\n`);
+    process.stderr.write(`[LOOM] 启动器出错：${err?.message ?? String(err)}\n`);
     process.exitCode = 1;
   });

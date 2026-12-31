@@ -1,6 +1,6 @@
 /**
- * BATON Claude Code adapter powered by @anthropic-ai/claude-agent-sdk query()
- * (ADR v4 §0) + the BATON Windows spawn layer (src/agents/win-spawn.js).
+ * LOOM Claude Code adapter powered by @anthropic-ai/claude-agent-sdk query()
+ * (ADR v4 §0) + the LOOM Windows spawn layer (src/agents/win-spawn.js).
  *
  * Main path (S3):
  *   runner -> adapter.runSession({ goal, cwd, permission, sessionId, resume,
@@ -115,7 +115,7 @@ export const READ_ONLY_TOOLS = Object.freeze([
 ]);
 const READ_ONLY_TOOL_SET = new Set(READ_ONLY_TOOLS);
 
-/** Map a BATON permission profile to SDK query() permission options. */
+/** Map a LOOM permission profile to SDK query() permission options. */
 export function sdkPermissionConfig(permission = 'default') {
   if (!permissionProfiles[permission]) {
     throw new Error(
@@ -149,7 +149,7 @@ export function sdkPermissionConfig(permission = 'default') {
 
 /**
  * Normalize a raw model list into [{value, displayName, isDefault?}].
- * The SDK "default" row (value 'default') is mapped to value:null (BATON omits
+ * The SDK "default" row (value 'default') is mapped to value:null (LOOM omits
  * the model param for the default) and flagged isDefault:true.
  */
 export function normalizeModels(rawModels) {
@@ -262,7 +262,7 @@ export function detect({ env = process.env, platform = process.platform, timeout
       available: false,
       sdkVersion: SDK_VERSION,
       reason:
-        'claude executable not found on PATH or known install locations (claude.cmd alone is not spawnable; set BATON_CLAUDE_BIN to the real claude.exe/cli.js)',
+        'claude executable not found on PATH or known install locations (claude.cmd alone is not spawnable; set LOOM_CLAUDE_BIN to the real claude.exe/cli.js)',
     };
   }
   let res;
@@ -637,7 +637,7 @@ function streamBlockToFinal(block) {
 }
 
 /**
- * Create the SDKMessage -> BATON event normalizer.
+ * Create the SDKMessage -> LOOM event normalizer.
  * @param {{onEvent: (event: object) => void, artifactsDir?: string|null, sessionId?: string|null}} opts
  */
 export function createEventNormalizer({ onEvent, artifactsDir = null, sessionId: fallbackSessionId = null } = {}) {
@@ -1151,7 +1151,7 @@ export function createPromptQueue(goal, { onQueued, onDelivered, onCancelled } =
  * @param {string} opts.goal
  * @param {string} opts.cwd
  * @param {'default'|'read-only'|'full-access'|string} [opts.permission]
- * @param {string|null} [opts.sessionId]  BATON-generated UUID for a new session
+ * @param {string|null} [opts.sessionId]  LOOM-generated UUID for a new session
  * @param {string|null} [opts.resume]     previous session id to resume (never --continue)
  * @param {string} [opts.model]
  * @param {AbortSignal} [opts.signal]
@@ -1221,7 +1221,7 @@ export async function runSession({
       status: 'failed',
       errorKind: 'SPAWN_FAILED',
       error:
-        'claude executable not found on PATH or known install locations (claude.cmd alone is not spawnable; set BATON_CLAUDE_BIN to the real claude.exe/cli.js)',
+        'claude executable not found on PATH or known install locations (claude.cmd alone is not spawnable; set LOOM_CLAUDE_BIN to the real claude.exe/cli.js)',
     };
   }
 

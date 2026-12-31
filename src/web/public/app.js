@@ -1,5 +1,5 @@
 /**
- * BATON thin-shell Web UI (S6: multi-session projects + multi-turn resume +
+ * LOOM thin-shell Web UI (S6: multi-session projects + multi-turn resume +
  * Markdown rendering; zero dependencies, plain ES module).
  *
  * API projection:
@@ -343,7 +343,37 @@ const SAMPLE_GOALS = [
   { label: '给这个工具加上导出功能', goal: '给这个工具加上导出功能，现有测试要全绿。' },
 ];
 
-const EXPANDED_KEY = 'baton.expandedProjects';
+// One-time migration of UI state persisted under the legacy BATON storage keys
+// (rename BATON -> LOOM) so the selected project/session and fold state survive.
+(function migrateLegacyBatonStorage() {
+  try {
+    const localLegacy = [
+      ['loom.expandedProjects', 'baton.expandedProjects'],
+      ['loom.selectedProject', 'baton.selectedProject'],
+      ['loom.selectedSession', 'baton.selectedSession'],
+    ];
+    for (const [nextKey, oldKey] of localLegacy) {
+      if (localStorage.getItem(nextKey) === null) {
+        const v = localStorage.getItem(oldKey);
+        if (v !== null) localStorage.setItem(nextKey, v);
+      }
+    }
+    const prefix = 'baton.expandedTurns:';
+    for (let i = 0; i < sessionStorage.length; i += 1) {
+      const k = sessionStorage.key(i);
+      if (k && k.startsWith(prefix)) {
+        const nextKey = `loom.expandedTurns:${k.slice(prefix.length)}`;
+        if (sessionStorage.getItem(nextKey) === null) {
+          sessionStorage.setItem(nextKey, sessionStorage.getItem(k));
+        }
+      }
+    }
+  } catch {
+    /* storage unavailable: ignore */
+  }
+})();
+
+const EXPANDED_KEY = 'loom.expandedProjects';
 
 const state = {
   agents: [],
@@ -557,7 +587,7 @@ function shortPermissionDescription(permissionId) {
 
 function readSavedProject() {
   try {
-    return localStorage.getItem('baton.selectedProject');
+    return localStorage.getItem('loom.selectedProject');
   } catch {
     return null;
   }
@@ -565,7 +595,7 @@ function readSavedProject() {
 
 function saveProject(id) {
   try {
-    localStorage.setItem('baton.selectedProject', id);
+    localStorage.setItem('loom.selectedProject', id);
   } catch {
     /* ignore */
   }
@@ -573,7 +603,7 @@ function saveProject(id) {
 
 function readSavedSession() {
   try {
-    return localStorage.getItem('baton.selectedSession');
+    return localStorage.getItem('loom.selectedSession');
   } catch {
     return null;
   }
@@ -581,8 +611,8 @@ function readSavedSession() {
 
 function saveSession(id) {
   try {
-    if (id) localStorage.setItem('baton.selectedSession', id);
-    else localStorage.removeItem('baton.selectedSession');
+    if (id) localStorage.setItem('loom.selectedSession', id);
+    else localStorage.removeItem('loom.selectedSession');
   } catch {
     /* ignore */
   }
@@ -965,7 +995,7 @@ async function submitAddProject(event) {
   els.addProjectSubmit.disabled = false;
   setBtnLabel(els.addProjectSubmit, previousLabel);
   if (result.status === 0) {
-    setAddProjectError('没能连上本地服务。下一步：确认 BATON 还开着，然后重试。');
+    setAddProjectError('没能连上本地服务。下一步：确认 LOOM 还开着，然后重试。');
     return;
   }
   if (!result.ok) {
@@ -1251,7 +1281,7 @@ function selectAgent(agentId) {
 function renderAgents() {
   els.agentList.replaceChildren();
   if (!state.agents.length) {
-    els.agentList.appendChild(make('p', 'muted small', '没有读取到 agent 列表。下一步：确认 BATON 服务正常后刷新页面。'));
+    els.agentList.appendChild(make('p', 'muted small', '没有读取到 agent 列表。下一步：确认 LOOM 服务正常后刷新页面。'));
     return;
   }
   for (const agent of state.agents) {
@@ -1263,7 +1293,7 @@ function renderAgents() {
     btn.dataset.agentId = agent.id;
     btn.disabled = !agent.available || state.submitting;
     btn.addEventListener('click', () => selectAgent(agent.id));
-    const rowIcon = icon('baton', 'icon-sm config-option-icon');
+    const rowIcon = icon('loom', 'icon-sm config-option-icon');
     btn.appendChild(rowIcon);
     const body = make('span', 'config-option-main');
     const titleRow = make('span', 'config-option-title-row');
@@ -1488,7 +1518,7 @@ function updateComposerState() {
   if (!state.submitting) els.primaryBtn.disabled = !canStartRun();
   let hint = '';
   if (!state.agents.length) {
-    hint = '没有读取到可用的 agent。下一步：确认 BATON 服务正常后刷新页面。';
+    hint = '没有读取到可用的 agent。下一步：确认 LOOM 服务正常后刷新页面。';
   } else if (!agent) {
     hint = '先选择一个可用的 agent。';
   } else if (!agent.available) {
@@ -1596,7 +1626,7 @@ async function submitRun(event) {
   });
   setSubmitting(false);
   if (result.status === 0) {
-    setFormError('没能连上本地服务。下一步：确认 BATON 还开着，然后重试。');
+    setFormError('没能连上本地服务。下一步：确认 LOOM 还开着，然后重试。');
     return;
   }
   if (!result.ok) {
@@ -2163,7 +2193,8 @@ function renderDiffFilesInto({ listEl, titleEl, noteEl, summary, patchText }) {
   const wc = summary?.workspaceChanged;
   const files = Array.isArray(wc?.files) ? wc.files : [];
   const text = typeof patchText === 'string' ? patchText : null;
-  const isManifest = typeof text === 'string' && /^# BATON workspace patch manifest/m.test(text);
+  // Accept both the LOOM header and the legacy BATON header (pre-rename patch files).
+  const isManifest = typeof text === 'string' && /^# (?:LOOM|BATON) workspace patch manifest/m.test(text);
   const sections = text !== null && !isManifest ? parseDiffSections(text) : new Map();
   const manifest = text !== null && isManifest ? parseManifestSections(text) : new Map();
   let totalAdded = 0;
@@ -2793,7 +2824,7 @@ async function exportPatch(runId) {
     if (state.lastSummary && state.lastSummary.runId === runId) renderDiff(state.lastSummary);
     await loadActions(runId);
   }
-  triggerDownload(patch.text, `baton-${runId}.patch`);
+  triggerDownload(patch.text, `loom-${runId}.patch`);
 }
 
 async function copyPatch(runId) {
@@ -3085,7 +3116,7 @@ async function updateSessionModel(value) {
   });
   if (state.currentSession !== session) return;
   if (result.status === 0) {
-    setTurnError('没能连上本地服务，模型没有保存。下一步：确认 BATON 还开着后重试。');
+    setTurnError('没能连上本地服务，模型没有保存。下一步：确认 LOOM 还开着后重试。');
     updateSessionModelControls();
     return;
   }
@@ -3217,7 +3248,7 @@ function loadExpandedTurns(sessionId) {
   if (state.expandedTurnsSessionId === sessionId) return state.expandedTurns;
   const set = new Set();
   try {
-    const raw = sessionStorage.getItem(`baton.expandedTurns:${sessionId}`);
+    const raw = sessionStorage.getItem(`loom.expandedTurns:${sessionId}`);
     if (raw) {
       const arr = JSON.parse(raw);
       if (Array.isArray(arr)) for (const x of arr) if (typeof x === 'string') set.add(x);
@@ -3233,7 +3264,7 @@ function loadExpandedTurns(sessionId) {
 function saveExpandedTurns(sessionId) {
   if (!sessionId) return;
   try {
-    sessionStorage.setItem(`baton.expandedTurns:${sessionId}`, JSON.stringify([...state.expandedTurns]));
+    sessionStorage.setItem(`loom.expandedTurns:${sessionId}`, JSON.stringify([...state.expandedTurns]));
   } catch {
     /* ignore */
   }
@@ -4697,7 +4728,7 @@ async function exportTurnPatch(view, summary) {
     ? 'patch 已导出，并记录到操作记录。'
     : 'patch 已导出，但操作记录没有写入：' + actionErrorText(record);
   view.actionNote.hidden = false;
-  triggerDownload(patch.text, `baton-${view.runId}.patch`);
+  triggerDownload(patch.text, `loom-${view.runId}.patch`);
 }
 
 async function copyTurnPatch(view, btn = null) {
@@ -5087,7 +5118,7 @@ async function stopSessionRun() {
   els.sessionStopBtn.disabled = false;
   setBtnLabel(els.sessionStopBtn, '停止');
   if (result.status === 0) {
-    setTurnError('没能连上本地服务，停止失败。下一步：确认 BATON 还开着后重试。');
+    setTurnError('没能连上本地服务，停止失败。下一步：确认 LOOM 还开着后重试。');
     return;
   }
   if (result.status === 202) {
@@ -5176,7 +5207,7 @@ async function startNewTurnForSession(session, goal, { resumePaused = true } = {
   }
   if (token !== state.sessionToken || state.currentSession !== session) return { ok: false, stale: true };
   if (result.status === 0) {
-    const message = '没能连上本地服务。下一步：确认 BATON 还开着，然后重试。';
+    const message = '没能连上本地服务。下一步：确认 LOOM 还开着，然后重试。';
     setTurnError(message);
     updateSessionComposerState();
     return { ok: false, error: message };
@@ -5314,7 +5345,7 @@ async function exportSessionPatch() {
     ? 'patch 已导出，并记录到操作记录。'
     : 'patch 已导出，但操作记录没有写入：' + actionErrorText(record);
   view.actionNote.hidden = false;
-  triggerDownload(patch.text, `baton-${view.runId}.patch`);
+  triggerDownload(patch.text, `loom-${view.runId}.patch`);
   flashCopied(btn, true, '导出 patch');
 }
 

@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="dark" />
-    <title>BATON</title>
+    <title>LOOM</title>
     <link rel="preload" href="/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/styles.css" />
   </head>
@@ -45,15 +45,15 @@
       <symbol id="i-git-compare" viewBox="0 0 16 16"><circle cx="4.5" cy="3.8" r="1.5" /><circle cx="11.5" cy="12.2" r="1.5" /><path d="M4.5 5.3v3.2a2 2 0 0 0 2 2h3M11.5 10.7V7.5a2 2 0 0 0-2-2h-3" /><path d="M8.5 4 7 5.5 8.5 7" /></symbol>
       <symbol id="i-diff" viewBox="0 0 16 16"><circle cx="4.5" cy="3.8" r="1.5" /><circle cx="11.5" cy="12.2" r="1.5" /><path d="M4.5 5.3v3.2a2 2 0 0 0 2 2h3M11.5 10.7V7.5a2 2 0 0 0-2-2h-3" /><path d="M8.5 4 7 5.5 8.5 7" /></symbol>
       <symbol id="i-wrap-text" viewBox="0 0 16 16"><path d="M2.5 4h11M2.5 8h8.5a2 2 0 1 1 0 4H7.5M2.5 12h2.5M9.5 10.8 8.2 12l1.3 1.2" /></symbol>
-      <symbol id="i-baton" viewBox="0 0 16 16"><path d="M4 3.5v9M8 3.5v9M12 3.5v9" /><path d="M2.5 8h11" /></symbol>
+      <symbol id="i-loom" viewBox="0 0 16 16"><path d="M4 3.5v9M8 3.5v9M12 3.5v9" /><path d="M2.5 8h11" /></symbol>
     </svg>
 
     <div class="shell">
       <aside class="sidebar" aria-label="项目与工作区">
         <div class="brand">
-          <div class="brand-id" title="BATON — 一个项目多个会话，一个会话可以一直聊下去">
+          <div class="brand-id" title="LOOM — 一个项目多个会话，一个会话可以一直聊下去">
             <span class="brand-mark" aria-hidden="true"></span>
-            <h1>BATON</h1>
+            <h1>LOOM</h1>
           </div>
           <button id="add-project-toggle" type="button" class="ghost sm side-action" aria-expanded="false" aria-controls="add-project-form" title="添加项目">
             <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-plus"></use></svg>
@@ -71,7 +71,7 @@
             <input
               id="new-project-dir"
               type="text"
-              placeholder="例如 C:\Users\你\baton-trial\py-slugify"
+              placeholder="例如 C:\Users\你\loom-trial\py-slugify"
               autocomplete="off"
               spellcheck="false"
             />
@@ -135,7 +135,7 @@
 
             <div class="project-chips" aria-label="项目默认配置">
               <span class="meta-chip" id="project-agent-chip">
-                <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-baton"></use></svg>
+                <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-loom"></use></svg>
                 <span id="overview-agent"></span>
               </span>
               <span class="meta-chip" id="project-permission-chip">
@@ -210,7 +210,7 @@
                         aria-expanded="false"
                         title="选择 agent 与权限"
                       >
-                        <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-baton"></use></svg>
+                        <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-loom"></use></svg>
                         <span id="new-agent-chip-name">Claude Code</span>
                         <svg class="icon chevron" aria-hidden="true" focusable="false"><use href="#i-chevron-down"></use></svg>
                       </button>
@@ -407,7 +407,7 @@
                     <div class="composer-toolbar">
                       <div class="composer-left">
                         <span class="agent-chip" id="composer-agent-chip">
-                          <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-baton"></use></svg>
+                          <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-loom"></use></svg>
                           <span id="composer-agent-name">Claude Code</span>
                         </span>
                         <button
@@ -494,7 +494,7 @@
               <div id="commands-box" class="sub-box commands-box" hidden>
                 <h4>agent 自己跑的命令 / 测试输出</h4>
                 <p class="sub-note">
-                  以下是 agent 自报的命令与输出，不是 BATON 的独立判定；只展示 agent 自己报告的命令与输出。
+                  以下是 agent 自报的命令与输出，不是 LOOM 的独立判定；只展示 agent 自己报告的命令与输出。
                 </p>
                 <ul id="commands-list" class="commands-list"></ul>
               </div>

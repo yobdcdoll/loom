@@ -38,7 +38,7 @@ function runNode(source) {
 }
 
 test('sessions: create / get / list / rename / append / update', (t) => {
-  const dataDir = makeTempDir(t, 'baton-ses-data-');
+  const dataDir = makeTempDir(t, 'loom-ses-data-');
   // Missing store is empty.
   assert.deepEqual(listSessions(dataDir), []);
   assert.equal(getSession(dataDir, 'ses_missing'), null);
@@ -120,7 +120,7 @@ test('sessions: create / get / list / rename / append / update', (t) => {
 });
 
 test('sessions: unknown id and invalid input errors', (t) => {
-  const dataDir = makeTempDir(t, 'baton-ses-data-');
+  const dataDir = makeTempDir(t, 'loom-ses-data-');
   const s = createSession(dataDir, { projectId: 'prj_a', title: '会话' });
 
   assert.equal(getSession(dataDir, 'ses_nope'), null);
@@ -166,7 +166,7 @@ test('sessions: corrupt store throws SESSION_STORE_CORRUPT and is never overwrit
     ] })],
   ];
   for (const [label, raw] of cases) {
-    const dataDir = makeTempDir(t, 'baton-ses-corrupt-');
+    const dataDir = makeTempDir(t, 'loom-ses-corrupt-');
     fs.writeFileSync(path.join(dataDir, SESSIONS_FILE_NAME), raw, 'utf8');
     assert.throws(() => listSessions(dataDir), (err) => err instanceof SessionStoreError && err.code === 'SESSION_STORE_CORRUPT', label);
     assert.throws(() => getSession(dataDir, 'ses_1'), (err) => err instanceof SessionStoreError && err.code === 'SESSION_STORE_CORRUPT', label);
@@ -177,7 +177,7 @@ test('sessions: corrupt store throws SESSION_STORE_CORRUPT and is never overwrit
 });
 
 test('sessions: concurrent child-process appends are serialized by the lock file (no lost updates)', async (t) => {
-  const dataDir = makeTempDir(t, 'baton-ses-concurrent-');
+  const dataDir = makeTempDir(t, 'loom-ses-concurrent-');
   const s = createSession(dataDir, { projectId: 'prj_a', title: '并发' });
   const workers = 6;
   const perWorker = 4;
@@ -202,7 +202,7 @@ test('sessions: concurrent child-process appends are serialized by the lock file
 });
 
 test('sessions: stale lock file is recovered; fresh lock makes writer wait', async (t) => {
-  const dataDir = makeTempDir(t, 'baton-ses-lock-');
+  const dataDir = makeTempDir(t, 'loom-ses-lock-');
   const s = createSession(dataDir, { projectId: 'prj_a', title: '锁' });
   const lockFile = path.join(dataDir, 'sessions.json.lock');
 

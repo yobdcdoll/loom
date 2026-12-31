@@ -1,37 +1,37 @@
-# BATON（壳版）试用步骤 — 多轮会话 + 运行中追加版
+# LOOM（壳版）试用步骤 — 多轮会话 + 运行中追加版
 
-状态：内部试用版（薄壳，ADR v4 一期 + S6 多轮会话 + S7 运行中追加/默认折叠 + 第二轮 UI 工艺化：深色近单色工作台 + 第三轮：新建会话页精简 / 模型选择器随 agent 变化 / 只读权限档 / 大气 composer）。BATON 现在是一个套在本机 coding agent 外面的**本地壳**：左侧树形列出项目与项目下的会话 → 新建会话（大气 composer 写一句话目标 → 底部工具行选 agent、模型与权限，摘要行可点开改）→ 实时看这一轮过程（默认折叠，点开看完整过程）→ **运行中也能在底部输入框继续追加消息**（先进入输入框上方排队区，送达后进入时间线，由 Claude 在同一轮里接着处理）→ 不运行时在同一会话底部发下一轮（Claude Code 续聊，上下文延续）→ 每一轮都有分隔、最终回复、状态耗时行、每文件 diff、导出 patch → 停止（未送达的排队消息暂停留在排队区，可恢复发送/立即发送/编辑/删除/重试）→ 历史回看（从磁盘重放所有轮次，默认折叠）。**一个项目下可以有多个会话；一个会话可以持续多轮交流；运行中的一轮也可以继续追加对话。** 界面按 `docs/ui-craft.md`（第二轮 + 2026-12-30 追加 §4①b / §6 第 12–14 条）重做：深色近单色表面、低饱和琥珀小标记、中性亮面主按钮、自托管 Geist Sans/Mono、272px 左栏、760px 居中内容列（见第 13 节）；权限档新增「只读查看」，模型由所选 agent 的列表决定（见第 4、6、12 节）。
+状态：内部试用版（薄壳，ADR v4 一期 + S6 多轮会话 + S7 运行中追加/默认折叠 + 第二轮 UI 工艺化：深色近单色工作台 + 第三轮：新建会话页精简 / 模型选择器随 agent 变化 / 只读权限档 / 大气 composer）。LOOM 现在是一个套在本机 coding agent 外面的**本地壳**：左侧树形列出项目与项目下的会话 → 新建会话（大气 composer 写一句话目标 → 底部工具行选 agent、模型与权限，摘要行可点开改）→ 实时看这一轮过程（默认折叠，点开看完整过程）→ **运行中也能在底部输入框继续追加消息**（先进入输入框上方排队区，送达后进入时间线，由 Claude 在同一轮里接着处理）→ 不运行时在同一会话底部发下一轮（Claude Code 续聊，上下文延续）→ 每一轮都有分隔、最终回复、状态耗时行、每文件 diff、导出 patch → 停止（未送达的排队消息暂停留在排队区，可恢复发送/立即发送/编辑/删除/重试）→ 历史回看（从磁盘重放所有轮次，默认折叠）。**一个项目下可以有多个会话；一个会话可以持续多轮交流；运行中的一轮也可以继续追加对话。** 界面按 `docs/ui-craft.md`（第二轮 + 2026-12-30 追加 §4①b / §6 第 12–14 条）重做：深色近单色表面、低饱和琥珀小标记、中性亮面主按钮、自托管 Geist Sans/Mono、272px 左栏、760px 居中内容列（见第 13 节）；权限档新增「只读查看」，模型由所选 agent 的列表决定（见第 4、6、12 节）。
 
-**一句话口径**：BATON 不设步数/时间预算、不做独立验证，测试由 Claude Code 自己跑，壳只展示它的输出；没有验证命令输入框、没有验证面板、没有「验证通过/未通过」结论、没有自动重试、没有 2 步计划卡。同一项目目录同一时刻只允许一个活跃 run（项目互斥保留）。
+**一句话口径**：LOOM 不设步数/时间预算、不做独立验证，测试由 Claude Code 自己跑，壳只展示它的输出；没有验证命令输入框、没有验证面板、没有「验证通过/未通过」结论、没有自动重试、没有 2 步计划卡。同一项目目录同一时刻只允许一个活跃 run（项目互斥保留）。
 
 ## 1. 准备（需要什么）
 
-- **Node.js 24 或更高版本**（`node --version` 能看到版本号即可）。**首次使用先在仓库根目录运行一次 `npm install`**：BATON 通过 `@anthropic-ai/claude-agent-sdk`（`query()`）驱动 Claude Code，需要 `node_modules` 里的 SDK 依赖（约 375 MB；`node_modules` 已加入 `.gitignore`，不会入库）。不需要 Docker，也不用改系统环境变量。
-- **本机已安装并登录 Claude Code**：命令行能运行 `claude`（BATON 会解析到真实的 `claude.exe` 并通过自己的 Windows spawn 层启动，不会直接启动 `.cmd` 垫片）。页面上 agent 会显示名称、版本和「可用/不可用」；不可用时选项会禁用并说明原因。
-- **可选配置 `.env`**：Claude Code 默认用自己已有的登录配置。如果要走自定义网关/模型，在仓库根目录放 `.env`，或放到 `%USERPROFILE%\.baton\.env`（已加入 `.gitignore`，不会入库）：
+- **Node.js 24 或更高版本**（`node --version` 能看到版本号即可）。**首次使用先在仓库根目录运行一次 `npm install`**：LOOM 通过 `@anthropic-ai/claude-agent-sdk`（`query()`）驱动 Claude Code，需要 `node_modules` 里的 SDK 依赖（约 375 MB；`node_modules` 已加入 `.gitignore`，不会入库）。不需要 Docker，也不用改系统环境变量。
+- **本机已安装并登录 Claude Code**：命令行能运行 `claude`（LOOM 会解析到真实的 `claude.exe` 并通过自己的 Windows spawn 层启动，不会直接启动 `.cmd` 垫片）。页面上 agent 会显示名称、版本和「可用/不可用」；不可用时选项会禁用并说明原因。
+- **可选配置 `.env`**：Claude Code 默认用自己已有的登录配置。如果要走自定义网关/模型，在仓库根目录放 `.env`，或放到 `%USERPROFILE%\.loom\.env`（已加入 `.gitignore`，不会入库）：
   ```ini
   ANTHROPIC_BASE_URL=http://127.0.0.1:3425
   ANTHROPIC_AUTH_TOKEN=你的真实令牌
   ANTHROPIC_MODEL=你的模型名
   # 也可写 ANTHROPIC_API_KEY=...（x-api-key 鉴权）或 ANTHROPIC_DEFAULT_SONNET_MODEL=...
   ```
-  模板见仓库根目录 `.env.example`（只含占位符）。优先级：仓库根 `.env` > `%USERPROFILE%\.baton\.env` > 当前进程环境变量。启动脚本只显示「读了哪些键」（键名），**不打印任何密钥或令牌**。
+  模板见仓库根目录 `.env.example`（只含占位符）。优先级：仓库根 `.env` > `%USERPROFILE%\.loom\.env` > 当前进程环境变量。启动脚本只显示「读了哪些键」（键名），**不打印任何密钥或令牌**。
 - 样例里 Python 任务需要本机有 `python`（Python 3 标准库即可）；`node-cart` 只需要 Node。
 
 ## 2. 双击入口
 
-1. 打开仓库目录，双击 `start-baton.cmd`（PowerShell 也可以用 `powershell -ExecutionPolicy Bypass -File .\start-baton.ps1`）。
+1. 打开仓库目录，双击 `start-loom.cmd`（PowerShell 也可以用 `powershell -ExecutionPolicy Bypass -File .\start-loom.ps1`）。
 2. 脚本会：
    - 可选读取 `.env`（只报键名）；
-   - 把 3 个样例复制到试用目录（默认 `%USERPROFILE%\baton-trial\`，不覆盖你已改过的副本；有 git 时会建一个 baseline 提交，这样结束后能看到 unified diff）；
-   - 启动本地壳服务：`node bin/baton.js serve --port 3717 --data-dir %USERPROFILE%\baton-trial\data`；
-   - 等 `/api/health` 就绪、检查 `/api/agents` 里 Claude Code 的可用性，然后自动打开浏览器 `http://127.0.0.1:3717`（如果 3717 已被另一个 BATON 占用，直接打开已有页面；被其他程序占用则自动换下一个空闲端口，并把地址打印在启动窗口里）。
+   - 把 3 个样例复制到试用目录（默认 `%USERPROFILE%\loom-trial\`，不覆盖你已改过的副本；有 git 时会建一个 baseline 提交，这样结束后能看到 unified diff）；
+   - 启动本地壳服务：`node bin/loom.js serve --port 3717 --data-dir %USERPROFILE%\loom-trial\data`；
+   - 等 `/api/health` 就绪、检查 `/api/agents` 里 Claude Code 的可用性，然后自动打开浏览器 `http://127.0.0.1:3717`（如果 3717 已被另一个 LOOM 占用，直接打开已有页面；被其他程序占用则自动换下一个空闲端口，并把地址打印在启动窗口里）。
 3. 命令行等价写法：
    ```bat
-   start-baton.cmd
-   start-baton.cmd --no-open
-   start-baton.cmd --port 3800
-   start-baton.cmd --prepare-only
+   start-loom.cmd
+   start-loom.cmd --no-open
+   start-loom.cmd --port 3800
+   start-loom.cmd --prepare-only
    ```
 4. 如果没找到 Node.js，窗口会提示安装地址；Claude Code 不可用时页面 agent 选项会变灰并说明原因（启动窗口也会打印）。
 
@@ -39,18 +39,18 @@
 
 - 首次打开还没有项目时，主页是居中空状态：图标 +「还没有项目」+ 一句引导 + 唯一主按钮「添加项目」；左侧栏也一直有次按钮「添加项目」（图标 + 文案，不再是裸字符）。
 - 点开后填：
-  - **本地目录路径**：例如 `%USERPROFILE%\baton-trial\py-slugify`（启动脚本自动准备的样例副本），或者你自己任意一个本地小仓库/空目录；可以直接粘贴资源管理器地址栏里的完整路径。
+  - **本地目录路径**：例如 `%USERPROFILE%\loom-trial\py-slugify`（启动脚本自动准备的样例副本），或者你自己任意一个本地小仓库/空目录；可以直接粘贴资源管理器地址栏里的完整路径。
   - **名称（可选）**：不填就用文件夹名。
 - 点「添加」：成功后左侧树里出现项目并自动选中、展开；右侧显示项目概览。重复添加同一目录不会建第二个项目（会内联提示已经添加过）；目录不存在/不是文件夹会在表单里用人话提示。
 - **左栏树形**（第二轮工艺化后，Orca 式深色）：
-  - 左栏 272px，`--bg-sidebar` 深底 + 右侧 1px 发丝边；品牌行 36px：20px 琥珀品牌点（两条白竖条）+ `BATON`，右侧 ghost sm「添加项目」；分组标题「项目」12/18 600 字距 .06em。
+  - 左栏 272px，`--bg-sidebar` 深底 + 右侧 1px 发丝边；品牌行 36px：20px 琥珀品牌点（两条白竖条）+ `LOOM`，右侧 ghost sm「添加项目」；分组标题「项目」12/18 600 字距 .06em。
   - 每个项目是一行（32px 高）：chevron 16 + folder 16 + 项目名（截断，tooltip 全名）；悬停或选中时右侧出现 ghost sm「新会话」（icon + 文案，带 tooltip）。选中项目用 `--bg-selected` 圆角填充。
   - **点项目名**：展开/折叠该项目下的会话列表并选中项目（右侧显示项目页）；展开状态记在浏览器 localStorage 里，下次打开保持；默认展开当前/最近项目。
   - 展开后缩进显示该项目下的**会话卡**（52px 两行）：第一行 6px 状态点（运行中 = 琥珀描边旋转环、已完成 = 绿、失败 = 红、已停止 = 灰）+ 标题 13.5/20 500 亮色截断（tooltip 全名）；第二行 `5 轮 · 11:52`（轮数 · 时间，12/18 meta）。当前会话 = `--bg-selected` 圆角填充 + 左侧 2px 琥珀细条；悬停轻微提亮；会话多时左栏可滚动（细滚动条）。
   - 无项目时左栏只保留品牌行 + 一个 64px 高虚线框「添加项目」；**未归属 / 旧原型** 不再常驻：只有真的存在未归属/旧版记录时，才在左栏底部显示一个弱化的入口「未归属记录（N）」，点开进入只读列表；没有记录时完全隐藏。
   - 运行中会话的状态点会自动刷新（轻量轮询 + 会话页 SSE 推送）；展开/折叠状态与上次选中的会话记在浏览器 localStorage 里，刷新后会回到上次打开的会话（找不到则回项目页）。
   - 项目行里同一目录可以建多个会话；不同会话彼此独立，但同一时刻同一项目只能有一个会话在跑（项目互斥）。
-- 启动脚本会在 `%USERPROFILE%\baton-trial\<样例名>` 放好 3 个样例副本（`py-slugify`、`node-cart`、`py-duration`，初始测试是失败的，这是故意的），清单也写在 `%USERPROFILE%\baton-trial\TRIAL-TASKS.txt`。
+- 启动脚本会在 `%USERPROFILE%\loom-trial\<样例名>` 放好 3 个样例副本（`py-slugify`、`node-cart`、`py-duration`，初始测试是失败的，这是故意的），清单也写在 `%USERPROFILE%\loom-trial\TRIAL-TASKS.txt`。
 
 ## 4. 项目页与新建会话
 
@@ -66,7 +66,7 @@
     - 默认权限档在文档与底层仍叫 `default`（`permissionProfiles` 原文保留在 agent/接口层），界面只展示人话档位；旧数据 `permission=default/full-access` 兼容不变。
 - **没有**预算输入、没有步数/时间、没有验证命令输入、没有计划卡。点主按钮「开始」。
 - 提交时按钮显示「正在启动…」，旁边有加载句；如果同一项目目录已经有会话在跑，会内联提示并给「打开正在运行的会话」按钮（同一个项目目录同一时刻只能有一个活跃 run，不同目录可以并行）。
-- 第一轮启动时 BATON 为会话生成一个 Claude 会话 id；这里**第一轮失败/没产生会话 id 的会话不能续聊**（底部输入框会禁用并说明），下一轮只能等第一轮成功后再发，或新建会话。
+- 第一轮启动时 LOOM 为会话生成一个 Claude 会话 id；这里**第一轮失败/没产生会话 id 的会话不能续聊**（底部输入框会禁用并说明），下一轮只能等第一轮成功后再发，或新建会话。
 
 ## 5. 会话页：连续时间线、运行中追加、默认折叠、停止
 
@@ -118,13 +118,13 @@
 
 ## 9. 样例任务（复制目标即可）
 
-3 个样例已在 `%USERPROFILE%\baton-trial\<名字>` 复制好（初始测试失败，属于预期；不要直接在仓库 `fixtures/` 上改）：
+3 个样例已在 `%USERPROFILE%\loom-trial\<名字>` 复制好（初始测试失败，属于预期；不要直接在仓库 `fixtures/` 上改）：
 
 | 样例 | 添加项目时的目录 | 目标（复制到「要完成什么」） |
 |---|---|---|
-| **py-slugify**（Python） | `%USERPROFILE%\baton-trial\py-slugify` | 实现 slugify.py 里的 slugify(text)，让 tests/ 里的测试全部通过。只改 slugify.py，不要修改测试，不要提交。 |
-| **node-cart**（Node） | `%USERPROFILE%\baton-trial\node-cart` | 实现 cart.js 里的 orderTotal(items, options)，让 node --test 全部通过。只改 cart.js，不要修改 test/ 或 package.json，不要提交。 |
-| **py-duration**（Python，较难） | `%USERPROFILE%\baton-trial\py-duration` | 实现 duration.py 里的 parse_duration(text)，让 tests/ 里的测试全部通过。只改 duration.py，不要修改测试，不要提交。 |
+| **py-slugify**（Python） | `%USERPROFILE%\loom-trial\py-slugify` | 实现 slugify.py 里的 slugify(text)，让 tests/ 里的测试全部通过。只改 slugify.py，不要修改测试，不要提交。 |
+| **node-cart**（Node） | `%USERPROFILE%\loom-trial\node-cart` | 实现 cart.js 里的 orderTotal(items, options)，让 node --test 全部通过。只改 cart.js，不要修改 test/ 或 package.json，不要提交。 |
+| **py-duration**（Python，较难） | `%USERPROFILE%\loom-trial\py-duration` | 实现 duration.py 里的 parse_duration(text)，让 tests/ 里的测试全部通过。只改 duration.py，不要修改测试，不要提交。 |
 
 续聊示例（同一会话底部输入）：`刚才你改了什么文件？用一句话回答。`
 
@@ -134,17 +134,17 @@
 
 ## 10. 怎么停、怎么重置
 
-- **停止服务**：在启动窗口按 **Ctrl+C**，或直接关闭该窗口。历史仍保存在数据目录 `%USERPROFILE%\baton-trial\data\`（`projects.json`、`sessions.json`、`runs/<runId>/`），下次启动还能在项目/会话树里点开重看。
-- **只清历史/项目列表/会话**：关闭 BATON 后删除 `%USERPROFILE%\baton-trial\data` 文件夹，再启动即可。
-- **全部恢复干净样例**：关闭 BATON 后删除整个 `%USERPROFILE%\baton-trial` 文件夹，再双击 `start-baton.cmd`，脚本会重新复制 3 个样例并建 git baseline。
-- **只重置某一个样例**：删除 `%USERPROFILE%\baton-trial\<样例名>` 后重新启动脚本，只会重新复制缺失的那个。
+- **停止服务**：在启动窗口按 **Ctrl+C**，或直接关闭该窗口。历史仍保存在数据目录 `%USERPROFILE%\loom-trial\data\`（`projects.json`、`sessions.json`、`runs/<runId>/`），下次启动还能在项目/会话树里点开重看。
+- **只清历史/项目列表/会话**：关闭 LOOM 后删除 `%USERPROFILE%\loom-trial\data` 文件夹，再启动即可。
+- **全部恢复干净样例**：关闭 LOOM 后删除整个 `%USERPROFILE%\loom-trial` 文件夹，再双击 `start-loom.cmd`，脚本会重新复制 3 个样例并建 git baseline。
+- **只重置某一个样例**：删除 `%USERPROFILE%\loom-trial\<样例名>` 后重新启动脚本，只会重新复制缺失的那个。
 
 ## 11. 常见问题
 
 | 现象 | 处理 |
 |---|---|
-| 双击后提示找不到 Node.js | 安装 Node.js 24+（https://nodejs.org/），重新打开窗口再双击 `start-baton.cmd` |
-| 页面打不开 / 端口被占用 | 启动窗口会打印实际地址（可能不是 3717，而是 3718 等）；被 BATON 自己占用时脚本会直接打开已有页面 |
+| 双击后提示找不到 Node.js | 安装 Node.js 24+（https://nodejs.org/），重新打开窗口再双击 `start-loom.cmd` |
+| 页面打不开 / 端口被占用 | 启动窗口会打印实际地址（可能不是 3717，而是 3718 等）；被 LOOM 自己占用时脚本会直接打开已有页面 |
 | 页面上 Claude Code 显示「不可用」并被禁用 | 确认本机装了 Claude Code 且命令行能运行 `claude`；需要自定义网关时按第 1 节配 `.env`；然后刷新页面 |
 | 点「开始」或「发送」提示这个项目已经有会话在跑 | 同一个项目目录同一时刻只能跑一轮；点内联错误里的「打开正在运行的会话」，或等它结束后再继续（不同项目目录可以并行） |
 | 底部「继续这个会话…」发送按钮是灰的 | 首轮还没成功（没有 Claude 会话 id，`SESSION_NOT_RESUMABLE`），这个会话不能续聊；等首轮成功或新建会话 |
@@ -153,18 +153,18 @@
 | 为什么只看到最终回复，过程去哪了 | 已结束的轮次默认折叠内部调用；点状态耗时行（「查看过程（N 步 · M 条命令 · K 个文件变更）」）即可展开完整过程、work run 分组、命令与输出、中间文本；再点收起。运行中的轮次默认展开 |
 | 某一轮显示「未完成」 | 该轮结果区有一句人话原因和 agent 输出、已产生的改动；看 agent 自己的命令输出后在本会话继续发下一轮，或新建会话 |
 | 历史里的会话/任务点开看不到实时 | 历史是从磁盘事件完整回放的；如果记录没有终态会显示「未完成/进行中」并说明可能服务被关闭或中断了 |
-| 想确认样例没被改坏 | 样例都在 `%USERPROFILE%\baton-trial\` 副本里，原始 `fixtures/` 未动；按第 10 节重置 |
+| 想确认样例没被改坏 | 样例都在 `%USERPROFILE%\loom-trial\` 副本里，原始 `fixtures/` 未动；按第 10 节重置 |
 
 ## 12. 已知限制与口径（如实）
 
-- **不是 OS 沙箱**：三个权限档都**不是**系统级沙箱。默认档 `default`（「可改文件并运行命令」）也会自动放行编辑和命令、不弹审批（CLI 无界面运行），描述里写明「不是 OS 沙箱，命令可触达项目目录之外」；`read-only`（「只读查看」）映射 SDK `permissionMode: 'default'` + `canUseTool` 只 allow 只读工具（Read/Grep/Glob/LS/NotebookRead 等），对 Edit/Write/MultiEdit/NotebookEdit/Bash/PowerShell/Task 等返回 `{behavior:'deny', message}`（不执行对应工具；实测于本机真实 SDK：Write/Bash 均被拒、目录无新文件、`permission_denials` 记录两条）；`full-access`（「完全访问（谨慎）」）映射 `bypassPermissions` 并跳过全部权限检查。BATON 只做事后事实留档（diff 文件清单 + `workspace.outside_changed`），**不拦截、不判失败**；BATON 自身不 commit/push/合并/部署。
+- **不是 OS 沙箱**：三个权限档都**不是**系统级沙箱。默认档 `default`（「可改文件并运行命令」）也会自动放行编辑和命令、不弹审批（CLI 无界面运行），描述里写明「不是 OS 沙箱，命令可触达项目目录之外」；`read-only`（「只读查看」）映射 SDK `permissionMode: 'default'` + `canUseTool` 只 allow 只读工具（Read/Grep/Glob/LS/NotebookRead 等），对 Edit/Write/MultiEdit/NotebookEdit/Bash/PowerShell/Task 等返回 `{behavior:'deny', message}`（不执行对应工具；实测于本机真实 SDK：Write/Bash 均被拒、目录无新文件、`permission_denials` 记录两条）；`full-access`（「完全访问（谨慎）」）映射 `bypassPermissions` 并跳过全部权限检查。LOOM 只做事后事实留档（diff 文件清单 + `workspace.outside_changed`），**不拦截、不判失败**；LOOM 自身不 commit/push/合并/部署。
 - **模型来源与记忆**：Claude adapter 在进程内缓存一次 `Query.supportedModels()` 探测结果（`/api/agents` 返回 `models:[{value, displayName, isDefault?}]`、`defaultModel`、`modelsSource: 'sdk'|'fallback'`；SDK 的 `default` 行归一为 `value:null, isDefault:true`，默认不传 `model`）；探测失败/超时回退内置清单（默认 + Sonnet/Opus/Haiku 别名）。`POST /api/projects/:id/sessions`、`POST /api/sessions/:id/turns` 接受 `model?`（宽松校验：非空字符串、≤100 字符；取消/缺省=继承会话或 agent 默认），`PATCH /api/sessions/:id` 支持 `{title?, model?}`（`model:null` 清回默认）；`sessions.json` 记 `session.model`，每轮 run 的 `meta.json` 记 `sessionModel`、`meta.agent.requestedModel`（请求值）与 `meta.agent.model`（init 后为实际模型）。本次实测本机 `supportedModels()` 返回 41 项（`modelsSource: 'sdk'`）。
 - **同项目同时只能一个活跃 run**：按规范化项目目录加锁（同项目/同会话同时只允许一个活跃 run），第二个会收到 409 `PROJECT_BUSY`（带 `activeRunId` 与 `activeSessionId`）并在页面提示；不同目录可以并行。服务重启后没跑到终态的 run 不占锁，历史里显示未完成/进行中。
-- **续聊靠 Claude Code 自己的会话上下文**：第 1 轮由 BATON 生成 Claude 会话 id 传给 SDK；成功后才写入会话记录；第 N 轮用 `resumeOf:{sessionId, parentRunId}` 走 SDK `resume` 并沿用会话权限档。首轮失败或没有 Claude 会话 id 的会话不能续聊（409 `SESSION_NOT_RESUMABLE`）。只有 Claude Code 一个 agent。
+- **续聊靠 Claude Code 自己的会话上下文**：第 1 轮由 LOOM 生成 Claude 会话 id 传给 SDK；成功后才写入会话记录；第 N 轮用 `resumeOf:{sessionId, parentRunId}` 走 SDK `resume` 并沿用会话权限档。首轮失败或没有 Claude 会话 id 的会话不能续聊（409 `SESSION_NOT_RESUMABLE`）。只有 Claude Code 一个 agent。
 - **运行中追加 = 同一个 query()**：追加消息推入同一会话打开着的 prompt 流（不设 `priority:'now'`，不打断当前轮），CLI 在下一个模型/工具间隙消费并纳入同一轮（单个 RESULT、`num_turns` 递增）；收到 result 且待发队列为空时关闭输入流结束 query。同一会话仍不能并行两个 query，项目互斥不变。未送达的排队消息在停止时记 `cancelled`；已送达的保留。`queued`/`sending`/`failed` 等中间态主要在输入区 tray 体现，落盘的 `user.message` 事件以 `queued`/`delivered`/`cancelled` 为主，历史回放只把 `delivered` 渲染进时间线。
 - **排队区（tray）是本地 UI 状态**：输入中、发送失败、停止后暂停的卡片保存在当前浏览器会话内存里（切换会话保留在内存 Map；刷新页面会丢），不会写进事件日志；已送达/已取消的消息事件在事件日志与 run 摘要 `userMessages[]` 里可回放。旧日志没有 `user.message` 事件时按单条 goal 正常回放。
 - **没有计划卡、没有预算、没有自动重试、没有独立验证/复跑验证**：这些都是旧原型的退役功能；页面里也没有验证命令输入。
-- **agent 输出是 agent 自报的**：每轮结果区显示的是 Claude Code 自己的命令退出码与输出，BATON 不重新跑测试、不判定 PASS/FAIL，也不美化或隐藏输出；超长输出按头 8 KiB + 尾 2 KiB 截断并标注省略字节数。
+- **agent 输出是 agent 自报的**：每轮结果区显示的是 Claude Code 自己的命令退出码与输出，LOOM 不重新跑测试、不判定 PASS/FAIL，也不美化或隐藏输出；超长输出按头 8 KiB + 尾 2 KiB 截断并标注省略字节数。
 - **非 git 目录没有 unified diff**：目录本身是 git 仓库、或位于某个 git 仓库内时按该仓库生成 unified diff；目录不在任何 git 仓库内时（例如纯临时目录），只有文件清单（修改/新增/删除）与 sha256 哈希记录；导出 patch 得到的也是这份清单文本，不能直接 `git apply`。
 - **旧原型记录只读**：旧 v0 事件词的任务标「旧原型」，只展示基本信息，不做时间线/命令输出回放，不迁移日志。
 - **单次运行不归会话**：旧式 `POST /api/runs`（以及旧版「任务」）保留兼容，但没有会话归属；左侧树只显示会话。会话每轮仍复用 `/api/runs/:id*`（events/SSE/cancel/patch/actions）。
@@ -178,8 +178,8 @@
 状态：已完成 `docs/ui-craft.md`（第二轮定稿，深色默认）的 §1–§7 可落地项（不改流程、数据模型、路由、事件；零新依赖）。设计 token 定义在 `src/web/public/styles.css` 顶部 `:root`：近黑分层表面 `--bg-app #0B0C0E` / `--bg-sidebar #101113` / `--bg-surface #15161A` / `--bg-surface-2 #1B1D21` / `--bg-raised #1E2024`、发丝边 `--border #222429`、三级文字 `--text #ECEDEF` / `--text-2 #A9ACB3` / `--text-muted #858992`（自定稿 #7C8088 微调，保证在浮层/队列卡底上仍 ≥ 4.5:1）、低饱和琥珀 `--accent #D08A4B`（仅品牌点、运行 spinner、焦点环、当前会话 2px 细条、排队 pill）、中性亮面主按钮 `--btn-primary-bg #E9E9EC` + 深字 `#141518`、语义色四套（success / warn / danger / stopped）与 diff 增删 token；字阶固定 6 档（display 20/28、title 18/26、section 15/22、body 15/24、body-sm 13/20、meta 12/18、mono 13/21）；圆角只用 4/6/8/12 与点/圆按钮的 full；动效 120/180ms `cubic-bezier(.2,.8,.2,1)` 且 `prefers-reduced-motion` 全关。亮色（v0.1）只按 `docs/ui-craft.md` §2.2 登记映射，不启用；组件全部消费语义 token。
 - **字体**：自托管 Geist Sans + Geist Mono Latin variable woff2（`src/web/public/geist-latin-wght-normal.woff2` 29.8 KB、`geist-mono-latin-wght-normal.woff2` 23.4 KB，合计约 53 KB < 160 KB；`OFL.txt` 随包；`@font-face` 本地加载、`font-display: swap`，不走 CDN）；中文回退 `"PingFang SC", "Microsoft YaHei UI", "Noto Sans SC"`，`font-synthesis-weight: none`；字重只用 400 / 500 / 600。
 - **图标**：`index.html` 顶部内联 SVG symbol sprite，统一 `stroke-width: 1.5`、`stroke: currentColor`、round cap/join、`fill: none`；只有 16 与 20 两档（chevron 一律 16；空态图标圈内 20）；新增 `i-folder-open` / `i-file` / `i-diff` / `i-chevron-up`；品牌点是 20px 琥珀圆角 5 + 两条白竖条（CSS 绘制，不再用紫色四点）。
-- **左栏 272px**：品牌行（品牌点 + `BATON` + ghost「添加项目」）→ 分组标题「项目」→ 项目行 32px（chevron 16 + folder + 名称截断 + 悬停/选中显「新会话」）→ 会话卡 52px 两行（6px 状态点 + 标题截断；次行 `N 轮 · 时间`）；当前会话 = `--bg-selected` 圆角填充 + 左 2px 琥珀细条；无项目时 64px 虚线框「添加项目」。
-- **空态**：无项目/项目无会话均为图标圈 44px（`--bg-surface-2` + 发丝边 + 20px 琥珀图标）+ 20/28 标题 + 一句人话引导；无项目空态块宽 380、在主区水平居中且垂直光学中心约 43–44%；开发说明（`%USERPROFILE%\.baton-trial…`）已删除。
+- **左栏 272px**：品牌行（品牌点 + `LOOM` + ghost「添加项目」）→ 分组标题「项目」→ 项目行 32px（chevron 16 + folder + 名称截断 + 悬停/选中显「新会话」）→ 会话卡 52px 两行（6px 状态点 + 标题截断；次行 `N 轮 · 时间`）；当前会话 = `--bg-selected` 圆角填充 + 左 2px 琥珀细条；无项目时 64px 虚线框「添加项目」。
+- **空态**：无项目/项目无会话均为图标圈 44px（`--bg-surface-2` + 发丝边 + 20px 琥珀图标）+ 20/28 标题 + 一句人话引导；无项目空态块宽 380、在主区水平居中且垂直光学中心约 43–44%；开发说明（`%USERPROFILE%\.loom-trial…`）已删除。
 - **项目页 / 新建会话**：760px 居中内容列；项目名 20/28、路径 mono 截断 + 复制、配置 chips、唯一主按钮「新建会话」；新建会话首屏只有标题 + 目录行 + 大气 composer（目标 + 底部工具行：agent chip / 模型选择器 / 右「开始」）+ 示例 chips + 一行紧凑摘要（`Claude Code · 可改文件并运行命令 · 模型名 ›`）；点摘要才展开紧凑配置浮层（宽 340、行高 36、选中 `--bg-selected` + ✓、`完全访问（谨慎）` 收在二级折叠并带一行风险提示）；不再有平铺的「高级」大卡。
 - **会话页**：顶栏 56（返回 + 面包屑 `项目 / 会话标题` + 导出 patch + ⋯ 详情，滚动后出现 1px 底边）；标题块 18/26 两行 clamp + 就地编辑；摘要行 `Claude Code · N 轮 · 时间`（不放状态 badge）；内容列 760px 居中（1440 左右留白相等）；轮块连续文档流无白卡，发丝线分隔；用户消息右对齐气泡（max 560、radius 12、`--bg-surface-2`）下方右对齐时间 caption；**折叠状态行在回答上方**（`第 N 轮 · 已完成 · 工作了 X · 无改动/改动 N 个文件 · 命令 N 条` + 右 `查看过程 (N 步 · M 条命令)`，0 值省略；失败轮整行 `--danger-text` 写人话原因）；agent 回复无气泡 15/24，Markdown 标题/列表/表格/引用/行内代码/代码块成套；点开过程面板显示 `运行记录 run_… · 成功/失败`、work run 折叠组、**命令默认折叠**（单行等宽命令 + 成功/失败 chip，展开看输出块）；本轮改动卡从首个 `@@` 起显示 diff（隐藏 `diff --git/index/---/+++`），行号 36px + 符号槽 + 整行增删底色 + 卡脚只留「复制 patch」。
 - **Composer + tray + 运行中状态条**：运行中状态条 36px sticky（左 2px 琥珀条 + 14px 旋转环 + `运行中 · 第 N 轮 · 工作了 0:42` + 排队数 + 中性次按钮「停止」）；tray 在 composer 上方同宽 760，限高 220、默认最多 2 卡，失败卡/暂停卡仅 2px 左语义边不整卡铺色，每卡 1 个图标主操作（立即发送/重试）+ hover/聚焦才显的「⋯」菜单（编辑/删除），「展开全部」「清空队列」收进头行 ⋯ 菜单；composer 大圆角 16（第三轮）、`--bg-surface`、`--border-strong` 发丝边、无框 textarea 15/24（min-height 64，新建页 72；空闲占位「继续说点什么…」/ 新建「要完成什么？」，运行中「这一轮还在跑，可以接着说（消息先排队）」）、底部工具行 36px 左右分布：左 agent chip（h32）+ 模型选择器（`模型名 ▾`）+ 会话页权限只读 chip / 运行中模式 chip，右 `↵` 提示 + 32px 圆形发送按钮（中性亮面）。**底栏不遮挡**：会话视图 = 固定顶栏 + 独立滚动区 `#session-scroll` + 底部 dock（非覆盖），滚到底时最后内容底距 composer 顶 ≥ 24px（实测 48–64px）；脱离跟随时仅在 composer 右上角外侧出现 28px 圆形「回到最新」按钮（旧版压在内容上的「跳到底部」大胶囊已移除）。

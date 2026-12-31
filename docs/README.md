@@ -1,6 +1,6 @@
 # docs/ 文档入口与单一事实源
 
-本目录是 BATON 文档的唯一入口。同一结论只允许有一个权威位置；其他地方只能链接，不能复制。
+本目录是 LOOM 文档的唯一入口。同一结论只允许有一个权威位置；其他地方只能链接，不能复制。
 
 > 历史归档中 BATON 为 LOOM 的曾用名；`docs/discovery/` 与 `experiments/**` 内历史正文保留原 BATON 字样不改。
 
@@ -35,7 +35,7 @@ PRD 现状（2026-12-29）：`docs/prd.md` 为现行唯一权威 PRD（C1 单一
 | `docs/discovery/scout-c1-demand.md` | scout | C1 需求验证（20 条真实工作流） |
 | `docs/discovery/owner-trial-kit.md` | product | 老板试用包：试用说明、观察表、最小体验交互清单（试用材料，不替代活文档） |
 | `docs/discovery/workspace-shell-proposal.md` | product | 信息架构修订提案：任务表单 → 项目/工作区工作台壳（待老板确认；确认后落进活文档） |
-| `docs/discovery/experience-detail-benchmark.md` | product | 体验细节对照表：Orca / T3 Code 用户可见做法 → BATON 采纳与否与文案（已落进 experience.md / prd.md） |
+| `docs/discovery/experience-detail-benchmark.md` | product | 体验细节对照表：Orca / T3 Code 用户可见做法 → LOOM 采纳与否与文案（已落进 experience.md / prd.md） |
 
 ## 冲突处理
 

@@ -5,9 +5,9 @@
 
 ## 构型与构建
 
-- Rust 薄壳（Tauri `2.13.1`，wry `0.58.2`，系统 WebView2 `159.0.4402.78`）：启动时选空闲端口、`spawn` Node sidecar（`node bin/baton.js serve --provider scripted --port <port> --data-dir %TEMP%/baton-tauri-measure-data`），等端口就绪后在 `WebviewUrl::External` 打开 `http://127.0.0.1:<port>/`（现有 BATON Web UI）；退出/窗口销毁时 kill sidecar（`src-tauri/src/main.rs`）。`--ready-file` 在 WebView2 `PageLoadEvent::Finished` 时写就绪标记（含 epoch ms、sidecar 就绪耗时、pid）。
-- 构建：`cargo build --release`（Rust 1.101.0、MSVC BuildTools 14.44、rsproxy 镜像），产物 `experiments/tauri-measure/src-tauri/target/release/baton-tauri-measure.exe`（**6.87 MB**）。**未做 NSIS 安装包**：`bundle.active=false`，测量版以 portable exe 形式运行（需要本机 Node 24；若要做成便携目录需另带 `node.exe`，见体积）。首次全量依赖编译约数分钟，增量重建 ~10s。构建成功后 20 次启动全部清理干净（exe + sidecar pid 树均退出，`cleanupOk=true`）。
-- 说明：为做 1k 事件延迟探针，壳仅在设置 `BATON_TAURI_CDP_PORT` 时给 WebView2 附加 `--remote-debugging-port=<port>`（测量用；默认不开启）。sidecar 可用 `BATON_TAURI_SCRIPT` 指向测量用 scripted 脚本。
+- Rust 薄壳（Tauri `2.13.1`，wry `0.58.2`，系统 WebView2 `159.0.4402.78`）：启动时选空闲端口、`spawn` Node sidecar（`node bin/loom.js serve --provider scripted --port <port> --data-dir %TEMP%/loom-tauri-measure-data`），等端口就绪后在 `WebviewUrl::External` 打开 `http://127.0.0.1:<port>/`（现有 LOOM Web UI）；退出/窗口销毁时 kill sidecar（`src-tauri/src/main.rs`）。`--ready-file` 在 WebView2 `PageLoadEvent::Finished` 时写就绪标记（含 epoch ms、sidecar 就绪耗时、pid）。
+- 构建：`cargo build --release`（Rust 1.101.0、MSVC BuildTools 14.44、rsproxy 镜像），产物 `experiments/tauri-measure/src-tauri/target/release/loom-tauri-measure.exe`（**6.87 MB**）。**未做 NSIS 安装包**：`bundle.active=false`，测量版以 portable exe 形式运行（需要本机 Node 24；若要做成便携目录需另带 `node.exe`，见体积）。首次全量依赖编译约数分钟，增量重建 ~10s。构建成功后 20 次启动全部清理干净（exe + sidecar pid 树均退出，`cleanupOk=true`）。
+- 说明：为做 1k 事件延迟探针，壳仅在设置 `LOOM_TAURI_CDP_PORT` 时给 WebView2 附加 `--remote-debugging-port=<port>`（测量用；默认不开启）。sidecar 可用 `LOOM_TAURI_SCRIPT` 指向测量用 scripted 脚本。
 
 ## 测量结果与预算对照（本机：Windows 11 10.0.26300、Ryzen 7 9800X3D 16 逻辑核、Node 24.22.3）
 

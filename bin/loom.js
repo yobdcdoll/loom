@@ -1,15 +1,15 @@
 #!/usr/bin/env node
 /**
- * BATON CLI (thin shell, ADR v3)
+ * LOOM CLI (thin shell, ADR v3)
  *
- *   baton run --goal "<goal>" --dir <project-dir> [options]
- *   baton projects add --dir <project-dir> [--name <name>] [--agent claude-code]
- *   baton projects list
- *   baton replay --file <events.jsonl> [--json]
- *   baton action --run <runId> --type <export_patch|accept_diff|mark_done> [options]
- *   baton actions --run <runId> [--json]
- *   baton serve [--port 3717] [--host 127.0.0.1] [--data-dir .baton]
- *   baton --help
+ *   loom run --goal "<goal>" --dir <project-dir> [options]
+ *   loom projects add --dir <project-dir> [--name <name>] [--agent claude-code]
+ *   loom projects list
+ *   loom replay --file <events.jsonl> [--json]
+ *   loom action --run <runId> --type <export_patch|accept_diff|mark_done> [options]
+ *   loom actions --run <runId> [--json]
+ *   loom serve [--port 3717] [--host 127.0.0.1] [--data-dir .loom]
+ *   loom --help
  *
  * Exit codes for `run`: 0 = succeeded, 1 = other terminal states (failed /
  * cancelled), 2 = usage or startup error.
@@ -18,7 +18,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
-import { runTask, DEFAULT_DATA_DIR } from '../src/runner.js';
+import { runTask, DEFAULT_DATA_DIR, resolveDefaultDataDir } from '../src/runner.js';
 import { readEvents } from '../src/events.js';
 import { replayEvents } from '../src/replay.js';
 import { createCallbackTransport, createNdjsonStreamTransport } from '../src/transport.js';
@@ -27,10 +27,10 @@ import { startWebServer } from '../src/web/server.js';
 import { addProject, listProjects, ProjectStoreError } from '../src/projects.js';
 import { getAgent, DEFAULT_AGENT_ID } from '../src/agents/index.js';
 
-const USAGE = `BATON CLI (thin shell)
+const USAGE = `LOOM CLI (thin shell)
 
 Usage:
-  baton run --goal "<goal>" --dir <project-dir> [options]
+  loom run --goal "<goal>" --dir <project-dir> [options]
     --goal <text>             Task goal (required)
     --dir <path>              Project directory (required); agent cwd
     --agent <id>              Agent adapter id [default: ${DEFAULT_AGENT_ID}]
@@ -39,22 +39,22 @@ Usage:
     --resume <sessionId>      Continue a previous agent session (new run)
     --parent-run-id <id>      Optional parent run id
     --origin <tag>            Run origin tag (default: cli)
-    --data-dir <path>         Local data directory for runs/<runId>/ [default: .baton]
+    --data-dir <path>         Local data directory for runs/<runId>/ [default: .loom]
     --transport <mode>        human | ndjson (NDJSON events on stdout) [default: human]
     --json                    Print only a single JSON result object
 
-  baton projects add --dir <project-dir> [--name <name>] [--agent <id>] [--data-dir <path>] [--json]
-  baton projects list [--data-dir <path>] [--json]
+  loom projects add --dir <project-dir> [--name <name>] [--agent <id>] [--data-dir <path>] [--json]
+  loom projects list [--data-dir <path>] [--json]
 
-  baton replay --file <events.jsonl> [--json]
+  loom replay --file <events.jsonl> [--json]
     (reads both current logs and legacy prototype v0 logs; legacy logs print legacy: true)
 
-  baton action --run <runId> --type <${ACTION_TYPES.join('|')}>
+  loom action --run <runId> --type <${ACTION_TYPES.join('|')}>
                [--payload '<json>' | --payload-file <file> | --note '<text>']
-               [--actor user] [--data-dir .baton] [--json]
-  baton actions --run <runId> [--data-dir .baton] [--json]
+               [--actor user] [--data-dir .loom] [--json]
+  loom actions --run <runId> [--data-dir .loom] [--json]
 
-  baton serve [--port 3717] [--host 127.0.0.1] [--data-dir .baton]
+  loom serve [--port 3717] [--host 127.0.0.1] [--data-dir .loom]
 `;
 
 function parseArgs(argv) {
@@ -264,7 +264,7 @@ async function cmdRun(argv) {
   const parentRunId = typeof args['parent-run-id'] === 'string' ? args['parent-run-id'] : null;
   const origin = typeof args.origin === 'string' && args.origin ? args.origin : 'cli';
   const model = typeof args.model === 'string' ? args.model : undefined;
-  const dataDir = typeof args['data-dir'] === 'string' ? args['data-dir'] : DEFAULT_DATA_DIR;
+  const dataDir = typeof args['data-dir'] === 'string' ? args['data-dir'] : resolveDefaultDataDir();
   const transportMode = typeof args.transport === 'string' ? args.transport : 'human';
   if (!['human', 'ndjson'].includes(transportMode)) {
     throw new UsageError(`--transport must be "human" or "ndjson" (got ${transportMode})`);
@@ -294,7 +294,7 @@ async function cmdRun(argv) {
 
   try {
     if (!jsonOutput && transportMode === 'human') {
-      process.stdout.write(`baton run  agent=${agentId}  permission=${permission}  dir=${dir}\n`);
+      process.stdout.write(`loom run  agent=${agentId}  permission=${permission}  dir=${dir}\n`);
     }
     const result = await runTask({
       goal: args.goal,
@@ -353,7 +353,7 @@ function cmdReplay(argv) {
 function cmdProjects(argv) {
   const [sub, ...rest] = argv;
   const args = parseArgs(typeof sub === 'string' ? rest : argv);
-  const dataDir = typeof args['data-dir'] === 'string' ? args['data-dir'] : DEFAULT_DATA_DIR;
+  const dataDir = typeof args['data-dir'] === 'string' ? args['data-dir'] : resolveDefaultDataDir();
   const jsonOutput = args.json === true;
 
   if (sub === 'add') {
@@ -412,7 +412,7 @@ async function cmdAction(argv) {
   if (!ACTION_TYPES.includes(args.type)) {
     throw new UsageError(`unknown action type "${args.type}" (allowed: ${ACTION_TYPES.join(', ')})`);
   }
-  const dataDir = typeof args['data-dir'] === 'string' ? args['data-dir'] : DEFAULT_DATA_DIR;
+  const dataDir = typeof args['data-dir'] === 'string' ? args['data-dir'] : resolveDefaultDataDir();
   const actor = typeof args.actor === 'string' && args.actor ? args.actor : 'user';
   const payload = loadActionPayloadFromArgs(args);
   const jsonOutput = args.json === true;
@@ -442,7 +442,7 @@ async function cmdAction(argv) {
 function cmdActions(argv) {
   const args = parseArgs(argv);
   if (typeof args.run !== 'string' || args.run === '') throw new UsageError('actions requires --run <runId>');
-  const dataDir = typeof args['data-dir'] === 'string' ? args['data-dir'] : DEFAULT_DATA_DIR;
+  const dataDir = typeof args['data-dir'] === 'string' ? args['data-dir'] : resolveDefaultDataDir();
   let records;
   try {
     records = readActions({ dataDir, runId: args.run });
@@ -465,11 +465,11 @@ async function cmdServe(argv) {
   const args = parseArgs(argv);
   const port = args.port !== undefined ? parseIntegerFlag(args.port, 'port', { min: 0 }) : 3717;
   const host = typeof args.host === 'string' && args.host ? args.host : '127.0.0.1';
-  const dataDir = typeof args['data-dir'] === 'string' ? args['data-dir'] : DEFAULT_DATA_DIR;
+  const dataDir = typeof args['data-dir'] === 'string' ? args['data-dir'] : resolveDefaultDataDir();
 
   const srv = await startWebServer({ host, port, dataDir });
 
-  process.stdout.write(`BATON web UI: ${srv.url}\n`);
+  process.stdout.write(`LOOM web UI: ${srv.url}\n`);
   process.stdout.write(`data dir:     ${path.resolve(dataDir)}\n`);
   process.stdout.write(`agent:        ${DEFAULT_AGENT_ID}\n`);
   process.stdout.write('Press Ctrl+C to stop.\n');
