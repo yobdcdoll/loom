@@ -37,8 +37,20 @@ import path from 'node:path';
 export const SESSIONS_FILE_NAME = 'sessions.json';
 export const SESSIONS_STORE_VERSION = 1;
 const LOCK_FILE_NAME = 'sessions.json.lock';
-const DEFAULT_LOCK_TIMEOUT_MS = 5000;
-const STALE_LOCK_MS = 30_000;
+export const DEFAULT_LOCK_TIMEOUT_MS = 5000;
+export const STALE_LOCK_MS = 30_000;
+// Bounded backoff between lock-acquisition attempts (issue #29).
+const LOCK_RETRY_BASE_MS = 15;
+const LOCK_RETRY_MAX_MS = 60;
+const LOCK_RETRY_JITTER_MS = 10;
+// Consecutive "lock vanished between open and stat" retries before yielding to
+// the backoff sleep; protects against a pathological fs implementation that
+// keeps reporting ENOENT/removal while never letting 'wx' succeed.
+const MAX_IMMEDIATE_RETRIES = 8;
+// Owner line written into the lock file: `<pid> <timestamp> <random token>`.
+// Older/foreign content (e.g. "stale") has no token and is treated as
+// unowned-but-expirable: it can still be reaped once stale.
+const LOCK_TOKEN_FIELD_INDEX = 2;
 const MAX_TITLE_LENGTH = 200;
 const SESSION_ID_RE = /^ses_[A-Za-z0-9_-]+$/;
 const DEFAULT_AGENT = 'claude-code';
@@ -109,60 +121,204 @@ function sleepSync(ms) {
 }
 
 /**
+ * Codes that mean "the lock could not be created right now because someone
+ * else (or the OS) is holding/removing it", NOT "this filesystem refused the
+ * write permanently".
+ *
+ * Windows lock behaviour (issue #29):
+ * - `openSync(file, 'wx')` normally fails with `EEXIST` when the lock exists,
+ *   but when the file is in the Windows "delete pending" state (unlinked while
+ *   another handle/antivirus scanner still has it open) or is briefly held by
+ *   a scanner, `CreateFile` can fail with `EPERM`, `EACCES` or `EBUSY` instead.
+ * - `rmSync`/`unlinkSync` on a file with an open handle fails with `EPERM` /
+ *   `EBUSY`, so release must close its fd first and tolerate failures.
+ * - These are transient contention signals and are retried with bounded
+ *   backoff until `timeoutMs`; any other error (ENOENT, EROFS, EMFILE, ...) is
+ *   reported immediately as SESSION_STORE_WRITE_FAILED.
+ */
+function isLockContentionError(err) {
+  const code = err?.code;
+  return code === 'EEXIST' || code === 'EPERM' || code === 'EACCES' || code === 'EBUSY';
+}
+
+function lockContentOwnedBy(raw, token) {
+  if (typeof raw !== 'string' || typeof token !== 'string' || token === '') return false;
+  const firstLine = raw.split(/\r?\n/, 1)[0].trim();
+  if (firstLine === '') return false;
+  const parts = firstLine.split(/\s+/);
+  return parts.length > LOCK_TOKEN_FIELD_INDEX && parts[LOCK_TOKEN_FIELD_INDEX] === token;
+}
+
+/**
+ * Reap a lock file only when it is *confirmed* stale. Returns true when the
+ * caller should retry `openSync` immediately (the lock vanished or was
+ * removed), false when it must back off and try again later.
+ *
+ * Safety against TOCTOU: between `stat` and `rmSync` another waiter could have
+ * reaped the stale lock and created a fresh one. We therefore stat, read the
+ * content, then re-stat/re-read and only delete when the lock is still stale
+ * (same mtime/size/content). A fresh replacement has a new mtime and a new
+ * owner token, so it is never deleted.
+ */
+function tryRemoveStaleLock(fsImpl, file, staleLockMs, now) {
+  let stat;
+  try {
+    stat = fsImpl.statSync(file);
+  } catch (err) {
+    if (err?.code === 'ENOENT') return true;
+    // Windows: stat can transiently fail while delete is pending / scanner holds it.
+    return false;
+  }
+  if (now() - stat.mtimeMs <= staleLockMs) return false;
+  let observed;
+  try {
+    observed = fsImpl.readFileSync(file, 'utf8');
+  } catch (err) {
+    if (err?.code === 'ENOENT') return true;
+    return false;
+  }
+  let again;
+  try {
+    again = fsImpl.statSync(file);
+  } catch (err) {
+    if (err?.code === 'ENOENT') return true;
+    return false;
+  }
+  if (now() - again.mtimeMs <= staleLockMs) return false;
+  if (again.mtimeMs !== stat.mtimeMs || again.size !== stat.size) return false;
+  let current;
+  try {
+    current = fsImpl.readFileSync(file, 'utf8');
+  } catch (err) {
+    if (err?.code === 'ENOENT') return true;
+    return false;
+  }
+  if (current !== observed) return false;
+  try {
+    // maxRetries/retryDelay apply to recursive removes; non-recursive unlink
+    // here is retried by the surrounding acquisition loop.
+    fsImpl.rmSync(file, { force: true, maxRetries: 5, retryDelay: 10 });
+  } catch (err) {
+    if (err?.code === 'ENOENT') return true;
+    // Windows: deleting a file another handle still has open yields EPERM/EBUSY.
+    return false;
+  }
+  return true;
+}
+
+/**
+ * Release a lock we created, but only if it is still ours (owner token match).
+ * If our lock was reaped as stale while we were stalled and a new owner
+ * acquired it, the content differs and we leave the new lock alone.
+ * ENOENT and transient Windows unlink errors are ignored: a leftover lock is
+ * recovered by the stale-lock timeout instead of masking the caller result.
+ */
+function releaseOwnedLock(fsImpl, file, token) {
+  let raw = null;
+  try {
+    raw = fsImpl.readFileSync(file, 'utf8');
+  } catch (err) {
+    if (err?.code === 'ENOENT') return;
+    // Read failed (e.g. scanner holding the file); fall through to best-effort unlink.
+  }
+  if (raw !== null && !lockContentOwnedBy(raw, token)) return;
+  try {
+    fsImpl.rmSync(file, { force: true, maxRetries: 5, retryDelay: 10 });
+  } catch {
+    /* leave for stale-lock recovery */
+  }
+}
+
+function lockTimeoutError(timeoutMs, lastOpenError) {
+  if (lastOpenError?.code === 'EEXIST') {
+    return makeError(
+      'SESSION_STORE_LOCKED',
+      `timed out waiting for sessions store lock after ${timeoutMs}ms`,
+    );
+  }
+  // Persistent EPERM/EACCES/EBUSY while creating the lock is a real write
+  // failure on that path (e.g. permission denied), not lock contention.
+  const detail = lastOpenError?.message ?? String(lastOpenError);
+  return makeError('SESSION_STORE_WRITE_FAILED', `cannot acquire sessions lock: ${detail}`);
+}
+
+/**
  * Cross-process exclusive lock around a read-modify-write of sessions.json.
  * Synchronous because the store API is synchronous. A lock file older than
- * STALE_LOCK_MS is considered abandoned and removed.
+ * STALE_LOCK_MS is considered abandoned and removed (only after re-confirming
+ * it is still stale and unchanged). The lock file holds
+ * `<pid> <timestamp> <owner token>`; release only removes our own lock.
+ *
+ * `options.fsImpl`, `options.now`, `options.sleep`, `options.token` exist for
+ * deterministic tests (issue #29); production callers use the defaults.
  */
-function withStoreLock(dataDir, fn, { timeoutMs = DEFAULT_LOCK_TIMEOUT_MS } = {}) {
-  fs.mkdirSync(path.resolve(dataDir), { recursive: true });
+export function withStoreLock(dataDir, fn, options = {}) {
+  const {
+    timeoutMs = DEFAULT_LOCK_TIMEOUT_MS,
+    staleLockMs = STALE_LOCK_MS,
+    fsImpl = fs,
+    now = () => Date.now(),
+    sleep = sleepSync,
+    token = crypto.randomBytes(8).toString('hex'),
+  } = options;
+  fsImpl.mkdirSync(path.resolve(dataDir), { recursive: true });
   const file = lockPath(dataDir);
-  const started = Date.now();
+  const started = now();
+  const ownerLine = `${process.pid} ${now()} ${token}\n`;
   let fd = null;
+  let attempt = 0;
+  let immediate = 0;
+  let lastOpenError = null;
   for (;;) {
     try {
-      fd = fs.openSync(file, 'wx');
+      fd = fsImpl.openSync(file, 'wx');
       break;
     } catch (err) {
-      if (!err || err.code !== 'EEXIST') {
+      if (!isLockContentionError(err)) {
         throw makeError('SESSION_STORE_WRITE_FAILED', `cannot acquire sessions lock: ${err?.message ?? String(err)}`);
       }
-      try {
-        const stat = fs.statSync(file);
-        if (Date.now() - stat.mtimeMs > STALE_LOCK_MS) {
-          fs.rmSync(file, { force: true });
-          continue;
-        }
-      } catch {
-        // Lock disappeared between checks; retry immediately.
+      lastOpenError = err;
+      const vanished = tryRemoveStaleLock(fsImpl, file, staleLockMs, now);
+      if (now() - started > timeoutMs) {
+        throw lockTimeoutError(timeoutMs, lastOpenError);
+      }
+      if (vanished && immediate < MAX_IMMEDIATE_RETRIES) {
+        immediate += 1;
         continue;
       }
-      if (Date.now() - started > timeoutMs) {
-        throw makeError(
-          'SESSION_STORE_LOCKED',
-          `timed out waiting for sessions store lock after ${timeoutMs}ms`,
-        );
-      }
-      sleepSync(15);
+      immediate = 0;
+      attempt += 1;
+      const backoff = Math.min(LOCK_RETRY_MAX_MS, LOCK_RETRY_BASE_MS * 2 ** Math.min(attempt - 1, 3));
+      sleep(backoff + Math.floor(Math.random() * LOCK_RETRY_JITTER_MS));
     }
   }
   try {
-    fs.writeSync(fd, `${process.pid} ${Date.now()}\n`);
-  } catch {
-    /* lock content is diagnostic only */
+    fsImpl.writeSync(fd, ownerLine);
+  } catch (err) {
+    try {
+      fsImpl.closeSync(fd);
+    } catch {
+      /* ignore */
+    }
+    fd = null;
+    try {
+      fsImpl.rmSync(file, { force: true, maxRetries: 5, retryDelay: 10 });
+    } catch {
+      /* ignore */
+    }
+    throw makeError('SESSION_STORE_WRITE_FAILED', `cannot write sessions lock owner: ${err?.message ?? String(err)}`);
   }
   try {
     return fn();
   } finally {
-    try {
-      fs.closeSync(fd);
-    } catch {
-      /* ignore */
+    if (fd !== null) {
+      try {
+        fsImpl.closeSync(fd);
+      } catch {
+        /* ignore */
+      }
     }
-    try {
-      fs.rmSync(file, { force: true });
-    } catch {
-      /* ignore */
-    }
+    releaseOwnedLock(fsImpl, file, token);
   }
 }
 
