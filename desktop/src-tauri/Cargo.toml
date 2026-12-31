@@ -1,6 +1,6 @@
 [package]
 name = "loom-desktop"
-version = "0.0.19"
+version = "0.0.20"
 edition = "2021"
 description = "LOOM desktop shell — Tauri 2 thin shell + bundled Node sidecar"
 
