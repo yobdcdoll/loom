@@ -15,7 +15,9 @@
  * - One dialog per process at a time (in-flight lock -> 409 PICKER_BUSY).
  * - The call is bounded by a timeout (default 300s, LOOM_PICK_DIR_TIMEOUT_MS);
  *   on timeout the whole process tree is killed and the request fails with
- *   504 PICKER_TIMEOUT.
+ *   504 PICKER_TIMEOUT. Windows uses `taskkill /PID <pid> /T /F`; on POSIX the
+ *   picker is spawned detached as its own process-group leader and the group
+ *   (`-pid`) is signalled with SIGKILL so grandchildren die too.
  * - Tests inject a fake picker with LOOM_PICK_DIR_SCRIPT (a Node script run by
  *   the current Node binary) or LOOM_PICK_DIR_CMD (an executable), so no real
  *   window is shown and no real powershell process is spawned.
@@ -294,7 +296,7 @@ function resolveInjectedCommand(env) {
   return null;
 }
 
-function killProcessTree(child, { platform, spawnImpl }) {
+export function killProcessTree(child, { platform = process.platform, spawnImpl, useProcessGroup = platform !== 'win32' } = {}) {
   return new Promise((resolve) => {
     if (!child || child.exitCode !== null || child.signalCode !== null || !child.pid) {
       resolve();
@@ -332,6 +334,16 @@ function killProcessTree(child, { platform, spawnImpl }) {
         finish();
       }
       return;
+    }
+    // POSIX: the picker is spawned detached as its own process-group leader, so
+    // -pid signals the whole tree (picker + grandchildren). Fall back to the
+    // direct child when the group is already gone or was not detached.
+    if (useProcessGroup) {
+      try {
+        process.kill(-child.pid, 'SIGKILL');
+      } catch {
+        /* group already gone */
+      }
     }
     try {
       child.kill('SIGKILL');
@@ -398,10 +410,12 @@ export function createDirectoryPicker({
       else delete childEnv.LOOM_PICK_INITIAL_DIR;
 
       let child;
+      const useProcessGroup = platform !== 'win32';
       try {
         child = spawnImpl(spec.command, spec.args, {
           shell: false,
           windowsHide: true,
+          detached: useProcessGroup,
           stdio: ['ignore', 'pipe', 'pipe'],
           env: childEnv,
         });
@@ -431,7 +445,7 @@ export function createDirectoryPicker({
       entry.cancel = () => {
         if (closed || finished) return;
         cancelled = true;
-        killProcessTree(child, { platform, spawnImpl }).catch(() => {});
+        killProcessTree(child, { platform, spawnImpl, useProcessGroup }).catch(() => {});
       };
 
       child.stdout?.on('data', pushOut);
@@ -469,7 +483,7 @@ export function createDirectoryPicker({
 
       timer = setTimeout(() => {
         timedOut = true;
-        killProcessTree(child, { platform, spawnImpl }).catch(() => {});
+        killProcessTree(child, { platform, spawnImpl, useProcessGroup }).catch(() => {});
         // Safety net: if the OS never reports the close event, still settle.
         setTimeout(() => {
           if (!closed) {
