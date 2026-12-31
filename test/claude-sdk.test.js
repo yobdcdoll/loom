@@ -345,11 +345,11 @@ test('sdkPermissionConfig + createPermissionHandler: default auto-allows & recor
 
   // Descriptions remain honest: non-sandbox.
   assert.equal(sdkAdapter.permissionProfiles.default.isSandbox, false);
-  assert.match(sdkAdapter.permissionProfiles.default.description, /不是 OS 沙箱|项目目录之外/);
-  assert.equal(sdkAdapter.permissionProfiles.default.label, '可改文件并运行命令');
-  assert.equal(sdkAdapter.permissionProfiles['read-only'].label, '只读查看');
+  assert.match(sdkAdapter.permissionProfiles.default.description, /not an OS sandbox|outside the project directory/);
+  assert.equal(sdkAdapter.permissionProfiles.default.label, 'Edit files and run commands');
+  assert.equal(sdkAdapter.permissionProfiles['read-only'].label, 'Read-only');
   assert.equal(sdkAdapter.permissionProfiles['read-only'].isSandbox, false);
-  assert.equal(sdkAdapter.permissionProfiles['full-access'].label, '完全访问（谨慎）');
+  assert.equal(sdkAdapter.permissionProfiles['full-access'].label, 'Full access (use with care)');
   assert.equal(sdkAdapter.permissionProfiles['full-access'].isSandbox, false);
 });
 
@@ -369,7 +369,7 @@ test('read-only permission: sdkPermissionConfig + canUseTool allows reads, denie
   for (const tool of ['Edit', 'Write', 'MultiEdit', 'NotebookEdit', 'Bash', 'PowerShell', 'Task']) {
     const res = await canUseTool(tool, { file_path: 'a.txt', command: 'rm -rf /' }, {});
     assert.equal(res.behavior, 'deny', `${tool} should be denied in read-only`);
-    assert.match(res.message, /只读查看/);
+    assert.match(res.message, /Read-only/);
   }
   assert.equal(activities.length, 12);
   assert.ok(activities.filter((a) => a.detail.decision === 'deny').every((a) => a.detail.readOnly === true));
@@ -390,7 +390,7 @@ test('model list: normalizeModels shapes SDK default/aliases; listModels sdk pat
   ]);
   // No default row -> default option prepended.
   const noDefault = normalizeModels([{ value: 'sonnet', displayName: 'Sonnet' }]);
-  assert.deepEqual(noDefault[0], { value: null, displayName: '默认模型', isDefault: true });
+  assert.deepEqual(noDefault[0], { value: null, displayName: 'Default model', isDefault: true });
   assert.equal(normalizeModels([]), null);
   assert.equal(normalizeModels(null), null);
 

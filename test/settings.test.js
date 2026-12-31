@@ -26,7 +26,7 @@ async function startServer(t, { dataDir, openDataDir } = {}) {
     permissionProfiles: {
       default: { id: 'default', label: '可改文件并运行命令', description: 'd', isSandbox: false },
     },
-    models: [{ value: null, displayName: '默认模型', isDefault: true }],
+    models: [{ value: null, displayName: 'Default model', isDefault: true }],
     detect: () => ({ available: true, version: '9.9.9' }),
   };
   const registry = {

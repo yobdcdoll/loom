@@ -599,7 +599,7 @@ test('GET /api/agents: models from adapter.listModels (sdk source) and fallback 
   assert.equal(sdkAgent.defaultModel, null);
   const fb = byId.get('other-agent');
   assert.equal(fb.modelsSource, 'fallback');
-  assert.deepEqual(fb.models, [{ value: null, displayName: '默认模型', isDefault: true }]);
+  assert.deepEqual(fb.models, [{ value: null, displayName: 'Default model', isDefault: true }]);
   assert.equal(fb.defaultModel, null);
 });
 

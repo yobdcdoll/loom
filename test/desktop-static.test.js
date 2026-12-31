@@ -69,7 +69,7 @@ test('desktop icon + error page carry LOOM branding (no BATON)', () => {
   assert.equal(ico.readUInt16LE(2), 1);
   assert.ok(ico.readUInt16LE(4) >= 5, 'ico has multiple sizes');
   const errPage = read('desktop/src-tauri/frontend/index.html');
-  assert.match(errPage, /LOOM 无法启动/);
+  assert.match(errPage, /LOOM could not start/);
   assert.doesNotMatch(errPage, /BATON/i);
 });
 

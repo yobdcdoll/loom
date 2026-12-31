@@ -26,10 +26,10 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 
 export const DEFAULT_PICK_TIMEOUT_MS = 300_000;
-export const PICKER_BUSY_MESSAGE = '文件夹选择窗口已打开，请先完成或取消它';
-export const PICKER_FAILED_MESSAGE = '无法打开系统文件夹窗口，可改用手动输入';
-export const PICKER_TIMEOUT_MESSAGE = '系统文件夹选择窗口超时未响应，请重试，或改用手动输入';
-export const PICKER_UNSUPPORTED_MESSAGE = '当前系统不支持系统文件夹选择窗口，可改用手动输入路径';
+export const PICKER_BUSY_MESSAGE = 'A folder picker window is already open; finish or cancel it first';
+export const PICKER_FAILED_MESSAGE = 'Could not open the system folder picker; enter the path manually instead';
+export const PICKER_TIMEOUT_MESSAGE = 'The system folder picker timed out; try again or enter the path manually';
+export const PICKER_UNSUPPORTED_MESSAGE = 'The system folder picker is not supported on this platform; enter the path manually';
 
 const MAX_STDOUT_BYTES = 64 * 1024;
 const MAX_STDERR_BYTES = 16 * 1024;
@@ -139,8 +139,8 @@ public static class LoomFolderPicker
             dialog.GetOptions(out options);
             options |= FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM | FOS_PATHMUSTEXIST | FOS_NOCHANGEDIR;
             dialog.SetOptions(options);
-            dialog.SetTitle("选择项目文件夹");
-            dialog.SetOkButtonLabel("选择文件夹");
+            dialog.SetTitle("Select project folder");
+            dialog.SetOkButtonLabel("Select folder");
             if (!string.IsNullOrEmpty(initialDir))
             {
                 try
@@ -193,7 +193,7 @@ public static class LoomFolderPicker
   try {
     Add-Type -AssemblyName System.Windows.Forms -ErrorAction Stop
     $dlg = New-Object System.Windows.Forms.FolderBrowserDialog
-    $dlg.Description = '选择项目文件夹'
+    $dlg.Description = 'Select project folder'
     $dlg.ShowNewFolderButton = $true
     if ($initial -and (Test-Path -LiteralPath $initial -PathType Container)) {
       $dlg.SelectedPath = $initial

@@ -89,7 +89,7 @@ test('capabilities and permission profiles match the ADR §5 two-tier mapping (v
     assert.ok(profile.description.length > 0);
     // Claude Code's profiles are NOT an OS sandbox (--allowedTools includes Bash).
     assert.equal(profile.isSandbox, false);
-    assert.ok(profile.description.includes('非 OS 沙箱') || profile.description.includes('不限制命令触达范围') || profile.description.includes('跳过全部权限检查'));
+    assert.ok(profile.description.includes('not an OS sandbox') || profile.description.includes('command reach is not restricted') || profile.description.includes('Skips all permission checks'));
   }
   assert.deepEqual([...permissionProfiles.default.args], [
     '--permission-prompts',

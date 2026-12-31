@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -66,56 +66,56 @@
     </svg>
 
     <div class="shell">
-      <aside class="sidebar" aria-label="项目与工作区">
+      <aside class="sidebar" aria-label="Projects and workspaces">
         <div class="brand">
-          <div class="brand-id" title="LOOM — 一个项目多个会话，一个会话可以一直聊下去">
+          <div class="brand-id" title="LOOM — one project, many sessions, one session you can keep talking in">
             <span class="brand-mark" aria-hidden="true"></span>
             <h1>LOOM</h1>
           </div>
-          <button id="add-project-toggle" type="button" class="ghost sm side-action" aria-haspopup="dialog" aria-controls="add-project-dialog" title="添加项目">
+          <button id="add-project-toggle" type="button" class="ghost sm side-action" aria-haspopup="dialog" aria-controls="add-project-dialog" title="Add project">
             <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-plus"></use></svg>
-            <span>添加项目</span>
+            <span>Add project</span>
           </button>
         </div>
 
         <div class="side-head">
-          <h2>项目</h2>
+          <h2>Projects</h2>
         </div>
 
-        <nav class="project-nav" aria-label="项目与会话树">
+        <nav class="project-nav" aria-label="Project and session tree">
           <ul id="project-list" class="project-list project-tree"></ul>
         </nav>
 
         <div class="sidebar-foot">
           <button id="unassigned-btn" type="button" class="side-item unassigned-item" hidden>
             <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-archive"></use></svg>
-            <span class="p-name">未归属记录</span>
+            <span class="p-name">Unassigned runs</span>
             <span id="unassigned-count" class="count"></span>
           </button>
-          <button id="settings-btn" type="button" class="side-item settings-item" aria-haspopup="dialog" aria-controls="settings-dialog" title="设置" aria-label="设置">
+          <button id="settings-btn" type="button" class="side-item settings-item" aria-haspopup="dialog" aria-controls="settings-dialog" title="Settings" aria-label="Settings">
             <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-gear"></use></svg>
-            <span class="p-name">设置</span>
+            <span class="p-name">Settings</span>
           </button>
         </div>
       </aside>
 
       <main class="main" id="main">
-        <!-- 无项目空状态 -->
+        <!-- No-projects empty state -->
         <section id="view-no-project" class="view empty-view" hidden>
           <div class="empty-state">
             <div class="empty-icon" aria-hidden="true">
               <svg class="icon icon-lg" aria-hidden="true" focusable="false"><use href="#i-folder-plus"></use></svg>
             </div>
-            <h2>还没有项目</h2>
-            <p class="empty-lead">添加一个本地代码目录，我会记住它。</p>
+            <h2>No projects yet</h2>
+            <p class="empty-lead">Add a local code directory and I'll remember it.</p>
             <button id="empty-add-project" type="button" class="primary">
               <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-plus"></use></svg>
-              <span class="btn-label">添加项目</span>
+              <span class="btn-label">Add project</span>
             </button>
           </div>
         </section>
 
-        <!-- 项目页 -->
+        <!-- Project page -->
         <section id="view-project" class="view project-view" hidden>
           <div class="page-col">
             <header class="project-head">
@@ -123,18 +123,18 @@
                 <h2 id="project-name"></h2>
                 <div class="project-path-row">
                   <span id="project-dir" class="path project-path mono" title=""></span>
-                  <button id="project-path-copy" type="button" class="icon-btn sm" aria-label="复制项目路径" title="复制项目路径">
+                  <button id="project-path-copy" type="button" class="icon-btn sm" aria-label="Copy project path" title="Copy project path">
                     <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-copy"></use></svg>
                   </button>
                 </div>
               </div>
               <button id="overview-new-session-btn" type="button" class="primary">
                 <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-message-square-plus"></use></svg>
-                <span class="btn-label">新建会话</span>
+                <span class="btn-label">New session</span>
               </button>
             </header>
 
-            <div class="project-chips" aria-label="项目默认配置">
+            <div class="project-chips" aria-label="Project defaults">
               <span class="meta-chip" id="project-agent-chip">
                 <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-loom"></use></svg>
                 <span id="overview-agent"></span>
@@ -152,56 +152,56 @@
                   <svg class="icon icon-lg" aria-hidden="true" focusable="false"><use href="#i-message-square"></use></svg>
                 </div>
                 <p id="project-empty-overline" class="overline"></p>
-                <h3>这个项目还没有会话</h3>
-                <p class="empty-lead">说一件事，让 agent 开始干活。</p>
+                <h3>This project has no sessions yet</h3>
+                <p class="empty-lead">Say what you want done and let the agent get to work.</p>
               </div>
               <div id="project-started-state" class="started-state" hidden>
-                <h3>开始新的一轮</h3>
-                <p class="empty-lead">从左侧点一个会话继续，或者新建会话交给 agent。</p>
+                <h3>Start a new turn</h3>
+                <p class="empty-lead">Pick a session on the left to continue, or start a new session for the agent.</p>
               </div>
-              <p class="section-label">试试这些目标</p>
-              <div id="overview-samples" class="sample-row" aria-label="示例目标"></div>
+              <p class="section-label">Try one of these goals</p>
+              <div id="overview-samples" class="sample-row" aria-label="Example goals"></div>
             </section>
 
             <section id="legacy-runs-box" class="card" hidden>
-              <h3>单独运行（未归入会话）</h3>
-              <p class="sub-note">旧版「任务」或直接调用接口创建的单个 run，不属于任何会话；点开仍可看历史回放。</p>
+              <h3>Standalone runs (not part of a session)</h3>
+              <p class="sub-note">Single runs from legacy "tasks" or direct API calls; they do not belong to any session, but you can still open them to view their history.</p>
               <ul id="legacy-runs-list" class="session-list"></ul>
             </section>
           </div>
         </section>
 
-        <!-- 新建会话 -->
+        <!-- New session -->
         <section id="view-new-session" class="view view-new-session" hidden>
           <div id="new-session-scroll" class="new-session-scroll">
             <div class="page-col">
               <div class="page-topbar">
-                <button id="back-from-new" class="icon-btn sm" type="button" aria-label="返回项目" title="返回项目">
+                <button id="back-from-new" class="icon-btn sm" type="button" aria-label="Back to project" title="Back to project">
                   <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-left"></use></svg>
                 </button>
-                <span class="crumb" id="new-session-crumb">项目</span>
+                <span class="crumb" id="new-session-crumb">Project</span>
               </div>
               <header class="project-head compact new-session-head">
                 <div class="project-title">
-                  <h2 id="new-session-title">新建会话</h2>
+                  <h2 id="new-session-title">New session</h2>
                   <div class="project-path-row">
                     <span id="new-session-dir" class="muted small path mono" title=""></span>
                   </div>
                 </div>
               </header>
-              <div id="goal-samples" class="sample-row new-session-samples" aria-label="示例目标"></div>
+              <div id="goal-samples" class="sample-row new-session-samples" aria-label="Example goals"></div>
             </div>
           </div>
 
           <div id="new-session-dock" class="new-session-dock">
             <div class="dock-inner new-session-dock-inner">
-              <section id="new-session-composer" class="composer new-session-composer" aria-label="新建会话">
+              <section id="new-session-composer" class="composer new-session-composer" aria-label="New session">
                 <form id="run-form" novalidate>
-                  <label class="sr-only" for="goal">要完成什么</label>
+                  <label class="sr-only" for="goal">What do you want to accomplish</label>
                   <textarea
                     id="goal"
                     rows="2"
-                    placeholder="要完成什么？"
+                    placeholder="What do you want to accomplish?"
                     required
                   ></textarea>
                   <p id="form-error" class="error" role="alert" hidden></p>
@@ -214,7 +214,7 @@
                         class="agent-chip chip-btn"
                         aria-haspopup="dialog"
                         aria-expanded="false"
-                        title="选择 agent 与权限"
+                        title="Choose agent and permission"
                       >
                         <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-loom"></use></svg>
                         <span id="new-agent-chip-name">Claude Code</span>
@@ -226,9 +226,9 @@
                         class="model-trigger"
                         aria-haspopup="menu"
                         aria-expanded="false"
-                        title="选择模型"
+                        title="Choose model"
                       >
-                        <span id="model-trigger-new-name">默认模型</span>
+                        <span id="model-trigger-new-name">Default model</span>
                         <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron-down"></use></svg>
                       </button>
                       <button
@@ -237,16 +237,16 @@
                         class="permission-chip permission-chip-btn"
                         aria-haspopup="dialog"
                         aria-expanded="false"
-                        title="选择权限"
+                        title="Choose permission"
                       >
-                        <span id="new-permission-chip-name">可改文件并运行命令</span>
+                        <span id="new-permission-chip-name">Edit files and run commands</span>
                       </button>
                     </div>
                     <div class="composer-buttons">
                       <p id="form-status" class="form-status" role="status" hidden></p>
                       <button id="primary-btn" type="submit" class="primary composer-start">
                         <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-send"></use></svg>
-                        <span class="btn-label">开始</span>
+                        <span class="btn-label">Start</span>
                       </button>
                     </div>
                   </div>
@@ -261,37 +261,37 @@
                   aria-haspopup="dialog"
                   aria-expanded="false"
                   aria-controls="config-panel"
-                  title="agent、权限与模型"
+                  title="Agent, permission and model"
                 >
-                  <span id="config-summary-text" class="config-summary-text">Claude Code · 可改文件并运行命令 · 默认模型</span>
+                  <span id="config-summary-text" class="config-summary-text">Claude Code · Edit files and run commands · Default model</span>
                   <svg class="icon config-summary-chevron" aria-hidden="true" focusable="false"><use href="#i-chevron-right"></use></svg>
                 </button>
-                <div id="config-panel" class="config-panel" role="dialog" aria-label="agent 与权限" hidden>
+                <div id="config-panel" class="config-panel" role="dialog" aria-label="Agent and permission" hidden>
                   <div class="config-section">
                     <p class="config-label">Agent</p>
                     <div id="agent-list" class="config-option-list" role="radiogroup" aria-label="agent"></div>
                   </div>
                   <div class="config-section">
-                    <p class="config-label">权限</p>
-                    <div id="permission-list" class="config-option-list" role="radiogroup" aria-label="权限"></div>
+                    <p class="config-label">Permission</p>
+                    <div id="permission-list" class="config-option-list" role="radiogroup" aria-label="Permission"></div>
                     <div id="advanced-permissions"></div>
                     <p id="permission-risk-note" class="risk-note" role="status" hidden></p>
                   </div>
-                  <p class="config-foot">模型在输入框底部选择；切换 agent 会重置模型列表。</p>
+                  <p class="config-foot">Choose the model at the bottom of the composer; switching agents resets the model list.</p>
                 </div>
               </div>
             </div>
           </div>
         </section>
 
-        <!-- 会话视图（多轮连续时间线） -->
+        <!-- Session view (continuous multi-turn timeline) -->
         <section id="view-session" class="view view-session" hidden>
           <header class="session-topbar" id="session-topbar">
             <div class="session-topbar-row">
-              <button id="back-from-session" class="icon-btn sm" type="button" aria-label="返回项目" title="返回项目">
+              <button id="back-from-session" class="icon-btn sm" type="button" aria-label="Back to project" title="Back to project">
                 <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-left"></use></svg>
               </button>
-              <nav class="crumbs" aria-label="面包屑">
+              <nav class="crumbs" aria-label="Breadcrumb">
                 <span id="session-project-name" class="crumb"></span>
                 <span class="crumb-sep" aria-hidden="true">/</span>
                 <span id="session-crumb-title" class="crumb-current"></span>
@@ -299,22 +299,22 @@
               <div class="session-actions">
                 <button id="session-export-btn" type="button" class="secondary sm" hidden>
                   <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-download"></use></svg>
-                  <span class="btn-label">导出 patch</span>
+                  <span class="btn-label">Export patch</span>
                 </button>
                 <details class="menu" id="session-more">
-                  <summary class="icon-btn sm" aria-label="会话详情" title="会话详情">
+                  <summary class="icon-btn sm" aria-label="Session details" title="Session details">
                     <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-more-horizontal"></use></svg>
                   </summary>
                   <div class="menu-panel menu-panel-details">
                     <div class="menu-head">
-                      <p class="menu-title">会话详情</p>
-                      <button type="button" class="icon-btn sm menu-close" data-close-menu aria-label="关闭" title="关闭">
+                      <p class="menu-title">Session details</p>
+                      <button type="button" class="icon-btn sm menu-close" data-close-menu aria-label="Close" title="Close">
                         <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"></use></svg>
                       </button>
                     </div>
                     <dl class="menu-list">
                       <div>
-                        <dt>目录</dt>
+                        <dt>Directory</dt>
                         <dd id="session-detail-dir" class="mono path"></dd>
                       </div>
                       <div>
@@ -322,22 +322,22 @@
                         <dd id="session-detail-agent"></dd>
                       </div>
                       <div>
-                        <dt>权限</dt>
+                        <dt>Permission</dt>
                         <dd id="session-detail-permission"></dd>
                       </div>
                       <div>
-                        <dt>会话 id</dt>
+                        <dt>Session ID</dt>
                         <dd id="session-detail-id" class="mono"></dd>
                       </div>
                     </dl>
                     <div class="menu-foot">
-                      <button id="session-copy-dir-btn" type="button" class="ghost sm" title="复制项目路径">
+                      <button id="session-copy-dir-btn" type="button" class="ghost sm" title="Copy project path">
                         <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-copy"></use></svg>
-                        <span class="copy-label">复制路径</span>
+                        <span class="copy-label">Copy path</span>
                       </button>
-                      <button id="session-settings-btn" type="button" class="ghost sm" title="设置">
+                      <button id="session-settings-btn" type="button" class="ghost sm" title="Settings">
                         <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-gear"></use></svg>
-                        <span>设置</span>
+                        <span>Settings</span>
                       </button>
                     </div>
                   </div>
@@ -351,17 +351,17 @@
               <header class="session-head">
                 <div class="session-title-line">
                   <h2 id="session-title-text" class="session-title-text" title=""></h2>
-                  <input id="session-title-input" class="session-title-input" type="text" maxlength="200" readonly aria-label="会话标题" hidden />
-                  <button id="session-title-edit" type="button" class="icon-btn sm title-edit-btn" aria-label="改标题" title="改标题">
+                  <input id="session-title-input" class="session-title-input" type="text" maxlength="200" readonly aria-label="Session title" hidden />
+                  <button id="session-title-edit" type="button" class="icon-btn sm title-edit-btn" aria-label="Rename" title="Rename">
                     <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-pencil"></use></svg>
                   </button>
                   <button id="session-title-save" type="button" class="primary sm" hidden>
                     <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"></use></svg>
-                    <span>保存</span>
+                    <span>Save</span>
                   </button>
                   <button id="session-title-cancel" type="button" class="ghost sm" hidden>
                     <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"></use></svg>
-                    <span>取消</span>
+                    <span>Cancel</span>
                   </button>
                 </div>
                 <div class="session-summary-row">
@@ -378,17 +378,17 @@
               <div id="session-running-bar" class="running-bar" hidden>
                 <span class="running-bar-main">
                   <span class="spinner" aria-hidden="true"></span>
-                  <span id="session-running-text">运行中</span>
+                  <span id="session-running-text">Running</span>
                   <span id="session-queue-count" class="running-queue"></span>
                 </span>
                 <button id="session-stop-btn" type="button" class="secondary sm danger" hidden>
                   <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-stop"></use></svg>
-                  <span class="btn-label">停止</span>
+                  <span class="btn-label">Stop</span>
                 </button>
               </div>
 
               <div id="session-turns" class="session-turns" aria-live="polite">
-                <p id="session-turns-empty" class="sr-only">正在读取会话…</p>
+                <p id="session-turns-empty" class="sr-only">Loading session…</p>
               </div>
             </div>
           </div>
@@ -399,14 +399,14 @@
                 <div class="queue-head">
                   <span id="queue-status" class="queue-status"></span>
                   <span class="queue-head-actions">
-                    <button id="queue-resume-btn" type="button" class="secondary sm" hidden>恢复发送</button>
+                    <button id="queue-resume-btn" type="button" class="secondary sm" hidden>Resume sending</button>
                     <details class="menu queue-menu" id="queue-menu">
-                      <summary class="icon-btn sm" aria-label="队列操作" title="队列操作">
+                      <summary class="icon-btn sm" aria-label="Queue actions" title="Queue actions">
                         <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-more-horizontal"></use></svg>
                       </summary>
                       <div class="menu-panel menu-panel-compact">
-                        <button id="queue-toggle-btn" type="button" class="menu-item" hidden>展开全部</button>
-                        <button id="queue-clear-btn" type="button" class="menu-item danger">清空队列</button>
+                        <button id="queue-toggle-btn" type="button" class="menu-item" hidden>Show all</button>
+                        <button id="queue-clear-btn" type="button" class="menu-item danger">Clear queue</button>
                       </div>
                     </details>
                   </span>
@@ -414,13 +414,13 @@
                 <ul id="queue-list" class="queue-list"></ul>
               </div>
               <div class="composer-wrap">
-                <button id="jump-latest-btn" type="button" class="jump-latest" hidden title="回到最新" aria-label="回到最新">
+                <button id="jump-latest-btn" type="button" class="jump-latest" hidden title="Back to latest" aria-label="Back to latest">
                   <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-down"></use></svg>
                 </button>
-                <section class="composer session-composer" id="session-composer" aria-label="继续会话">
+                <section class="composer session-composer" id="session-composer" aria-label="Continue session">
                   <form id="turn-form" novalidate>
-                    <label class="sr-only" for="turn-goal">继续这个会话</label>
-                    <textarea id="turn-goal" rows="1" placeholder="继续说点什么…"></textarea>
+                    <label class="sr-only" for="turn-goal">Continue this session</label>
+                    <textarea id="turn-goal" rows="1" placeholder="Say something more…"></textarea>
                     <p id="turn-error" class="error" role="alert" hidden></p>
                     <div class="composer-toolbar">
                       <div class="composer-left">
@@ -434,9 +434,9 @@
                           class="model-trigger"
                           aria-haspopup="menu"
                           aria-expanded="false"
-                          title="选择这一轮用的模型（下一轮生效）"
+                          title="Choose the model for this turn (takes effect next turn)"
                         >
-                          <span id="model-trigger-session-name">默认模型</span>
+                          <span id="model-trigger-session-name">Default model</span>
                           <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron-down"></use></svg>
                         </button>
                         <span class="permission-chip" id="composer-permission-chip" title=""></span>
@@ -445,7 +445,7 @@
                       <p id="turn-hint" class="sr-only"></p>
                       <div class="composer-buttons">
                         <kbd class="send-hint" aria-hidden="true">↵</kbd>
-                        <button id="turn-send-btn" type="submit" class="send-circle" aria-label="发送" title="发送">
+                        <button id="turn-send-btn" type="submit" class="send-circle" aria-label="Send" title="Send">
                           <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-send"></use></svg>
                         </button>
                       </div>
@@ -457,27 +457,27 @@
           </div>
         </section>
 
-        <!-- 单次运行视图（互斥提示跳转 / 未归属） -->
+        <!-- Single-run view (exclusive notice redirect / unassigned) -->
         <section id="view-run" class="view" hidden>
           <div class="page-col">
             <div class="run-top">
               <div class="page-topbar">
-                <button id="back-from-run" class="icon-btn sm" aria-label="返回项目" title="返回项目">
+                <button id="back-from-run" class="icon-btn sm" aria-label="Back to project" title="Back to project">
                   <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-left"></use></svg>
                 </button>
-                <span class="crumb" id="run-back-label">项目</span>
+                <span class="crumb" id="run-back-label">Project</span>
               </div>
               <div class="run-head">
                 <div class="run-title">
-                  <h2 id="run-goal">任务</h2>
+                  <h2 id="run-goal">Task</h2>
                   <p id="run-meta" class="muted small path mono" title=""></p>
                 </div>
                 <div class="run-controls">
-                  <span id="legacy-badge" class="badge legacy" hidden>旧版记录</span>
-                  <span id="run-status" class="status">进行中</span>
+                  <span id="legacy-badge" class="badge legacy" hidden>Legacy record</span>
+                  <span id="run-status" class="status">In progress</span>
                   <button id="stop-btn" type="button" class="secondary sm danger" hidden>
                     <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-stop"></use></svg>
-                    <span class="btn-label">停止</span>
+                    <span class="btn-label">Stop</span>
                   </button>
                 </div>
               </div>
@@ -490,54 +490,54 @@
               <p id="result-meta" class="result-meta" title=""></p>
               <p id="result-reason" class="result-reason" hidden></p>
               <details id="error-detail" class="tech-detail" hidden>
-                <summary>技术详情</summary>
+                <summary>Technical details</summary>
                 <pre id="error-detail-text"></pre>
               </details>
               <p id="outside-note" class="outside-note" role="note" hidden></p>
               <div id="result-actions" class="result-actions"></div>
               <p id="action-note" class="action-note" role="status" hidden></p>
               <div id="actions-box" class="actions-box" hidden>
-                <h4>操作记录</h4>
+                <h4>Action log</h4>
                 <ul id="actions-list" class="actions-list"></ul>
               </div>
               <div id="result-text-box" class="result-text-box" hidden>
-                <h4>agent 的回复</h4>
+                <h4>Agent reply</h4>
                 <div id="result-text" class="result-text md-body"></div>
               </div>
               <div id="diff-box" class="sub-box diff-box" hidden>
-                <h4 id="diff-title">改动的文件</h4>
+                <h4 id="diff-title">Changed files</h4>
                 <p id="diff-note" class="sub-note" hidden></p>
                 <ul id="diff-files" class="file-list"></ul>
               </div>
               <div id="commands-box" class="sub-box commands-box" hidden>
-                <h4>agent 自己跑的命令 / 测试输出</h4>
+                <h4>Commands the agent ran / test output</h4>
                 <p class="sub-note">
-                  以下是 agent 自报的命令与输出，不是 LOOM 的独立判定；只展示 agent 自己报告的命令与输出。
+                  These are the commands and output reported by the agent itself, not an independent LOOM verdict; only commands and output the agent reported are shown.
                 </p>
                 <ul id="commands-list" class="commands-list"></ul>
               </div>
             </section>
 
             <section id="live-box" class="card live-box">
-              <h3 id="timeline-title">过程时间线</h3>
+              <h3 id="timeline-title">Process timeline</h3>
               <ol id="timeline" class="timeline" aria-live="polite"></ol>
-              <p id="timeline-empty" class="muted small timeline-empty">正在连接 agent 输出…</p>
+              <p id="timeline-empty" class="muted small timeline-empty">Connecting to agent output…</p>
             </section>
           </div>
         </section>
 
-        <!-- 未归属 / 旧版记录 -->
+        <!-- Unassigned / legacy records -->
         <section id="view-unassigned" class="view" hidden>
           <div class="page-col">
             <header class="project-head">
               <div class="project-title">
-                <h2>未归属记录</h2>
-                <p class="muted small">没有匹配到已添加项目的历史任务；旧版记录只读展示基本信息。</p>
+                <h2>Unassigned runs</h2>
+                <p class="muted small">Historical tasks that did not match any added project; legacy records show basic info read-only.</p>
               </div>
             </header>
             <section class="card">
               <ul id="unassigned-list" class="session-list"></ul>
-              <p id="unassigned-empty" class="muted small" hidden>还没有未归属的记录。</p>
+              <p id="unassigned-empty" class="muted small" hidden>No unassigned records yet.</p>
             </section>
           </div>
         </section>
@@ -546,16 +546,16 @@
     <dialog id="add-project-dialog" class="modal add-project-dialog" role="dialog" aria-modal="true" aria-labelledby="add-project-title">
       <form id="add-project-form" class="modal-form" novalidate>
         <div class="modal-head">
-          <h2 id="add-project-title" class="modal-title">添加项目</h2>
-          <button id="add-project-close" type="button" class="icon-btn sm" aria-label="关闭" title="关闭">
+          <h2 id="add-project-title" class="modal-title">Add project</h2>
+          <button id="add-project-close" type="button" class="icon-btn sm" aria-label="Close" title="Close">
             <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"></use></svg>
           </button>
         </div>
-        <p class="modal-sub">选择本机的项目文件夹，只在这个目录里工作。</p>
+        <p class="modal-sub">Choose a project folder on this machine; work stays inside this directory.</p>
         <div class="pick-folder-row">
           <button id="pick-folder-btn" type="button" class="primary pick-folder-btn">
             <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-folder-open"></use></svg>
-            <span class="btn-label">选择文件夹…</span>
+            <span class="btn-label">Select folder…</span>
           </button>
         </div>
         <div class="picked-path-row">
@@ -564,39 +564,39 @@
             class="picked-path-input"
             type="text"
             readonly
-            placeholder="尚未选择文件夹"
-            aria-label="已选文件夹路径"
+            placeholder="No folder selected"
+            aria-label="Selected folder path"
             title=""
           />
-          <button id="new-project-dir-copy" type="button" class="icon-btn sm" aria-label="复制路径" title="复制路径" disabled>
+          <button id="new-project-dir-copy" type="button" class="icon-btn sm" aria-label="Copy path" title="Copy path" disabled>
             <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-copy"></use></svg>
           </button>
         </div>
         <label class="field small">
-          <span>名称（可选）</span>
-          <input id="new-project-name" type="text" placeholder="例如 my-project" autocomplete="off" />
+          <span>Name (optional)</span>
+          <input id="new-project-name" type="text" placeholder="e.g. my-project" autocomplete="off" />
         </label>
         <details id="manual-path-details" class="manual-path">
-          <summary>手动输入路径</summary>
+          <summary>Enter path manually</summary>
           <div class="manual-path-body">
             <label class="field small">
-              <span>本地目录路径</span>
+              <span>Local directory path</span>
               <input
                 id="manual-project-dir"
                 type="text"
-                placeholder="例如 C:\Users\你\loom-trial\py-slugify"
+                placeholder="e.g. C:\Users\you\loom-trial\py-slugify"
                 autocomplete="off"
                 spellcheck="false"
               />
             </label>
-            <p class="manual-path-hint">输入完整路径后点「添加项目」。</p>
+            <p class="manual-path-hint">Enter the full path, then click "Add project".</p>
           </div>
         </details>
         <p id="add-project-error" class="error modal-error" role="alert" hidden></p>
         <div class="modal-actions">
-          <button id="add-project-cancel" type="button" class="secondary">取消</button>
+          <button id="add-project-cancel" type="button" class="secondary">Cancel</button>
           <button id="add-project-submit" type="submit" class="primary">
-            <span class="btn-label">添加项目</span>
+            <span class="btn-label">Add project</span>
           </button>
         </div>
       </form>
@@ -604,56 +604,56 @@
 
     <dialog id="settings-dialog" class="modal settings-dialog" role="dialog" aria-modal="true" aria-labelledby="settings-title">
       <div class="modal-head">
-        <h2 id="settings-title" class="modal-title">设置</h2>
-        <button id="settings-close" type="button" class="icon-btn sm" aria-label="关闭" title="关闭">
+        <h2 id="settings-title" class="modal-title">Settings</h2>
+        <button id="settings-close" type="button" class="icon-btn sm" aria-label="Close" title="Close">
           <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"></use></svg>
         </button>
       </div>
       <div class="settings-body">
         <section class="settings-section">
-          <h3 class="settings-heading">外观 · 主题</h3>
-          <div id="theme-options" class="segmented" role="radiogroup" aria-label="主题">
+          <h3 class="settings-heading">Appearance · Theme</h3>
+          <div id="theme-options" class="segmented" role="radiogroup" aria-label="Theme">
             <button type="button" class="segmented-item" role="radio" aria-checked="false" data-theme-value="system">
               <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-monitor"></use></svg>
-              <span>跟随系统</span>
+              <span>System</span>
             </button>
             <button type="button" class="segmented-item" role="radio" aria-checked="false" data-theme-value="dark">
               <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-moon"></use></svg>
-              <span>深色</span>
+              <span>Dark</span>
             </button>
             <button type="button" class="segmented-item" role="radio" aria-checked="false" data-theme-value="light">
               <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-sun"></use></svg>
-              <span>浅色</span>
+              <span>Light</span>
             </button>
           </div>
-          <p class="settings-note">跟随系统会在系统切换深/浅色时自动切换。</p>
+          <p class="settings-note">System follows the OS when it switches between dark and light.</p>
         </section>
 
         <section class="settings-section">
-          <h3 class="settings-heading">默认 · 默认 agent 与默认模型</h3>
+          <h3 class="settings-heading">Defaults · Default agent and default model</h3>
           <div class="settings-row">
-            <label class="settings-label" for="settings-default-agent">默认 agent</label>
+            <label class="settings-label" for="settings-default-agent">Default agent</label>
             <select id="settings-default-agent" class="settings-select"></select>
           </div>
           <div class="settings-row">
-            <label class="settings-label" for="settings-default-model">默认模型</label>
+            <label class="settings-label" for="settings-default-model">Default model</label>
             <select id="settings-default-model" class="settings-select"></select>
           </div>
-          <p class="settings-note">新会话用这套默认值，可在输入框底部临时改。</p>
+          <p class="settings-note">New sessions use these defaults; you can override them at the bottom of the composer.</p>
         </section>
 
         <section class="settings-section">
-          <h3 class="settings-heading">数据 · 数据目录</h3>
+          <h3 class="settings-heading">Data · Data directory</h3>
           <div class="settings-row settings-dir-row">
             <span id="settings-data-dir" class="settings-dir mono" title=""></span>
             <span class="settings-dir-actions">
-              <button id="settings-copy-dir" type="button" class="ghost sm" title="复制数据目录路径">
+              <button id="settings-copy-dir" type="button" class="ghost sm" title="Copy data directory path">
                 <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-copy"></use></svg>
-                <span class="copy-label">复制</span>
+                <span class="copy-label">Copy</span>
               </button>
-              <button id="settings-open-dir" type="button" class="secondary sm" title="在文件管理器中打开数据目录">
+              <button id="settings-open-dir" type="button" class="secondary sm" title="Open data directory in file manager">
                 <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-folder-open"></use></svg>
-                <span class="btn-label">打开文件夹</span>
+                <span class="btn-label">Open folder</span>
               </button>
             </span>
           </div>
@@ -661,11 +661,11 @@
         </section>
 
         <section class="settings-section">
-          <h3 class="settings-heading">关于</h3>
+          <h3 class="settings-heading">About</h3>
           <p class="settings-about">LOOM <span id="settings-version" class="mono"></span></p>
-          <p class="settings-note">LOOM 是一个套在本机 coding agent 外面的本地壳：项目、会话与每轮过程都留档在本机。</p>
+          <p class="settings-note">LOOM is a local shell around your local coding agent: projects, sessions, and the process of every turn are archived on this machine.</p>
           <p class="settings-note">
-            开源许可：<a href="/OFL.txt" target="_blank" rel="noopener" class="settings-link">Geist / Geist Mono（SIL OFL 1.1）</a>
+            Open-source licenses: <a href="/OFL.txt" target="_blank" rel="noopener" class="settings-link">Geist / Geist Mono (SIL OFL 1.1)</a>
           </p>
         </section>
 
@@ -673,7 +673,7 @@
       </div>
     </dialog>
 
-    <div id="model-menu" class="model-menu" role="menu" aria-label="选择模型" hidden></div>
+    <div id="model-menu" class="model-menu" role="menu" aria-label="Choose model" hidden></div>
     <script type="module" src="/app.js"></script>
   </body>
 </html>

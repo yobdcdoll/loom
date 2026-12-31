@@ -65,9 +65,9 @@ export const DEFAULT_PERMISSION = 'default';
 export const permissionProfiles = Object.freeze({
   default: Object.freeze({
     id: 'default',
-    label: '编辑并执行命令（默认，不弹审批）',
+    label: 'Edit and run commands (default, no approval prompts)',
     description:
-      '可编辑并执行命令，不弹审批；不限制命令触达范围（非 OS 沙箱，Bash 可触达项目目录之外）。',
+      'Can edit files and run commands without approval prompts; command reach is not restricted (not an OS sandbox, so Bash can reach outside the project directory).',
     isSandbox: false,
     args: Object.freeze([
       '--permission-prompts',
@@ -80,9 +80,9 @@ export const permissionProfiles = Object.freeze({
   }),
   'full-access': Object.freeze({
     id: 'full-access',
-    label: '完全访问（高级，显式开启）',
+    label: 'Full access (advanced, opt-in)',
     description:
-      '跳过全部权限检查（--permission-mode bypassPermissions --dangerously-skip-permissions）；仅对明确授权的任务逐次开启。',
+      'Skips all permission checks (--permission-mode bypassPermissions --dangerously-skip-permissions); enable only per task with explicit authorization.',
     isSandbox: false,
     args: Object.freeze(['--permission-mode', 'bypassPermissions', '--dangerously-skip-permissions']),
   }),

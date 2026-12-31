@@ -130,7 +130,7 @@ test('web: health, agents listing, static UI', async (t) => {
   assert.equal(typeof a.permissionProfiles[0].label, 'string');
   assert.equal(typeof a.permissionProfiles[0].description, 'string');
   // Compat: agents without a model list report a single default option + fallback source.
-  assert.deepEqual(a.models, [{ value: null, displayName: '默认模型', isDefault: true }]);
+  assert.deepEqual(a.models, [{ value: null, displayName: 'Default model', isDefault: true }]);
   assert.equal(a.defaultModel, null);
   assert.equal(a.modelsSource, 'fallback');
 

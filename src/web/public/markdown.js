@@ -280,12 +280,12 @@ function renderCodeBlock(lang, code) {
     .split(/\s+/)[0]
     .replace(/[^A-Za-z0-9_+-]/g, '');
   const cls = langSlug ? ` class="language-${escapeAttr(langSlug)}"` : '';
-  const langLabel = langSlug ? `<span class="md-code-lang">${escapeHtml(langSlug)}</span>` : '<span class="md-code-lang">代码</span>';
+  const langLabel = langSlug ? `<span class="md-code-lang">${escapeHtml(langSlug)}</span>` : '<span class="md-code-lang">Code</span>';
   return (
     `<div class="md-code-block"><div class="md-code-head">${langLabel}` +
     `<span class="md-code-actions">` +
-    `<button type="button" class="md-copy-btn" data-md-copy>${ICON_COPY}<span class="copy-label">复制</span></button>` +
-    `<button type="button" class="md-copy-btn md-wrap-btn" data-md-wrap aria-pressed="false">${ICON_WRAP}<span class="copy-label">自动换行</span></button>` +
+    `<button type="button" class="md-copy-btn" data-md-copy>${ICON_COPY}<span class="copy-label">Copy</span></button>` +
+    `<button type="button" class="md-copy-btn md-wrap-btn" data-md-wrap aria-pressed="false">${ICON_WRAP}<span class="copy-label">Wrap lines</span></button>` +
     `</span></div>` +
     `<pre class="md-pre"><code${cls}>${escapeHtml(code)}</code></pre></div>`
   );

@@ -232,13 +232,13 @@ test('buildCodexArgs: fresh vs resume order, three permission tiers, optional mo
 
 test('permissionProfiles: honest labels/descriptions, sandbox flags; models default only', async () => {
   assert.deepEqual(Object.keys(codex.permissionProfiles), ['default', 'read-only', 'full-access']);
-  assert.equal(codex.permissionProfiles.default.label, 'Codex 沙箱：可写当前项目');
+  assert.equal(codex.permissionProfiles.default.label, 'Codex sandbox: write to current project');
   assert.equal(codex.permissionProfiles.default.isSandbox, true);
   assert.match(codex.permissionProfiles.default.description, /-s workspace-write/);
-  assert.match(codex.permissionProfiles.default.description, /由 Codex 提供/);
-  assert.equal(codex.permissionProfiles['read-only'].label, '只读沙箱');
+  assert.match(codex.permissionProfiles.default.description, /provided by Codex/);
+  assert.equal(codex.permissionProfiles['read-only'].label, 'Read-only sandbox');
   assert.equal(codex.permissionProfiles['read-only'].isSandbox, true);
-  assert.equal(codex.permissionProfiles['full-access'].label, '完全访问（跳过审批与沙箱）');
+  assert.equal(codex.permissionProfiles['full-access'].label, 'Full access (bypass approvals and sandbox)');
   assert.equal(codex.permissionProfiles['full-access'].isSandbox, false);
   assert.equal(codex.capabilities.supportsFollowup, false);
   assert.equal(codex.capabilities.supportsSubagents, false);
@@ -246,7 +246,7 @@ test('permissionProfiles: honest labels/descriptions, sandbox flags; models defa
 
   const models = await codex.listModels();
   assert.equal(models.source, 'fallback');
-  assert.deepEqual(models.models, [{ value: null, displayName: '默认（由 Codex 配置决定）', isDefault: true }]);
+  assert.deepEqual(models.models, [{ value: null, displayName: 'Default (determined by Codex config)', isDefault: true }]);
 });
 
 test('detect: resolves LOOM_CODEX_BIN fake script and reports version; missing entry reports unavailable', (t) => {
@@ -790,11 +790,11 @@ test('GET /api/agents: claude-code + codex with per-agent models, permissionProf
     displayName: 'Claude Code',
     capabilities: { streamJson: true, resume: true, usage: true, approvals: false, sdk: true },
     permissionProfiles: {
-      default: { id: 'default', label: '可改文件并运行命令', description: 'd', isSandbox: false },
-      'read-only': { id: 'read-only', label: '只读查看', description: 'r', isSandbox: false },
-      'full-access': { id: 'full-access', label: '完全访问（谨慎）', description: 'f', isSandbox: false },
+      default: { id: 'default', label: 'Edit files and run commands', description: 'd', isSandbox: false },
+      'read-only': { id: 'read-only', label: 'Read-only', description: 'r', isSandbox: false },
+      'full-access': { id: 'full-access', label: 'Full access (use with care)', description: 'f', isSandbox: false },
     },
-    models: [{ value: null, displayName: '默认模型', isDefault: true }],
+    models: [{ value: null, displayName: 'Default model', isDefault: true }],
     detect: () => ({ available: true, version: '2.1.0' }),
   };
   const codexAdapter = {
@@ -811,13 +811,13 @@ test('GET /api/agents: claude-code + codex with per-agent models, permissionProf
   assert.equal(cx.available, true);
   assert.equal(cx.version, '0.179.0');
   assert.deepEqual(cx.permissionProfiles.map((p) => p.id), ['default', 'read-only', 'full-access']);
-  assert.equal(cx.permissionProfiles[0].label, 'Codex 沙箱：可写当前项目');
+  assert.equal(cx.permissionProfiles[0].label, 'Codex sandbox: write to current project');
   assert.equal(cx.permissionProfiles[0].isSandbox, true);
-  assert.equal(cx.permissionProfiles[1].label, '只读沙箱');
+  assert.equal(cx.permissionProfiles[1].label, 'Read-only sandbox');
   assert.equal(cx.permissionProfiles[1].isSandbox, true);
-  assert.equal(cx.permissionProfiles[2].label, '完全访问（跳过审批与沙箱）');
+  assert.equal(cx.permissionProfiles[2].label, 'Full access (bypass approvals and sandbox)');
   assert.equal(cx.permissionProfiles[2].isSandbox, false);
-  assert.deepEqual(cx.models, [{ value: null, displayName: '默认（由 Codex 配置决定）', isDefault: true }]);
+  assert.deepEqual(cx.models, [{ value: null, displayName: 'Default (determined by Codex config)', isDefault: true }]);
   assert.equal(cx.defaultModel, null);
   assert.equal(cx.capabilities.supportsFollowup, false);
   assert.equal(cx.capabilities.supportsSubagents, false);
@@ -961,7 +961,7 @@ test('Codex session: failed first turn -> no thread id -> 409 SESSION_NOT_RESUMA
   const msg = await api(base, `/api/runs/${slow.body.runId}/messages`, { method: 'POST', body: { text: 'add this' } });
   assert.equal(msg.status, 409);
   assert.equal(msg.body.code, 'FOLLOWUP_UNSUPPORTED');
-  assert.match(msg.body.error, /Codex 暂不支持运行中追加，本轮结束后可继续聊天/);
+  assert.match(msg.body.error, /Codex does not support appending messages while running; you can continue chatting after this turn ends/);
 
   // Cancel still kills the process tree and records run.cancelled.
   const cancel = await api(base, `/api/runs/${slow.body.runId}/cancel`, { method: 'POST' });
