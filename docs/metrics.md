@@ -60,6 +60,14 @@ Related: `docs/prd.md` (trade-offs and scope) · `docs/problem.md` (problem) · 
 | Output stream latency | Agent output produced to interface display: P50 / P95 | P50 ≤ 500 ms, P95 ≤ 2 s (suggested values, to be measured) |
 | Markdown rendering correctness rate | Proportion of spot-checked sessions (including multi-turn) where agent output's headings / lists / tables / bold-italic / inline code / code blocks / links / quotes are all rendered without exposing raw markup; user messages are plain text with line breaks preserved; diff / command output are monospace plain text; streaming has no flicker and replay is consistent | 100% (reject exposed raw markup and HTML injection) |
 
+## Visibility metrics (issue #8, observational in v0)
+
+- **Board status correctness**: sessions shown in the right column/badge per `docs/visibility.md` §2 (spot-check 10 sessions; target 100%); Closed sessions come only from explicit user Close (0 auto-closed).
+- **Running section**: count == board Active count at all times (automated check); hidden when 0.
+- **Context usage labeling compliance**: 100% of screens/exports use `≈ … (estimate)` for context and never show a percentage / window denominator; unreported usage shows `—` not `0`.
+- **Transcript**: previews/exports per 100 sessions (adoption signal); redaction ON rate at export (report); 0 exports uploaded by LOOM; spot-check of 5 exported transcripts: 5/5 contain the "not the model's full context" note, sensitive-content warning, and a sample planted secret masked when redaction ON.
+- **Incomplete outcomes**: share of Done · Incomplete sessions (watch for parser/agent-exit regressions; > 10% → investigate before adding features).
+
 ## Minimal instrumentation set (must be computable)
 
 - **Session-level events**: project added (directory, duplicate or not), project expanded / collapsed, session created (goal, project, agent selection / default), session opened / reopened, session accepted / patch exported, session title and turn count, session creation / last activity time.

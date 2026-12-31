@@ -11,6 +11,7 @@ LOOM is a local shell around local coding agents: multiple sessions under one pr
 **Current living documents** (maintained by product; authoritative)
 - `docs/problem.md`, `docs/experience.md`, `docs/metrics.md`, `docs/prd.md` — problem, experience, metrics, PRD
 - `docs/ui-craft.md`, `docs/ui-polish.md` — UI specs (`ui-craft.md` takes priority for the second round; for `ui-polish.md`, only the copy and debug-residue removal requirements remain in effect)
+- `docs/visibility.md` — session visibility product spec (issue #8: Running section, session board, transcript preview / export, context usage)
 
 **Current engineering documents** (shell v0)
 - `docs/architecture/shell-v0-status.md` — shell v0 status: what works / known legacy / not done
