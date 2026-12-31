@@ -1,6 +1,6 @@
 {
   "name": "loom",
-  "version": "0.0.8",
+  "version": "0.0.9",
   "private": true,
   "description": "LOOM — local desktop shell around coding agents (Claude Code via claude-agent-sdk + Codex CLI)",
   "type": "module",
