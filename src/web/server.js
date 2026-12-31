@@ -27,16 +27,19 @@
  *   GET  /api/projects/:id/sessions      -> { sessions: [...] }
  *   POST /api/projects/:id/sessions      { goal, agent?, permission?, model? } -> 201 { sessionId, runId, turnIndex:1, model }
  *   GET  /api/sessions/:id               -> session detail + turns:[...]
+ *   PATCH /api/sessions/:id              { title?, model? } -> updated session detail
+ *   POST /api/sessions/:id/close         { stop?: boolean } -> 200 { session, closing, activeRunId } (409 SESSION_RUNNING unless stop:true)
+ *   POST /api/sessions/:id/reopen        -> 200 { session } (idempotent)
+ *   GET  /api/board?projectId=<id>       -> { generatedAt, columns, cards, counts } (read-only board aggregation)
  *   GET  /api/active-runs                -> { runs: [snapshot...] } (in-memory running runs, sorted by startedAt)
  *   GET  /api/active-runs/events         -> text/event-stream (`event: snapshot` initially + on every change)
- *   PATCH /api/sessions/:id              { title?, model? } -> updated session detail
  *   POST /api/sessions/:id/turns         { goal, model? } -> 201 { runId, turnIndex, sessionId, model } (resume, 409 SESSION_NOT_RESUMABLE)
  *   GET  /api/sessions/:id/transcript?format=jsonl|html|json&redact=1|0&maxBytes=N
  *                                        -> normalized transcript (jsonl attachment / html inline / json inline)
  *   GET  /api/sessions/:id/file?path=<rel>             -> read-only UTF-8 text file preview (1 MiB cap, realpath confined)
  *   GET  /api/sessions/:id/files                       -> bounded project file list (changed annotated)
  *   GET  /api/sessions/:id/changes?scope=session|turn&runId=<id> -> parsed archived workspace changes / diff hunks
- *   GET  /                                             -> static UI (index.html / app.js / styles.css / markdown.js / path-utils.js / right-panel-model.js)
+ *   GET  /                                             -> static UI (index.html / app.js / styles.css / markdown.js / path-utils.js / right-panel-model.js / board-model.js)
  *
  * Sessions (S6): a project can hold many sessions; a session holds turns
  * (each turn is one run in `runs`, ordered). Turn 1 records the agent session
@@ -80,9 +83,12 @@ import {
   updateSession,
   appendSessionRun,
   updateSessionRun,
+  closeSession,
+  reopenSession,
   newSessionId,
   SessionStoreError,
 } from '../sessions.js';
+import { deriveSessionCard, countBoardCards, BOARD_COLUMNS, BOARD_MAX_SESSIONS } from '../board.js';
 import * as agentRegistry from '../agents/index.js';
 import {
   getSettings,
@@ -428,6 +434,8 @@ export function createWebServer({
 
   /** @type {Map<string, ReturnType<typeof createHub>>} */
   const runs = new Map();
+  /** @type {Map<string, { key: string, summary: object }>} disk replay cache keyed by events.jsonl mtime+size */
+  const diskSummaryCache = new Map();
   /** @type {Map<string, string>} normalized project dir -> active runId */
   const activeProjects = new Map();
   /** @type {Map<string, string>} normalized project dir -> active sessionId (for PROJECT_BUSY) */
@@ -451,6 +459,20 @@ export function createWebServer({
   function summarizeRun(runId) {
     const hub = runs.get(runId);
     if (hub && hub.finished && hub.summary) return hub.summary;
+    let cacheKey = null;
+    if (!hub) {
+      // Polling the board must not re-read every events.jsonl on every tick:
+      // cache by events.jsonl mtime + size (append-only log) and return a copy
+      // so callers (e.g. annotateWithProjects) never mutate the cached object.
+      try {
+        const stat = fs.statSync(eventsFileFor(resolvedDataDir, runId));
+        cacheKey = `${stat.mtimeMs}:${stat.size}`;
+        const hit = diskSummaryCache.get(runId);
+        if (hit && hit.key === cacheKey) return structuredClone(hit.summary);
+      } catch {
+        cacheKey = null;
+      }
+    }
     let summary = readDiskSummary(resolvedDataDir, runId);
     if (!summary && hub && hub.events.length > 0) {
       try {
@@ -462,6 +484,10 @@ export function createWebServer({
     if (summary && hub && !hub.finished && !isTerminalState(summary.status)) {
       summary.status = 'running';
       summary.lastState = 'running';
+    }
+    if (summary && cacheKey && !hub) {
+      if (diskSummaryCache.size > 2000) diskSummaryCache.clear();
+      diskSummaryCache.set(runId, { key: cacheKey, summary: structuredClone(summary) });
     }
     return summary;
   }
@@ -634,6 +660,7 @@ export function createWebServer({
       updatedAt: session.updatedAt,
       turnCount: session.turnCount,
       lastStatus,
+      closedAt: session.closedAt ?? null,
       runs: [...session.runs],
       running,
       activeRunId,
@@ -1233,6 +1260,152 @@ export function createWebServer({
     sendJson(res, 200, sessionDetailView(updated));
   }
 
+  function activeSessionRunId(session) {
+    for (const runId of session.runs) {
+      const hub = runs.get(runId);
+      if (hub && !hub.finished) return runId;
+    }
+    return null;
+  }
+
+  /** Latest raw usage object from an active run's in-memory event stream (bounded scan). */
+  function activeRunUsage(runId) {
+    const hub = runs.get(runId);
+    if (!hub || !Array.isArray(hub.events)) return null;
+    for (let i = hub.events.length - 1; i >= 0; i -= 1) {
+      const event = hub.events[i];
+      if (!event || event.type !== 'agent.activity') continue;
+      const payload = event.payload && typeof event.payload === 'object' ? event.payload : {};
+      if (payload.kind !== 'status') continue;
+      const usage = payload.detail && typeof payload.detail === 'object' ? payload.detail.usage : null;
+      if (usage && typeof usage === 'object') return usage;
+    }
+    return null;
+  }
+
+  function agentDisplayNameFor(agentId, activeEntry = null) {
+    if (activeEntry && typeof activeEntry.agentDisplayName === 'string' && activeEntry.agentDisplayName) {
+      return activeEntry.agentDisplayName;
+    }
+    try {
+      const adapter = registry.getAgent(agentId);
+      if (adapter && typeof adapter.displayName === 'string' && adapter.displayName) return adapter.displayName;
+    } catch {
+      /* keep the agent id */
+    }
+    return agentId;
+  }
+
+  /**
+   * GET /api/board?projectId=<id>
+   * Read-only aggregation of every session across projects for the Jira-style
+   * board. No goal text, command output or final text is included. Run
+   * summaries are served from the mtime/size cache above so polling 100
+   * sessions stays cheap.
+   */
+  function handleGetBoard(res, url) {
+    let projects = [];
+    try {
+      projects = listProjects(resolvedDataDir);
+    } catch {
+      projects = [];
+    }
+    const projectsById = new Map(projects.map((p) => [p.id, p]));
+    let sessions;
+    try {
+      sessions = listSessions(resolvedDataDir);
+    } catch (err) {
+      throw mapSessionStoreError(err);
+    }
+    const projectFilterRaw = url.searchParams.get('projectId');
+    const projectFilter =
+      projectFilterRaw && projectFilterRaw !== 'all' && projectFilterRaw !== 'unassigned' ? projectFilterRaw : null;
+    if (projectFilter) sessions = sessions.filter((s) => s.projectId === projectFilter);
+    const truncated = sessions.length > BOARD_MAX_SESSIONS;
+    if (truncated) sessions = sessions.slice(0, BOARD_MAX_SESSIONS);
+    const cards = sessions.map((session) => {
+      const summaries = session.runs.map((runId) => summarizeRun(runId));
+      const activeRunId = activeSessionRunId(session);
+      const activeEntry = activeRunId ? activeRunRegistry.get(activeRunId) : null;
+      const project = projectsById.get(session.projectId) || null;
+      return deriveSessionCard({
+        session,
+        summaries,
+        activeRunId,
+        activeRun: activeEntry,
+        activeUsage: activeRunId ? activeRunUsage(activeRunId) : null,
+        projectName: project?.name || project?.dir || 'Unassigned',
+        agentDisplayName: agentDisplayNameFor(session.agent, activeEntry),
+      });
+    });
+    sendJson(res, 200, {
+      generatedAt: new Date().toISOString(),
+      columns: [...BOARD_COLUMNS],
+      cards,
+      counts: countBoardCards(cards),
+      total: cards.length,
+      limit: BOARD_MAX_SESSIONS,
+      truncated,
+    });
+  }
+
+  /**
+   * POST /api/sessions/:id/close { stop?: boolean }
+   * Explicit Close (D6). Refuses an active session unless stop:true; with
+   * stop:true it cancels the active run through the same hub abort path as
+   * POST /api/runs/:id/cancel and sets closedAt. Idempotent.
+   */
+  async function handleCloseSession(req, res, sessionId) {
+    const body = await readJsonBody(req);
+    if (body.stop !== undefined && typeof body.stop !== 'boolean') {
+      throw new HttpError(400, 'stop must be a boolean', { code: 'INVALID_STOP' });
+    }
+    let session;
+    try {
+      session = getSession(resolvedDataDir, sessionId);
+    } catch (err) {
+      throw mapSessionStoreError(err);
+    }
+    if (!session) throw new HttpError(404, `session not found: ${sessionId}`, { code: 'SESSION_NOT_FOUND' });
+    const activeRunId = activeSessionRunId(session);
+    if (activeRunId && body.stop !== true) {
+      throw new HttpError(409, 'session has an active run; pass stop: true to stop it and close', {
+        code: 'SESSION_RUNNING',
+        activeRunId,
+      });
+    }
+    let cancelled = false;
+    if (activeRunId) {
+      const hub = runs.get(activeRunId);
+      if (hub && !hub.finished) {
+        hub.controller.abort('user-cancelled');
+        cancelled = true;
+      }
+    }
+    let updated;
+    try {
+      updated = closeSession(resolvedDataDir, sessionId);
+    } catch (err) {
+      throw mapSessionStoreError(err);
+    }
+    sendJson(res, 200, {
+      session: sessionDetailView(updated),
+      closing: cancelled,
+      activeRunId: activeRunId ?? null,
+    });
+  }
+
+  /** POST /api/sessions/:id/reopen -> clears closedAt (idempotent). */
+  async function handleReopenSession(req, res, sessionId) {
+    let updated;
+    try {
+      updated = reopenSession(resolvedDataDir, sessionId);
+    } catch (err) {
+      throw mapSessionStoreError(err);
+    }
+    sendJson(res, 200, { session: sessionDetailView(updated) });
+  }
+
   async function handleCreateSessionTurn(req, res, sessionId) {
     const body = await readJsonBody(req);
     if (typeof body.goal !== 'string' || body.goal.trim() === '') {
@@ -1610,6 +1783,12 @@ export function createWebServer({
       return;
     }
 
+    if (pathname === '/api/board') {
+      if (method !== 'GET') throw new HttpError(405, 'method not allowed', { code: 'METHOD_NOT_ALLOWED' });
+      handleGetBoard(res, url);
+      return;
+    }
+
     if (pathname === '/api/projects' && method === 'GET') {
       let projects;
       try {
@@ -1639,7 +1818,7 @@ export function createWebServer({
       throw new HttpError(405, 'method not allowed');
     }
 
-    const sessionMatch = /^\/api\/sessions\/([^/]+)(?:\/(turns|transcript|file|files|changes))?$/.exec(pathname);
+    const sessionMatch = /^\/api\/sessions\/([^/]+)(?:\/(turns|transcript|file|files|changes|close|reopen))?$/.exec(pathname);
     if (sessionMatch) {
       const sessionId = decodeURIComponent(sessionMatch[1]);
       const sub = sessionMatch[2] ?? null;
@@ -1672,7 +1851,15 @@ export function createWebServer({
         handleSessionChanges(res, url, sessionId);
         return;
       }
-      if (sub === 'file' || sub === 'files' || sub === 'changes') {
+      if (sub === 'close' && method === 'POST') {
+        await handleCloseSession(req, res, sessionId);
+        return;
+      }
+      if (sub === 'reopen' && method === 'POST') {
+        await handleReopenSession(req, res, sessionId);
+        return;
+      }
+      if (sub === 'file' || sub === 'files' || sub === 'changes' || sub === 'close' || sub === 'reopen') {
         throw new HttpError(405, 'method not allowed', { code: 'METHOD_NOT_ALLOWED' });
       }
       throw new HttpError(405, 'method not allowed');
@@ -1782,6 +1969,7 @@ export function createWebServer({
         pathname === '/markdown.js' ||
         pathname === '/path-utils.js' ||
         pathname === '/right-panel-model.js' ||
+        pathname === '/board-model.js' ||
         pathname === '/geist-latin-wght-normal.woff2' ||
         pathname === '/geist-mono-latin-wght-normal.woff2' ||
         pathname === '/OFL.txt')

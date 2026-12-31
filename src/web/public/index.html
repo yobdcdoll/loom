@@ -65,18 +65,57 @@
       <symbol id="i-monitor" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="8" rx="1.2" /><path d="M5.5 13.2h5M8 11v2.2" /></symbol>
       <symbol id="i-panel-right" viewBox="0 0 16 16"><rect x="2" y="2.5" width="12" height="11" rx="1.5" /><path d="M9.5 2.5v11" /></symbol>
       <symbol id="i-refresh" viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.5-3.5M13 2.8v2.7h-2.7" /></symbol>
+      <symbol id="i-search" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.2" /><path d="M10.2 10.2 13.5 13.5" /></symbol>
+      <symbol id="i-list" viewBox="0 0 16 16"><path d="M5.5 4h8M5.5 8h8M5.5 12h8" /><circle cx="3" cy="4" r=".8" fill="currentColor" stroke="none" /><circle cx="3" cy="8" r=".8" fill="currentColor" stroke="none" /><circle cx="3" cy="12" r=".8" fill="currentColor" stroke="none" /></symbol>
+      <symbol id="i-board" viewBox="0 0 16 16"><rect x="2" y="2.5" width="3.2" height="11" rx="1" /><rect x="6.4" y="2.5" width="3.2" height="7.5" rx="1" /><rect x="10.8" y="2.5" width="3.2" height="9" rx="1" /></symbol>
+      <symbol id="i-activity" viewBox="0 0 16 16"><path d="M1.8 8h2.6l1.5-4 2.6 8 1.6-4h4.1" /></symbol>
+      <symbol id="i-sidebar" viewBox="0 0 16 16"><rect x="2" y="2.5" width="12" height="11" rx="1.5" /><path d="M6.2 2.5v11" /></symbol>
     </svg>
 
-    <div class="shell">
-      <aside class="sidebar" aria-label="Projects and workspaces">
-        <div class="brand">
-          <div class="brand-id" title="LOOM — one project, many sessions, one session you can keep talking in">
+    <div class="shell" id="shell">
+      <nav class="rail" id="rail" aria-label="Primary">
+        <div class="rail-top">
+          <button id="rail-brand" class="rail-btn rail-brand" type="button" aria-label="LOOM — Sessions" title="LOOM">
             <span class="brand-mark" aria-hidden="true"></span>
-            <h1>LOOM</h1>
-          </div>
-          <button id="add-project-toggle" type="button" class="ghost sm side-action" aria-haspopup="dialog" aria-controls="add-project-dialog" title="Add project">
-            <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-plus"></use></svg>
-            <span>Add project</span>
+          </button>
+          <button id="rail-sessions" class="rail-btn is-active" type="button" aria-label="Sessions" aria-current="page" title="Sessions">
+            <svg class="icon icon-lg" aria-hidden="true" focusable="false"><use href="#i-list"></use></svg>
+          </button>
+          <button id="rail-board" class="rail-btn" type="button" aria-label="Board" title="Board">
+            <svg class="icon icon-lg" aria-hidden="true" focusable="false"><use href="#i-board"></use></svg>
+          </button>
+          <button id="rail-running" class="rail-btn rail-running" type="button" aria-label="Running sessions" title="Running sessions" hidden>
+            <svg class="icon icon-lg" aria-hidden="true" focusable="false"><use href="#i-activity"></use></svg>
+            <span id="rail-running-count" class="rail-badge" aria-hidden="true"></span>
+          </button>
+          <button id="rail-bots" class="rail-btn" type="button" data-reserved="issue-9" hidden tabindex="-1" aria-hidden="true"></button>
+          <button id="rail-rooms" class="rail-btn" type="button" data-reserved="issue-9" hidden tabindex="-1" aria-hidden="true"></button>
+        </div>
+        <div class="rail-spacer"></div>
+        <div class="rail-bottom">
+          <button id="sidebar-toggle" class="rail-btn" type="button" aria-controls="sidebar" aria-expanded="true" aria-label="Collapse sidebar" title="Collapse sidebar">
+            <svg class="icon icon-lg" aria-hidden="true" focusable="false"><use href="#i-sidebar"></use></svg>
+          </button>
+          <button id="settings-btn" class="rail-btn" type="button" aria-haspopup="dialog" aria-controls="settings-dialog" title="Settings" aria-label="Settings">
+            <svg class="icon icon-lg" aria-hidden="true" focusable="false"><use href="#i-gear"></use></svg>
+          </button>
+        </div>
+      </nav>
+      <div class="shell-body" id="shell-body">
+      <aside class="sidebar" id="sidebar" aria-label="Projects and workspaces">
+        <div class="sidebar-search" role="search">
+          <svg class="icon search-icon" aria-hidden="true" focusable="false"><use href="#i-search"></use></svg>
+          <input
+            id="sidebar-search"
+            class="sidebar-search-input"
+            type="search"
+            placeholder="Search projects & sessions"
+            aria-label="Search projects and sessions"
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <button id="sidebar-search-clear" class="sidebar-search-clear" type="button" aria-label="Clear filter" title="Clear filter" hidden>
+            <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"></use></svg>
           </button>
         </div>
 
@@ -90,6 +129,10 @@
 
         <div class="side-head">
           <h2>Projects</h2>
+          <button id="add-project-toggle" type="button" class="ghost sm side-action" aria-haspopup="dialog" aria-controls="add-project-dialog" title="Add project" aria-label="Add project">
+            <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-plus"></use></svg>
+            <span class="btn-label">Add</span>
+          </button>
         </div>
 
         <nav class="project-nav" aria-label="Project and session tree">
@@ -101,10 +144,6 @@
             <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-archive"></use></svg>
             <span class="p-name">Unassigned runs</span>
             <span id="unassigned-count" class="count"></span>
-          </button>
-          <button id="settings-btn" type="button" class="side-item settings-item" aria-haspopup="dialog" aria-controls="settings-dialog" title="Settings" aria-label="Settings">
-            <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-gear"></use></svg>
-            <span class="p-name">Settings</span>
           </button>
         </div>
       </aside>
@@ -307,6 +346,8 @@
                 <span class="crumb-sep" aria-hidden="true">/</span>
                 <span id="session-crumb-title" class="crumb-current"></span>
               </nav>
+              <!-- Reserved slot for the slice-5 subagent view switch (Main › subagent). -->
+              <div id="session-view-slot" class="session-view-slot" data-reserved="slice-5" hidden aria-hidden="true"></div>
               <div class="session-actions">
                 <button
                   id="session-panel-toggle"
@@ -614,8 +655,61 @@
             </section>
           </div>
         </section>
+        <!-- Session board (issue #8 slice 3): Active → Idle → Done → Closed -->
+        <section id="view-board" class="view view-board" hidden aria-label="Session board">
+          <header class="board-header">
+            <div class="board-header-top">
+              <div class="board-title-wrap">
+                <h2 class="board-title">Board</h2>
+                <span id="board-active-count" class="board-active-count" aria-live="polite">0 active</span>
+              </div>
+              <div class="board-controls">
+                <label class="sr-only" for="board-project-filter">Project filter</label>
+                <select id="board-project-filter" class="board-select" aria-label="Project filter"></select>
+                <div class="board-search">
+                  <svg class="icon search-icon" aria-hidden="true" focusable="false"><use href="#i-search"></use></svg>
+                  <input
+                    id="board-search"
+                    class="board-search-input"
+                    type="search"
+                    placeholder="Search sessions"
+                    aria-label="Search sessions"
+                    autocomplete="off"
+                    spellcheck="false"
+                  />
+                  <button id="board-search-clear" class="board-search-clear" type="button" aria-label="Clear search" title="Clear search" hidden>
+                    <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"></use></svg>
+                  </button>
+                </div>
+                <label class="sr-only" for="board-sort">Sort sessions</label>
+                <select id="board-sort" class="board-select" aria-label="Sort sessions" title="Sort sessions">
+                  <option value="activity">Sort: Last activity</option>
+                  <option value="title">Sort: Title (A–Z)</option>
+                </select>
+              </div>
+            </div>
+            <p id="board-status" class="board-status" role="status" hidden></p>
+          </header>
+          <div id="board-columns" class="board-columns" aria-label="Session board columns"></div>
+        </section>
       </main>
+      </div>
     </div>
+    <dialog id="board-confirm-dialog" class="modal board-confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="board-confirm-title">
+      <div class="modal-form">
+        <div class="modal-head">
+          <h2 id="board-confirm-title" class="modal-title">Close session?</h2>
+          <button id="board-confirm-close" type="button" class="icon-btn sm" aria-label="Close" title="Close">
+            <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"></use></svg>
+          </button>
+        </div>
+        <p id="board-confirm-message" class="modal-sub"></p>
+        <div class="modal-actions">
+          <button id="board-confirm-cancel" type="button" class="secondary">Cancel</button>
+          <button id="board-confirm-ok" type="button" class="primary">Close</button>
+        </div>
+      </div>
+    </dialog>
     <dialog id="add-project-dialog" class="modal add-project-dialog" role="dialog" aria-modal="true" aria-labelledby="add-project-title">
       <form id="add-project-form" class="modal-form" novalidate>
         <div class="modal-head">

@@ -1,0 +1,1823 @@
+{
+  "capturedAt": "2026-12-31T08:41:58.338Z",
+  "agentBrowser": "C:\\Users\\rose\\AppData\\Roaming\\npm\\node_modules\\agent-browser\\bin\\agent-browser-win32-x64.exe",
+  "note": "Real server + real public assets + synthetic fixture (projects, sessions, archived run events) + slow local fake adapter; no real Claude/Codex calls.",
+  "demo": {
+    "activeSessionId": "ses_20261231084158_6eaf618a",
+    "activeRunId": "run_20261231084158_0f55fe84"
+  },
+  "viewports": {
+    "1280x800": {
+      "board": {
+        "activeCard": {
+          "activity": "Running command…",
+          "badge": "Running",
+          "context": "≈ 42.2k (~ est.)",
+          "liveElapsed": "0:00",
+          "meta": "Loom Demo · Claude Code · Opus 5.5",
+          "rect": {
+            "bottom": 251,
+            "height": 132,
+            "left": 345,
+            "right": 550,
+            "top": 119,
+            "width": 205
+          },
+          "stats": "just now · 0s · —",
+          "title": "Run the full test suite and report findings"
+        },
+        "activeCountText": "1 active",
+        "boardHorizontalOverflowPx": 0,
+        "boardRect": {
+          "bottom": 800,
+          "height": 800,
+          "left": 320,
+          "right": 1280,
+          "top": 0,
+          "width": 960
+        },
+        "boardScrollableX": false,
+        "boardVisible": true,
+        "cardCount": 9,
+        "columnCount": 4,
+        "columns": [
+          {
+            "cards": 1,
+            "count": "1",
+            "emptyText": null,
+            "key": "active",
+            "label": "Active",
+            "rect": {
+              "bottom": 784,
+              "height": 713,
+              "left": 336,
+              "right": 559,
+              "top": 71,
+              "width": 223
+            }
+          },
+          {
+            "cards": 1,
+            "count": "1",
+            "emptyText": null,
+            "key": "idle",
+            "label": "Idle",
+            "rect": {
+              "bottom": 784,
+              "height": 713,
+              "left": 571,
+              "right": 794,
+              "top": 71,
+              "width": 223
+            }
+          },
+          {
+            "cards": 5,
+            "count": "5",
+            "emptyText": null,
+            "key": "done",
+            "label": "Done",
+            "rect": {
+              "bottom": 784,
+              "height": 713,
+              "left": 806,
+              "right": 1029,
+              "top": 71,
+              "width": 223
+            }
+          },
+          {
+            "cards": 2,
+            "count": "2",
+            "emptyText": null,
+            "key": "closed",
+            "label": "Closed",
+            "rect": {
+              "bottom": 784,
+              "height": 713,
+              "left": 1041,
+              "right": 1264,
+              "top": 71,
+              "width": 223
+            }
+          }
+        ],
+        "columnsRect": {
+          "bottom": 800,
+          "height": 741,
+          "left": 320,
+          "right": 1280,
+          "top": 59,
+          "width": 960
+        },
+        "docHorizontalOverflowPx": 0,
+        "railRect": {
+          "bottom": 800,
+          "height": 800,
+          "left": 0,
+          "right": 48,
+          "top": 0,
+          "width": 48
+        },
+        "railVisible": true,
+        "railWidth": 48,
+        "sidebarHidden": false,
+        "sidebarRect": {
+          "bottom": 800,
+          "height": 800,
+          "left": 48,
+          "right": 320,
+          "top": 0,
+          "width": 272
+        },
+        "smallTargets": [],
+        "statusText": "",
+        "viewport": {
+          "height": 800,
+          "width": 1280
+        }
+      },
+      "cards": {
+        "Write onboarding guide": {
+          "actions": [
+            "Open",
+            "View diff",
+            "Close"
+          ],
+          "badge": "Not started",
+          "column": "idle",
+          "meta": "Loom Demo · Claude Code · Default",
+          "state": "idle",
+          "stats": "5m ago · — · —"
+        },
+        "Fix slugify edge cases": {
+          "actions": [
+            "Open",
+            "View diff",
+            "Close"
+          ],
+          "badge": "Completed",
+          "column": "done",
+          "meta": "Loom Demo · Claude Code · Opus 5.5",
+          "state": "done",
+          "stats": "2m ago · 1m 12s · 128.4k tokens"
+        },
+        "Add nightly pruning job": {
+          "actions": [
+            "Open",
+            "View diff",
+            "Close"
+          ],
+          "badge": "Failed",
+          "column": "done",
+          "meta": "Garden App · Codex · GPT-5 Codex",
+          "state": "done",
+          "stats": "1h ago · 12s · —"
+        },
+        "Refactor build pipeline": {
+          "actions": [
+            "Open",
+            "View diff",
+            "Close"
+          ],
+          "badge": "Stopped",
+          "column": "done",
+          "meta": "Loom Demo · Claude Code · Default",
+          "state": "done",
+          "stats": "2h ago · 42s · —"
+        },
+        "Try migrating the fixtures": {
+          "actions": [
+            "Open",
+            "View diff",
+            "Close"
+          ],
+          "badge": "Incomplete",
+          "column": "done",
+          "meta": "Loom Demo · Claude Code · Default",
+          "state": "done",
+          "stats": "3h ago · 0s · —"
+        },
+        "Codex: tighten CLI flags": {
+          "actions": [
+            "Open",
+            "View diff",
+            "Close"
+          ],
+          "badge": "Completed",
+          "column": "done",
+          "meta": "Garden App · Codex · GPT-5 Codex",
+          "state": "done",
+          "stats": "30m ago · 18s · 50k tokens"
+        },
+        "Archive old release notes": {
+          "actions": [
+            "Open",
+            "View diff",
+            "Reopen"
+          ],
+          "badge": "Closed",
+          "column": "closed",
+          "meta": "Loom Demo · Claude Code · Sonnet 5.6",
+          "state": "closed",
+          "stats": "10m ago · 9s · 19k tokens"
+        },
+        "Draft launch checklist": {
+          "actions": [
+            "Open",
+            "View diff",
+            "Reopen"
+          ],
+          "badge": "Closed",
+          "column": "closed",
+          "meta": "Garden App · Claude Code · Default",
+          "state": "closed",
+          "stats": "20m ago · 0s · —"
+        },
+        "Run the full test suite and report findings": {
+          "actions": [
+            "Open",
+            "View diff",
+            "Stop",
+            "Stop and close"
+          ],
+          "badge": "Running",
+          "column": "active",
+          "meta": "Loom Demo · Claude Code · Opus 5.5",
+          "state": "active",
+          "stats": "just now · 0s · —"
+        }
+      },
+      "contrastDark": {
+        "activeActivity": {
+          "bg": "rgb(21, 22, 26)",
+          "fg": "rgb(169, 172, 179)",
+          "label": "active activity",
+          "ratio": 7.95
+        },
+        "badges": {
+          "cancelled": {
+            "bg": "rgb(26, 28, 32)",
+            "fg": "rgb(159, 163, 171)",
+            "label": "badge cancelled",
+            "ratio": 6.74
+          },
+          "closed": {
+            "bg": "rgb(26, 28, 32)",
+            "fg": "rgb(159, 163, 171)",
+            "label": "badge closed",
+            "ratio": 6.74
+          },
+          "failed": {
+            "bg": "rgb(47, 34, 35)",
+            "fg": "rgb(236, 139, 125)",
+            "label": "badge failed",
+            "ratio": 6.23
+          },
+          "incomplete": {
+            "bg": "rgb(21, 22, 26)",
+            "fg": "rgb(236, 139, 125)",
+            "label": "badge incomplete",
+            "ratio": 7.37
+          },
+          "never_run": {
+            "bg": "rgb(26, 28, 32)",
+            "fg": "rgb(159, 163, 171)",
+            "label": "badge never_run",
+            "ratio": 6.74
+          },
+          "running": {
+            "bg": "rgb(47, 38, 33)",
+            "fg": "rgb(227, 165, 103)",
+            "label": "badge running",
+            "ratio": 6.91
+          },
+          "succeeded": {
+            "bg": "rgb(31, 43, 41)",
+            "fg": "rgb(126, 205, 163)",
+            "label": "badge succeeded",
+            "ratio": 7.76
+          }
+        },
+        "boardTitle": {
+          "bg": "rgb(11, 12, 14)",
+          "fg": "rgb(236, 237, 239)",
+          "label": "board title",
+          "ratio": 16.7
+        },
+        "cardContext": {
+          "bg": "rgb(21, 22, 26)",
+          "fg": "rgb(133, 137, 146)",
+          "label": "card context estimate",
+          "ratio": 5.16
+        },
+        "cardMeta": {
+          "bg": "rgb(21, 22, 26)",
+          "fg": "rgb(133, 137, 146)",
+          "label": "card meta",
+          "ratio": 5.16
+        },
+        "cardStats": {
+          "bg": "rgb(21, 22, 26)",
+          "fg": "rgb(169, 172, 179)",
+          "label": "card stats",
+          "ratio": 7.95
+        },
+        "cardTitle": {
+          "bg": "rgb(21, 22, 26)",
+          "fg": "rgb(236, 237, 239)",
+          "label": "card title",
+          "ratio": 15.43
+        },
+        "liveElapsed": {
+          "bg": "rgb(21, 22, 26)",
+          "fg": "rgb(227, 165, 103)",
+          "label": "active live elapsed",
+          "ratio": 8.47
+        },
+        "railIcon": {
+          "bg": "rgb(16, 17, 19)",
+          "fg": "rgb(133, 137, 146)",
+          "label": "rail icon",
+          "ratio": 5.39
+        },
+        "select": {
+          "bg": "rgb(21, 22, 26)",
+          "fg": "rgb(236, 237, 239)",
+          "label": "sort select",
+          "ratio": 15.43
+        }
+      }
+    },
+    "1440x900": {
+      "board": {
+        "activeCard": null,
+        "activeCountText": "0 active",
+        "boardHorizontalOverflowPx": 0,
+        "boardRect": {
+          "bottom": 900,
+          "height": 900,
+          "left": 320,
+          "right": 1440,
+          "top": 0,
+          "width": 1120
+        },
+        "boardScrollableX": false,
+        "boardVisible": true,
+        "cardCount": 9,
+        "columnCount": 4,
+        "columns": [
+          {
+            "cards": 0,
+            "count": "0",
+            "emptyText": "Nothing running.",
+            "key": "active",
+            "label": "Active",
+            "rect": {
+              "bottom": 884,
+              "height": 773,
+              "left": 336,
+              "right": 599,
+              "top": 111,
+              "width": 263
+            }
+          },
+          {
+            "cards": 1,
+            "count": "1",
+            "emptyText": null,
+            "key": "idle",
+            "label": "Idle",
+            "rect": {
+              "bottom": 884,
+              "height": 773,
+              "left": 611,
+              "right": 874,
+              "top": 111,
+              "width": 263
+            }
+          },
+          {
+            "cards": 5,
+            "count": "5",
+            "emptyText": null,
+            "key": "done",
+            "label": "Done",
+            "rect": {
+              "bottom": 884,
+              "height": 773,
+              "left": 886,
+              "right": 1149,
+              "top": 111,
+              "width": 263
+            }
+          },
+          {
+            "cards": 3,
+            "count": "3",
+            "emptyText": null,
+            "key": "closed",
+            "label": "Closed",
+            "rect": {
+              "bottom": 884,
+              "height": 773,
+              "left": 1161,
+              "right": 1424,
+              "top": 111,
+              "width": 263
+            }
+          }
+        ],
+        "columnsRect": {
+          "bottom": 900,
+          "height": 801,
+          "left": 320,
+          "right": 1440,
+          "top": 99,
+          "width": 1120
+        },
+        "docHorizontalOverflowPx": 0,
+        "railRect": {
+          "bottom": 900,
+          "height": 900,
+          "left": 0,
+          "right": 48,
+          "top": 0,
+          "width": 48
+        },
+        "railVisible": true,
+        "railWidth": 48,
+        "sidebarHidden": false,
+        "sidebarRect": {
+          "bottom": 900,
+          "height": 900,
+          "left": 48,
+          "right": 320,
+          "top": 0,
+          "width": 272
+        },
+        "smallTargets": [],
+        "statusText": "Stopped the running turn and closed the session.",
+        "viewport": {
+          "height": 900,
+          "width": 1440
+        }
+      }
+    },
+    "960x640": {
+      "board": {
+        "activeCard": null,
+        "activeCountText": "0 active",
+        "boardHorizontalOverflowPx": 380,
+        "boardRect": {
+          "bottom": 640,
+          "height": 640,
+          "left": 320,
+          "right": 960,
+          "top": 0,
+          "width": 640
+        },
+        "boardScrollableX": true,
+        "boardVisible": true,
+        "cardCount": 9,
+        "columnCount": 4,
+        "columns": [
+          {
+            "cards": 0,
+            "count": "0",
+            "emptyText": "Nothing running.",
+            "key": "active",
+            "label": "Active",
+            "rect": {
+              "bottom": 626,
+              "height": 521,
+              "left": 332,
+              "right": 572,
+              "top": 105,
+              "width": 240
+            }
+          },
+          {
+            "cards": 1,
+            "count": "1",
+            "emptyText": null,
+            "key": "idle",
+            "label": "Idle",
+            "rect": {
+              "bottom": 626,
+              "height": 521,
+              "left": 584,
+              "right": 824,
+              "top": 105,
+              "width": 240
+            }
+          },
+          {
+            "cards": 5,
+            "count": "5",
+            "emptyText": null,
+            "key": "done",
+            "label": "Done",
+            "rect": {
+              "bottom": 626,
+              "height": 521,
+              "left": 836,
+              "right": 1076,
+              "top": 105,
+              "width": 240
+            }
+          },
+          {
+            "cards": 3,
+            "count": "3",
+            "emptyText": null,
+            "key": "closed",
+            "label": "Closed",
+            "rect": {
+              "bottom": 626,
+              "height": 521,
+              "left": 1088,
+              "right": 1328,
+              "top": 105,
+              "width": 240
+            }
+          }
+        ],
+        "columnsRect": {
+          "bottom": 640,
+          "height": 547,
+          "left": 320,
+          "right": 960,
+          "top": 93,
+          "width": 640
+        },
+        "docHorizontalOverflowPx": 0,
+        "railRect": {
+          "bottom": 640,
+          "height": 640,
+          "left": 0,
+          "right": 48,
+          "top": 0,
+          "width": 48
+        },
+        "railVisible": true,
+        "railWidth": 48,
+        "sidebarHidden": false,
+        "sidebarRect": {
+          "bottom": 640,
+          "height": 640,
+          "left": 48,
+          "right": 320,
+          "top": 0,
+          "width": 272
+        },
+        "smallTargets": [],
+        "statusText": "Stopped the running turn and closed the session.",
+        "viewport": {
+          "height": 640,
+          "width": 960
+        }
+      }
+    },
+    "640x427": {
+      "board": {
+        "activeCard": null,
+        "activeCountText": "0 active",
+        "boardHorizontalOverflowPx": 428,
+        "boardRect": {
+          "bottom": 427,
+          "height": 302,
+          "left": 48,
+          "right": 640,
+          "top": 125,
+          "width": 592
+        },
+        "boardScrollableX": true,
+        "boardVisible": true,
+        "cardCount": 9,
+        "columnCount": 4,
+        "columns": [
+          {
+            "cards": 0,
+            "count": "0",
+            "emptyText": "Nothing running.",
+            "key": "active",
+            "label": "Active",
+            "rect": {
+              "bottom": 413,
+              "height": 143,
+              "left": 60,
+              "right": 300,
+              "top": 270,
+              "width": 240
+            }
+          },
+          {
+            "cards": 1,
+            "count": "1",
+            "emptyText": null,
+            "key": "idle",
+            "label": "Idle",
+            "rect": {
+              "bottom": 413,
+              "height": 143,
+              "left": 312,
+              "right": 552,
+              "top": 270,
+              "width": 240
+            }
+          },
+          {
+            "cards": 5,
+            "count": "5",
+            "emptyText": null,
+            "key": "done",
+            "label": "Done",
+            "rect": {
+              "bottom": 413,
+              "height": 143,
+              "left": 564,
+              "right": 804,
+              "top": 270,
+              "width": 240
+            }
+          },
+          {
+            "cards": 3,
+            "count": "3",
+            "emptyText": null,
+            "key": "closed",
+            "label": "Closed",
+            "rect": {
+              "bottom": 413,
+              "height": 143,
+              "left": 816,
+              "right": 1056,
+              "top": 270,
+              "width": 240
+            }
+          }
+        ],
+        "columnsRect": {
+          "bottom": 427,
+          "height": 169,
+          "left": 48,
+          "right": 640,
+          "top": 258,
+          "width": 592
+        },
+        "docHorizontalOverflowPx": 0,
+        "railRect": {
+          "bottom": 427,
+          "height": 427,
+          "left": 0,
+          "right": 48,
+          "top": 0,
+          "width": 48
+        },
+        "railVisible": true,
+        "railWidth": 48,
+        "sidebarHidden": false,
+        "sidebarRect": {
+          "bottom": 125,
+          "height": 125,
+          "left": 48,
+          "right": 640,
+          "top": 0,
+          "width": 592
+        },
+        "smallTargets": [],
+        "statusText": "Stopped the running turn and closed the session.",
+        "viewport": {
+          "height": 427,
+          "width": 640
+        }
+      },
+      "sidebarCollapsed": {
+        "activeCard": null,
+        "activeCountText": "0 active",
+        "boardHorizontalOverflowPx": 428,
+        "boardRect": {
+          "bottom": 427,
+          "height": 427,
+          "left": 48,
+          "right": 640,
+          "top": 0,
+          "width": 592
+        },
+        "boardScrollableX": true,
+        "boardVisible": true,
+        "cardCount": 9,
+        "columnCount": 4,
+        "columns": [
+          {
+            "cards": 0,
+            "count": "0",
+            "emptyText": "Nothing running.",
+            "key": "active",
+            "label": "Active",
+            "rect": {
+              "bottom": 413,
+              "height": 268,
+              "left": 60,
+              "right": 300,
+              "top": 145,
+              "width": 240
+            }
+          },
+          {
+            "cards": 1,
+            "count": "1",
+            "emptyText": null,
+            "key": "idle",
+            "label": "Idle",
+            "rect": {
+              "bottom": 413,
+              "height": 268,
+              "left": 312,
+              "right": 552,
+              "top": 145,
+              "width": 240
+            }
+          },
+          {
+            "cards": 5,
+            "count": "5",
+            "emptyText": null,
+            "key": "done",
+            "label": "Done",
+            "rect": {
+              "bottom": 413,
+              "height": 268,
+              "left": 564,
+              "right": 804,
+              "top": 145,
+              "width": 240
+            }
+          },
+          {
+            "cards": 3,
+            "count": "3",
+            "emptyText": null,
+            "key": "closed",
+            "label": "Closed",
+            "rect": {
+              "bottom": 413,
+              "height": 268,
+              "left": 816,
+              "right": 1056,
+              "top": 145,
+              "width": 240
+            }
+          }
+        ],
+        "columnsRect": {
+          "bottom": 427,
+          "height": 294,
+          "left": 48,
+          "right": 640,
+          "top": 133,
+          "width": 592
+        },
+        "docHorizontalOverflowPx": 0,
+        "railRect": {
+          "bottom": 427,
+          "height": 427,
+          "left": 0,
+          "right": 48,
+          "top": 0,
+          "width": 48
+        },
+        "railVisible": true,
+        "railWidth": 48,
+        "sidebarHidden": true,
+        "sidebarRect": {
+          "bottom": 0,
+          "height": 0,
+          "left": 0,
+          "right": 0,
+          "top": 0,
+          "width": 0
+        },
+        "smallTargets": [],
+        "statusText": "Stopped the running turn and closed the session.",
+        "viewport": {
+          "height": 427,
+          "width": 640
+        }
+      }
+    }
+  },
+  "interactions": {
+    "activeCard": {
+      "initial": {
+        "activity": "Running command…",
+        "badge": "Running",
+        "context": "≈ 42.2k (~ est.)",
+        "liveElapsed": "0:00",
+        "meta": "Loom Demo · Claude Code · Opus 5.5",
+        "rect": {
+          "bottom": 251,
+          "height": 132,
+          "left": 345,
+          "right": 550,
+          "top": 119,
+          "width": 205
+        },
+        "stats": "just now · 0s · —",
+        "title": "Run the full test suite and report findings"
+      },
+      "after2s": {
+        "activity": "Running command…",
+        "badge": "Running",
+        "context": "≈ 42.2k (~ est.)",
+        "liveElapsed": "0:02",
+        "meta": "Loom Demo · Claude Code · Opus 5.5",
+        "rect": {
+          "bottom": 251,
+          "height": 132,
+          "left": 345,
+          "right": 550,
+          "top": 119,
+          "width": 205
+        },
+        "stats": "just now · 0s · —",
+        "title": "Run the full test suite and report findings"
+      }
+    },
+    "reopen": {
+      "card": {
+        "actions": [
+          "Open",
+          "View diff",
+          "Close"
+        ],
+        "badge": "Completed",
+        "column": "done",
+        "meta": "Loom Demo · Claude Code · Sonnet 5.6",
+        "state": "done",
+        "stats": "40m ago · 9s · 19k tokens"
+      },
+      "layout": {
+        "activeCard": {
+          "activity": "Running command…",
+          "badge": "Running",
+          "context": "≈ 42.2k (~ est.)",
+          "liveElapsed": "0:03",
+          "meta": "Loom Demo · Claude Code · Opus 5.5",
+          "rect": {
+            "bottom": 291,
+            "height": 132,
+            "left": 345,
+            "right": 550,
+            "top": 159,
+            "width": 205
+          },
+          "stats": "just now · 0s · —",
+          "title": "Run the full test suite and report findings"
+        },
+        "activeCountText": "1 active",
+        "boardHorizontalOverflowPx": 0,
+        "boardRect": {
+          "bottom": 800,
+          "height": 800,
+          "left": 320,
+          "right": 1280,
+          "top": 0,
+          "width": 960
+        },
+        "boardScrollableX": false,
+        "boardVisible": true,
+        "cardCount": 9,
+        "columnCount": 4,
+        "columns": [
+          {
+            "cards": 1,
+            "count": "1",
+            "emptyText": null,
+            "key": "active",
+            "label": "Active",
+            "rect": {
+              "bottom": 784,
+              "height": 673,
+              "left": 336,
+              "right": 559,
+              "top": 111,
+              "width": 223
+            }
+          },
+          {
+            "cards": 1,
+            "count": "1",
+            "emptyText": null,
+            "key": "idle",
+            "label": "Idle",
+            "rect": {
+              "bottom": 784,
+              "height": 673,
+              "left": 571,
+              "right": 794,
+              "top": 111,
+              "width": 223
+            }
+          },
+          {
+            "cards": 6,
+            "count": "6",
+            "emptyText": null,
+            "key": "done",
+            "label": "Done",
+            "rect": {
+              "bottom": 784,
+              "height": 673,
+              "left": 806,
+              "right": 1029,
+              "top": 111,
+              "width": 223
+            }
+          },
+          {
+            "cards": 1,
+            "count": "1",
+            "emptyText": null,
+            "key": "closed",
+            "label": "Closed",
+            "rect": {
+              "bottom": 784,
+              "height": 673,
+              "left": 1041,
+              "right": 1264,
+              "top": 111,
+              "width": 223
+            }
+          }
+        ],
+        "columnsRect": {
+          "bottom": 800,
+          "height": 701,
+          "left": 320,
+          "right": 1280,
+          "top": 99,
+          "width": 960
+        },
+        "docHorizontalOverflowPx": 0,
+        "railRect": {
+          "bottom": 800,
+          "height": 800,
+          "left": 0,
+          "right": 48,
+          "top": 0,
+          "width": 48
+        },
+        "railVisible": true,
+        "railWidth": 48,
+        "sidebarHidden": false,
+        "sidebarRect": {
+          "bottom": 800,
+          "height": 800,
+          "left": 48,
+          "right": 320,
+          "top": 0,
+          "width": 272
+        },
+        "smallTargets": [],
+        "statusText": "Session reopened.",
+        "viewport": {
+          "height": 800,
+          "width": 1280
+        }
+      }
+    },
+    "doneCardMenuActions": [
+      "Open",
+      "View diff",
+      "Close"
+    ],
+    "closeConfirm": {
+      "cancel": "Cancel",
+      "message": "Close this session? It moves to Closed and leaves the sidebar; you can reopen it anytime.",
+      "ok": "Close",
+      "title": "Close session?"
+    },
+    "close": {
+      "card": {
+        "actions": [
+          "Open",
+          "View diff",
+          "Reopen"
+        ],
+        "badge": "Closed",
+        "column": "closed",
+        "meta": "Loom Demo · Claude Code · Default",
+        "state": "closed",
+        "stats": "just now · 42s · —"
+      },
+      "layout": {
+        "activeCard": {
+          "activity": "Running command…",
+          "badge": "Running",
+          "context": "≈ 42.2k (~ est.)",
+          "liveElapsed": "0:04",
+          "meta": "Loom Demo · Claude Code · Opus 5.5",
+          "rect": {
+            "bottom": 291,
+            "height": 132,
+            "left": 345,
+            "right": 550,
+            "top": 159,
+            "width": 205
+          },
+          "stats": "just now · 0s · —",
+          "title": "Run the full test suite and report findings"
+        },
+        "activeCountText": "1 active",
+        "boardHorizontalOverflowPx": 0,
+        "boardRect": {
+          "bottom": 800,
+          "height": 800,
+          "left": 320,
+          "right": 1280,
+          "top": 0,
+          "width": 960
+        },
+        "boardScrollableX": false,
+        "boardVisible": true,
+        "cardCount": 9,
+        "columnCount": 4,
+        "columns": [
+          {
+            "cards": 1,
+            "count": "1",
+            "emptyText": null,
+            "key": "active",
+            "label": "Active",
+            "rect": {
+              "bottom": 784,
+              "height": 673,
+              "left": 336,
+              "right": 559,
+              "top": 111,
+              "width": 223
+            }
+          },
+          {
+            "cards": 1,
+            "count": "1",
+            "emptyText": null,
+            "key": "idle",
+            "label": "Idle",
+            "rect": {
+              "bottom": 784,
+              "height": 673,
+              "left": 571,
+              "right": 794,
+              "top": 111,
+              "width": 223
+            }
+          },
+          {
+            "cards": 5,
+            "count": "5",
+            "emptyText": null,
+            "key": "done",
+            "label": "Done",
+            "rect": {
+              "bottom": 784,
+              "height": 673,
+              "left": 806,
+              "right": 1029,
+              "top": 111,
+              "width": 223
+            }
+          },
+          {
+            "cards": 2,
+            "count": "2",
+            "emptyText": null,
+            "key": "closed",
+            "label": "Closed",
+            "rect": {
+              "bottom": 784,
+              "height": 673,
+              "left": 1041,
+              "right": 1264,
+              "top": 111,
+              "width": 223
+            }
+          }
+        ],
+        "columnsRect": {
+          "bottom": 800,
+          "height": 701,
+          "left": 320,
+          "right": 1280,
+          "top": 99,
+          "width": 960
+        },
+        "docHorizontalOverflowPx": 0,
+        "railRect": {
+          "bottom": 800,
+          "height": 800,
+          "left": 0,
+          "right": 48,
+          "top": 0,
+          "width": 48
+        },
+        "railVisible": true,
+        "railWidth": 48,
+        "sidebarHidden": false,
+        "sidebarRect": {
+          "bottom": 800,
+          "height": 800,
+          "left": 48,
+          "right": 320,
+          "top": 0,
+          "width": 272
+        },
+        "smallTargets": [],
+        "statusText": "Session closed.",
+        "viewport": {
+          "height": 800,
+          "width": 1280
+        }
+      }
+    },
+    "boardSearch": {
+      "layout": {
+        "activeCard": null,
+        "activeCountText": "0 active",
+        "boardHorizontalOverflowPx": 0,
+        "boardRect": {
+          "bottom": 800,
+          "height": 800,
+          "left": 320,
+          "right": 1280,
+          "top": 0,
+          "width": 960
+        },
+        "boardScrollableX": false,
+        "boardVisible": true,
+        "cardCount": 2,
+        "columnCount": 4,
+        "columns": [
+          {
+            "cards": 0,
+            "count": "0",
+            "emptyText": "No matching sessions.",
+            "key": "active",
+            "label": "Active",
+            "rect": {
+              "bottom": 784,
+              "height": 673,
+              "left": 336,
+              "right": 559,
+              "top": 111,
+              "width": 223
+            }
+          },
+          {
+            "cards": 0,
+            "count": "0",
+            "emptyText": "No matching sessions.",
+            "key": "idle",
+            "label": "Idle",
+            "rect": {
+              "bottom": 784,
+              "height": 673,
+              "left": 571,
+              "right": 794,
+              "top": 111,
+              "width": 223
+            }
+          },
+          {
+            "cards": 2,
+            "count": "2",
+            "emptyText": null,
+            "key": "done",
+            "label": "Done",
+            "rect": {
+              "bottom": 784,
+              "height": 673,
+              "left": 806,
+              "right": 1029,
+              "top": 111,
+              "width": 223
+            }
+          },
+          {
+            "cards": 0,
+            "count": "0",
+            "emptyText": "No matching sessions.",
+            "key": "closed",
+            "label": "Closed",
+            "rect": {
+              "bottom": 784,
+              "height": 673,
+              "left": 1041,
+              "right": 1264,
+              "top": 111,
+              "width": 223
+            }
+          }
+        ],
+        "columnsRect": {
+          "bottom": 800,
+          "height": 701,
+          "left": 320,
+          "right": 1280,
+          "top": 99,
+          "width": 960
+        },
+        "docHorizontalOverflowPx": 0,
+        "railRect": {
+          "bottom": 800,
+          "height": 800,
+          "left": 0,
+          "right": 48,
+          "top": 0,
+          "width": 48
+        },
+        "railVisible": true,
+        "railWidth": 48,
+        "sidebarHidden": false,
+        "sidebarRect": {
+          "bottom": 800,
+          "height": 800,
+          "left": 48,
+          "right": 320,
+          "top": 0,
+          "width": 272
+        },
+        "smallTargets": [],
+        "statusText": "Session closed.",
+        "viewport": {
+          "height": 800,
+          "width": 1280
+        }
+      },
+      "networkRequestsAfterInput": 5,
+      "networkRequestsAfterShortWindow": 5,
+      "matches": [
+        "Codex: tighten CLI flags",
+        "Add nightly pruning job"
+      ],
+      "emptyText": "No sessions match No sessions match. Clear search and filters"
+    },
+    "sidebarSearch": {
+      "closedVisible": false,
+      "empty": false,
+      "projects": [
+        "Garden App"
+      ],
+      "sessions": [
+        "Codex: tighten CLI flags",
+        "Add nightly pruning job"
+      ],
+      "emptyText": "No projects or sessions match. Clear filter"
+    },
+    "projectFilter": {
+      "cards": [
+        "Garden App · Codex · GPT-5 Codex",
+        "Garden App · Codex · GPT-5 Codex",
+        "Garden App · Claude Code · Default"
+      ],
+      "stored": {
+        "projectFilter": "prj_1798706518295_5eb6b418",
+        "sort": "activity"
+      }
+    },
+    "sortTitle": {
+      "stored": {
+        "projectFilter": "all",
+        "sort": "title"
+      },
+      "titles": [
+        "Add nightly pruning job",
+        "Archive old release notes",
+        "Codex: tighten CLI flags",
+        "Fix slugify edge cases",
+        "Try migrating the fixtures"
+      ]
+    },
+    "sidebarCollapsed": {
+      "layout": {
+        "activeCard": {
+          "activity": "Running command…",
+          "badge": "Running",
+          "context": "≈ 42.2k (~ est.)",
+          "liveElapsed": "0:07",
+          "meta": "Loom Demo · Claude Code · Opus 5.5",
+          "rect": {
+            "bottom": 291,
+            "height": 132,
+            "left": 73,
+            "right": 346,
+            "top": 159,
+            "width": 273
+          },
+          "stats": "just now · 0s · —",
+          "title": "Run the full test suite and report findings"
+        },
+        "activeCountText": "1 active",
+        "boardHorizontalOverflowPx": 0,
+        "boardRect": {
+          "bottom": 800,
+          "height": 800,
+          "left": 48,
+          "right": 1280,
+          "top": 0,
+          "width": 1232
+        },
+        "boardScrollableX": false,
+        "boardVisible": true,
+        "cardCount": 9,
+        "columnCount": 4,
+        "columns": [
+          {
+            "cards": 1,
+            "count": "1",
+            "emptyText": null,
+            "key": "active",
+            "label": "Active",
+            "rect": {
+              "bottom": 784,
+              "height": 673,
+              "left": 64,
+              "right": 355,
+              "top": 111,
+              "width": 291
+            }
+          },
+          {
+            "cards": 1,
+            "count": "1",
+            "emptyText": null,
+            "key": "idle",
+            "label": "Idle",
+            "rect": {
+              "bottom": 784,
+              "height": 673,
+              "left": 367,
+              "right": 658,
+              "top": 111,
+              "width": 291
+            }
+          },
+          {
+            "cards": 5,
+            "count": "5",
+            "emptyText": null,
+            "key": "done",
+            "label": "Done",
+            "rect": {
+              "bottom": 784,
+              "height": 673,
+              "left": 670,
+              "right": 961,
+              "top": 111,
+              "width": 291
+            }
+          },
+          {
+            "cards": 2,
+            "count": "2",
+            "emptyText": null,
+            "key": "closed",
+            "label": "Closed",
+            "rect": {
+              "bottom": 784,
+              "height": 673,
+              "left": 973,
+              "right": 1264,
+              "top": 111,
+              "width": 291
+            }
+          }
+        ],
+        "columnsRect": {
+          "bottom": 800,
+          "height": 701,
+          "left": 48,
+          "right": 1280,
+          "top": 99,
+          "width": 1232
+        },
+        "docHorizontalOverflowPx": 0,
+        "railRect": {
+          "bottom": 800,
+          "height": 800,
+          "left": 0,
+          "right": 48,
+          "top": 0,
+          "width": 48
+        },
+        "railVisible": true,
+        "railWidth": 48,
+        "sidebarHidden": true,
+        "sidebarRect": {
+          "bottom": 0,
+          "height": 0,
+          "left": 0,
+          "right": 0,
+          "top": 0,
+          "width": 0
+        },
+        "smallTargets": [],
+        "statusText": "Session closed.",
+        "viewport": {
+          "height": 800,
+          "width": 1280
+        }
+      },
+      "stored": 1,
+      "toggle": {
+        "expanded": "false",
+        "label": "Expand sidebar"
+      }
+    },
+    "openFromBoard": {
+      "composerVisible": true,
+      "docHorizontalOverflowPx": 0,
+      "hash": "#session/ses_20261231120000_fix001",
+      "railBoardActive": false,
+      "railSessionsActive": true,
+      "rightPanelHidden": true,
+      "selectedTreeSession": "Fix slugify edge cases",
+      "title": "Fix slugify edge cases",
+      "turnCount": 2,
+      "view": "session"
+    },
+    "railSwitch": {
+      "boardActive": true,
+      "hash": "#board",
+      "selectedTreeSession": "Fix slugify edge cases",
+      "sessionDomKept": true,
+      "sessionsActive": false,
+      "storedView": "board"
+    },
+    "activeMenuActions": [
+      "Open",
+      "View diff",
+      "Stop",
+      "Stop and close"
+    ],
+    "stopAndCloseConfirm": {
+      "message": "Stop the running turn and close this session? Partial output and changes are kept.",
+      "ok": "Stop and close",
+      "title": "Stop and close?"
+    },
+    "stopAndClose": {
+      "layout": {
+        "activeCard": null,
+        "activeCountText": "0 active",
+        "boardHorizontalOverflowPx": 0,
+        "boardRect": {
+          "bottom": 800,
+          "height": 800,
+          "left": 320,
+          "right": 1280,
+          "top": 0,
+          "width": 960
+        },
+        "boardScrollableX": false,
+        "boardVisible": true,
+        "cardCount": 9,
+        "columnCount": 4,
+        "columns": [
+          {
+            "cards": 0,
+            "count": "0",
+            "emptyText": "Nothing running.",
+            "key": "active",
+            "label": "Active",
+            "rect": {
+              "bottom": 784,
+              "height": 673,
+              "left": 336,
+              "right": 559,
+              "top": 111,
+              "width": 223
+            }
+          },
+          {
+            "cards": 1,
+            "count": "1",
+            "emptyText": null,
+            "key": "idle",
+            "label": "Idle",
+            "rect": {
+              "bottom": 784,
+              "height": 673,
+              "left": 571,
+              "right": 794,
+              "top": 111,
+              "width": 223
+            }
+          },
+          {
+            "cards": 5,
+            "count": "5",
+            "emptyText": null,
+            "key": "done",
+            "label": "Done",
+            "rect": {
+              "bottom": 784,
+              "height": 673,
+              "left": 806,
+              "right": 1029,
+              "top": 111,
+              "width": 223
+            }
+          },
+          {
+            "cards": 3,
+            "count": "3",
+            "emptyText": null,
+            "key": "closed",
+            "label": "Closed",
+            "rect": {
+              "bottom": 784,
+              "height": 673,
+              "left": 1041,
+              "right": 1264,
+              "top": 111,
+              "width": 223
+            }
+          }
+        ],
+        "columnsRect": {
+          "bottom": 800,
+          "height": 701,
+          "left": 320,
+          "right": 1280,
+          "top": 99,
+          "width": 960
+        },
+        "docHorizontalOverflowPx": 0,
+        "railRect": {
+          "bottom": 800,
+          "height": 800,
+          "left": 0,
+          "right": 48,
+          "top": 0,
+          "width": 48
+        },
+        "railVisible": true,
+        "railWidth": 48,
+        "sidebarHidden": false,
+        "sidebarRect": {
+          "bottom": 800,
+          "height": 800,
+          "left": 48,
+          "right": 320,
+          "top": 0,
+          "width": 272
+        },
+        "smallTargets": [],
+        "statusText": "Stopped the running turn and closed the session.",
+        "viewport": {
+          "height": 800,
+          "width": 1280
+        }
+      },
+      "card": {
+        "actions": [
+          "Open",
+          "View diff",
+          "Reopen"
+        ],
+        "badge": "Closed",
+        "column": "closed",
+        "meta": "Loom Demo · Claude Code · Opus 5.5",
+        "state": "closed",
+        "stats": "just now · 9s · 42.6k tokens"
+      },
+      "runStatus": "cancelled",
+      "runningSectionHidden": true,
+      "railRunningHidden": true
+    },
+    "lightTheme": {
+      "contrast": {
+        "activeActivity": null,
+        "badges": {
+          "closed": {
+            "bg": "rgb(240, 238, 234)",
+            "fg": "rgb(107, 101, 94)",
+            "label": "badge closed",
+            "ratio": 4.97
+          },
+          "failed": {
+            "bg": "rgb(251, 237, 234)",
+            "fg": "rgb(163, 61, 44)",
+            "label": "badge failed",
+            "ratio": 5.64
+          },
+          "incomplete": {
+            "bg": "rgb(255, 255, 255)",
+            "fg": "rgb(163, 61, 44)",
+            "label": "badge incomplete",
+            "ratio": 6.44
+          },
+          "never_run": {
+            "bg": "rgb(240, 238, 234)",
+            "fg": "rgb(107, 101, 94)",
+            "label": "badge never_run",
+            "ratio": 4.97
+          },
+          "succeeded": {
+            "bg": "rgb(231, 244, 236)",
+            "fg": "rgb(28, 107, 69)",
+            "label": "badge succeeded",
+            "ratio": 5.73
+          }
+        },
+        "boardTitle": {
+          "bg": "rgb(244, 245, 246)",
+          "fg": "rgb(23, 25, 28)",
+          "label": "board title",
+          "ratio": 16.14
+        },
+        "cardContext": null,
+        "cardMeta": {
+          "bg": "rgb(255, 255, 255)",
+          "fg": "rgb(92, 99, 112)",
+          "label": "card meta",
+          "ratio": 6.05
+        },
+        "cardStats": {
+          "bg": "rgb(255, 255, 255)",
+          "fg": "rgb(75, 85, 99)",
+          "label": "card stats",
+          "ratio": 7.56
+        },
+        "cardTitle": {
+          "bg": "rgb(255, 255, 255)",
+          "fg": "rgb(23, 25, 28)",
+          "label": "card title",
+          "ratio": 17.61
+        },
+        "liveElapsed": null,
+        "railIcon": {
+          "bg": "rgb(250, 250, 250)",
+          "fg": "rgb(92, 99, 112)",
+          "label": "rail icon",
+          "ratio": 5.79
+        },
+        "select": {
+          "bg": "rgb(255, 255, 255)",
+          "fg": "rgb(23, 25, 28)",
+          "label": "sort select",
+          "ratio": 17.61
+        }
+      },
+      "docHorizontalOverflowPx": 0
+    }
+  },
+  "screenshots": [
+    "01-board-default-1280x800.png",
+    "02-board-active-card-1280x800.png",
+    "03-board-reopen-1280x800.png",
+    "04-board-close-confirm-1280x800.png",
+    "05-board-closed-1280x800.png",
+    "06-board-search-filter-1280x800.png",
+    "07-sidebar-search-1280x800.png",
+    "08-sidebar-collapsed-1280x800.png",
+    "09-sessions-view-1280x800.png",
+    "10-stop-and-close-confirm-1280x800.png",
+    "11-after-stop-close-1280x800.png",
+    "12-board-light-1280x800.png",
+    "13-board-1440x900.png",
+    "14-board-960x640.png",
+    "15-board-640x427.png",
+    "16-board-640x427-sidebar-collapsed.png"
+  ],
+  "api": {
+    "board": {
+      "samplesMs": [
+        3.4,
+        2,
+        1.8,
+        1.6,
+        1.3
+      ],
+      "medianMs": 1.8,
+      "maxMs": 3.4,
+      "responseBytes": 5816,
+      "sessions": 9
+    }
+  },
+  "pageErrors": "",
+  "console": "",
+  "contrastMin": 4.97,
+  "contrastEntries": [
+    {
+      "name": "activeActivity.active activity",
+      "ratio": 7.95
+    },
+    {
+      "name": "badges.cancelled.badge cancelled",
+      "ratio": 6.74
+    },
+    {
+      "name": "badges.closed.badge closed",
+      "ratio": 6.74
+    },
+    {
+      "name": "badges.failed.badge failed",
+      "ratio": 6.23
+    },
+    {
+      "name": "badges.incomplete.badge incomplete",
+      "ratio": 7.37
+    },
+    {
+      "name": "badges.never_run.badge never_run",
+      "ratio": 6.74
+    },
+    {
+      "name": "badges.running.badge running",
+      "ratio": 6.91
+    },
+    {
+      "name": "badges.succeeded.badge succeeded",
+      "ratio": 7.76
+    },
+    {
+      "name": "boardTitle.board title",
+      "ratio": 16.7
+    },
+    {
+      "name": "cardContext.card context estimate",
+      "ratio": 5.16
+    },
+    {
+      "name": "cardMeta.card meta",
+      "ratio": 5.16
+    },
+    {
+      "name": "cardStats.card stats",
+      "ratio": 7.95
+    },
+    {
+      "name": "cardTitle.card title",
+      "ratio": 15.43
+    },
+    {
+      "name": "liveElapsed.active live elapsed",
+      "ratio": 8.47
+    },
+    {
+      "name": "railIcon.rail icon",
+      "ratio": 5.39
+    },
+    {
+      "name": "select.sort select",
+      "ratio": 15.43
+    },
+    {
+      "name": "badges.closed.badge closed",
+      "ratio": 4.97
+    },
+    {
+      "name": "badges.failed.badge failed",
+      "ratio": 5.64
+    },
+    {
+      "name": "badges.incomplete.badge incomplete",
+      "ratio": 6.44
+    },
+    {
+      "name": "badges.never_run.badge never_run",
+      "ratio": 4.97
+    },
+    {
+      "name": "badges.succeeded.badge succeeded",
+      "ratio": 5.73
+    },
+    {
+      "name": "boardTitle.board title",
+      "ratio": 16.14
+    },
+    {
+      "name": "cardMeta.card meta",
+      "ratio": 6.05
+    },
+    {
+      "name": "cardStats.card stats",
+      "ratio": 7.56
+    },
+    {
+      "name": "cardTitle.card title",
+      "ratio": 17.61
+    },
+    {
+      "name": "railIcon.rail icon",
+      "ratio": 5.79
+    },
+    {
+      "name": "select.sort select",
+      "ratio": 17.61
+    }
+  ]
+}
