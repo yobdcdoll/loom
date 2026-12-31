@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>LOOM</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #0b0c0e;
+        --surface: #15161a;
+        --border: #222429;
+        --text: #f2f3f5;
+        --text-2: #c5c8ce;
+        --muted: #858992;
+        --accent: #d08a4b;
+        --danger: #f08a7e;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: var(--bg);
+        color: var(--text);
+        font-family: 'Segoe UI', system-ui, -apple-system, 'Microsoft YaHei', sans-serif;
+      }
+      main {
+        min-height: 100%;
+        display: grid;
+        place-items: center;
+        padding: 32px;
+      }
+      .card {
+        width: min(720px, 100%);
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 28px 30px;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 22px;
+      }
+      .mark {
+        position: relative;
+        width: 22px;
+        height: 22px;
+        border-radius: 6px;
+        background: var(--accent);
+      }
+      .mark::before,
+      .mark::after {
+        content: '';
+        position: absolute;
+        top: 5px;
+        width: 2px;
+        height: 12px;
+        border-radius: 1px;
+        background: #fff;
+      }
+      .mark::before {
+        left: 7px;
+      }
+      .mark::after {
+        left: 13px;
+      }
+      h1 {
+        margin: 0;
+        font-size: 20px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+      }
+      h2 {
+        margin: 0 0 8px;
+        font-size: 16px;
+        font-weight: 600;
+        color: var(--danger);
+      }
+      p {
+        margin: 0 0 14px;
+        color: var(--text-2);
+        font-size: 14px;
+        line-height: 1.6;
+      }
+      pre {
+        margin: 0 0 14px;
+        padding: 14px 16px;
+        background: #0f1013;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        color: var(--text);
+        font-family: 'Cascadia Mono', Consolas, 'Courier New', monospace;
+        font-size: 13px;
+        line-height: 1.55;
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+      .hint {
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.6;
+        margin: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <section class="card" role="alert">
+        <div class="brand">
+          <span class="mark" aria-hidden="true"></span>
+          <h1>LOOM</h1>
+        </div>
+        <h2>LOOM 无法启动</h2>
+        <pre id="error-text">启动时发生未知错误。</pre>
+        <p class="hint">
+          常见原因：随包资源缺失（app/ 或 node/ 目录被删除）、本机端口被拦截、或 Node sidecar 提前退出。
+          日志位于数据目录下的 desktop.log（默认 %USERPROFILE%\\.loom\\desktop.log）。修复后可重新打开 LOOM；无需重装。
+        </p>
+      </section>
+    </main>
+    <script>
+      (function () {
+        var el = document.getElementById('error-text');
+        if (el && typeof window.__LOOM_STARTUP_ERROR__ === 'string' && window.__LOOM_STARTUP_ERROR__) {
+          el.textContent = window.__LOOM_STARTUP_ERROR__;
+        }
+      })();
+    </script>
+  </body>
+</html>

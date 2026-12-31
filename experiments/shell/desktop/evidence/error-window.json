@@ -1,0 +1,20 @@
+{
+  "measuredAt": "2026-12-31T03:31:31.396Z",
+  "readyMarker": {
+    "ready": false,
+    "error": "无法创建数据目录 D:\\workspace\\loom\\experiments\\shell\\desktop\\work\\error-not-a-dir：当文件已存在时，无法创建该文件。 (os error 183)"
+  },
+  "bodyText": "LOOM\nLOOM 无法启动\n无法创建数据目录 D:\\workspace\\loom\\experiments\\shell\\desktop\\work\\error-not-a-dir：当文件已存在时，无法创建该文件。 (os error 183)\n\n常见原因：随包资源缺失（app/ 或 node/ 目录被删除）、本机端口被拦截、或 Node sidecar 提前退出。 日志位于数据目录下的 desktop.log（默认 %USERPROFILE%\\\\.loom\\\\desktop.log）。修复后可重新打开 LOOM；无需重装。",
+  "errorText": "无法创建数据目录 D:\\workspace\\loom\\experiments\\shell\\desktop\\work\\error-not-a-dir：当文件已存在时，无法创建该文件。 (os error 183)",
+  "screenshot": "07-error-window.png",
+  "noWhiteScreen": true,
+  "close": {
+    "graceful": true,
+    "forced": false,
+    "exitCode": 0,
+    "exitMs": 63,
+    "sidecarAliveAfter": false,
+    "pidFileExistsAfter": false
+  },
+  "leftoverSidecars": ""
+}

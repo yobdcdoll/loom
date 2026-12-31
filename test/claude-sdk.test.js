@@ -444,6 +444,38 @@ test('model list: normalizeModels shapes SDK default/aliases; listModels sdk pat
   resetModelsCache();
 });
 
+test('model list: listModels passes the resolved local Claude entry + spawn hook to the SDK (trimmed install works)', async () => {
+  resetModelsCache();
+  let captured = null;
+  const fakeEntry = { kind: 'native', command: 'C:/fake/claude.exe', prefixArgs: [] };
+  const spawned = [];
+  const fakeChild = { pid: 4242, exitCode: 0 };
+  const res = await listModels({
+    deps: {
+      entry: fakeEntry,
+      query: (args) => {
+        captured = args.options;
+        return {
+          supportedModels: async () => [{ value: 'default', displayName: 'Default' }, { value: 'sonnet', displayName: 'Sonnet' }],
+          close() {},
+        };
+      },
+      spawnClaude: (spawnOptions, ctx) => {
+        spawned.push({ spawnOptions, ctx });
+        return fakeChild;
+      },
+    },
+  });
+  assert.equal(res.source, 'sdk');
+  assert.equal(captured.pathToClaudeCodeExecutable, 'C:/fake/claude.exe');
+  assert.equal(typeof captured.spawnClaudeCodeProcess, 'function');
+  const child = captured.spawnClaudeCodeProcess({ command: 'C:/fake/claude.exe', args: ['--version'] });
+  assert.equal(child, fakeChild);
+  assert.equal(spawned.length, 1);
+  assert.equal(spawned[0].ctx.entry, fakeEntry);
+  resetModelsCache();
+});
+
 test('stderr handler: lines split across chunks -> raw stderr activities, 2 KiB per-line cap', () => {
   const events = [];
   const handler = createStderrHandler({ onEvent: (e) => events.push(e) });

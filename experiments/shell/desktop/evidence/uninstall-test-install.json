@@ -1,0 +1,29 @@
+{
+  "measuredAt": "2026-12-31T03:22:42.591Z",
+  "installDir": "C:\\Users\\rose\\AppData\\Local\\LOOM",
+  "before": {
+    "dirExists": true,
+    "dirEntries": [
+      "app",
+      "loom-desktop.exe",
+      "node",
+      "uninstall.exe"
+    ],
+    "startMenuLnk": true,
+    "desktopLnk": true,
+    "uninstallRegistry": "Microsoft.PowerShell.Core\\Registry::HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\LOOM | LOOM | \"C:\\Users\\rose\\AppData\\Local\\LOOM\" | \"C:\\Users\\rose\\AppData\\Local\\LOOM\\uninstall.exe\""
+  },
+  "uninstallResult": {
+    "status": 0,
+    "ms": 1775
+  },
+  "after": {
+    "dirExists": false,
+    "dirEntries": [],
+    "startMenuLnk": false,
+    "desktopLnk": false,
+    "uninstallRegistry": ""
+  },
+  "manualCleanup": [],
+  "clean": true
+}
