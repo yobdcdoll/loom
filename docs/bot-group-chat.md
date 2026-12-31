@@ -77,7 +77,7 @@ Sources: Orca README (`D:/workspace/orca/README.md`); Grok Bot announcements / d
 ### 3.1 What a room is
 
 - A **group chat / room** is a conversation inside one project: a timeline of messages from the **owner** and invited **bots**. Created from the sidebar `New group chat` (in the project's menu / header); listed under the project's `Group chats` section in the **Workspace** view sidebar (row: room name, running dot, last activity); opening a room shows it in the **center main area**, with the **right tool panel** available (Files / Diff / Preview / Transcript — e.g. a bot run's diff or transcript preview without leaving the room). Layout follows the four-region skeleton in `docs/visibility.md` §4: leftmost toolbar (Workspace / Board / Bots; rooms live under Workspace projects) + left sidebar + center room + right panel.
-- **Members**: owner (always) + **1–4 bots**. The project's own bot is included by default; `Invite bot…` opens a picker of bots from any project — each picker row shows `bot name · <bound directory>`, and an invited bot still works in **its own bound directory**.
+- **Members**: owner (always) + **one or more bots — no upper limit** (owner answer 2026-12-31: "no limit; a bot can be in rooms or not, and one bot can be in several different rooms"). Membership is **many-to-many**: a bot may be in zero rooms, one room, or many rooms at once; a bot not in any room still lives in Bots / Bot home. The project's own bot is included by default; `Invite bot…` opens a picker listing existing project bots (scrollable/searchable when long) — each picker row shows `bot name · <bound directory>`, and an invited bot still works in **its own bound directory**. `Remove from room` removes the member without touching its sessions.
 - Room name: default `Group chat`, ≤ 40 characters, renameable. v0 allows deleting a room (confirm: `Delete this room? Messages and links in the room are removed. The bots' sessions stay in their projects.`).
 
 ### 3.2 Mentions and trigger rule
@@ -98,9 +98,11 @@ Sources: Orca README (`D:/workspace/orca/README.md`); Grok Bot announcements / d
 | --- | --- | --- |
 | Running turns per room | 1 (serialized, FIFO) | New triggers queue |
 | Queued triggers per room | 5 | Composer blocks with `Queue is full (5). Wait for the current run to finish or clear the queue.`; existing queued cards can be deleted |
-| Bots per room | 4 (+ owner) | `Invite bot…` disabled + `Up to 4 bots per room.` |
+| Bots per room | **no hard limit** (owner 2026-12-31) — picker lists existing bots; membership is many-to-many (a bot can be in zero / one / many rooms) | — (no cap message) |
 | Room name | 40 characters | Input max length |
 | Message | Existing composer limits | Existing behavior |
+
+> Concurrency limits (1 running turn per room, 5 queued triggers) are **kept as written and pending owner calibration** (owner 2026-12-31 answered only the bot-count cap). Bot-count is not a concurrency limit and has no cap.
 
 - **Manual stop**: while a bot is running, the running message / status bar shows `Stop` (same semantics as session Stop: terminate within ≤ 3 s, keep partial output and changes; the bot message gets badge `Stopped`). Queued triggers **pause** — tray header `Queue paused · N unsent` + `Resume all` / `Clear all` (same copy as the session queue tray); single card `Edit` / `Delete`.
 - No automatic retries, no budget, no time limit from LOOM (unchanged from the shell model).
@@ -120,19 +122,35 @@ Sources: Orca README (`D:/workspace/orca/README.md`); Grok Bot announcements / d
 
 ### 3.6 Copy (English)
 
-`Group chats` · `New group chat` · `Invite bot…` · `Rename room` · `Delete room` · `Message the room — @mention a bot to trigger it` · `Mention a bot` · `One bot per message. Mention one bot at a time.` · `Queue is full (5). Wait for the current run to finish or clear the queue.` · `Up to 4 bots per room.` · `Bot replies don't trigger other bots. Mention another bot yourself when you want its input.` · `Queue paused · N unsent` · `Resume all` · `Clear all` · `From room: <room name>` · `Open session` · `Preview transcript` · `Delete this room? Messages and links in the room are removed. The bots' sessions stay in their projects.`
+`Group chats` · `New group chat` · `Invite bot…` · `Remove from room` · `Rename room` · `Delete room` · `Message the room — @mention a bot to trigger it` · `Mention a bot` · `One bot per message. Mention one bot at a time.` · `Queue is full (5). Wait for the current run to finish or clear the queue.` · `Bot replies don't trigger other bots. Mention another bot yourself when you want its input.` · `Queue paused · N unsent` · `Resume all` · `Clear all` · `From room: <room name>` · `Open session` · `Preview transcript` · `Delete this room? Messages and links in the room are removed. The bots' sessions stay in their projects.`
 
 ### 3.7 Explicitly NOT doing (v0)
 
 - Connectors: Slack / Feishu / GitHub / Linear / email; any external channel.
 - Scheduled / timed tasks, proactive wake-ups, bot-initiated messages, reminders.
 - Auto-routing, router / moderator / manager bots, "pick the best bot", autonomous bot-to-bot loops or debate, multiple bots replying to one message.
-- Bot DMs outside rooms (1:1 with a bot = a normal `Message <bot>` session), cross-machine / remote / mobile rooms.
+- Bot DMs / separate inbox outside rooms — see §3.8 recommendation (v0 proposal: 1:1 = normal `Message <bot>` session, no inbox yet; pending owner confirmation); cross-machine / remote / mobile rooms.
 - Bot marketplace, templates, multiple personas per bot, avatar uploads, voice, file attachments (beyond existing capabilities), room-level transcript export.
 - Orca-style full ecosystem: bot groups across projects, automations, connectors, guest links, phone presence.
 - **Architecture decisions** (data model for bots/rooms, multi-participant event schema with sender / reply-to, concurrency & project locking, persona injection, mention parsing & queue scheduling) — deferred to independent architecture review (≥ 2 options, owner sign-off).
 
-### 3.8 Success metrics (2-week trial; targets to calibrate)
+### 3.8 1:1 private messages / inbox — recommendation (pending owner confirmation)
+
+**How Orca models it (reference)**: in Orca every bot is a persistent identity with its **own chat surface** (a main chat plus side threads, with unread / "needs you" / working indicators in the sidebar) and its **own inbox/items**; bots can also message each other asynchronously through Orca's bot mail (`send --to bot:<name> --type question|handoff`), which lands in the target bot's queue/items and wakes it. Orca bots therefore have two channels: a human chat per bot and an async bot-to-bot mail — the latter depends on always-on bots, scheduling/wake-ups and multi-bot routing.
+
+**Recommendation for LOOM v0 (not yet confirmed): keep 1:1 only as a normal session.**
+- `Message <bot>` opens the composer and starts a **normal session labelled `Bot`** in the bot's bound project — the same session/board/transcript pipeline as any other run. No separate inbox, no bot-to-bot mail, no unread counters for bot messages.
+- **Why**:
+  1. An inbox implies asynchronous delivery, wake-ups and unread state — directly against the #9 out-of-scope list (no scheduling, no proactive wake-ups, no auto-routing). Orca's bot mail needs always-on bots and a routing layer LOOM does not have.
+  2. Every bot action must stay a normal recorded session (diff / patch / transcript per #8); an inbox would introduce a second message type that does not map to a session.
+  3. One surface per bot is discoverable and matches the owner pain ("can't find the bot"): `Bots` → Bot home → `Message <bot>` → session.
+  4. Rooms already cover the multi-party case with `@bot`; a DM inbox adds little for a single local owner.
+- **When to revisit (v0.1+)**: if LOOM adds asynchronous pings (a human asks a bot to report back later), bot-to-bot handoff, or multi-user rooms — then add a lightweight **Inbox** defined as a filtered view of bot-addressed items already existing (missed @mentions, room triggers while the window was closed, future handoff requests), with an explicit wake-up policy and caps; not a new message store.
+- **Tradeoff**: with no inbox, bots never initiate and everything is human-pulled; if the owner wants bots to report asynchronously later, the inbox (and wake-up policy) becomes a prerequisite.
+
+**Open for owner**: confirm v0 keeps "1:1 = normal session, no inbox" (recommended), or ask for an inbox now with its wake-up policy.
+
+### 3.9 Success metrics (2-week trial; targets to calibrate)
 
 | Area | Metric | Target |
 | --- | --- | --- |
@@ -150,12 +168,12 @@ Sources: Orca README (`D:/workspace/orca/README.md`); Grok Bot announcements / d
 
 Kill / narrow rule: if by week 2 < 20% of trial users use Bot home and < 10% create a room → pause the bot direction and revisit with the owner; do not add connectors / scheduling to compensate.
 
-### 3.9 Product acceptance checks (after build; QA)
+### 3.10 Product acceptance checks (after build; QA)
 
 - [ ] One bot per project exists with name, one-line persona, bound directory, default agent, default model; editable except bound directory; validation copy matches.
 - [ ] `Bots` opens from the leftmost toolbar icon; sidebar switches to the Bots list (one row per project, always visible regardless of collapsed projects); running dot appears while any bot run is active; clicking a row opens Bot home (center main area) with Header / Active now / Sessions.
 - [ ] `Message <bot>` starts a session with the bot's default agent + model preselected, labelled `Bot`, visible in Bot home and the project tree.
-- [ ] Rooms: created per project, listed under `Group chats` in the Workspace sidebar (room name, running dot, last activity), open in the center main area with the right tool panel available (Files / Diff / Preview / Transcript), 1–4 bots invited (picker shows bot · bound directory), rename/delete with confirm copy.
+- [ ] Rooms: created per project, listed under `Group chats` in the Workspace sidebar (room name, running dot, last activity), open in the center main area with the right tool panel available (Files / Diff / Preview / Transcript), **one or more bots with no upper cap** (picker lists existing bots · bound directory; a bot can be in zero, one or several rooms; `Remove from room` keeps its sessions), rename/delete with confirm copy.
 - [ ] Plain room messages trigger no bot; `@one bot` triggers that bot; a second mention in one message is blocked with the hint; bot output containing `@name` triggers nobody.
 - [ ] Room runs are serialized; while a run is active new triggers queue (tray, `For <bot>`, FIFO); queue cap 5 blocks with copy; Stop stops the run (≤ 3 s, partial output kept), pauses queue (`Queue paused · N unsent`, `Resume all` / `Clear all`).
 - [ ] Each room bot run appears as a normal session in the bot's project (labelled `From room: <room name>`), on the board (#8), in Running (#8) and has diff / patch / transcript preview + export.
@@ -171,13 +189,20 @@ Kill / narrow rule: if by week 2 < 20% of trial users use Bot home and < 10% cre
 - **Right tool panel** Files / Diff / Preview (#8 §8) stays available inside the room view and Bot home sessions; **Subagent read-only view** (#11) stays unchanged inside bot sessions.
 - Phase 1 only needs to leave a way to tag a session's origin (`bot` / `from room`) and the existing cross-project active-run registry; no room/bot data model is committed here (architecture review decides).
 
+### 4.2a Owner answers so far (2026-12-31)
+
+- **Bot count per room**: "no limit — a bot can be in rooms or not, and one bot can be in several different rooms." → §3.1 / §3.3 updated: no hard cap; many-to-many membership; picker lists existing bots; `Remove from room`.
+- **Concurrency caps** (1 running turn per room, 5 queued triggers): kept as written, pending calibration.
+- **1:1 DM / inbox**: owner unsure whether a separate private inbox is needed later and asked for an Orca-informed recommendation → §3.8 (recommendation: v0 no inbox, pending confirmation).
+- Other §4.2 items remain pending owner confirmation; conservative defaults stay in the spec.
+
 ### 4.2 Owner decisions requested (before build)
 
 1. **Room membership scope**: rooms live inside one project and may invite bots from other projects (up to 4) — confirm; alternative is same-project bot only.
 2. **Bot persona**: one line ≤ 140 chars passed as a standing instruction to the bot's sessions (mechanism for architecture) — confirm 140-char limit and that persona is not an editable system prompt.
 3. **Trigger policy**: only the owner can trigger bots, one bot per message, **no bot-to-bot auto replies in v0** (no opt-in switch yet) — confirm.
-4. **Limits**: 1 running turn per room, 5 queued triggers, 4 bots per room — confirm numbers (they are deliberately conservative for the first trial).
-5. **`Message <bot>`**: a bot 1:1 is a normal session labelled `Bot` (no separate DM inbox) — confirm.
+4. **Limits**: 1 running turn per room, 5 queued triggers — **still pending owner calibration** (deliberately conservative for the first trial). **Bot count per room: resolved by owner 2026-12-31 — no upper limit; membership is many-to-many (a bot may be in zero, one, or several rooms).**
+5. **`Message <bot>` / inbox**: recommendation = 1:1 is a normal session labelled `Bot`, no separate inbox in v0 (see §3.8 rationale and tradeoff) — **pending owner confirmation**.
 6. **Deleting a room** removes the room's messages and links but keeps the bots' sessions in their projects — confirm.
 7. **Success targets** (§3.8) are starting points to calibrate after the 2-week trial — confirm or adjust.
 
