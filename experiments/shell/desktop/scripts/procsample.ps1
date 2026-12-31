@@ -9,7 +9,7 @@ $out = foreach ($p in (Get-CimInstance Win32_Process)) {
   $id = [int]$p.ProcessId
   $g = $gp[$id]
   $cmd = $null
-  if ($p.CommandLine -and $p.Name -match 'node|claude|loom|msedgewebview|conhost') {
+  if ($p.CommandLine -and $p.Name -match 'node|claude|codex|loom|msedgewebview|conhost') {
     $cmd = $p.CommandLine
     if ($cmd.Length -gt 400) { $cmd = $cmd.Substring(0, 400) }
   }

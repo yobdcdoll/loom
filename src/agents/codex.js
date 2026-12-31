@@ -358,18 +358,86 @@ function extractErrorText(obj, fallback = 'codex error') {
 const IGNORED_STDERR_RE =
   /^(Reading additional input from stdin|WARNING: This thread is configured to ask a human for approval|-\s+(To review requests yourself|To change the thread's saved reviewer|To disable approval prompts))/i;
 
-export function createStderrHandler({ onEvent } = {}) {
+/**
+ * Benign Codex MCP startup/turn-teardown noise (rust tracing lines observed on
+ * codex-cli 0.179.0). These are NOT process errors — the user's MCP servers
+ * (e.g. amap-maps / node_repl / cua_repl) are simply unavailable or reject the
+ * synthetic `turn_ended` tool call at shutdown. Kept narrow on purpose so real
+ * errors from codex_core / codex_app_server / codex_mcp (any other tool or
+ * message) still surface as `agent.activity{kind:'raw', stream:'stderr'}`.
+ *
+ * Real lines observed:
+ *   2026-12-31T03:10:17.769961Z  WARN codex_mcp_startup: MCP server unavailable server_name="amap-maps" reason="initialization failed"
+ *   2026-12-31T03:11:01.597093Z ERROR codex_mcp::connection_manager: MCP tool call failed during startup server=node_repl tool="turn_ended"
+ *   2026-12-31T03:11:01.597166Z ERROR codex_mcp::connection_manager: MCP tool call failed during startup server=cua_repl (environment local) tool="turn_ended"
+ */
+export const MCP_NOISE_STDERR_RE = new RegExp(
+  [
+    '^\\s*\\d{4}-\\d{2}-\\d{2}T\\S+\\s+WARN\\s+codex_mcp(?:_startup)?(?::[\\w:]+)?:\\s',
+    '^\\s*\\d{4}-\\d{2}-\\d{2}T\\S+\\s+ERROR\\s+codex_mcp::connection_manager:\\s+MCP tool call failed during startup\\b.*\\btool="turn_ended"(?:\\s|$)',
+  ].join('|'),
+  'i',
+);
+
+export function isIgnoredStderrLine(line) {
+  return IGNORED_STDERR_RE.test(line);
+}
+
+export function isMcpNoiseStderrLine(line) {
+  return MCP_NOISE_STDERR_RE.test(line);
+}
+
+const MCP_NOISE_ARTIFACT = 'stderr-mcp-noise.log';
+
+function appendMcpNoiseArtifact(artifactsDir, line) {
+  if (!artifactsDir) return null;
+  try {
+    fs.mkdirSync(artifactsDir, { recursive: true });
+    const file = path.join(artifactsDir, MCP_NOISE_ARTIFACT);
+    fs.appendFileSync(file, `${line}\n`, 'utf8');
+    return `artifacts/${MCP_NOISE_ARTIFACT}`;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * stderr line handler.
+ * - stdin/approval boilerplate: dropped.
+ * - MCP startup/teardown noise: suppressed from the timeline (no raw event),
+ *   appended to `<artifactsDir>/stderr-mcp-noise.log` for diagnostics, and only
+ *   emitted as raw when `debug` is on (e.g. LOOM_CODEX_DEBUG_STDERR=1).
+ * - everything else: emitted as `agent.activity{kind:'raw', stream:'stderr'}`
+ *   (capped, original behavior).
+ */
+export function createStderrHandler({ onEvent, artifactsDir = null, debug = false } = {}) {
   let buffer = '';
-  const emitLine = (rawLine) => {
-    const line = rawLine.replace(/\r$/, '');
-    if (line.trim() === '') return;
-    if (IGNORED_STDERR_RE.test(line)) return;
+  const stats = { ignored: 0, mcpNoise: 0, emitted: 0 };
+  let mcpNoiseArtifact = null;
+  const emitRaw = (line) => {
     const capped = capStderrLine(line);
     const detail = { stream: 'stderr', text: capped.text };
     if (capped.omittedBytes > 0) detail.truncated = { omittedBytes: capped.omittedBytes };
+    stats.emitted += 1;
     if (typeof onEvent === 'function') {
       onEvent({ type: 'agent.activity', payload: { kind: 'raw', summary: shorten(line, 240), detail } });
     }
+  };
+  const emitLine = (rawLine) => {
+    const line = rawLine.replace(/\r$/, '');
+    if (line.trim() === '') return;
+    if (IGNORED_STDERR_RE.test(line)) {
+      stats.ignored += 1;
+      return;
+    }
+    if (MCP_NOISE_STDERR_RE.test(line)) {
+      stats.mcpNoise += 1;
+      const art = appendMcpNoiseArtifact(artifactsDir, line);
+      if (art) mcpNoiseArtifact = art;
+      if (debug) emitRaw(line);
+      return;
+    }
+    emitRaw(line);
   };
   return {
     feed(chunk) {
@@ -387,6 +455,9 @@ export function createStderrHandler({ onEvent } = {}) {
       const rest = buffer;
       buffer = '';
       for (const line of rest.split(/\r?\n/)) emitLine(line);
+    },
+    stats() {
+      return { ...stats, mcpNoiseArtifact };
     },
   };
 }
@@ -939,7 +1010,12 @@ export async function runSession({
   }
 
   const parser = createParser({ artifactsDir, onEvent, model: cleanModel });
-  const stderrHandler = createStderrHandler({ onEvent });
+  const debugStderrRaw = String(deps.env?.LOOM_CODEX_DEBUG_STDERR ?? process.env.LOOM_CODEX_DEBUG_STDERR ?? '').toLowerCase();
+  const stderrHandler = createStderrHandler({
+    onEvent,
+    artifactsDir,
+    debug: debugStderrRaw === '1' || debugStderrRaw === 'true',
+  });
 
   let child = null;
   let spawned = false;
