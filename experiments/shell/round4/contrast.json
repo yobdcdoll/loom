@@ -564,5 +564,64 @@
     }
   ],
   "allTextPairsPass": true,
-  "failures": []
+  "failures": [],
+  "separators": {
+    "updatedAt": "2026-12-31T03:19:16.249Z",
+    "note": "R4-04: separators (.crumb-sep / .dot-sep / .turn-summary-sep / .final-time::before) moved from --text-disabled to --text-muted in both themes",
+    "dark": {
+      "fg": "--text-muted",
+      "fgValue": "#858992",
+      "pairs": [
+        {
+          "bg": "--bg-surface",
+          "bgValue": "#15161A",
+          "ratio": 5.16
+        },
+        {
+          "bg": "--bg-raised",
+          "bgValue": "#1E2024",
+          "ratio": 4.65
+        },
+        {
+          "bg": "--bg-app",
+          "bgValue": "#0B0C0E",
+          "ratio": 5.58
+        }
+      ],
+      "previous": {
+        "fg": "--text-disabled",
+        "fgValue": "#4E525A",
+        "ratioOnRaised": 2.5
+      },
+      "meetsAA": true
+    },
+    "light": {
+      "fg": "--text-muted",
+      "fgValue": "#5C6370",
+      "pairs": [
+        {
+          "bg": "--bg-surface",
+          "bgValue": "#FFFFFF",
+          "ratio": 6.05
+        },
+        {
+          "bg": "--bg-surface-2",
+          "bgValue": "#F6F7F8",
+          "ratio": 5.64
+        },
+        {
+          "bg": "--bg-app",
+          "bgValue": "#F4F5F6",
+          "ratio": 5.54
+        }
+      ],
+      "previous": {
+        "fg": "--text-disabled",
+        "fgValue": "#B5BAC3",
+        "ratioOnSurface": 1.79
+      },
+      "meetsAA": true
+    },
+    "allSeparatorPairsPass": true
+  }
 }

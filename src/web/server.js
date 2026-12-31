@@ -11,6 +11,7 @@
  *
  * API:
  *   GET  /api/health                     -> { ok: true }
+ *   POST /api/fs/pick-directory          { initialDir? } -> { path } | { path:null } (cancel) | 409 PICKER_BUSY | 504 PICKER_TIMEOUT | 500/501
  *   GET  /api/agents                     -> [{ id, displayName, available, version, permissionProfiles[], models[], defaultModel, modelsSource }]
  *   GET  /api/projects                   -> { projects: [...] }
  *   POST /api/projects                   { dir, name?, defaultAgent? } -> 201 project | 400/409
@@ -79,6 +80,10 @@ import {
   DEFAULT_SETTINGS,
   SettingsStoreError,
 } from '../settings.js';
+import {
+  createDirectoryPicker,
+  PickDirectoryError,
+} from './pick-directory.js';
 
 const PUBLIC_DIR = path.join(import.meta.dirname, 'public');
 const MAX_BODY_BYTES = 1024 * 1024;
@@ -385,9 +390,15 @@ export function createWebServer({
   agents = agentRegistry,
   publicDir = PUBLIC_DIR,
   openDataDir = defaultOpenDataDir,
+  directoryPicker = null,
+  pickTimeoutMs = undefined,
 } = {}) {
   const resolvedDataDir = path.resolve(dataDir);
   const registry = agents && typeof agents.getAgent === 'function' && typeof agents.listAgents === 'function' ? agents : agentRegistry;
+  const picker =
+    directoryPicker && typeof directoryPicker.pick === 'function'
+      ? directoryPicker
+      : createDirectoryPicker({ timeoutMs: pickTimeoutMs });
 
   /** @type {Map<string, ReturnType<typeof createHub>>} */
   const runs = new Map();
@@ -1166,6 +1177,22 @@ export function createWebServer({
     }
   }
 
+  async function handlePickDirectory(req, res) {
+    const body = await readJsonBody(req);
+    if (body.initialDir !== undefined && body.initialDir !== null && typeof body.initialDir !== 'string') {
+      throw new HttpError(400, 'initialDir must be a string', { code: 'INVALID_INITIAL_DIR' });
+    }
+    try {
+      const result = await picker.pick({ initialDir: body.initialDir ?? undefined });
+      sendJson(res, 200, { path: result?.path ?? null });
+    } catch (err) {
+      if (err instanceof PickDirectoryError) {
+        throw new HttpError(err.status, err.message, { code: err.code, message: err.message });
+      }
+      throw err;
+    }
+  }
+
   function serveStatic(res, pathname) {
     const fileName = pathname === '/' ? 'index.html' : pathname.slice(1);
     if (!/^[A-Za-z0-9_.-]+$/.test(fileName) || fileName.includes('..')) {
@@ -1226,6 +1253,12 @@ export function createWebServer({
         throw new HttpError(500, `failed to open data directory: ${err?.message ?? String(err)}`, { code: 'OPEN_FAILED' });
       }
       sendJson(res, 200, { ok: true, opened: true, dataDir: resolvedDataDir, opener });
+      return;
+    }
+
+    if (pathname === '/api/fs/pick-directory') {
+      if (method !== 'POST') throw new HttpError(405, 'method not allowed', { code: 'METHOD_NOT_ALLOWED' });
+      await handlePickDirectory(req, res);
       return;
     }
 
@@ -1440,6 +1473,11 @@ export function createWebServer({
 
       for (const hub of runs.values()) {
         if (!hub.finished) hub.controller.abort('server-shutdown');
+      }
+      try {
+        picker.cancelActive?.();
+      } catch {
+        /* ignore */
       }
       for (const sse of [...sseResponses]) {
         try {

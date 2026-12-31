@@ -38,10 +38,11 @@
 ## 3. 左侧树形：添加项目、展开/折叠、会话列表
 
 - 首次打开还没有项目时，主页是居中空状态：图标 +「还没有项目」+ 一句引导 + 唯一主按钮「添加项目」；左侧栏也一直有次按钮「添加项目」（图标 + 文案，不再是裸字符）。
-- 点开后填：
-  - **本地目录路径**：例如 `%USERPROFILE%\loom-trial\py-slugify`（启动脚本自动准备的样例副本），或者你自己任意一个本地小仓库/空目录；可以直接粘贴资源管理器地址栏里的完整路径。
+- 点开「添加项目」对话框后，主入口是**系统原生文件夹选择窗口**：
+  - 点主按钮「选择文件夹…」：Web 版调用本机服务 `POST /api/fs/pick-directory`（Windows PowerShell 弹出 Vista 风格系统文件夹选择器）；桌面版（Tauri）优先调用原生命令 `pick_directory({ initialDir })`。选中后路径回填到只读路径框（可点旁边复制按钮复制完整路径）；取消/关窗保持对话框原样不报错。
   - **名称（可选）**：不填就用文件夹名。
-- 点「添加」：成功后左侧树里出现项目并自动选中、展开；右侧显示项目概览。重复添加同一目录不会建第二个项目（会内联提示已经添加过）；目录不存在/不是文件夹会在表单里用人话提示。
+  - **手动输入路径**：折叠在「手动输入路径」`<details>` 里（默认收起，点开是可编辑输入框，例如 `%USERPROFILE%\loom-trial\py-slugify` 或任意本地仓库/空目录的完整路径；手打后同样可点「添加项目」）。
+- 点「添加项目」：成功后左侧树里出现项目并自动选中、展开；右侧显示项目概览。重复添加同一目录不会建第二个项目（会内联提示已经添加过）；目录不存在/不是文件夹会在表单里用人话提示。系统选择器忙/超时/不可用时在对话框内联提示（如「文件夹选择窗口已打开，请先完成或取消它」「无法打开系统文件夹窗口，可改用手动输入」）。
 - **左栏树形**（第二轮工艺化后，Orca 式深色）：
   - 左栏 272px，`--bg-sidebar` 深底 + 右侧 1px 发丝边；品牌行 36px：20px 琥珀品牌点（两条白竖条）+ `LOOM`，右侧 ghost sm「添加项目」；分组标题「项目」12/18 600 字距 .06em。
   - 每个项目是一行（32px 高）：chevron 16 + folder 16 + 项目名（截断，tooltip 全名）；悬停或选中时右侧出现 ghost sm「新会话」（icon + 文案，带 tooltip）。选中项目用 `--bg-selected` 圆角填充。
@@ -229,18 +230,19 @@
   - 桌面三视口 1280×800 / 960×640 / 1440×900（以及 125% / 150% 等效视口——视口 CSS 像素更小但布局相同）首屏可见：composer、开始按钮、摘要、示例 chips 都在首屏内，不遮挡、无横向滚动；窄屏（≤760）与矮屏（≤560）沿用既有断点收紧内边距。
 - **② 添加项目对话框（替代内联表单）**
   - 左侧品牌行「添加项目」、无项目空态主按钮、项目行菜单入口统一打开原生 `<dialog id="add-project-dialog" class="modal add-project-dialog">`（`showModal()`，宽 480，`--bg-raised` + 1px `--border` + radius 12 + `--shadow-md`；遮罩深色 `rgba(0,0,0,.55)` / 亮色 `rgba(28,25,23,.35)`）。内联表单已删除。
-  - 内容：标题「添加项目」+ 关闭 ×；副标题「选一个本地代码目录或粘贴路径。只在这个目录里工作。」；路径输入（自动聚焦并选中）+ 可选名称；错误位 `#add-project-error`；底行「取消」+「添加项目」。
-  - 错误人话文案：`路径不能为空`、`找不到这个目录，检查路径是否正确`、`这个目录读不了，检查权限`、`这个路径不是文件夹，检查路径是否正确`、`这个项目已经添加过了`。Esc 或点遮罩 = 取消；关闭时焦点回到触发按钮（`close` 事件 → `onAddProjectClosed`）；Tab 在原生 dialog 内循环。
-  - 成功后关闭对话框 → 左侧树出现项目并自动展开、选中。
+  - 内容：标题「添加项目」+ 关闭 ×；副标题「选择本机的项目文件夹，只在这个目录里工作。」；主按钮「选择文件夹…」（`#pick-folder-btn`，folder 图标，40px 高；打开弹窗自动聚焦）+ 只读路径显示 `#new-project-dir`（等宽字体、title 显示完整路径、旁边 `#new-project-dir-copy` 复制按钮）+ 可选名称 + 折叠的「手动输入路径」`<details id="manual-path-details">`（默认收起，展开后是可编辑输入 `#manual-project-dir`，手打即时写入路径显示与状态）+ 错误位 `#add-project-error`；底行「取消」+「添加项目」。
+  - 错误人话文案：`还没有选择文件夹`、`找不到这个目录，检查路径是否正确`、`这个目录读不了，检查权限`、`这个路径不是文件夹，检查路径是否正确`、`这个项目已经添加过了`、`文件夹选择窗口已打开，请先完成或取消它`、`无法打开系统文件夹窗口，可改用手动输入`、`系统文件夹选择窗口超时未响应`、`当前系统不支持系统文件夹选择窗口`。Esc 或点遮罩 = 取消；关闭时焦点回到触发按钮（`close` 事件 → `onAddProjectClosed`）；Tab 在原生 dialog 内循环。
+  - 成功后关闭对话框 → 左侧树出现项目并自动展开、选中；表单复位（路径/名称清空、手动输入区重新折叠）。
 - **③ 子代理（subagent）嵌套显示**
   - SDK 归一化（`src/agents/claude-sdk.js`）：`Agent` / `Task` 工具调用发出 `agent.activity` 且 `kind: 'subagent'`，`detail` 保留 `description / prompt / subagentType / runInBackground / toolUseId`；所有活动事件带 `parentToolUseId`（来自 SDK 消息的 `parent_tool_use_id`，流式帧与 assistant 帧都取）与 `toolUseId`。
   - 主时间线：子代理调用作为主过程里的一行可折叠行（`.subagent-step` / `.subagent-summary`：`子代理` + 描述 + 类型 badge + `N 步 · M 条命令` + 状态 chip 进行中 / 完成 / 出错）；点开在行内展示嵌套过程（`.subagent-body` > `.subagent-timeline`，子代理内部的工具调用 / 命令 / 消息 / 结果），以及「子代理返回结果」折叠块（`tool_result` 输出）。子代理内部活动不进入主线程步数 / 命令计数，主线程最终回复只取主线程文本。
   - 历史回放与实时共用同一渲染器（`applyTurnEvent` → `addActivityStep`），重放事件里同样按 `parentToolUseId` 归入对应子代理行（支持多级嵌套查找），结果一致；`replay.js` 单独统计 `subagentCount` / `subagentActivityCount` / `subagentCommands`，`runner.js` 在 `meta.json` 写入 `subagentCount` / `subagentActivityCount`（有值时）。若事件先到（子代理内部活动早于 Agent 调用行），前端按 `toolUseId` 先建占位行、随后就地补全，不重复渲染。
-  - **限制（如实）**：协议上 Agent 工具是一次性子代理，只把最终结果返回给主代理，**不支持直接寻址输入或单独恢复**；因此 LOOM **不能向子代理发消息**、没有「和子代理对话」的输入框，也不能恢复某个子代理。要追加要求请在**主会话**续聊（主会话可正常续聊），让主代理再派一次新的子代理。若某个 agent 不上报子代理事件，如实不显示，不伪造。
+  - **限制（如实）**：协议上 Agent 工具是一次性子代理，只把最终结果返回给主代理，**不支持直接寻址输入或单独恢复**；因此 LOOM **不能向子代理发消息**、没有「和子代理对话」的输入框，也不能恢复某个子代理。要追加要求请在**主会话**续聊（主会话可正常续聊），让主代理再派一次新的子代理。若某个 agent 不上报子代理事件，如实不显示，不伪造。展开子代理行时在内部过程上方有一行小字说明：`子代理是一次性任务：不能直接向子代理发消息或单独恢复；可继续当前会话让主代理再派发。`（`.subagent-note`）。
 - **④ 主题三档（跟随系统 / 深色 / 浅色，默认深色）**
   - `settings.json` 的 `theme`（`dark` | `light` | `system`，缺少文件时默认 **`dark`**）；`html[data-theme="dark|light"]` + `data-theme-mode`。亮色 token 完整落地在 `styles.css` 的 `:root[data-theme="light"]`（按 `docs/ui-craft.md` §2.2：画布 `#F4F5F6`、表面 `#FFFFFF`、文字 `#17191C`、主按钮深色亮面 `#1D1F23`、语义色与 diff token 成套；`--text-muted #5C6370` / `--text-placeholder #7A828F` 在 §2.2 基础上加深以保证对比度 ≥ 4.5:1），并附 `@media (prefers-color-scheme: light)` + `:root[data-theme="system"]` 的纯 CSS 回退。`--diff-gutter-text` 也调到 ≥ 4.5:1（深色 `#858992` / 亮色 `#5C6370`）。
   - 「跟随系统」通过 `matchMedia('(prefers-color-scheme: light)')` 的 `change` 监听实时切换（`wireThemeMedia`）；深色 / 浅色为显式固定。首帧前由 `index.html` 内联脚本依据 `localStorage['loom.themeMode']`（兼容读取迁移前的 `baton.themeMode`）设置 `data-theme`，避免白闪；切换即时生效并 `PATCH /api/settings` 持久化，同时缓存到 localStorage。
-  - 对比度与色值记录见 `experiments/shell/round4/contrast.json`（正文 / 次级 / muted / accent / 语义文字在亮色各表面 ≥ 4.5:1，占位 ≥ 3:1）。
+  - **旧 BATON 主题偏好迁移（R4-02）**：`migrateLegacyBatonStorage()` 在发现旧 `baton.themeMode`（且 LOOM 侧没有与之不同的手动选择）时返回迁移值；`loadSettings()` 通过 `migrateLegacyThemeToServer()` 一次性 `PATCH /api/settings { theme: legacyMode }` 落到服务端，并在 localStorage 记 `loom.legacyThemeMigrated=1`，此后永不再用旧值覆盖手动设置（服务端不可达时不打标记，下次加载重试）。
+  - 对比度与色值记录见 `experiments/shell/round4/contrast.json`（正文 / 次级 / muted / accent / 语义文字在亮色各表面 ≥ 4.5:1，占位 ≥ 3:1）。**R4-04**：分隔符 `.crumb-sep` `/`、`.dot-sep` `·`、`.turn-summary-sep` `·` 与 `.final-time::before` 的 `·` 统一改用 `--text-muted`（深 `#858992` / 浅 `#5C6370`），在深/亮各表面 ≥ 4.5:1（取代此前浅 1.79:1 / 深 2.5:1 的 `--text-disabled`）。
 - **⑤ 设置页（最小版）**
   - 入口：左栏底部 gear「设置」按钮（`#settings-btn`）与会话页「⋯」详情菜单里的「设置」（`#session-settings-btn`）；形态为原生 `<dialog id="settings-dialog" class="modal settings-dialog">`（宽 560，头高 48，内容 padding 16 20，分块间距 20），Esc / 关闭 × / 点遮罩关闭，焦点回到触发处。
   - 四块（v0 必须）：**外观 · 主题**（三选一 segmented：跟随系统 / 深色 / 浅色，默认深色，即时保存）；**默认 · 默认 agent 与默认模型**（下拉；模型列表随默认 agent 变，切换 agent 重置为该 agent 默认模型；新建会话预选这套默认值，可在 composer 底部临时改）；**数据 · 数据目录**（mono 显示数据目录 + 「复制」+「打开文件夹」按钮；`POST /api/settings/open-data-dir` 只打开服务端自己的 dataDir，忽略请求体里的任何路径）；**关于**（`LOOM v<package.json version>` + 开源许可入口 `Geist / Geist Mono（SIL OFL 1.1）` → `/OFL.txt`）。所有设置即时保存，没有「保存」按钮；不含 agent 配置、快捷键、通知、账号、语言、检查更新（列为延后）。
@@ -248,3 +250,15 @@
   - API：`GET /api/settings` → `{ theme, defaultAgent, defaultModel, dataDir, version, defaults }`；`PATCH /api/settings` 接受 `{ theme?, defaultAgent?, defaultModel? }`，校验失败返回 **400** + `{ code: INVALID_THEME|INVALID_AGENT|INVALID_MODEL|INVALID_SETTINGS }`，存储损坏返回 **500** + `SETTINGS_STORE_CORRUPT`；未知设置路径或方法（如 `GET /api/settings/nope`、`POST /api/settings`）返回 **404** 且不写文件；`POST /api/settings/open-data-dir` 失败返回 500 `OPEN_FAILED`。
 - **命名与兼容（BATON → LOOM）**：第四轮改动已 rebase 到改名后的 main，全部按 LOOM 命名落地：新增设置存储为 `<dataDir>/settings.json`（不再新建 `.baton`）；环境变量沿用 `LOOM_CLAUDE_*`（旧 `BATON_CLAUDE_*` 回退）；主题缓存 `loom.themeMode` / `loom.theme`（一次性迁移旧 `baton.themeMode` / `baton.theme` 与 `baton.expanded*` / `baton.selected*`）；manifest 解析同时接受 `# LOOM` 与旧 `# BATON` 头；导出 / 临时前缀 `loom-`；图标 `#i-loom`；入口 `bin/loom.js`、`scripts/start-loom.mjs`、`start-loom.cmd/.ps1`。
 - **自检与证据**：见 `experiments/shell/round4/README.md`（before 在 `before/`、after 截图在 `after/`、量尺 `layout-metrics.json`、对比度 `contrast.json`）。
+
+### 13.3 添加项目：系统文件夹选择窗口（Web 本机接口 + 桌面原生 dialog 对接）
+
+- **Web 接口**（`src/web/server.js` + `src/web/pick-directory.js`）：`POST /api/fs/pick-directory`，可选 body `{ initialDir? }`（仅作为初始目录提示；服务端先校验存在且为目录，否则忽略；绝不拼进命令行/shell）。
+  - 成功 → `200 { path: "C:\\...\\dir" }`；用户取消/关窗 → `200 { path: null }`（不是错误）。
+  - 已有选择窗口在开 → `409 { code: "PICKER_BUSY", message: "文件夹选择窗口已打开，请先完成或取消它" }`。
+  - 超时（默认 300s，`LOOM_PICK_DIR_TIMEOUT_MS` 可配）→ 杀掉进程树，`504 { code: "PICKER_TIMEOUT", message }`；非 Windows 无注入 → `501 PICKER_UNSUPPORTED`；脚本/进程失败 → `500 PICKER_FAILED`。错误响应同时带 `error`（与 `message` 同文）和 `code`。
+  - 非 `POST` → 405；非法 JSON / 非对象 body / `initialDir` 非字符串 → 400，且不会弹出选择窗口。
+- **PowerShell 5.1 方案**：固定脚本经 `powershell.exe -NoProfile -NonInteractive -STA -ExecutionPolicy Bypass -EncodedCommand <base64 utf16le>` 启动（`shell:false`、`windowsHide:true`、`stdio:['ignore','pipe','pipe']`，实测 `-NonInteractive` 不影响弹窗）。脚本优先用 `Add-Type` 内嵌 C# P/Invoke 调 COM `IFileOpenDialog`（`FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM | FOS_PATHMUSTEXIST | FOS_NOCHANGEDIR`；`SHCreateItemFromParsingName` + `SetFolder` 应用 initialDir；`Show(hwnd=0)`；`GetResult` → `IShellItem.GetDisplayName(SIGDN_FILESYSPATH)`；标题「选择项目文件夹」，确认按钮「选择文件夹」）；任何异常回退 `System.Windows.Forms.FolderBrowserDialog`（`-STA`，`SelectedPath`）。stdout 仅输出一行 JSON（`{"cancelled":false,"path":"..."}` / `{"cancelled":true,"path":null}`，UTF-8），诊断走 stderr。initialDir 只通过子进程环境变量 `LOOM_PICK_INITIAL_DIR` 传递。
+- **进程与测试**：进程内单飞锁（同时只允许一个选择窗口）；超时 `taskkill /PID <pid> /T /F` 杀进程树；服务 `shutdown()` 取消在开的窗口；请求结束后无残留 powershell 进程。测试注入：`LOOM_PICK_DIR_SCRIPT`（Node 脚本）或 `LOOM_PICK_DIR_CMD`（可执行文件）输出同样 JSON，单测不弹真实窗口；真实 PowerShell 弹窗路径由 `experiments/shell/folder-picker/` 的真实实测覆盖（见该目录 README）。
+- **前端分支**：`pickProjectFolder()` 先看 `window.__TAURI_INTERNALS__`，存在则 `await invoke('pick_directory', { initialDir })` 取 `string|null`；否则 `POST /api/fs/pick-directory` 取 `{ path }`。取消保持弹窗原样；失败/超时/409/501 内联人话提示并保留「手动输入路径」退路。桌面版（Tauri）按同一契约提供 `pick_directory(initial_dir) -> Option<String>`（`tauri-plugin-dialog`）；桌面包未合入时 `window.__TAURI_INTERNALS__` 不存在，自动走 Web 接口。
+- **测试与证据**：`test/pick-directory.test.js`（成功/取消/失败退出码/畸形输出/超时杀进程树/409 单飞/initialDir 校验与传递/405/400/非 Windows 501/关停取消）；`test/ui-static.test.js` 覆盖主按钮、折叠手动输入、Tauri/Web 分支与文案；截图与实测记录见 `experiments/shell/folder-picker/README.md`。

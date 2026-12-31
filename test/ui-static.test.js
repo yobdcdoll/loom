@@ -471,3 +471,71 @@ test('round 4: bottom-anchored composer, add-project modal, subagent display, th
     assert.ok(doc.includes(phrase), `boss-trial.md should mention "${phrase}"`);
   }
 });
+
+test('folder picker UI + QA round-4 fixes (R4-02 theme migration, R4-03 subagent note, R4-04 separators)', () => {
+  const html = read('src/web/public/index.html');
+  const app = read('src/web/public/app.js');
+  const css = read('src/web/public/styles.css');
+  const doc = read('docs/architecture/boss-trial.md');
+
+  // 1) Add-project modal: system folder picker as the primary path, manual input folded away.
+  assert.ok(html.includes('id="pick-folder-btn"'), 'primary pick-folder button exists');
+  assert.ok(html.includes('选择文件夹…'), 'pick button copy');
+  assert.ok(/id="pick-folder-btn"[^>]*class="primary/.test(html), 'pick button is a primary action');
+  const dirInput = /<input[^>]*id="new-project-dir"[^>]*>/.exec(html);
+  assert.ok(dirInput, 'path display input exists');
+  assert.ok(/\breadonly\b/.test(dirInput[0]), '#new-project-dir is readonly (filled by the picker)');
+  assert.ok(html.includes('id="new-project-dir-copy"'), 'copy-path button exists');
+  assert.ok(html.includes('<details id="manual-path-details"'), 'manual input is folded in a details block');
+  assert.ok(!/<details id="manual-path-details"[^>]*\bopen\b/.test(html), 'manual input is collapsed by default');
+  assert.ok(html.includes('<summary>手动输入路径</summary>'), 'manual input summary copy');
+  const manualInput = /<input[^>]*id="manual-project-dir"[^>]*>/.exec(html);
+  assert.ok(manualInput, 'manual path input exists');
+  assert.ok(!/\breadonly\b/.test(manualInput[0]), 'manual path input is editable');
+  assert.ok(html.includes('指向') || html.includes('选择本机的项目文件夹'), 'subtitle describes picking a folder');
+
+  for (const fn of ['pickProjectFolder', 'setAddProjectDir', 'resetAddProjectForm', 'pickProjectInitialDir']) {
+    assert.ok(app.includes(`function ${fn}`) || app.includes(`async function ${fn}`), `app.js should define ${fn}`);
+  }
+  assert.ok(app.includes('/api/fs/pick-directory'), 'app calls the local Web picker endpoint');
+  assert.ok(app.includes('__TAURI_INTERNALS__'), 'app detects the Tauri desktop shell');
+  assert.ok(app.includes("invoke('pick_directory'"), 'desktop branch invokes the native pick_directory command');
+  assert.ok(app.includes('initialDir'), 'picker receives the current input as an initialDir hint');
+  for (const phrase of [
+    '文件夹选择窗口已打开，请先完成或取消它',
+    '无法打开系统文件夹窗口，可改用手动输入',
+    '当前系统不支持系统文件夹选择窗口',
+    '超时未响应',
+    '还没有选择文件夹',
+  ]) {
+    assert.ok(app.includes(phrase), `app.js should surface "${phrase}" inline`);
+  }
+  assert.ok(html.includes('选择本机的项目文件夹'), 'subtitle describes picking a folder');
+  for (const cls of ['.pick-folder-row', '.pick-folder-btn', '.picked-path-row', '.manual-path', '.manual-path > summary']) {
+    assert.ok(css.includes(cls), `styles.css should define ${cls}`);
+  }
+  assert.ok(/\.pick-folder-btn\s*\{[^}]*height:\s*40px/.test(css), 'pick button is >= 32px tall');
+  assert.ok(/\.manual-path > summary\s*\{[^}]*min-height:\s*32px/.test(css), 'manual summary target is >= 32px');
+  assert.ok(doc.includes('选择文件夹…') && doc.includes('手动输入路径'), 'boss-trial.md documents the new add-project flow');
+
+  // 2) R4-02: legacy baton.themeMode=light is handed to the server settings once.
+  assert.ok(app.includes("'baton.themeMode'") && app.includes('loom.legacyThemeMigrated'), 'one-time migration marker exists');
+  assert.ok(app.includes('function migrateLegacyThemeToServer') || app.includes('async function migrateLegacyThemeToServer'), 'server handoff helper exists');
+  assert.ok(app.includes('pendingLegacyThemeMode'), 'legacy theme value is captured at startup');
+  assert.ok(app.includes('migrateLegacyThemeToServer(data.theme)'), 'loadSettings applies the legacy theme before applyTheme');
+  assert.ok(/apiJson\('\/api\/settings',\s*\{\s*method:\s*'PATCH',\s*body:\s*\{\s*theme:\s*legacyMode\s*\}/.test(app), 'legacy theme is PATCHed to /api/settings');
+  assert.ok(/loomMode === null \|\| loomMode === oldMode/.test(app), 'manual LOOM theme choices are not overwritten');
+
+  // 3) R4-03: subagent limitation is visible in the UI.
+  assert.ok(app.includes('不能直接向子代理发消息或单独恢复'), 'subagent limitation copy lives in the UI');
+  assert.ok(app.includes("'subagent-note'"), 'subagent note element is rendered');
+  assert.ok(css.includes('.subagent-note'), 'subagent note has styling');
+
+  // 4) R4-04: separators use a >= 4.5:1 token in both themes (not --text-disabled).
+  for (const sel of ['.crumb-sep', '.dot-sep', '.turn-summary-sep']) {
+    const block = new RegExp(`\\${sel}\\s*\\{[^}]*color:\\s*var\\(--text-muted\\)`).test(css);
+    assert.ok(block, `${sel} uses --text-muted`);
+  }
+  assert.ok(/\.final-time::before\s*\{[^}]*color:\s*var\(--text-muted\)/.test(css), 'final-time dot separator uses --text-muted');
+  assert.ok(!/\.(crumb-sep|dot-sep|turn-summary-sep)\s*\{[^}]*--text-disabled/.test(css), 'no separator falls back to --text-disabled');
+});

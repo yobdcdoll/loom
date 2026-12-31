@@ -168,6 +168,10 @@ const els = {
   addProjectClose: $('add-project-close'),
   addForm: $('add-project-form'),
   newProjectDir: $('new-project-dir'),
+  newProjectDirCopy: $('new-project-dir-copy'),
+  pickFolderBtn: $('pick-folder-btn'),
+  manualPathDetails: $('manual-path-details'),
+  manualProjectDir: $('manual-project-dir'),
   newProjectName: $('new-project-name'),
   addProjectError: $('add-project-error'),
   addProjectSubmit: $('add-project-submit'),
@@ -364,7 +368,13 @@ const SAMPLE_GOALS = [
 
 // One-time migration of UI state persisted under the legacy BATON storage keys
 // (rename BATON -> LOOM) so the selected project/session and fold state survive.
-(function migrateLegacyBatonStorage() {
+// The legacy theme preference also has to reach the server-side settings
+// (round 4 stores theme in <dataDir>/settings.json); otherwise the server default
+// ("dark") would overwrite a migrated "light" preference on load. That handoff
+// runs once, guarded by `loom.legacyThemeMigrated`, so later manual theme
+// choices are never overwritten again.
+function migrateLegacyBatonStorage() {
+  let legacyThemeMode = null;
   try {
     const localLegacy = [
       ['loom.expandedProjects', 'baton.expandedProjects'],
@@ -379,6 +389,22 @@ const SAMPLE_GOALS = [
         if (v !== null) localStorage.setItem(nextKey, v);
       }
     }
+    try {
+      if (localStorage.getItem('loom.legacyThemeMigrated') !== '1') {
+        const oldMode = localStorage.getItem('baton.themeMode');
+        const loomMode = localStorage.getItem('loom.themeMode');
+        const validOld = oldMode === 'dark' || oldMode === 'light' || oldMode === 'system';
+        // Only adopt the old preference when LOOM has no diverging preference of
+        // its own (a user who already picked a theme in LOOM keeps it).
+        if (validOld && (loomMode === null || loomMode === oldMode)) {
+          legacyThemeMode = oldMode;
+        } else {
+          localStorage.setItem('loom.legacyThemeMigrated', '1');
+        }
+      }
+    } catch {
+      /* ignore */
+    }
     const prefix = 'baton.expandedTurns:';
     for (let i = 0; i < sessionStorage.length; i += 1) {
       const k = sessionStorage.key(i);
@@ -392,7 +418,10 @@ const SAMPLE_GOALS = [
   } catch {
     /* storage unavailable: ignore */
   }
-})();
+  return legacyThemeMode;
+}
+
+let pendingLegacyThemeMode = migrateLegacyBatonStorage();
 
 const EXPANDED_KEY = 'loom.expandedProjects';
 const THEME_MODES = ['system', 'dark', 'light'];
@@ -453,6 +482,8 @@ const state = {
   themeMedia: null,
   settingsTrigger: null,
   addProjectTrigger: null,
+  addProjectDir: '',
+  pickInFlight: false,
 };
 
 /* ---------- small helpers ---------- */
@@ -897,11 +928,38 @@ function renderSettingsUi() {
   if (els.settingsVersion) els.settingsVersion.textContent = st?.version ? `v${st.version}` : '—';
 }
 
+async function migrateLegacyThemeToServer(serverTheme) {
+  const legacyMode = pendingLegacyThemeMode;
+  if (!legacyMode) return serverTheme;
+  if (!THEME_MODES.includes(legacyMode)) {
+    pendingLegacyThemeMode = null;
+    return serverTheme;
+  }
+  const res = await apiJson('/api/settings', { method: 'PATCH', body: { theme: legacyMode } });
+  if (res.status === 0) {
+    // Server unreachable: keep the migrated preference locally and retry the
+    // one-time handoff on the next load (marker stays unset).
+    return legacyMode;
+  }
+  pendingLegacyThemeMode = null;
+  try {
+    localStorage.setItem('loom.legacyThemeMigrated', '1');
+  } catch {
+    /* ignore */
+  }
+  if (res.ok && res.data && typeof res.data.theme === 'string') {
+    state.settings = res.data;
+    return res.data.theme;
+  }
+  return legacyMode;
+}
+
 async function loadSettings() {
   const data = await getJson('/api/settings');
   if (data && typeof data === 'object' && typeof data.theme === 'string') {
     state.settings = data;
-    applyTheme(data.theme);
+    const theme = await migrateLegacyThemeToServer(data.theme);
+    applyTheme(theme);
   } else {
     applyTheme(state.themeMode || 'dark');
   }
@@ -1260,10 +1318,101 @@ function openAddProjectDialog(trigger = null) {
   }
   els.addToggle?.setAttribute('aria-expanded', 'true');
   try {
-    els.newProjectDir.focus();
-    els.newProjectDir.select();
+    (els.pickFolderBtn || els.newProjectDir).focus();
   } catch {
     /* ignore */
+  }
+}
+
+function setAddProjectDir(value) {
+  const dir = typeof value === 'string' ? value.trim() : '';
+  state.addProjectDir = dir;
+  if (els.newProjectDir) {
+    els.newProjectDir.value = dir;
+    els.newProjectDir.title = dir;
+    els.newProjectDir.scrollLeft = 0;
+  }
+  if (els.newProjectDirCopy) els.newProjectDirCopy.disabled = dir === '';
+  if (els.newProjectDir) els.newProjectDir.classList.toggle('is-empty', dir === '');
+}
+
+function resetAddProjectForm() {
+  setAddProjectDir('');
+  if (els.manualProjectDir) els.manualProjectDir.value = '';
+  if (els.manualPathDetails) els.manualPathDetails.open = false;
+  if (els.newProjectName) {
+    els.newProjectName.value = '';
+    els.newProjectName.title = '';
+  }
+}
+
+function pickProjectInitialDir() {
+  const manual = els.manualProjectDir?.value.trim() ?? '';
+  return manual || state.addProjectDir || '';
+}
+
+/**
+ * Ask the desktop shell (Tauri command `pick_directory(initialDir)`) or the
+ * local Web server (`POST /api/fs/pick-directory`) for a folder. Cancel keeps
+ * the dialog as-is; failures become inline human-readable hints.
+ */
+async function pickProjectFolder() {
+  if (state.pickInFlight) return;
+  state.pickInFlight = true;
+  setAddProjectError('');
+  const btn = els.pickFolderBtn;
+  if (btn) {
+    btn.disabled = true;
+    setBtnLabel(btn, '等待选择…');
+  }
+  const initialDir = pickProjectInitialDir();
+  try {
+    const tauri = typeof window !== 'undefined' ? window.__TAURI_INTERNALS__ : null;
+    if (tauri && typeof tauri.invoke === 'function') {
+      try {
+        const picked = await tauri.invoke('pick_directory', { initialDir: initialDir || null });
+        if (typeof picked === 'string' && picked.trim() !== '') {
+          setAddProjectDir(picked);
+          if (els.manualProjectDir) els.manualProjectDir.value = '';
+        }
+        return;
+      } catch {
+        // Older/preview desktop shells without the command: fall through to the Web picker.
+      }
+    }
+    const res = await apiJson('/api/fs/pick-directory', {
+      method: 'POST',
+      body: initialDir ? { initialDir } : {},
+    });
+    if (res.status === 0) {
+      setAddProjectError('没能连上本地服务，打不开系统文件夹窗口。下一步：确认 LOOM 还开着，或展开「手动输入路径」。');
+      return;
+    }
+    if (!res.ok) {
+      const code = res.data?.code;
+      if (res.status === 409 || code === 'PICKER_BUSY') {
+        setAddProjectError('文件夹选择窗口已打开，请先完成或取消它。');
+      } else if (res.status === 504 || code === 'PICKER_TIMEOUT') {
+        setAddProjectError('系统文件夹选择窗口超时未响应。下一步：重试，或展开「手动输入路径」。');
+      } else if (code === 'PICKER_UNSUPPORTED') {
+        setAddProjectError('当前系统不支持系统文件夹选择窗口，可改用手动输入');
+      } else {
+        setAddProjectError('无法打开系统文件夹窗口，可改用手动输入');
+      }
+      return;
+    }
+    const picked = res.data?.path;
+    if (typeof picked === 'string' && picked.trim() !== '') {
+      setAddProjectDir(picked);
+      if (els.manualProjectDir) els.manualProjectDir.value = '';
+    }
+    // path === null means the user closed/cancelled the window: keep dialog untouched.
+  } finally {
+    state.pickInFlight = false;
+    if (btn) {
+      btn.disabled = false;
+      setBtnLabel(btn, '选择文件夹…');
+    }
   }
 }
 
@@ -1320,11 +1469,12 @@ function mapAddProjectError(res, data) {
 async function submitAddProject(event) {
   event.preventDefault();
   setAddProjectError('');
-  const rawDir = els.newProjectDir.value.trim().replace(/^"(.*)"$/, '$1');
+  const manual = els.manualProjectDir ? els.manualProjectDir.value.trim() : '';
+  const rawDir = (manual || state.addProjectDir || '').trim().replace(/^"(.*)"$/, '$1');
   const name = els.newProjectName.value.trim();
   if (!rawDir) {
-    setAddProjectError('路径不能为空。下一步：输入文件夹完整路径后再点「添加项目」。');
-    els.newProjectDir.focus();
+    setAddProjectError('还没有选择文件夹。下一步：点「选择文件夹…」，或展开「手动输入路径」。');
+    (els.pickFolderBtn || els.newProjectDir)?.focus();
     return;
   }
   els.addProjectSubmit.disabled = true;
@@ -1344,9 +1494,7 @@ async function submitAddProject(event) {
     setAddProjectError(mapAddProjectError({ status: result.status }, result.data));
     return;
   }
-  els.newProjectDir.value = '';
-  els.newProjectName.value = '';
-  els.newProjectDir.title = '';
+  resetAddProjectForm();
   closeAddProjectDialog();
   await loadProjects();
   const newId = result.data?.id;
@@ -4740,6 +4888,13 @@ function buildStepContent(view, step, tag = 'div') {
     }
     details.appendChild(summaryEl);
     const body = make('div', 'subagent-body');
+    body.appendChild(
+      make(
+        'p',
+        'subagent-note',
+        '子代理是一次性任务：不能直接向子代理发消息或单独恢复；可继续当前会话让主代理再派发。',
+      ),
+    );
     if (childSteps.length) {
       const list = make('ol', 'subagent-timeline timeline');
       renderProcessSteps(view, childSteps, list);
@@ -6150,9 +6305,25 @@ function wire() {
     updateJumpLatestButton();
   });
 
-  els.newProjectDir.addEventListener('input', () => {
-    els.newProjectDir.title = els.newProjectDir.value.trim();
-  });
+  if (els.pickFolderBtn) els.pickFolderBtn.addEventListener('click', pickProjectFolder);
+  if (els.newProjectDirCopy) {
+    els.newProjectDirCopy.addEventListener('click', async () => {
+      if (!state.addProjectDir) return;
+      const ok = await copyToClipboard(state.addProjectDir);
+      flashIconButton(els.newProjectDirCopy, ok);
+      els.newProjectDirCopy.title = ok ? '已复制' : '复制失败';
+      setTimeout(() => {
+        if (els.newProjectDirCopy) els.newProjectDirCopy.title = '复制路径';
+      }, 1500);
+    });
+  }
+  if (els.manualProjectDir) {
+    els.manualProjectDir.addEventListener('input', () => {
+      const value = els.manualProjectDir.value.trim();
+      setAddProjectDir(value);
+      if (els.manualProjectDir) els.manualProjectDir.title = value;
+    });
+  }
   els.newProjectName.addEventListener('input', () => {
     els.newProjectName.title = els.newProjectName.value.trim();
   });
