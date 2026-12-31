@@ -303,7 +303,7 @@ Owner: *"Bots will have conversations with each other; I'm not sure whether that
 
 ### 4.2 Owner decisions requested (before build)
 
-1. **Room membership scope**: rooms live inside one project and may invite bots from other projects (up to 4) — confirm; alternative is same-project bot only.
+1. **Room membership scope**: rooms live inside one project and may include bots from any project, **with no upper limit** (owner answered 2026-12-31 — many-to-many; rooms and bots adjust membership freely); the narrower same-project-only alternative is not adopted.
 2. **Bot persona**: one line ≤ 140 chars passed as a standing instruction to the bot's sessions (mechanism for architecture) — confirm 140-char limit and that persona is not an editable system prompt.
 3. **Trigger policy**: only the owner can trigger bots, one bot per message, **no bot-to-bot auto replies in v0** (no opt-in switch yet) — confirm.
 4. **Limits**: 1 running turn per room, 5 queued triggers — **still pending owner calibration** (deliberately conservative for the first trial). **Bot count per room: resolved by owner 2026-12-31 — no upper limit; membership is many-to-many (a bot may be in zero, one, or several rooms).**
