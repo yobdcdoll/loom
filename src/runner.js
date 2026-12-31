@@ -37,6 +37,7 @@ import { replayEvents } from './replay.js';
 import { initWorkspace, computeWorkspaceChanges, auditOutsideChanges, sha256Text } from './workspace.js';
 import { capEventPayload, capStderrLine } from './event-caps.js';
 import { selectAdapter, DEFAULT_AGENT_ID } from './agents/index.js';
+import { defaultActiveRunRegistry, summarizeActivity } from './active-runs.js';
 
 export const DEFAULT_DATA_DIR = '.loom';
 export const LEGACY_DATA_DIR = '.baton';
@@ -184,6 +185,10 @@ function killProcessTree(child) {
  * @param {(event:object)=>void} [options.onEvent]
  * @param {() => number} [options.now]
  * @param {object} [options.parentLimits]   override parent snapshot limits
+ * @param {string|null} [options.projectName]       display name for active-run visibility (never a path)
+ * @param {string|null} [options.sessionTitle]      session title for active-run visibility
+ * @param {string|null} [options.agentDisplayName]  agent label for active-run visibility
+ * @param {object} [options.activeRunRegistry]      in-memory active-run registry (server-owned; defaults to a shared registry)
  */
 export async function runTask(options = {}) {
   const {
@@ -207,6 +212,10 @@ export async function runTask(options = {}) {
     now = () => Date.now(),
     adapter = null,
     parentLimits,
+    projectName = null,
+    sessionTitle = null,
+    agentDisplayName = null,
+    activeRunRegistry = null,
   } = options;
 
   if (typeof goal !== 'string' || goal.trim() === '') {
@@ -281,7 +290,22 @@ export async function runTask(options = {}) {
       ? onEvent
       : null;
   const log = new EventLog({ runId, filePath: logPath, clock: now, onEvent: publish });
-  const append = (type, payload = {}) => log.append(type, capEventPayload(type, payload));
+  const runRegistry =
+    activeRunRegistry &&
+    typeof activeRunRegistry.start === 'function' &&
+    typeof activeRunRegistry.update === 'function' &&
+    typeof activeRunRegistry.finish === 'function'
+      ? activeRunRegistry
+      : defaultActiveRunRegistry;
+  const append = (type, payload = {}) => {
+    const event = log.append(type, capEventPayload(type, payload));
+    try {
+      trackActiveRunEvent(event);
+    } catch {
+      /* active-run visibility must never fail a run */
+    }
+    return event;
+  };
 
   const meta = {
     runId,
@@ -314,6 +338,39 @@ export async function runTask(options = {}) {
       /* meta is evidence; never fail the run because of it */
     }
   };
+
+  const activeRunInfo = () => ({
+    runId,
+    projectId: projectId ?? null,
+    projectName: projectName ?? null,
+    sessionId: meta.sessionId ?? effectiveSessionId ?? null,
+    sessionTitle: sessionTitle ?? null,
+    agentId: effectiveAgentId,
+    agentDisplayName: agentDisplayName ?? effectiveAgentId,
+    model: meta.agent?.model ?? effectiveModel ?? null,
+  });
+
+  function trackActiveRunEvent(event) {
+    if (!event || typeof event !== 'object' || typeof event.type !== 'string') return;
+    if (event.type === 'run.started') {
+      const initial = summarizeActivity(event) ?? { kind: 'starting', summary: 'Starting…' };
+      runRegistry.start({
+        ...activeRunInfo(),
+        startedAt: event.ts ?? new Date(now()).toISOString(),
+        lastActivity: { ...initial, ts: event.ts ?? null },
+      });
+      return;
+    }
+    if (event.type === 'run.finished' || event.type === 'run.failed' || event.type === 'run.cancelled') {
+      runRegistry.finish(runId);
+      return;
+    }
+    if (typeof runRegistry.has === 'function' && !runRegistry.has(runId)) return;
+    const patch = activeRunInfo();
+    const activity = summarizeActivity(event);
+    if (activity) patch.lastActivity = { ...activity, ts: event.ts ?? null };
+    runRegistry.update(runId, patch);
+  }
 
   let workspace = null;
   try {
@@ -352,6 +409,11 @@ export async function runTask(options = {}) {
       /* ignore */
     }
     activeRuns.delete(runId);
+    try {
+      runRegistry.finish(runId);
+    } catch {
+      /* active-run visibility must never fail a run */
+    }
     const events = readEvents(logPath);
     const summary = replayEvents(events);
     meta.status = summary.status;
