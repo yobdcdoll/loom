@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="860" viewBox="0 0 1440 860" font-family="Geist, 'Segoe UI', Arial, sans-serif" role="img" aria-label="LOOM subagent read-only view wireframe: breadcrumb Session > Main > Explore with dropdown switcher, no composer">
+  <style>
+    .bg{fill:#0B0C0E}.side{fill:#101113}.surf{fill:#15161A}.surf2{fill:#1B1D21}.sel{fill:#1E2024}.raised{fill:#1E2024}
+    .bd{stroke:#222429;fill:none}.bd2{stroke:#2E3137;fill:none}
+    .t{fill:#ECEDEF;font-size:13px}.t2{fill:#A9ACB3;font-size:13px}.tm{fill:#7C8088;font-size:11px}
+    .h{font-size:11px;fill:#7C8088;letter-spacing:.06em;font-weight:600}.note{fill:#5E626A;font-size:10px}
+    .amber{fill:#D08A4B}.ok{fill:#5FB98A}.err{fill:#E0705F}.pill{fill:#1B1D21;stroke:#2E3137}
+    .mono{font-family:'Geist Mono',Consolas,monospace}
+  </style>
+  <rect class="bg" width="1440" height="860"/>
+
+  <!-- rail -->
+  <rect class="side" x="0" y="0" width="48" height="860"/><line class="bd" x1="48" y1="0" x2="48" y2="860"/>
+  <rect class="amber" x="14" y="14" width="20" height="20" rx="5"/>
+  <rect x="19" y="19" width="2" height="10" rx="1" fill="#fff"/><rect x="27" y="19" width="2" height="10" rx="1" fill="#fff"/>
+  <rect class="sel" x="8" y="56" width="32" height="32" rx="8"/><rect class="amber" x="8" y="62" width="2" height="20" rx="1"/>
+  <rect class="bd2" x="18" y="64" width="12" height="14" rx="2"/>
+  <g transform="translate(16,104)"><rect class="bd2" x="0" y="1" width="4" height="12" rx="1"/><rect class="bd2" x="6" y="1" width="4" height="12" rx="1"/><rect class="bd2" x="12" y="1" width="4" height="12" rx="1"/></g>
+  <circle cx="24" cy="822" r="6" class="bd2"/>
+
+  <!-- sidebar (272) -->
+  <rect class="side" x="48" y="0" width="272" height="860"/><line class="bd" x1="320" y1="0" x2="320" y2="860"/>
+  <rect class="surf" x="56" y="38" width="256" height="32" rx="8" stroke="#222429"/><text x="72" y="58" class="tm">Search projects &amp; sessions</text>
+  <text x="62" y="94" class="h">RUNNING</text>
+  <rect class="surf" x="56" y="102" width="256" height="40" rx="6"/>
+  <circle cx="70" cy="118" r="4" fill="none" stroke="#D08A4B" stroke-width="1.5" stroke-dasharray="14 8"/>
+  <text x="82" y="118" class="t">Fix slugify edge cases</text><text x="82" y="133" class="tm">loom · Claude Code · 0:42 · Subagent running</text>
+  <line class="bd" x1="56" y1="156" x2="312" y2="156"/>
+  <text x="62" y="180" class="h">PROJECTS</text>
+  <text x="62" y="204" class="tm">▾</text><rect x="76" y="191" width="14" height="11" rx="2" class="bd2"/><text x="96" y="203" class="t2">loom</text>
+  <rect class="sel" x="56" y="212" width="256" height="52" rx="6"/>
+  <rect class="amber" x="56" y="220" width="2" height="36" rx="1"/>
+  <circle cx="74" cy="230" r="3" fill="none" stroke="#D08A4B" stroke-width="1.5"/><text x="84" y="234" class="t" font-weight="600">Fix slugify edge cases</text>
+  <text x="84" y="251" class="tm">4 turns · running</text>
+  <text x="62" y="292" class="note">Sidebar selection stays on the session; the subagent view is an in-session state.</text>
+
+  <!-- main: session + subagent view, no right panel -->
+  <rect class="bg" x="320" y="0" width="1120" height="860"/>
+  <rect class="surf" x="320" y="0" width="1120" height="56"/><line class="bd" x1="320" y1="56" x2="1440" y2="56"/>
+  <!-- breadcrumb: Session > Main > Explore -->
+  <text x="344" y="33" class="tm">loom</text><text x="376" y="33" class="note">/</text>
+  <text x="386" y="33" class="t2">Fix slugify edge cases</text><text x="510" y="33" class="note">›</text>
+  <rect class="raised" x="524" y="14" width="70" height="28" rx="6"/><text x="536" y="33" class="tm">Main</text>
+  <text x="606" y="33" class="note">›</text>
+  <rect class="raised" x="620" y="14" width="170" height="28" rx="6" stroke="#2E3137"/>
+  <circle cx="634" cy="28" r="3" fill="none" stroke="#D08A4B" stroke-width="1.5"/>
+  <text x="644" y="33" class="t">Explore · Search files…</text><text x="776" y="33" class="tm">▾</text>
+  <rect class="pill" x="1300" y="14" width="76" height="28" rx="6"/><text x="1338" y="33" class="tm" text-anchor="middle">Read-only</text>
+  <rect class="pill" x="1384" y="14" width="44" height="28" rx="6"/><text x="1406" y="33" class="tm" text-anchor="middle">⋯</text>
+
+  <!-- dropdown open: switch Main / subagents -->
+  <rect class="raised" x="620" y="50" width="300" height="150" rx="12" stroke="#222429"/>
+  <text x="638" y="74" class="h">SWITCH VIEW</text>
+  <rect class="sel" x="628" y="84" width="284" height="32" rx="6"/>
+  <text x="642" y="105" class="t">Main session</text><text x="898" y="105" class="tm" text-anchor="end">✓</text>
+  <text x="642" y="135" class="t2">Explore · Search files related to slugify</text>
+  <text x="898" y="135" class="tm" text-anchor="end">8s · Done</text>
+  <text x="642" y="163" class="t2">Plan · Outline test cases</text>
+  <text x="898" y="163" class="tm" text-anchor="end">3s · Done</text>
+  <text x="642" y="189" class="note">Across all turns (Turn 2 · Turn 4) · Codex: no entry</text>
+
+  <!-- subagent header card -->
+  <rect class="surf" x="356" y="222" width="648" height="108" rx="8" stroke="#222429"/>
+  <text x="374" y="250" class="t" font-weight="600" font-size="15">Explore · Search files related to slugify</text>
+  <rect class="pill" x="374" y="262" width="104" height="22" rx="4"/><path d="M380 276l3 3 5-6" stroke="#7ECDA3" stroke-width="1.5" fill="none"/><text x="392" y="278" class="tm" fill="#7ECDA3">Completed · 8s</text>
+  <text x="490" y="278" class="tm">Turn 4 · type: Explore</text>
+  <text x="374" y="302" class="tm">Input: “Search files related to slugify and report the call sites.”</text>
+  <text x="374" y="318" class="tm">Steps: 6 · Commands: 2 · Final result: 1</text>
+
+  <!-- steps (read-only process) -->
+  <text x="356" y="362" class="h">PROCESS</text>
+  <line class="bd" x1="356" y1="372" x2="1004" y2="372"/>
+  <text x="356" y="396" class="tm">Thinking · 2 sections</text>
+  <rect class="surf" x="356" y="406" width="648" height="40" rx="8" stroke="#222429"/>
+  <text x="372" y="424" class="mono t2" font-size="12">Read</text><text x="412" y="424" class="mono t" font-size="12">src/slugify.js</text>
+  <text x="988" y="424" class="tm" text-anchor="end">ok</text>
+  <text x="372" y="440" class="tm">Read 48 lines</text>
+  <rect class="surf" x="356" y="454" width="648" height="56" rx="8" stroke="#222429"/>
+  <text x="372" y="474" class="mono t2" font-size="12">Bash</text><text x="412" y="474" class="mono t" font-size="12">rg -n "slugify" src test</text>
+  <rect class="surf2" x="372" y="482" width="616" height="20" rx="4"/>
+  <text x="380" y="496" class="mono tm" font-size="11">src/slugify.js:1:export function slugify(input) {</text>
+  <!-- final result -->
+  <rect class="surf" x="356" y="524" width="648" height="76" rx="8" stroke="#222429"/>
+  <text x="372" y="548" class="tm">Subagent result · final output</text>
+  <text x="372" y="568" class="t2">Found 3 call sites: src/app.js:44, src/index.js:12, test/slugify.test.js:3.</text>
+
+  <!-- read-only footer: NO composer, NO queue tray -->
+  <rect x="356" y="700" width="648" height="92" rx="12" fill="#101113" stroke="#222429" stroke-dasharray="4 4"/>
+  <text x="680" y="734" class="t2" text-anchor="middle">Read-only view · Subagents are one-shot tasks.</text>
+  <text x="680" y="756" class="tm" text-anchor="middle">You can’t message a subagent or resume it on its own. Continue the main session to dispatch again.</text>
+  <text x="680" y="776" class="note" text-anchor="middle">No composer, no queue tray in this state · “Back to Main” in breadcrumb</text>
+  <text x="880" y="836" class="note" text-anchor="middle">Subagent view replaces the center timeline only; right panel (Files/Diff/Transcript) remains available for the session.</text>
+</svg>

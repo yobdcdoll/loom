@@ -1,0 +1,126 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="620" viewBox="0 0 1200 620" font-family="Geist, 'Segoe UI', Arial, sans-serif" role="img" aria-label="LOOM right tool panel tabs: Files, Diff, Preview, Transcript states">
+  <style>
+    .bg{fill:#0B0C0E}.side{fill:#101113}.surf{fill:#15161A}.surf2{fill:#1B1D21}.raised{fill:#1E2024}
+    .bd{stroke:#222429;fill:none}.bd2{stroke:#2E3137;fill:none}
+    .t{fill:#ECEDEF;font-size:13px}.t2{fill:#A9ACB3;font-size:13px}.tm{fill:#7C8088;font-size:11px}
+    .h{font-size:11px;fill:#7C8088;letter-spacing:.06em;font-weight:600}.note{fill:#5E626A;font-size:10px}
+    .amber{fill:#D08A4B}.ok{fill:#5FB98A}.err{fill:#E0705F}.warn{fill:#D4A049}
+    .add{fill:#86D3A6}.del{fill:#F0958A}.addbg{fill:rgba(63,143,95,.22)}.delbg{fill:rgba(196,86,74,.20)}
+    .pill{fill:#1B1D21;stroke:#2E3137}.mono{font-family:'Geist Mono',Consolas,monospace}
+  </style>
+  <rect class="bg" width="1200" height="620"/>
+  <text x="24" y="32" class="h">RIGHT TOOL PANEL — TAB STRIP + FOUR TAB STATES (width 360–480, drag-resize, state remembered per session)</text>
+
+  <!-- Panel 1: Files -->
+  <rect class="side" x="24" y="52" width="276" height="540" rx="10" stroke="#222429"/>
+  <line class="bd" x1="24" y1="100" x2="300" y2="100"/>
+  <text x="38" y="80" class="t" font-weight="600">Files</text><rect class="amber" x="36" y="90" width="28" height="2" rx="1"/>
+  <text x="92" y="80" class="tm">Diff</text><text x="132" y="80" class="tm">Preview</text><text x="190" y="80" class="tm">Transcript</text>
+  <text x="278" y="80" class="tm" text-anchor="middle">×</text>
+  <!-- tree -->
+  <text x="38" y="124" class="h">FILE TREE</text>
+  <text x="38" y="148" class="tm">▾ ▸ src</text>
+  <rect class="raised" x="30" y="158" width="264" height="26" rx="6"/>
+  <text x="46" y="176" class="mono t" font-size="12">slugify.js</text><circle cx="282" cy="171" r="3" class="warn"/>
+  <text x="46" y="200" class="mono t2" font-size="12">index.js</text>
+  <text x="38" y="224" class="tm">▸ test</text><text x="38" y="248" class="tm">▸ docs</text>
+  <line class="bd" x1="24" y1="266" x2="300" y2="266"/>
+  <text x="38" y="290" class="h">VIEWER (READ-ONLY)</text>
+  <rect class="surf" x="36" y="302" width="252" height="190" rx="8" stroke="#222429"/>
+  <text x="48" y="324" class="mono tm" font-size="11"> 1  export function slugify(input) {</text>
+  <text x="48" y="344" class="mono t2" font-size="11"> 2    const s = String(input ?? '');</text>
+  <text x="48" y="364" class="mono t2" font-size="11"> 3    const trimmed = s.normalize('NFC').trim();</text>
+  <text x="48" y="384" class="mono t2" font-size="11"> 4    if (trimmed === '') return '';</text>
+  <text x="48" y="404" class="mono t2" font-size="11"> 5    return trimmed.toLowerCase();</text>
+  <text x="48" y="424" class="mono t2" font-size="11"> 6  }</text>
+  <text x="38" y="514" class="tm">Wrap lines · Copy path · line numbers</text>
+  <text x="38" y="534" class="note">Binary / too large → notice instead of content</text>
+  <text x="38" y="552" class="note">Paths resolved inside project dir only</text>
+
+  <!-- Panel 2: Diff -->
+  <rect class="side" x="316" y="52" width="276" height="540" rx="10" stroke="#222429"/>
+  <line class="bd" x1="316" y1="100" x2="592" y2="100"/>
+  <text x="330" y="80" class="tm">Files</text><text x="384" y="80" class="t" font-weight="600">Diff</text><rect class="amber" x="382" y="90" width="24" height="2" rx="1"/>
+  <text x="424" y="80" class="tm">Preview</text><text x="482" y="80" class="tm">Transcript</text>
+  <text x="570" y="80" class="tm" text-anchor="middle">×</text>
+  <text x="330" y="126" class="t2" font-weight="500">Changes in this session</text>
+  <text x="330" y="146" class="tm">2 files</text><text x="400" y="146" class="add">+18</text><text x="430" y="146" class="del">−4</text>
+  <rect class="pill" x="478" y="112" width="50" height="22" rx="6"/><text x="503" y="127" class="note" text-anchor="middle">Export</text>
+  <rect class="pill" x="534" y="112" width="48" height="22" rx="6"/><text x="558" y="127" class="note" text-anchor="middle">Copy</text>
+  <text x="330" y="172" class="note">vs session start · turn-scoped when opened from a turn</text>
+  <rect class="surf" x="324" y="184" width="260" height="30" rx="6"/>
+  <text x="336" y="203" class="tm">▾</text><rect class="surf2" x="350" y="190" width="58" height="18" rx="4"/><text x="379" y="203" class="note" text-anchor="middle">Modified</text>
+  <text x="416" y="203" class="mono t" font-size="11">src/slugify.js</text>
+  <rect x="324" y="220" width="260" height="22" rx="4" fill="#17191D"/>
+  <text x="334" y="235" class="note mono">@@ -14,6 +14,8 @@</text>
+  <rect x="324" y="244" width="260" height="18" class="delbg"/>
+  <text x="334" y="257" class="del mono" font-size="10">− if (!s.trim()) return '';</text>
+  <rect x="324" y="262" width="260" height="18" class="addbg"/>
+  <text x="334" y="275" class="add mono" font-size="10">+ const trimmed = s.normalize('NFC').trim();</text>
+  <rect x="324" y="280" width="260" height="18" class="addbg"/>
+  <text x="334" y="293" class="add mono" font-size="10">+ if (trimmed === '') return '';</text>
+  <rect class="surf" x="324" y="310" width="260" height="30" rx="6"/>
+  <text x="336" y="329" class="tm">▸</text><rect class="surf2" x="350" y="316" width="44" height="18" rx="4"/><text x="372" y="329" class="note" text-anchor="middle">Added</text>
+  <text x="402" y="329" class="mono t" font-size="11">test/slugify.test.js</text>
+  <text x="330" y="370" class="note">Hunk rows · line-number gutter · sign gutter</text>
+  <text x="558" y="370" class="note" text-anchor="end">Show raw patch</text>
+  <text x="330" y="392" class="tm">No git repo? Non-git manifest still lists files</text>
+  <text x="330" y="410" class="tm">and unified hunks from workspace.diff.</text>
+  <text x="330" y="440" class="note">Empty: “No changes yet in this session.”</text>
+  <text x="330" y="480" class="h">SOURCES</text>
+  <text x="330" y="500" class="tm">• Session cumulative (default)</text>
+  <text x="330" y="518" class="tm">• Turn-scoped (from a turn card)</text>
+  <text x="330" y="536" class="tm">• Board card → View diff</text>
+
+  <!-- Panel 3: Preview -->
+  <rect class="side" x="608" y="52" width="276" height="540" rx="10" stroke="#222429"/>
+  <line class="bd" x1="608" y1="100" x2="884" y2="100"/>
+  <text x="622" y="80" class="tm">Files</text><text x="676" y="80" class="tm">Diff</text><text x="716" y="80" class="t" font-weight="600">Preview</text><rect class="amber" x="714" y="90" width="42" height="2" rx="1"/>
+  <text x="776" y="80" class="tm">Transcript</text><text x="862" y="80" class="tm" text-anchor="middle">×</text>
+  <text x="622" y="128" class="t" font-weight="600">README.md</text>
+  <rect class="pill" x="760" y="110" width="58" height="22" rx="6"/><text x="789" y="125" class="note" text-anchor="middle">Source</text>
+  <rect class="pill" x="824" y="110" width="48" height="22" rx="6"/><text x="848" y="125" class="note" text-anchor="middle">Copy</text>
+  <line class="bd" x1="616" y1="142" x2="876" y2="142"/>
+  <text x="622" y="168" class="t" font-weight="600" font-size="15">LOOM</text>
+  <text x="622" y="190" class="t2">Local workbench for coding agents.</text>
+  <text x="622" y="216" class="t2">• Add a project</text>
+  <text x="622" y="234" class="t2">• Start a session</text>
+  <rect class="surf2" x="622" y="252" width="238" height="44" rx="8"/>
+  <text x="634" y="270" class="mono tm" font-size="11">npm test</text>
+  <text x="634" y="286" class="mono tm" font-size="11">14 passed</text>
+  <rect x="622" y="308" width="238" height="44" rx="8" fill="none" stroke="#222429"/>
+  <text x="634" y="326" class="tm">| Check | Result |</text>
+  <text x="634" y="342" class="tm">| Unit  | 14 pass |</text>
+  <text x="622" y="380" class="note">Rendered via markdown.js (HTML escaped, no scripts)</text>
+  <text x="622" y="398" class="note">Relative images resolved inside project dir</text>
+  <text x="622" y="416" class="note">External links open on click, not auto-loaded</text>
+  <text x="622" y="452" class="tm">Non-Markdown file:</text>
+  <text x="622" y="470" class="note">“Preview is available for Markdown files.”</text>
+  <text x="622" y="510" class="tm">Tab title shows file name; switch to Source.</text>
+
+  <!-- Panel 4: Transcript -->
+  <rect class="side" x="900" y="52" width="276" height="540" rx="10" stroke="#222429"/>
+  <line class="bd" x1="900" y1="100" x2="1176" y2="100"/>
+  <text x="914" y="80" class="tm">Files</text><text x="968" y="80" class="tm">Diff</text><text x="1008" y="80" class="tm">Preview</text><text x="1066" y="80" class="t" font-weight="600">Transcript</text>
+  <rect class="amber" x="1064" y="90" width="56" height="2" rx="1"/>
+  <text x="1154" y="80" class="tm" text-anchor="middle">×</text>
+  <text x="914" y="126" class="t2" font-weight="500">Transcript preview</text>
+  <rect class="pill" x="1064" y="108" width="48" height="22" rx="6"/><text x="1088" y="123" class="note" text-anchor="middle">HTML</text>
+  <rect class="pill" x="1118" y="108" width="46" height="22" rx="6"/><text x="1141" y="123" class="note" text-anchor="middle">JSONL</text>
+  <rect class="surf" x="908" y="142" width="260" height="70" rx="8" stroke="#222429"/>
+  <text x="920" y="162" class="t">Fix slugify edge cases</text>
+  <text x="920" y="180" class="tm">Claude Code · Opus 5.5 · 4 turns · 3m 10s</text>
+  <text x="920" y="198" class="note">Recorded session events only — not the model’s full context.</text>
+  <text x="914" y="236" class="tm">Turn 1 · Completed · 12s</text>
+  <text x="914" y="254" class="tm">You: Make slugify handle unicode…</text>
+  <text x="914" y="272" class="tm">Tool calls · commands · subagents nested</text>
+  <text x="914" y="290" class="tm">Changed files · 2 files +18 −4</text>
+  <text x="914" y="316" class="tm">Show more (20 turns / 100 KB page)</text>
+  <text x="914" y="352" class="h">EXPORT DIALOG</text>
+  <text x="914" y="372" class="tm">[x] Redact common secrets (best-effort)</text>
+  <text x="914" y="390" class="tm">[ ] Include raw native agent logs</text>
+  <text x="914" y="412" class="note">Warning: transcripts may contain secrets. Review before sharing.</text>
+  <text x="914" y="440" class="note">Warn &gt; 25 MB · hard stop 200 MB</text>
+  <text x="914" y="466" class="note">Generated locally by LOOM · nothing uploaded</text>
+  <text x="914" y="506" class="note">Entry: session ⋯ menu · board card menu · panel tab</text>
+</svg>
