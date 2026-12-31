@@ -3,8 +3,20 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="color-scheme" content="dark" />
+    <meta name="color-scheme" content="dark light" />
     <title>LOOM</title>
+    <script>
+      (function () {
+        try {
+          var mode = localStorage.getItem('loom.themeMode') || localStorage.getItem('baton.themeMode') || 'dark';
+          var light =
+            mode === 'light' ||
+            (mode !== 'dark' && window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches);
+          document.documentElement.dataset.theme = light ? 'light' : 'dark';
+          document.documentElement.dataset.themeMode = mode;
+        } catch (e) {}
+      })();
+    </script>
     <link rel="preload" href="/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/styles.css" />
   </head>
@@ -46,6 +58,10 @@
       <symbol id="i-diff" viewBox="0 0 16 16"><circle cx="4.5" cy="3.8" r="1.5" /><circle cx="11.5" cy="12.2" r="1.5" /><path d="M4.5 5.3v3.2a2 2 0 0 0 2 2h3M11.5 10.7V7.5a2 2 0 0 0-2-2h-3" /><path d="M8.5 4 7 5.5 8.5 7" /></symbol>
       <symbol id="i-wrap-text" viewBox="0 0 16 16"><path d="M2.5 4h11M2.5 8h8.5a2 2 0 1 1 0 4H7.5M2.5 12h2.5M9.5 10.8 8.2 12l1.3 1.2" /></symbol>
       <symbol id="i-loom" viewBox="0 0 16 16"><path d="M4 3.5v9M8 3.5v9M12 3.5v9" /><path d="M2.5 8h11" /></symbol>
+      <symbol id="i-gear" viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.2" /><path d="M8 1.8v1.6M8 12.6v1.6M1.8 8h1.6M12.6 8h1.6M3.6 3.6l1.1 1.1M11.3 11.3l1.1 1.1M12.4 3.6l-1.1 1.1M4.7 11.3l-1.1 1.1" /></symbol>
+      <symbol id="i-sun" viewBox="0 0 16 16"><circle cx="8" cy="8" r="3" /><path d="M8 1.8v1.4M8 12.8v1.4M1.8 8h1.4M12.8 8h1.4M3.6 3.6l1 1M11.4 11.4l1 1M12.4 3.6l-1 1M4.6 11.4l-1 1" /></symbol>
+      <symbol id="i-moon" viewBox="0 0 16 16"><path d="M13 9.6A5.2 5.2 0 0 1 6.4 3 5.4 5.4 0 1 0 13 9.6z" /></symbol>
+      <symbol id="i-monitor" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="8" rx="1.2" /><path d="M5.5 13.2h5M8 11v2.2" /></symbol>
     </svg>
 
     <div class="shell">
@@ -55,7 +71,7 @@
             <span class="brand-mark" aria-hidden="true"></span>
             <h1>LOOM</h1>
           </div>
-          <button id="add-project-toggle" type="button" class="ghost sm side-action" aria-expanded="false" aria-controls="add-project-form" title="添加项目">
+          <button id="add-project-toggle" type="button" class="ghost sm side-action" aria-haspopup="dialog" aria-controls="add-project-dialog" title="添加项目">
             <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-plus"></use></svg>
             <span>添加项目</span>
           </button>
@@ -65,37 +81,21 @@
           <h2>项目</h2>
         </div>
 
-        <form id="add-project-form" class="add-project" hidden novalidate>
-          <label class="field small">
-            <span>本地目录路径</span>
-            <input
-              id="new-project-dir"
-              type="text"
-              placeholder="例如 C:\Users\你\loom-trial\py-slugify"
-              autocomplete="off"
-              spellcheck="false"
-            />
-          </label>
-          <label class="field small">
-            <span>名称（可选）</span>
-            <input id="new-project-name" type="text" placeholder="例如 py-slugify" autocomplete="off" />
-          </label>
-          <p id="add-project-error" class="error inline-error" role="alert" hidden></p>
-          <div class="form-row">
-            <button id="add-project-submit" type="submit" class="primary sm">添加</button>
-            <button id="add-project-cancel" type="button" class="ghost sm">取消</button>
-          </div>
-        </form>
-
         <nav class="project-nav" aria-label="项目与会话树">
           <ul id="project-list" class="project-list project-tree"></ul>
         </nav>
 
-        <button id="unassigned-btn" type="button" class="side-item unassigned-item" hidden>
-          <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-archive"></use></svg>
-          <span class="p-name">未归属记录</span>
-          <span id="unassigned-count" class="count"></span>
-        </button>
+        <div class="sidebar-foot">
+          <button id="unassigned-btn" type="button" class="side-item unassigned-item" hidden>
+            <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-archive"></use></svg>
+            <span class="p-name">未归属记录</span>
+            <span id="unassigned-count" class="count"></span>
+          </button>
+          <button id="settings-btn" type="button" class="side-item settings-item" aria-haspopup="dialog" aria-controls="settings-dialog" title="设置" aria-label="设置">
+            <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-gear"></use></svg>
+            <span class="p-name">设置</span>
+          </button>
+        </div>
       </aside>
 
       <main class="main" id="main">
@@ -171,25 +171,30 @@
         </section>
 
         <!-- 新建会话 -->
-        <section id="view-new-session" class="view" hidden>
-          <div class="page-col">
-            <div class="page-topbar">
-              <button id="back-from-new" class="icon-btn sm" type="button" aria-label="返回项目" title="返回项目">
-                <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-left"></use></svg>
-              </button>
-              <span class="crumb" id="new-session-crumb">项目</span>
-            </div>
-            <header class="project-head compact new-session-head">
-              <div class="project-title">
-                <h2 id="new-session-title">新建会话</h2>
-                <div class="project-path-row">
-                  <span id="new-session-dir" class="muted small path mono" title=""></span>
-                </div>
+        <section id="view-new-session" class="view view-new-session" hidden>
+          <div id="new-session-scroll" class="new-session-scroll">
+            <div class="page-col">
+              <div class="page-topbar">
+                <button id="back-from-new" class="icon-btn sm" type="button" aria-label="返回项目" title="返回项目">
+                  <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-left"></use></svg>
+                </button>
+                <span class="crumb" id="new-session-crumb">项目</span>
               </div>
-            </header>
+              <header class="project-head compact new-session-head">
+                <div class="project-title">
+                  <h2 id="new-session-title">新建会话</h2>
+                  <div class="project-path-row">
+                    <span id="new-session-dir" class="muted small path mono" title=""></span>
+                  </div>
+                </div>
+              </header>
+              <div id="goal-samples" class="sample-row new-session-samples" aria-label="示例目标"></div>
+            </div>
+          </div>
 
-            <div class="new-session-shell">
-              <section class="composer new-session-composer" aria-label="新建会话">
+          <div id="new-session-dock" class="new-session-dock">
+            <div class="dock-inner new-session-dock-inner">
+              <section id="new-session-composer" class="composer new-session-composer" aria-label="新建会话">
                 <form id="run-form" novalidate>
                   <label class="sr-only" for="goal">要完成什么</label>
                   <textarea
@@ -225,6 +230,16 @@
                         <span id="model-trigger-new-name">默认模型</span>
                         <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron-down"></use></svg>
                       </button>
+                      <button
+                        id="new-permission-chip"
+                        type="button"
+                        class="permission-chip permission-chip-btn"
+                        aria-haspopup="dialog"
+                        aria-expanded="false"
+                        title="选择权限"
+                      >
+                        <span id="new-permission-chip-name">可改文件并运行命令</span>
+                      </button>
                     </div>
                     <div class="composer-buttons">
                       <p id="form-status" class="form-status" role="status" hidden></p>
@@ -236,8 +251,6 @@
                   </div>
                 </form>
               </section>
-
-              <div id="goal-samples" class="sample-row" aria-label="示例目标"></div>
 
               <div class="new-session-config">
                 <button
@@ -320,6 +333,10 @@
                       <button id="session-copy-dir-btn" type="button" class="ghost sm" title="复制项目路径">
                         <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-copy"></use></svg>
                         <span class="copy-label">复制路径</span>
+                      </button>
+                      <button id="session-settings-btn" type="button" class="ghost sm" title="设置">
+                        <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-gear"></use></svg>
+                        <span>设置</span>
                       </button>
                     </div>
                   </div>
@@ -525,6 +542,110 @@
         </section>
       </main>
     </div>
+    <dialog id="add-project-dialog" class="modal add-project-dialog" role="dialog" aria-modal="true" aria-labelledby="add-project-title">
+      <form id="add-project-form" class="modal-form" novalidate>
+        <div class="modal-head">
+          <h2 id="add-project-title" class="modal-title">添加项目</h2>
+          <button id="add-project-close" type="button" class="icon-btn sm" aria-label="关闭" title="关闭">
+            <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"></use></svg>
+          </button>
+        </div>
+        <p class="modal-sub">选一个本地代码目录或粘贴路径。只在这个目录里工作。</p>
+        <label class="field small">
+          <span>本地目录路径</span>
+          <input
+            id="new-project-dir"
+            type="text"
+            placeholder="例如 C:\Users\你\loom-trial\py-slugify"
+            autocomplete="off"
+            spellcheck="false"
+          />
+        </label>
+        <label class="field small">
+          <span>名称（可选）</span>
+          <input id="new-project-name" type="text" placeholder="例如 my-project" autocomplete="off" />
+        </label>
+        <p id="add-project-error" class="error modal-error" role="alert" hidden></p>
+        <div class="modal-actions">
+          <button id="add-project-cancel" type="button" class="secondary">取消</button>
+          <button id="add-project-submit" type="submit" class="primary">
+            <span class="btn-label">添加项目</span>
+          </button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="settings-dialog" class="modal settings-dialog" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+      <div class="modal-head">
+        <h2 id="settings-title" class="modal-title">设置</h2>
+        <button id="settings-close" type="button" class="icon-btn sm" aria-label="关闭" title="关闭">
+          <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"></use></svg>
+        </button>
+      </div>
+      <div class="settings-body">
+        <section class="settings-section">
+          <h3 class="settings-heading">外观 · 主题</h3>
+          <div id="theme-options" class="segmented" role="radiogroup" aria-label="主题">
+            <button type="button" class="segmented-item" role="radio" aria-checked="false" data-theme-value="system">
+              <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-monitor"></use></svg>
+              <span>跟随系统</span>
+            </button>
+            <button type="button" class="segmented-item" role="radio" aria-checked="false" data-theme-value="dark">
+              <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-moon"></use></svg>
+              <span>深色</span>
+            </button>
+            <button type="button" class="segmented-item" role="radio" aria-checked="false" data-theme-value="light">
+              <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-sun"></use></svg>
+              <span>浅色</span>
+            </button>
+          </div>
+          <p class="settings-note">跟随系统会在系统切换深/浅色时自动切换。</p>
+        </section>
+
+        <section class="settings-section">
+          <h3 class="settings-heading">默认 · 默认 agent 与默认模型</h3>
+          <div class="settings-row">
+            <label class="settings-label" for="settings-default-agent">默认 agent</label>
+            <select id="settings-default-agent" class="settings-select"></select>
+          </div>
+          <div class="settings-row">
+            <label class="settings-label" for="settings-default-model">默认模型</label>
+            <select id="settings-default-model" class="settings-select"></select>
+          </div>
+          <p class="settings-note">新会话用这套默认值，可在输入框底部临时改。</p>
+        </section>
+
+        <section class="settings-section">
+          <h3 class="settings-heading">数据 · 数据目录</h3>
+          <div class="settings-row settings-dir-row">
+            <span id="settings-data-dir" class="settings-dir mono" title=""></span>
+            <span class="settings-dir-actions">
+              <button id="settings-copy-dir" type="button" class="ghost sm" title="复制数据目录路径">
+                <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-copy"></use></svg>
+                <span class="copy-label">复制</span>
+              </button>
+              <button id="settings-open-dir" type="button" class="secondary sm" title="在文件管理器中打开数据目录">
+                <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-folder-open"></use></svg>
+                <span class="btn-label">打开文件夹</span>
+              </button>
+            </span>
+          </div>
+          <p id="settings-data-note" class="settings-note" role="status" hidden></p>
+        </section>
+
+        <section class="settings-section">
+          <h3 class="settings-heading">关于</h3>
+          <p class="settings-about">LOOM <span id="settings-version" class="mono"></span></p>
+          <p class="settings-note">LOOM 是一个套在本机 coding agent 外面的本地壳：项目、会话与每轮过程都留档在本机。</p>
+          <p class="settings-note">
+            开源许可：<a href="/OFL.txt" target="_blank" rel="noopener" class="settings-link">Geist / Geist Mono（SIL OFL 1.1）</a>
+          </p>
+        </section>
+
+        <p id="settings-error" class="error" role="alert" hidden></p>
+      </div>
+    </dialog>
+
     <div id="model-menu" class="model-menu" role="menu" aria-label="选择模型" hidden></div>
     <script type="module" src="/app.js"></script>
   </body>

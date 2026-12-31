@@ -411,7 +411,8 @@ function summarizeToolInput(name, input) {
       const where = typeof input.path === 'string' && input.path !== '' ? ` in ${input.path}` : '';
       return `${pattern}${where}`.trim();
     }
-    case 'Task': {
+    case 'Task':
+    case 'Agent': {
       const desc = typeof input.description === 'string' ? input.description : '';
       const type = typeof input.subagent_type === 'string' ? ` (${input.subagent_type})` : '';
       return `${desc}${type}`.trim();
@@ -656,8 +657,18 @@ export function createEventNormalizer({ onEvent, artifactsDir = null, sessionId:
     pendingTools: new Map(), // tool_use_id -> { name, toolClass, command?, description?, filePath? }
   };
 
-  function emitActivity(kind, summary, detail) {
-    const payload = detail === undefined ? { kind, summary } : { kind, summary, detail };
+  function normalizeParentId(value) {
+    return typeof value === 'string' && value !== '' ? value : null;
+  }
+
+  function emitActivity(kind, summary, detail, meta = {}) {
+    const payload = {
+      kind,
+      summary,
+      ...(detail === undefined ? {} : { detail }),
+      parentToolUseId: normalizeParentId(meta.parentToolUseId),
+      toolUseId: typeof meta.toolUseId === 'string' && meta.toolUseId ? meta.toolUseId : null,
+    };
     onEvent({ type: 'agent.activity', payload });
   }
 
@@ -687,11 +698,32 @@ export function createEventNormalizer({ onEvent, artifactsDir = null, sessionId:
     return entry;
   }
 
-  function handleToolUse(block) {
+  function handleToolUse(block, parentId = null) {
+    const parent = normalizeParentId(parentId);
     const name = typeof block.name === 'string' && block.name ? block.name : 'unknown';
     const input = block.input && typeof block.input === 'object' && !Array.isArray(block.input) ? block.input : {};
     const toolUseId = typeof block.id === 'string' && block.id ? block.id : null;
     const inputSummary = summarizeToolInput(name, input);
+
+    if (name === 'Agent' || name === 'Task') {
+      const description = typeof input.description === 'string' ? input.description : '';
+      const prompt = typeof input.prompt === 'string' ? input.prompt : '';
+      const subagentType = typeof input.subagent_type === 'string' && input.subagent_type ? input.subagent_type : null;
+      const runInBackground = typeof input.run_in_background === 'boolean' ? input.run_in_background : null;
+      if (toolUseId) state.pendingTools.set(toolUseId, { name, toolClass: 'subagent', description });
+      const detail = {
+        description,
+        prompt,
+        name,
+        inputSummary: shorten(inputSummary, 240),
+        toolUseId,
+      };
+      if (subagentType) detail.subagentType = subagentType;
+      if (runInBackground !== null) detail.runInBackground = runInBackground;
+      const label = description || (subagentType ? `子代理（${subagentType}）` : '子代理');
+      emitActivity('subagent', shorten(`子代理：${label}`, 240), detail, { parentToolUseId: parent, toolUseId });
+      return;
+    }
 
     if (name === 'Bash' || name === 'PowerShell') {
       const command =
@@ -707,7 +739,10 @@ export function createEventNormalizer({ onEvent, artifactsDir = null, sessionId:
         toolClass: 'command',
       };
       if (description) detail.description = description;
-      emitActivity('tool_use', shorten(`${name}${inputSummary ? `: ${inputSummary}` : ''}`, 240), detail);
+      emitActivity('tool_use', shorten(`${name}${inputSummary ? `: ${inputSummary}` : ''}`, 240), detail, {
+        parentToolUseId: parent,
+        toolUseId,
+      });
       return;
     }
 
@@ -721,25 +756,36 @@ export function createEventNormalizer({ onEvent, artifactsDir = null, sessionId:
               ? input.path
               : null;
       if (toolUseId) state.pendingTools.set(toolUseId, { name, toolClass: 'file_edit', filePath });
-      emitActivity('file_edit', shorten(`${name} ${filePath ?? '(unknown path)'}`, 240), {
-        tool: name,
-        path: filePath,
-        inputSummary: shorten(inputSummary, 240),
-        toolUseId,
-      });
+      emitActivity(
+        'file_edit',
+        shorten(`${name} ${filePath ?? '(unknown path)'}`, 240),
+        {
+          tool: name,
+          path: filePath,
+          inputSummary: shorten(inputSummary, 240),
+          toolUseId,
+        },
+        { parentToolUseId: parent, toolUseId },
+      );
       return;
     }
 
     if (toolUseId) state.pendingTools.set(toolUseId, { name, toolClass: 'tool' });
-    emitActivity('tool_use', shorten(`${name}${inputSummary ? `: ${inputSummary}` : ''}`, 240), {
-      name,
-      inputSummary: shorten(inputSummary, 240),
-      toolUseId,
-    });
+    emitActivity(
+      'tool_use',
+      shorten(`${name}${inputSummary ? `: ${inputSummary}` : ''}`, 240),
+      {
+        name,
+        inputSummary: shorten(inputSummary, 240),
+        toolUseId,
+      },
+      { parentToolUseId: parent, toolUseId },
+    );
   }
 
-  function emitBlock(entry, messageId, index, block, { source } = {}) {
+  function emitBlock(entry, messageId, index, block, { source, parentId = null } = {}) {
     if (!block || typeof block !== 'object') return;
+    const parent = normalizeParentId(parentId);
     const artifactBase = `msg_${messageId}_${index}`;
     if (block.type === 'text') {
       const text = typeof block.text === 'string' ? block.text : '';
@@ -748,7 +794,7 @@ export function createEventNormalizer({ onEvent, artifactsDir = null, sessionId:
       const detail = { text: bounded.text, sha256: bounded.sha256 };
       if (bounded.truncated) detail.truncated = bounded.truncated;
       if (bounded.artifact) detail.artifact = bounded.artifact;
-      emitActivity('message', shorten(text, 240), detail);
+      emitActivity('message', shorten(text, 240), detail, { parentToolUseId: parent });
       return;
     }
     if (block.type === 'thinking' || block.type === 'reasoning') {
@@ -758,11 +804,11 @@ export function createEventNormalizer({ onEvent, artifactsDir = null, sessionId:
       const detail = { text: bounded.text, sha256: bounded.sha256 };
       if (bounded.truncated) detail.truncated = bounded.truncated;
       if (bounded.artifact) detail.artifact = bounded.artifact;
-      emitActivity('thinking', shorten(text, 240), detail);
+      emitActivity('thinking', shorten(text, 240), detail, { parentToolUseId: parent });
       return;
     }
     if (block.type === 'tool_use') {
-      handleToolUse(block);
+      handleToolUse(block, parent);
       return;
     }
     void source;
@@ -771,6 +817,7 @@ export function createEventNormalizer({ onEvent, artifactsDir = null, sessionId:
   function handleStreamEvent(msg) {
     const ev = msg.event;
     if (!ev || typeof ev !== 'object') return;
+    const frameParentId = normalizeParentId(msg.parent_tool_use_id);
     const modelFromStart =
       ev.type === 'message_start' && ev.message && typeof ev.message.model === 'string' ? ev.message.model : null;
     noteSession(msg.session_id, modelFromStart);
@@ -780,11 +827,13 @@ export function createEventNormalizer({ onEvent, artifactsDir = null, sessionId:
         ev.message && typeof ev.message.id === 'string' && ev.message.id ? ev.message.id : `anon_${++state.anonSeq}`;
       state.activeStreamId = mid;
       const entry = getStream(mid);
+      entry.parentToolUseId = frameParentId;
       if (modelFromStart) entry.model = modelFromStart;
       return;
     }
     const mid = state.activeStreamId ?? `anon_${++state.anonSeq}`;
     const entry = getStream(mid);
+    if (frameParentId && !entry.parentToolUseId) entry.parentToolUseId = frameParentId;
 
     switch (ev.type) {
       case 'content_block_start': {
@@ -805,7 +854,10 @@ export function createEventNormalizer({ onEvent, artifactsDir = null, sessionId:
         const block = entry.blocks.get(idx);
         if (block) block.stopped = true;
         if (block && !entry.emitted.has(idx)) {
-          emitBlock(entry, mid, idx, streamBlockToFinal(block), { source: 'stream' });
+          emitBlock(entry, mid, idx, streamBlockToFinal(block), {
+            source: 'stream',
+            parentId: entry.parentToolUseId ?? null,
+          });
           entry.emitted.add(idx);
         }
         break;
@@ -819,9 +871,11 @@ export function createEventNormalizer({ onEvent, artifactsDir = null, sessionId:
 
   function handleAssistantFrame(msg) {
     const message = msg.message && typeof msg.message === 'object' ? msg.message : {};
+    const frameParentId = normalizeParentId(msg.parent_tool_use_id);
     const mid =
       typeof message.id === 'string' && message.id ? message.id : `assistant_${++state.anonSeq}`;
     const entry = getStream(mid);
+    if (frameParentId && !entry.parentToolUseId) entry.parentToolUseId = frameParentId;
     if (typeof message.model === 'string' && message.model) {
       entry.model = message.model;
       if (!state.model) state.model = message.model;
@@ -852,12 +906,13 @@ export function createEventNormalizer({ onEvent, artifactsDir = null, sessionId:
       entry.assistantAssigned.add(idx);
       entry.nextAssistantIndex = Math.max(entry.nextAssistantIndex, idx + 1);
       if (entry.emitted.has(idx)) continue; // already emitted via stream/stop — never duplicate
-      emitBlock(entry, mid, idx, block, { source: 'assistant' });
+      emitBlock(entry, mid, idx, block, { source: 'assistant', parentId: entry.parentToolUseId ?? null });
       entry.emitted.add(idx);
     }
   }
 
-  function handleToolResult(block) {
+  function handleToolResult(block, parentId = null) {
+    const parent = normalizeParentId(parentId);
     const toolUseId = typeof block.tool_use_id === 'string' ? block.tool_use_id : null;
     const pending = toolUseId ? state.pendingTools.get(toolUseId) : null;
     if (toolUseId) state.pendingTools.delete(toolUseId);
@@ -880,7 +935,10 @@ export function createEventNormalizer({ onEvent, artifactsDir = null, sessionId:
       if (bounded.truncated) detail.truncated = bounded.truncated;
       if (bounded.artifact) detail.artifact = bounded.artifact;
       if (pending.description) detail.description = pending.description;
-      emitActivity('command', shorten(command || pending.name || 'command', 240), detail);
+      emitActivity('command', shorten(command || pending.name || 'command', 240), detail, {
+        parentToolUseId: parent,
+        toolUseId,
+      });
       return;
     }
 
@@ -900,17 +958,19 @@ export function createEventNormalizer({ onEvent, artifactsDir = null, sessionId:
       'tool_result',
       shorten(`${name ?? 'tool'} ${ok ? 'ok' : 'error'}${compact ? `: ${compact}` : ''}`, 240),
       detail,
+      { parentToolUseId: parent, toolUseId },
     );
   }
 
   function handleUserFrame(msg) {
     if (msg.isReplay === true) return;
+    const frameParentId = normalizeParentId(msg.parent_tool_use_id);
     const content = msg.message?.content;
     if (typeof content === 'string') return; // user prompt echo: not agent activity
     if (!Array.isArray(content)) return;
     for (const block of content) {
       if (!block || typeof block !== 'object' || block.type !== 'tool_result') continue;
-      handleToolResult(block);
+      handleToolResult(block, frameParentId);
     }
   }
 
@@ -1006,7 +1066,10 @@ export function createEventNormalizer({ onEvent, artifactsDir = null, sessionId:
       for (const idx of indices) {
         if (entry.emitted.has(idx)) continue;
         const block = entry.blocks.get(idx);
-        emitBlock(entry, mid, idx, streamBlockToFinal(block), { source: 'flush' });
+        emitBlock(entry, mid, idx, streamBlockToFinal(block), {
+          source: 'flush',
+          parentId: entry.parentToolUseId ?? null,
+        });
         entry.emitted.add(idx);
       }
     }

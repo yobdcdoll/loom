@@ -379,3 +379,95 @@ test('shell trial launcher + docs are for the multi-session shell build (serve, 
     assert.ok(doc.includes(phrase), `boss-trial.md should mention "${phrase}"`);
   }
 });
+
+test('round 4: bottom-anchored composer, add-project modal, subagent display, theme + settings', () => {
+  const html = read('src/web/public/index.html');
+  const app = read('src/web/public/app.js');
+  const css = read('src/web/public/styles.css');
+  const doc = read('docs/architecture/boss-trial.md');
+
+  // 1) New-session page: scrollable content + bottom-anchored composer (same composer component).
+  for (const id of ['new-session-scroll', 'new-session-dock', 'new-session-composer', 'new-permission-chip', 'config-summary', 'config-panel', 'new-agent-chip', 'model-trigger-new', 'goal-samples']) {
+    assert.ok(html.includes(`id="${id}"`), `index.html should contain id="${id}"`);
+  }
+  assert.ok(/id="view-new-session"[^>]*class="view view-new-session"/.test(html), 'new session view has its own flex layout class');
+  assert.ok(html.includes('class="composer new-session-composer"'), 'new session reuses the shared .composer control');
+  const dockPos = html.indexOf('id="new-session-dock"');
+  const samplesPos = html.indexOf('id="goal-samples"');
+  assert.ok(samplesPos > 0 && dockPos > 0 && samplesPos < dockPos, 'samples live in the top content area, composer dock below');
+  for (const token of ['.view.view-new-session', '.new-session-scroll', '.new-session-dock', '.new-session-dock-inner', '.new-session-config .config-panel']) {
+    assert.ok(css.includes(token), `styles.css should define ${token}`);
+  }
+  assert.ok(css.includes('height: 100%'), 'new session view fills the main area for bottom anchoring');
+
+  // 2) Add project is a modal dialog (no inline sidebar form).
+  assert.ok(html.includes('<dialog id="add-project-dialog"'), 'add-project uses a native <dialog>');
+  assert.ok(html.includes('aria-modal="true"'), 'dialog declares aria-modal');
+  assert.ok(html.includes('id="add-project-form"'), 'add-project form id kept');
+  assert.ok(html.includes('id="add-project-close"'), 'dialog close button');
+  assert.ok(!/class="add-project"/.test(html), 'old inline sidebar form is gone');
+  for (const fn of ['openAddProjectDialog', 'closeAddProjectDialog', 'onAddProjectClosed', 'submitAddProject']) {
+    assert.ok(app.includes(`function ${fn}`) || app.includes(`async function ${fn}`), `app.js should define ${fn}`);
+  }
+  assert.ok(app.includes('showModal'), 'dialog opens with showModal()');
+  assert.ok(app.includes('trapDialogFocus'), 'modal dialogs trap Tab focus inside');
+  assert.ok(app.includes('回到') || app.includes('focus()'), 'focus management present');
+  assert.ok(app.includes('找不到这个目录，检查路径是否正确'), 'human-readable missing-dir error');
+  assert.ok(app.includes('这个目录读不了，检查权限'), 'human-readable permission error');
+  assert.ok(app.includes('这个项目已经添加过了'), 'human-readable duplicate error');
+  assert.ok(css.includes('dialog.modal') && css.includes('dialog.modal::backdrop'), 'dialog + backdrop styling');
+
+  // 3) Subagent display: nested process model + collapsed rows.
+  for (const fn of ['ensureSubagentStep', 'renderProcessSteps', 'addActivityStep', 'buildStepContent']) {
+    assert.ok(app.includes(`function ${fn}`), `app.js should define ${fn}`);
+  }
+  assert.ok(app.includes('parentToolUseId'), 'frontend routes activities by parentToolUseId');
+  assert.ok(app.includes("kind === 'subagent'"), 'frontend handles kind=subagent');
+  assert.ok(app.includes('子代理'), 'subagent label copy');
+  assert.ok(app.includes('子代理返回结果'), 'subagent result section');
+  for (const cls of ['.subagent-step', '.subagent-summary', '.subagent-body', '.subagent-timeline']) {
+    assert.ok(css.includes(cls), `styles.css should define ${cls}`);
+  }
+  assert.ok(!/subagent[\s\S]{0,400}发送消息给子代理/.test(app), 'no fake chat-with-subagent UI');
+
+  // 4) Theme: light token block + matchMedia logic + data-theme.
+  assert.ok(css.includes(':root[data-theme="light"]'), 'light token block keyed by html[data-theme]');
+  assert.ok(css.includes('@media (prefers-color-scheme: light)'), 'prefers-color-scheme media rule present');
+  assert.ok(css.includes('#F4F5F6') && css.includes('#17191C') && css.includes('#FFFFFF'), 'light tokens from docs/ui-craft.md §2.2');
+  assert.ok(html.includes('id="theme-options"') && html.includes('data-theme-value="system"') && html.includes('data-theme-value="dark"') && html.includes('data-theme-value="light"'));
+  for (const fn of ['applyTheme', 'resolveTheme', 'wireThemeMedia', 'setThemeMode']) {
+    assert.ok(app.includes(`function ${fn}`) || app.includes(`async function ${fn}`), `app.js should define ${fn}`);
+  }
+  assert.ok(app.includes('matchMedia'), 'follows system color scheme');
+  assert.ok(app.includes('addEventListener(\'change\'') || app.includes('addEventListener("change"'), 'listens for system theme changes');
+  assert.ok(html.includes("dataset.theme"), 'pre-paint theme script sets data-theme before first paint');
+  assert.ok(html.includes("localStorage.getItem('loom.themeMode')") && html.includes("|| 'dark'"), 'pre-paint script defaults to dark and reads the LOOM key');
+  assert.ok(app.includes("localStorage.setItem('loom.themeMode'") && !app.includes("localStorage.setItem('baton."), 'theme cache uses LOOM keys (legacy baton.* only migrated)');
+
+  // 5) Settings: sidebar gear entry + minimal dialog with exactly the four blocks.
+  assert.ok(html.includes('id="settings-btn"') && html.includes('#i-gear'), 'sidebar settings gear button');
+  assert.ok(html.includes('id="session-settings-btn"'), 'session ⋯ menu also has a settings entry');
+  assert.ok(html.includes('<dialog id="settings-dialog"'), 'settings dialog');
+  assert.ok(html.includes('/OFL.txt') && html.includes('SIL OFL 1.1'), 'about block links the font license');
+  for (const id of ['theme-options', 'settings-default-agent', 'settings-default-model', 'settings-data-dir', 'settings-copy-dir', 'settings-open-dir', 'settings-version', 'settings-close']) {
+    assert.ok(html.includes(`id="${id}"`), `settings dialog should contain id="${id}"`);
+  }
+  for (const text of ['外观 · 主题', '默认 · 默认 agent 与默认模型', '数据 · 数据目录', '关于', '跟随系统', '深色', '浅色', '打开文件夹', 'LOOM']) {
+    assert.ok(html.includes(text), `settings dialog should contain "${text}"`);
+  }
+  assert.ok(!/Codex|DSH/.test(html), 'settings/new-session UI must not mention Codex/DSH');
+  for (const fn of ['loadSettings', 'renderSettingsUi', 'openSettingsDialog', 'closeSettingsDialog', 'openDataDir', 'onDefaultAgentChange', 'onDefaultModelChange']) {
+    assert.ok(app.includes(`function ${fn}`) || app.includes(`async function ${fn}`), `app.js should define ${fn}`);
+  }
+  for (const endpoint of ['/api/settings', '/api/settings/open-data-dir']) {
+    assert.ok(app.includes(endpoint), `app.js should call ${endpoint}`);
+  }
+  assert.ok(/method:\s*'PATCH'/.test(app), 'settings changes PATCH the server');
+  assert.ok(app.includes('settings.defaultAgent') && app.includes('settings.defaultModel'), 'new session preselects default agent/model');
+  assert.ok(css.includes('.settings-dialog') && css.includes('.segmented-item') && css.includes('.settings-select'));
+
+  // Docs updated with the round 4口径.
+  for (const phrase of ['第四轮', '对话框', '子代理', '跟随系统', '浅色', '设置', '数据目录', '不能向子代理发消息']) {
+    assert.ok(doc.includes(phrase), `boss-trial.md should mention "${phrase}"`);
+  }
+});

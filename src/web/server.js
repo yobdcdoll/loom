@@ -49,6 +49,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { spawn } from 'node:child_process';
 import { readEvents } from '../events.js';
 import { replayEvents } from '../replay.js';
 import { runTask, newRunId, normalizeDirKey, getActiveRun, DEFAULT_DATA_DIR, resolveDefaultDataDir } from '../runner.js';
@@ -72,6 +73,12 @@ import {
   SessionStoreError,
 } from '../sessions.js';
 import * as agentRegistry from '../agents/index.js';
+import {
+  getSettings,
+  updateSettings,
+  DEFAULT_SETTINGS,
+  SettingsStoreError,
+} from '../settings.js';
 
 const PUBLIC_DIR = path.join(import.meta.dirname, 'public');
 const MAX_BODY_BYTES = 1024 * 1024;
@@ -80,6 +87,23 @@ const RUN_ID_RE = /^[A-Za-z0-9_-]+$/;
 const SESSION_ID_RE = /^ses_[A-Za-z0-9_-]+$/;
 const DEFAULT_AGENT_ID = 'claude-code';
 const UNASSIGNED_ALIASES = new Set(['unassigned', '__unassigned__', 'legacy']);
+const PACKAGE_VERSION = (() => {
+  try {
+    const pkg = JSON.parse(fs.readFileSync(new URL('../../package.json', import.meta.url), 'utf8'));
+    return typeof pkg.version === 'string' && pkg.version ? pkg.version : null;
+  } catch {
+    return null;
+  }
+})();
+
+/** Open the server's own data directory in the OS file manager (no user input paths). */
+function defaultOpenDataDir(dir) {
+  const cmd = process.platform === 'win32' ? 'explorer.exe' : process.platform === 'darwin' ? 'open' : 'xdg-open';
+  const child = spawn(cmd, [dir], { detached: true, stdio: 'ignore' });
+  child.on('error', () => {});
+  child.unref();
+  return cmd;
+}
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -360,6 +384,7 @@ export function createWebServer({
   dataDir = resolveDefaultDataDir(),
   agents = agentRegistry,
   publicDir = PUBLIC_DIR,
+  openDataDir = defaultOpenDataDir,
 } = {}) {
   const resolvedDataDir = path.resolve(dataDir);
   const registry = agents && typeof agents.getAgent === 'function' && typeof agents.listAgents === 'function' ? agents : agentRegistry;
@@ -505,6 +530,27 @@ export function createWebServer({
     const extra = { code: 'PROJECT_BUSY', activeRunId };
     if (activeSessionId) extra.activeSessionId = activeSessionId;
     return new HttpError(409, `project directory is busy (active run ${activeRunId})`, extra);
+  }
+
+  function mapSettingsStoreError(err) {
+    if (!(err instanceof SettingsStoreError)) return err;
+    if (String(err.code).startsWith('INVALID_')) return new HttpError(400, err.message, { code: err.code });
+    return new HttpError(500, err.message, { code: err.code });
+  }
+
+  function settingsView() {
+    let settings;
+    try {
+      settings = getSettings(resolvedDataDir);
+    } catch (err) {
+      throw mapSettingsStoreError(err);
+    }
+    return {
+      ...settings,
+      dataDir: resolvedDataDir,
+      version: PACKAGE_VERSION,
+      defaults: { ...DEFAULT_SETTINGS },
+    };
   }
 
   function mapSessionStoreError(err) {
@@ -1148,6 +1194,38 @@ export function createWebServer({
 
     if (pathname === '/api/health' && method === 'GET') {
       sendJson(res, 200, { ok: true });
+      return;
+    }
+
+    if (pathname === '/api/settings' && method === 'GET') {
+      sendJson(res, 200, settingsView());
+      return;
+    }
+    if (pathname === '/api/settings' && method === 'PATCH') {
+      const body = await readJsonBody(req);
+      const knownAgents = registry
+        .listAgents()
+        .map((adapter) => adapter.id)
+        .filter((id) => typeof id === 'string' && id);
+      if (knownAgents.length === 0 && DEFAULT_AGENT_ID) knownAgents.push(DEFAULT_AGENT_ID);
+      try {
+        updateSettings(resolvedDataDir, body, { knownAgents });
+      } catch (err) {
+        throw mapSettingsStoreError(err);
+      }
+      sendJson(res, 200, settingsView());
+      return;
+    }
+    if (pathname === '/api/settings/open-data-dir' && method === 'POST') {
+      // Only ever opens the server's own resolved dataDir; any request body is ignored.
+      let opener = 'unknown';
+      try {
+        const result = typeof openDataDir === 'function' ? openDataDir(resolvedDataDir) : null;
+        if (typeof result === 'string' && result) opener = result;
+      } catch (err) {
+        throw new HttpError(500, `failed to open data directory: ${err?.message ?? String(err)}`, { code: 'OPEN_FAILED' });
+      }
+      sendJson(res, 200, { ok: true, opened: true, dataDir: resolvedDataDir, opener });
       return;
     }
 

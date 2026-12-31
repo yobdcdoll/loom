@@ -489,3 +489,76 @@ test('registry selection: SDK is primary; LOOM_CLAUDE_BIN / LOOM_CLAUDE_IMPL=dir
 
   assert.equal(selectAdapter('nope', { env: {} }), null);
 });
+
+test('sdk adapter + runner subagent: parent_tool_use_id flows to events/summary/meta; main steps + finalText stay clean', async (t) => {
+  const dir = makeTempDir(t, 'loom-sdk-sub-');
+  const dataDir = makeTempDir(t, 'loom-sdk-sub-data-');
+  const AGENT_ID = 'call_agent_1';
+  const SUB_CMD = 'call_sub_bash_1';
+  const withParent = (msg, parent) => ({ ...msg, parent_tool_use_id: parent });
+  const harness = makeSdkHarness({
+    messages: [
+      INIT,
+      assistantFrame('m1', [
+        {
+          type: 'tool_use',
+          id: AGENT_ID,
+          name: 'Agent',
+          input: { description: '检查测试', prompt: '看看 tests', subagent_type: 'Explore' },
+        },
+      ]),
+      withParent(
+        assistantFrame('s1', [
+          { type: 'thinking', thinking: '先列目录' },
+          { type: 'tool_use', id: SUB_CMD, name: 'Bash', input: { command: 'ls tests' } },
+        ]),
+        AGENT_ID,
+      ),
+      withParent(userToolResult(SUB_CMD, 'test_a.py\n'), AGENT_ID),
+      withParent(assistantFrame('s2', [{ type: 'text', text: 'tests/test_a.py 存在。' }]), AGENT_ID),
+      userToolResult(AGENT_ID, 'tests/test_a.py 存在。'),
+      assistantFrame('m2', [{ type: 'text', text: 'main answer only' }]),
+      resultMsg({ result: 'main answer only' }),
+    ],
+  });
+
+  const result = await runTask({
+    goal: 'use a subagent',
+    dir,
+    dataDir,
+    adapter: harness.adapter,
+    origin: 'test',
+  });
+  const { summary, events, logPath, metaPath } = result;
+
+  assert.equal(summary.status, 'succeeded');
+  assert.equal(summary.finalText, 'main answer only');
+  assert.equal(summary.subagentCount, 1);
+  assert.equal(summary.subagentActivityCount, 4); // thinking + tool_use + command + message
+  assert.equal(summary.activityCount, 4); // subagent call + main tool_result + main message + status
+  assert.equal(summary.kindCounts.subagent, 1);
+  assert.equal(summary.kindCounts.message, 1);
+  assert.deepEqual(summary.commands, []);
+  assert.equal(summary.subagentCommands.length, 1);
+  assert.equal(summary.subagentCommands[0].command, 'ls tests');
+  assert.equal(summary.subagentCommands[0].parentToolUseId, AGENT_ID);
+
+  const acts = events.filter((e) => e.type === 'agent.activity').map((e) => e.payload);
+  const sub = acts.find((a) => a.kind === 'subagent');
+  assert.equal(sub.parentToolUseId, null);
+  assert.equal(sub.toolUseId, AGENT_ID);
+  assert.equal(sub.detail.description, '检查测试');
+  assert.equal(sub.detail.subagentType, 'Explore');
+  assert.equal(sub.detail.prompt, '看看 tests');
+  const nested = acts.filter((a) => a.parentToolUseId === AGENT_ID);
+  assert.deepEqual(
+    nested.map((a) => a.kind),
+    ['thinking', 'tool_use', 'command', 'message'],
+  );
+  assert.ok(nested.some((a) => a.kind === 'message' && a.detail.text === 'tests/test_a.py 存在。'));
+
+  const meta = JSON.parse(fs.readFileSync(metaPath, 'utf8'));
+  assert.equal(meta.subagentCount, 1);
+  assert.equal(meta.subagentActivityCount, 4);
+  assert.deepEqual(replayEvents(readEvents(logPath)), summary);
+});

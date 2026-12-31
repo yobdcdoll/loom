@@ -367,6 +367,8 @@ export async function runTask(options = {}) {
     meta.claudeSessionId = summary.agent?.sessionId ?? meta.claudeSessionId ?? null;
     if (summary.error) meta.error = summary.error;
     if (summary.usage) meta.usage = summary.usage;
+    if (summary.subagentCount > 0) meta.subagentCount = summary.subagentCount;
+    if (summary.subagentActivityCount > 0) meta.subagentActivityCount = summary.subagentActivityCount;
     writeMeta();
     try {
       transport?.finish?.(summary);
