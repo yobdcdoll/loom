@@ -455,7 +455,14 @@ test('round 4: bottom-anchored composer, add-project modal, subagent display, th
   for (const text of ['外观 · 主题', '默认 · 默认 agent 与默认模型', '数据 · 数据目录', '关于', '跟随系统', '深色', '浅色', '打开文件夹', 'LOOM']) {
     assert.ok(html.includes(text), `settings dialog should contain "${text}"`);
   }
-  assert.ok(!/Codex|DSH/.test(html), 'settings/new-session UI must not mention Codex/DSH');
+  assert.ok(!/DSH/.test(html), 'UI must not mention DSH yet');
+  // Second runtime agent: Codex is data-driven from /api/agents (icon, labels, capabilities).
+  assert.ok(html.includes('<symbol id="i-codex"'), 'icon sprite defines the Codex icon');
+  assert.ok(app.includes("agent.id === 'codex'"), 'agent selector renders Codex from /api/agents data');
+  assert.ok(app.includes('agent.capabilities'), 'UI reads agent capability flags from /api/agents');
+  assert.ok(app.includes('supportsFollowup'), 'UI reads supportsFollowup capability');
+  assert.ok(app.includes('暂不支持运行中追加，本轮结束后可继续聊天'), 'Codex mid-run append disabled copy');
+  assert.ok(!app.includes('即将支持'), 'no coming-soon placeholder for Codex');
   for (const fn of ['loadSettings', 'renderSettingsUi', 'openSettingsDialog', 'closeSettingsDialog', 'openDataDir', 'onDefaultAgentChange', 'onDefaultModelChange']) {
     assert.ok(app.includes(`function ${fn}`) || app.includes(`async function ${fn}`), `app.js should define ${fn}`);
   }

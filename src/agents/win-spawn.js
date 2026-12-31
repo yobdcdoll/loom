@@ -29,6 +29,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const CLAUDE_PACKAGE_PARTS = ['node_modules', '@anthropic-ai', 'claude-code'];
+const CODEX_PACKAGE_PARTS = ['node_modules', '@openai', 'codex'];
 
 function isFile(filePath) {
   try {
@@ -57,11 +58,11 @@ function readPackageJson(pkgRoot, P) {
   }
 }
 
-function binTarget(pkg, P) {
+function binTarget(pkg, P, preferredKeys = ['claude', 'claude-code']) {
   if (!pkg || !pkg.bin) return null;
   if (typeof pkg.bin === 'string' && pkg.bin.trim() !== '') return pkg.bin.trim();
   if (typeof pkg.bin === 'object') {
-    for (const key of ['claude', 'claude-code']) {
+    for (const key of preferredKeys) {
       if (typeof pkg.bin[key] === 'string' && pkg.bin[key].trim() !== '') return pkg.bin[key].trim();
     }
     for (const value of Object.values(pkg.bin)) {
@@ -189,6 +190,157 @@ export function resolveClaudeEntry({ env = process.env, platform = process.platf
     if (native) return { ...native, via: 'home-native' };
   }
   return null;
+}
+
+// ---------------------------------------------------------------------------
+// Codex CLI entry resolution (second runtime agent)
+// ---------------------------------------------------------------------------
+
+/**
+ * Resolve `<installRoot>/node_modules/@openai/codex` to a real, spawnable entry
+ * via package.json `bin` (the npm package ships `bin/codex.js`, which launches
+ * the platform native binary; we run it through process.execPath). `.cmd`/`.bat`
+ * shims are never returned.
+ */
+function resolveCodexPackageEntry(installRoot, P, via) {
+  const pkgRoot = P.join(installRoot, ...CODEX_PACKAGE_PARTS);
+  if (!isDir(pkgRoot)) return null;
+  const pkg = readPackageJson(pkgRoot, P);
+  const version = pkg && typeof pkg.version === 'string' ? pkg.version : undefined;
+  const rel = binTarget(pkg, P, ['codex']);
+  if (rel) {
+    const target = rel.includes('/') || rel.includes('\\') ? P.join(pkgRoot, ...rel.split(/[\\/]+/)) : P.join(pkgRoot, rel);
+    const entry = entryFromFile(target, P);
+    if (entry) return { ...entry, ...(version ? { version } : {}), via };
+  }
+  // Fallback: known npm layout without package.json bin.
+  const js = entryFromFile(P.join(pkgRoot, 'bin', 'codex.js'), P);
+  if (js) return { ...js, ...(version ? { version } : {}), via };
+  return null;
+}
+
+/**
+ * Resolve a real Codex CLI entry (never `.cmd` / `.bat`).
+ *
+ * Order (mirrors resolveClaudeEntry):
+ *   1. LOOM_CODEX_BIN override (legacy BATON_CODEX_BIN fallback). A `.cmd`/.bat
+ *      shim is only a breadcrumb -> resolve the @openai/codex package beside it;
+ *      `.js` runs under process.execPath; other existing files are spawned directly.
+ *   2. PATH: `codex.exe` (win) / `codex` (posix)
+ *   3. PATH dirs that hold `codex.cmd` / `codex`: follow
+ *      `node_modules/@openai/codex` package.json bin
+ *   4. %APPDATA%\npm (npm global root) and %USERPROFILE%\.local\bin\codex.exe
+ *
+ * @returns {{command:string, prefixArgs:string[], kind:'native'|'node-bin', sourcePath:string, version?:string, via:string}|null}
+ */
+export function resolveCodexEntry({ env = process.env, platform = process.platform } = {}) {
+  const isWin = platform === 'win32';
+  const P = isWin ? path.win32 : path.posix;
+
+  const override =
+    typeof env.LOOM_CODEX_BIN === 'string' && env.LOOM_CODEX_BIN.trim() !== ''
+      ? env.LOOM_CODEX_BIN
+      : env.BATON_CODEX_BIN;
+  if (typeof override === 'string' && override.trim() !== '') {
+    const raw = override.trim();
+    const lower = raw.toLowerCase();
+    if (isWin && (lower.endsWith('.cmd') || lower.endsWith('.bat'))) {
+      const installRoot = P.dirname(P.resolve(raw));
+      return resolveCodexPackageEntry(installRoot, P, 'env-shim-package');
+    }
+    if (lower.endsWith('.js') || lower.endsWith('.mjs') || lower.endsWith('.cjs')) {
+      const entry = entryFromFile(P.resolve(raw), P);
+      return entry ? { ...entry, via: 'env' } : null;
+    }
+    const entry = entryFromFile(raw, P);
+    return entry ? { ...entry, via: 'env' } : null;
+  }
+
+  const pathValue = env.PATH ?? env.Path ?? '';
+  const dirs = String(pathValue)
+    .split(isWin ? ';' : ':')
+    .map((d) => d.trim().replace(/^"|"$/g, ''))
+    .filter(Boolean);
+
+  if (isWin) {
+    for (const dir of dirs) {
+      const exe = entryFromFile(P.join(dir, 'codex.exe'), P);
+      if (exe) return { ...exe, via: 'path-exe' };
+    }
+    for (const dir of dirs) {
+      if (isFile(P.join(dir, 'codex.cmd')) || isFile(P.join(dir, 'codex'))) {
+        const entry = resolveCodexPackageEntry(P.resolve(dir), P, 'path-shim-package');
+        if (entry) return entry;
+      }
+    }
+    if (typeof env.APPDATA === 'string' && env.APPDATA !== '') {
+      const npmRoot = P.resolve(env.APPDATA, 'npm');
+      if (isDir(npmRoot)) {
+        const entry = resolveCodexPackageEntry(npmRoot, P, 'appdata-npm-package');
+        if (entry) return entry;
+      }
+    }
+    const home = env.USERPROFILE ?? env.HOME ?? '';
+    if (home) {
+      const native = entryFromFile(P.join(home, '.local', 'bin', 'codex.exe'), P);
+      if (native) return { ...native, via: 'home-native' };
+      const localPkg = resolveCodexPackageEntry(P.join(home, '.npm-global'), P, 'home-npm-package');
+      if (localPkg) return localPkg;
+    }
+    return null;
+  }
+
+  for (const dir of dirs) {
+    const bin = entryFromFile(P.join(dir, 'codex'), P);
+    if (bin) return { ...bin, via: 'path' };
+  }
+  if (typeof env.HOME === 'string' && env.HOME !== '') {
+    const native = entryFromFile(P.join(env.HOME, '.local', 'bin', 'codex'), P);
+    if (native) return { ...native, via: 'home-native' };
+  }
+  return null;
+}
+
+/**
+ * Spawn the Codex CLI with a resolved (never `.cmd`) entry and EMPTY stdin:
+ * Codex reads the prompt from stdin when the positional prompt is missing (or
+ * `-`), so stdin must be `ignore` or the process waits forever.
+ *
+ * @param {object} options { args: string[], cwd: string, env?: object }
+ * @param {object} [deps] test seams: { spawn, entry, onSpawn, platform }
+ */
+export function spawnCodex(options = {}, deps = {}) {
+  const spawnFn = typeof deps.spawn === 'function' ? deps.spawn : spawn;
+  const platform = deps.platform ?? process.platform;
+  const env = options.env && typeof options.env === 'object' ? { ...process.env, ...options.env } : process.env;
+  const entry = deps.entry ?? resolveCodexEntry({ env, platform });
+  if (!entry) {
+    const err = new Error(
+      'codex executable not found on PATH or known install locations (codex.cmd alone is not spawnable; set LOOM_CODEX_BIN to the real codex.exe/codex.js)',
+    );
+    err.code = 'CODEX_ENTRY_NOT_FOUND';
+    throw err;
+  }
+  const args = [...(entry.prefixArgs ?? []), ...(Array.isArray(options.args) ? options.args.map((a) => String(a)) : [])];
+  const spawnOptions = {
+    cwd: typeof options.cwd === 'string' && options.cwd !== '' ? options.cwd : undefined,
+    env,
+    shell: false,
+    windowsHide: true,
+    detached: platform !== 'win32',
+    stdio: ['ignore', 'pipe', 'pipe'],
+  };
+  const child = spawnFn(entry.command, args, spawnOptions);
+  const record = trackProcess(child, {
+    parentPid: process.pid,
+    command: entry.command,
+    args,
+    cwd: spawnOptions.cwd,
+  });
+  if (typeof deps.onSpawn === 'function') {
+    deps.onSpawn({ child, pid: child?.pid, entry, args, record });
+  }
+  return { child, entry, args, spawnOptions };
 }
 
 // ---------------------------------------------------------------------------
@@ -356,6 +508,8 @@ export function killProcessTree(pid, deps = {}) {
 export default {
   resolveClaudeEntry,
   spawnClaude,
+  resolveCodexEntry,
+  spawnCodex,
   killProcessTree,
   listTrackedProcesses,
   getTrackedProcess,

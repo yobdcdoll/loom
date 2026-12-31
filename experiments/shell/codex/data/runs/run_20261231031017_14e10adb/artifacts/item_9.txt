@@ -1,0 +1,8 @@
+uv : error: Failed to initialize cache at `C:\Users\rose\AppData\Local\uv\cache`
+所在位置 行:2 字符: 1
++ uv python list --only-installed 2>&1 | Select-Object -First 20
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (error: Failed t...Local\uv\cache`:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  Caused by: failed to open file `C:\Users\rose\AppData\Local\uv\cache\sdists-v9\.git`: 拒绝访问。 (os error 5)

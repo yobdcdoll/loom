@@ -15,7 +15,7 @@
 | `docs/ui-craft.md` | UI 工艺规范（第二轮，优先）：深色近单色方向、字体、色彩 token、逐屏清单与验收 | product |
 | `docs/ui-polish.md` | UI 精致化规范（第一轮 P0）：视觉方向/配色/尺寸已被 `ui-craft.md` 取代，冲突以 ui-craft 为准；文案与去调试残留要求继续有效 | product |
 
-口径现状：四份活文档已于 2026-12-30 改为「本地桌面壳——一个会话 = 一个外部 agent（Claude Code / Codex / DSH 之一），壳只包装 / 展示 / 留档；全部验证交 agent 自测、壳只展示」，彼此链接一致、与 `docs/prd.md` 无冲突。`docs/discovery/product-prd-v0.md` 为立项讨论快照，只读归档。
+口径现状：四份活文档已于 2026-12-30 改为「本地桌面壳——一个会话 = 一个外部 agent（Claude Code / Codex / DSH 之一），壳只包装 / 展示 / 留档；全部验证交 agent 自测、壳只展示」，彼此链接一致、与 `docs/prd.md` 无冲突。**2026-12-31 现状注记：运行时已接入 Claude Code + Codex（DSH 待接入），细节见 `docs/architecture/boss-trial.md` §14 与 `experiments/shell/codex/`。** `docs/discovery/product-prd-v0.md` 为立项讨论快照，只读归档。
 
 ## 二、工程文档 `docs/architecture/`
 
@@ -25,7 +25,7 @@
 |---|---|---|
 | `docs/architecture/shell-v0-status.md` | **LOOM 壳版 v0 现状速查**：能用的 / 已知遗留 / 未做 / 旧内核归档结论 | curator（活页） |
 | `docs/architecture/adr-agent-shell.md` | 现行架构 ADR（v4）：一期最薄壳，SDK `query()` + 自建 Windows spawn 层，权限档，旧模块退役/保留 | builder |
-| `docs/architecture/boss-trial.md` | 壳版内部试用操作说明（当前功能、已知限制、第 1–4 轮界面记录） | builder |
+| `docs/architecture/boss-trial.md` | 壳版内部试用操作说明（当前功能、已知限制、第 1–4 轮界面记录 + §14 Codex 接入） | builder |
 
 ### 历史归档 — 自研内核时期（不改正文，不再维护）
 

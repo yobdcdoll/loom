@@ -25,3 +25,7 @@ experiments/shell/e2e-s7/server.log
 
 # Round 4 evidence runtime state (copied server data + temp logs)
 experiments/shell/round4/work/
+
+# Codex acceptance runtime state (fixture copy, fake UI server data, logs); evidence is under experiments/shell/codex/
+experiments/shell/codex/work/
+experiments/shell/codex/server.log

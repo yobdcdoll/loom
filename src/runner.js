@@ -2,9 +2,9 @@
  * Thin-shell run engine (ADR v3 §2 + v4 §0): wraps ONE external agent per run.
  *
  * Two adapter shapes are supported:
- *   - session adapters (primary: claude-sdk.js): adapter.runSession({...})
- *     drives the Claude Agent SDK query() + LOOM Windows spawn layer; events
- *     arrive via onEvent and the session returns the outcome.
+ *   - session adapters (primary: claude-sdk.js + codex.js): adapter.runSession({...})
+ *     drives Claude Agent SDK query() or the Codex CLI (`codex exec --json`);
+ *     events arrive via onEvent and the session returns the outcome.
  *   - direct adapters (fallback: claude-code.js): buildLaunch() -> spawn() ->
  *     createParser() -> classifyExit() (S1/S2 hand-written path, kept intact).
  *
@@ -443,9 +443,12 @@ export async function runTask(options = {}) {
       return finalize();
     }
 
-    // LOOM owns a stable session UUID: first launch passes sessionId,
-    // resume passes resume=<sessionId> (never --continue).
-    const newSessionId = resumeRef?.sessionId ?? effectiveClaudeSessionId ?? crypto.randomUUID();
+    // LOOM owns a stable session UUID for Claude: first launch passes sessionId,
+    // resume passes resume=<sessionId> (never --continue). Agent-assigned session
+    // adapters (Codex thread_id from thread.started) start with null instead.
+    const agentAssignsSession = agentImpl.capabilities?.agentAssignedSessionId === true;
+    const newSessionId =
+      resumeRef?.sessionId ?? effectiveClaudeSessionId ?? (agentAssignsSession ? null : crypto.randomUUID());
     meta.agent.sessionId = newSessionId;
     meta.claudeSessionId = newSessionId;
     writeMeta();
@@ -495,7 +498,10 @@ export async function runTask(options = {}) {
       meta.status = 'running';
       meta.startedAt = log.events[log.events.length - 1].ts;
       meta.agent.providerHandle = {
-        type: 'claude-agent-sdk',
+        type:
+          typeof agentImpl.providerHandleType === 'string' && agentImpl.providerHandleType
+            ? agentImpl.providerHandleType
+            : 'claude-agent-sdk',
         sdkVersion: detection?.sdkVersion ?? agentImpl.sdkVersion ?? null,
         pid: typeof info.pid === 'number' ? info.pid : null,
         nativeSessionId: null,

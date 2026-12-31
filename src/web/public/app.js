@@ -113,18 +113,22 @@ function makeSkeletonBlock(lines = 3) {
   return wrap;
 }
 
-/* Human-readable permission labels (internal profile descriptions stay hidden). */
+/* Human-readable permission labels (server profile labels win; internal fallbacks otherwise). */
 function humanPermissionLabel(agentId, permissionId) {
   if (!permissionId) return '未选择';
+  const profile = permissionProfile(agentId, permissionId);
+  if (profile && typeof profile.label === 'string' && profile.label.trim()) return profile.label;
   if (permissionId === 'full-access') return '完全访问（谨慎）';
   if (/read|plan|ask|ro\b/i.test(permissionId)) return '只读查看';
-  const profile = permissionProfile(agentId, permissionId);
-  if (profile?.id === 'full-access') return '完全访问（谨慎）';
-  if (profile?.id === 'default' || permissionId === 'default') return '可改文件并运行命令';
+  if (permissionId === 'default') return '可改文件并运行命令';
   return profile?.label || permissionId;
 }
 
 function humanPermissionDescription(agentId, permissionId) {
+  const profile = permissionProfile(agentId, permissionId);
+  if (profile && typeof profile.description === 'string' && profile.description.trim()) {
+    return profile.description;
+  }
   if (permissionId === 'full-access') {
     return '跳过全部权限检查，可修改文件、执行命令，且不受项目目录限制；只在明确授权的任务上开启。';
   }
@@ -132,6 +136,28 @@ function humanPermissionDescription(agentId, permissionId) {
     return '只读查看项目内容，不修改文件也不执行命令。';
   }
   return '可以改项目里的文件并运行命令；不是系统级沙箱，命令可能触达项目目录之外。';
+}
+
+function agentSupportsFollowup(agentId) {
+  const agent = agentById(agentId);
+  if (!agent) return true;
+  const caps = agent.capabilities;
+  if (caps && typeof caps === 'object' && caps.supportsFollowup === false) return false;
+  return true;
+}
+
+function followupUnsupportedHint(agentId) {
+  const name = agentById(agentId)?.displayName || (agentId === 'codex' ? 'Codex' : agentId || '这个 agent');
+  return `${name} 暂不支持运行中追加，本轮结束后可继续聊天`;
+}
+
+function agentIconId(agentId) {
+  return agentId === 'codex' ? 'codex' : 'loom';
+}
+
+function setElementIcon(container, iconId) {
+  const use = container?.querySelector?.('use');
+  if (use) use.setAttribute('href', `#i-${iconId}`);
 }
 
 function formatWorkDuration(ms) {
@@ -607,11 +633,15 @@ function modelDisplayName(agent, value) {
   return want;
 }
 
-function shortPermissionDescription(permissionId) {
+function shortPermissionDescription(permissionId, agentId = null) {
+  const profile = agentId ? permissionProfile(agentId, permissionId) : null;
+  if (profile && agentId !== 'claude-code' && typeof profile.description === 'string' && profile.description.trim()) {
+    return profile.description;
+  }
   if (permissionId === 'full-access') return '跳过全部权限检查';
   if (permissionId === 'read-only') return '只读不写，不执行命令';
   if (permissionId === 'default') return '改文件、跑命令';
-  return '';
+  return profile?.description || '';
 }
 
 function readSavedProject() {
@@ -1646,7 +1676,7 @@ function renderAgents() {
     btn.dataset.agentId = agent.id;
     btn.disabled = !agent.available || state.submitting;
     btn.addEventListener('click', () => selectAgent(agent.id));
-    const rowIcon = icon('loom', 'icon-sm config-option-icon');
+    const rowIcon = icon(agent.id === 'codex' ? 'codex' : 'loom', 'icon-sm config-option-icon');
     btn.appendChild(rowIcon);
     const body = make('span', 'config-option-main');
     const titleRow = make('span', 'config-option-title-row');
@@ -1692,7 +1722,7 @@ function buildPermissionOption(profile) {
   titleRow.appendChild(make('span', 'config-option-title', humanPermissionLabel(state.selectedAgentId, profile.id)));
   if (profile.id === 'default') titleRow.appendChild(make('span', 'config-option-tag', '默认'));
   body.appendChild(titleRow);
-  body.appendChild(make('span', 'config-option-desc', shortPermissionDescription(profile.id)));
+  body.appendChild(make('span', 'config-option-desc', shortPermissionDescription(profile.id, state.selectedAgentId)));
   btn.appendChild(body);
   if (selected) btn.appendChild(icon('check', 'icon-sm config-check'));
   return btn;
@@ -1723,13 +1753,22 @@ function renderPermissions() {
     const details = make('details', 'config-advanced');
     details.id = 'advanced-perms';
     if (state.selectedPermission === 'full-access') details.open = true;
-    details.appendChild(make('summary', 'config-advanced-summary', '高级 · 完全访问（谨慎）'));
+    const fullLabel = humanPermissionLabel(state.selectedAgentId, 'full-access');
+    details.appendChild(
+      make(
+        'summary',
+        'config-advanced-summary',
+        fullLabel === '完全访问（谨慎）' ? '高级 · 完全访问（谨慎）' : `高级 · ${fullLabel}`,
+      ),
+    );
     const body = make('div', 'config-advanced-body');
     body.appendChild(
       make(
         'p',
         'risk-note strong-risk',
-        '风险提示：开启后会跳过全部权限检查，不逐条确认即可修改文件、执行命令，且命令可触达项目之外。仅在明确了解后果的任务上使用。',
+        state.selectedAgentId === 'claude-code' || !state.selectedAgentId
+          ? '风险提示：开启后会跳过全部权限检查，不逐条确认即可修改文件、执行命令，且命令可触达项目之外。仅在明确了解后果的任务上使用。'
+          : `风险提示：${humanPermissionDescription(state.selectedAgentId, 'full-access')}仅在明确了解后果的任务上使用。`,
       ),
     );
     for (const profile of advanced) body.appendChild(buildPermissionOption(profile));
@@ -1747,6 +1786,7 @@ function updateAdvancedSummary() {
     els.configSummaryText.textContent = `${agentTxt} · ${permTxt} · ${modelTxt}`;
   }
   if (els.newAgentChipName) els.newAgentChipName.textContent = agentTxt;
+  setElementIcon(els.newAgentChip, agentIconId(state.selectedAgentId));
   if (els.modelTriggerNewName) els.modelTriggerNewName.textContent = modelTxt;
   if (els.newPermissionChipName) els.newPermissionChipName.textContent = permTxt;
   if (els.newPermissionChip) {
@@ -1769,7 +1809,10 @@ function updatePermissionRiskNote() {
   const isRisk = state.selectedPermission === 'full-access';
   els.permissionRiskNote.hidden = !isRisk;
   if (isRisk) {
-    els.permissionRiskNote.textContent = '已选择「完全访问（谨慎）」：会跳过全部权限检查，仅对明确授权的会话开启。';
+    const label = humanPermissionLabel(state.selectedAgentId, 'full-access');
+    els.permissionRiskNote.textContent = label === '完全访问（谨慎）'
+      ? '已选择「完全访问（谨慎）」：会跳过全部权限检查，仅对明确授权的会话开启。'
+      : `已选择「${label}」：${humanPermissionDescription(state.selectedAgentId, 'full-access')}`;
   }
 }
 
@@ -3435,6 +3478,7 @@ function renderSessionHeader() {
   if (els.sessionAgentLabel) els.sessionAgentLabel.textContent = agentTxt;
   if (els.sessionUpdated) els.sessionUpdated.textContent = session.updatedAt ? formatTime(session.updatedAt) : '';
   if (els.composerAgentName) els.composerAgentName.textContent = agentTxt;
+  setElementIcon(els.composerAgentName?.closest?.('.agent-chip'), agentIconId(session.agent));
 
   const active = Boolean(session.running || session.activeRunId);
   if (els.composerPermissionChip) {
@@ -3496,29 +3540,47 @@ function updateSessionComposerState() {
   if (!session) return;
   const running = Boolean(session.running);
   const resumable = Boolean(session.resumable);
-  const canAppend = running && Boolean(session.activeRunId);
+  const followupSupported = agentSupportsFollowup(session.agent);
+  const canAppend = running && Boolean(session.activeRunId) && followupSupported;
   const canSend = canAppend || (!running && resumable);
   els.turnSendBtn.disabled = state.sendingTurn || !canSend;
   els.turnGoal.disabled = state.sendingTurn || !canSend;
   updateSessionModelControls();
   els.sessionStopBtn.hidden = !session.activeRunId;
   if (els.composerMode) {
-    els.composerMode.hidden = !canAppend;
-    els.composerMode.textContent = canAppend ? '追加消息先排队' : '';
+    if (canAppend) {
+      els.composerMode.hidden = false;
+      els.composerMode.textContent = '追加消息先排队';
+    } else if (running && !followupSupported) {
+      els.composerMode.hidden = false;
+      els.composerMode.textContent = '不支持运行中追加';
+    } else {
+      els.composerMode.hidden = true;
+      els.composerMode.textContent = '';
+    }
   }
   if (canAppend) {
     els.turnGoal.placeholder = '这一轮还在跑，可以接着说（消息先排队）';
     els.turnHint.textContent =
       'agent 正在运行中：现在发送会进入上方排队区，由它在当前这一轮接着处理；也可以随时点「停止」（未送达的排队消息会暂停留在排队区）。';
+  } else if (running && !followupSupported) {
+    const hint = followupUnsupportedHint(session.agent);
+    els.turnGoal.placeholder = hint;
+    els.turnHint.textContent = hint;
   } else if (running) {
     els.turnGoal.placeholder = '正在停止中…';
     els.turnHint.textContent = 'agent 正在停止中…等这一轮结束后可以继续聊。';
   } else if (!resumable) {
     els.turnGoal.placeholder = '首轮还没有成功，暂时不能续聊';
-    els.turnHint.textContent = '首轮还没有成功（没有可续聊的 Claude 会话 id），暂时不能续聊；可以新建一个会话。';
+    els.turnHint.textContent = '首轮还没有成功（没有可续聊的 agent 会话 id），暂时不能续聊；可以新建一个会话。';
   } else {
     els.turnGoal.placeholder = '继续说点什么…';
-    els.turnHint.textContent = '发送后会以同一会话继续（沿用第一次的权限）；运行中可以继续追加，追加的消息会排队由 agent 在本轮内处理。';
+    if (!followupSupported) {
+      const name = agentById(session.agent)?.displayName || session.agent || '这个 agent';
+      els.turnHint.textContent = `发送后会以同一会话继续（沿用第一次的权限）；${name} 暂不支持运行中追加，本轮结束后可继续聊天。`;
+    } else {
+      els.turnHint.textContent = '发送后会以同一会话继续（沿用第一次的权限）；运行中可以继续追加，追加的消息会排队由 agent 在本轮内处理。';
+    }
   }
   els.turnGoal.title = els.turnHint.textContent;
 }
@@ -5814,6 +5876,10 @@ async function submitTurn(event) {
   }
   setTurnError('');
   if (session.running) {
+    if (!agentSupportsFollowup(session.agent)) {
+      setTurnError(followupUnsupportedHint(session.agent));
+      return;
+    }
     if (!session.activeRunId) {
       setTurnError('agent 正在停止中…等这一轮结束后再发送。');
       return;
@@ -5823,7 +5889,7 @@ async function submitTurn(event) {
     return;
   }
   if (!session.resumable) {
-    setTurnError('这个会话还不能续聊：第一轮还没有成功（没有 Claude 会话 id）。');
+    setTurnError('这个会话还不能续聊：第一轮还没有成功（没有 agent 会话 id）。');
     return;
   }
   const res = await startNewTurnForSession(session, goal);
