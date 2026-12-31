@@ -1,0 +1,9 @@
+[loom-desktop 1798690313652] startup exe_pid=38900 version=0.1.0 data_dir=C:\Users\rose\AppData\Roaming\orca\chat-scratch\458e5d4c7f732ce914a08062dbb057d2\qa-loom-final-data\desktop-data
+[loom-desktop 1798690313652] resources: app=\\?\C:\Users\rose\AppData\Roaming\orca\chat-scratch\458e5d4c7f732ce914a08062dbb057d2\qa-loom-final-data\desktop-copy\LOOM\app node=\\?\C:\Users\rose\AppData\Roaming\orca\chat-scratch\458e5d4c7f732ce914a08062dbb057d2\qa-loom-final-data\desktop-copy\LOOM\node\node.exe
+[loom-desktop 1798690313652] loaded 3 key(s) from C:\Users\rose\AppData\Roaming\orca\chat-scratch\458e5d4c7f732ce914a08062dbb057d2\qa-loom-final-data\desktop-data\.env (values hidden)
+[loom-desktop 1798690313795] sidecar spawned pid=32556 port=58917
+LOOM web UI: http://127.0.0.1:58917
+data dir:     C:\Users\rose\AppData\Roaming\orca\chat-scratch\458e5d4c7f732ce914a08062dbb057d2\qa-loom-final-data\desktop-data
+agent:        claude-code
+Press Ctrl+C to stop.
+[loom-desktop 1798690314095] sidecar healthy in 450 ms

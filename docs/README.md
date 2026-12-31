@@ -46,7 +46,7 @@ Current state of definition: on 2026-12-30 the four living documents were change
 | `docs/architecture/desktop-stack-options.md` | Archived | Desktop tech stack options assessment; the "Tauri 2 thin shell" conclusion is still cited, and the actual desktop version is in progress (see `shell-v0-status.md`) |
 | `docs/architecture/tauri-measure.md` | Archived | Tauri 2 empty-shell measurement build data (D13–D14, data only, not wired into product code; see `shell-v0-status.md` for desktop status) |
 
-## 3. Historical archive `docs/discovery/` (BATON era, read-only, content unchanged)
+## 3. Historical archive `docs/discovery/` (read-only, content unchanged)
 
 | File | Author | Status / nature |
 |---|---|---|
@@ -58,6 +58,8 @@ Current state of definition: on 2026-12-30 the four living documents were change
 | `docs/discovery/qa-d10-d12-acceptance.md` | qa | Archived: D10–D12 hero-flow formal independent acceptance (self-built kernel era) |
 | `docs/discovery/qa-spike-final.md` | qa | Archived: spike final verification (D13–D14, commit 45fb9f6, self-built kernel era) |
 | `docs/discovery/qa-owner-trial-ui.md` | qa | Archived: pre-owner-trial UI check (section A layout geometry + eight-state baseline, self-built kernel era) |
+| `docs/discovery/qa-final-acceptance.md` | qa | Archived: final acceptance of the three-line merge into `main` (`b1cffe6`, 2026-12-31); body kept in its original Chinese. R5-01/R5-02 were fixed in `63068f2` and the portable build was rebuilt at `d711f2e` |
+| `docs/discovery/qa-final-evidence/` | qa | Archived: qa final acceptance evidence (screenshots `add-project-folder-picker.png`, `codex-session-resumed.png`, patches `codex-turn1.patch`, `desktop-claude.patch`, log `desktop.log`) |
 | `docs/discovery/qa-ui-baseline/` | qa | Archived: qa acceptance evidence directory (`audit.js`, `driver.mjs`, `results.json`, `screens/`) |
 | `docs/discovery/scout-competitive-scan.md` | scout | Archived: competitor and market scan (inception period) |
 | `docs/discovery/scout-c1-demand.md` | scout | Archived: C1 demand validation (20 real workflows, inception period) |
