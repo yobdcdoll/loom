@@ -27,6 +27,8 @@
  *   GET  /api/projects/:id/sessions      -> { sessions: [...] }
  *   POST /api/projects/:id/sessions      { goal, agent?, permission?, model? } -> 201 { sessionId, runId, turnIndex:1, model }
  *   GET  /api/sessions/:id               -> session detail + turns:[...]
+ *   GET  /api/active-runs                -> { runs: [snapshot...] } (in-memory running runs, sorted by startedAt)
+ *   GET  /api/active-runs/events         -> text/event-stream (`event: snapshot` initially + on every change)
  *   PATCH /api/sessions/:id              { title?, model? } -> updated session detail
  *   POST /api/sessions/:id/turns         { goal, model? } -> 201 { runId, turnIndex, sessionId, model } (resume, 409 SESSION_NOT_RESUMABLE)
  *   GET  /                               -> static UI (index.html / app.js / styles.css / markdown.js)
@@ -56,6 +58,7 @@ import { spawn } from 'node:child_process';
 import { readEvents } from '../events.js';
 import { replayEvents } from '../replay.js';
 import { runTask, newRunId, normalizeDirKey, getActiveRun, DEFAULT_DATA_DIR, resolveDefaultDataDir } from '../runner.js';
+import { createActiveRunRegistry } from '../active-runs.js';
 import { isTerminalState } from '../run-state.js';
 import { formatSseEvent, formatSseSummary, SSE_HEADERS } from '../transport.js';
 import { performAction, readActions, runDirFor } from '../actions.js';
@@ -411,6 +414,8 @@ export function createWebServer({
   /** @type {Map<string, string>} normalized project dir -> active sessionId (for PROJECT_BUSY) */
   const activeSessionByLock = new Map();
   const sseResponses = new Set();
+  const activeRunRegistry = createActiveRunRegistry();
+  const activeRunStreams = new Set();
   let shutdownPromise = null;
 
   function listDiskRunIds() {
@@ -652,6 +657,7 @@ export function createWebServer({
   function launchRun({
     runId: fixedRunId = null,
     projectId = null,
+    projectName = null,
     dir,
     goal,
     agentId,
@@ -661,6 +667,7 @@ export function createWebServer({
     parentRunId = null,
     resumeOf = null,
     sessionId = null,
+    sessionTitle = null,
     turnIndex = null,
     claudeSessionId = null,
     origin = 'web',
@@ -709,7 +716,9 @@ export function createWebServer({
           goal,
           dir,
           projectId,
+          projectName,
           agentId,
+          agentDisplayName: adapter?.displayName ?? hub.agentDisplayName ?? agentId,
           adapter,
           permission,
           model: model ?? undefined,
@@ -717,9 +726,11 @@ export function createWebServer({
           parentRunId,
           resumeOf,
           sessionId,
+          sessionTitle,
           turnIndex,
           claudeSessionId,
           origin,
+          activeRunRegistry,
           signal: hub.controller.signal,
           transport: {
             publish: (event) => hub.publish(event),
@@ -820,6 +831,7 @@ export function createWebServer({
 
     const { runId } = launchRun({
       projectId: project ? project.id : null,
+      projectName: project ? project.name ?? null : null,
       dir,
       goal: body.goal,
       agentId,
@@ -829,6 +841,7 @@ export function createWebServer({
       parentRunId,
       resumeOf,
       sessionId: null,
+      sessionTitle: null,
       turnIndex: null,
       claudeSessionId: null,
       origin,
@@ -922,6 +935,7 @@ export function createWebServer({
     launchRun({
       runId,
       projectId: project.id,
+      projectName: project.name ?? null,
       dir,
       goal,
       agentId,
@@ -931,6 +945,7 @@ export function createWebServer({
       parentRunId: null,
       resumeOf: null,
       sessionId,
+      sessionTitle: title,
       turnIndex: 1,
       claudeSessionId,
       origin: 'web',
@@ -965,6 +980,13 @@ export function createWebServer({
     } catch (err) {
       if (err instanceof TypeError) throw new HttpError(400, err.message);
       throw mapSessionStoreError(err);
+    }
+    if (hasTitle) {
+      try {
+        activeRunRegistry.updateSessionTitle(sessionId, updated.title);
+      } catch {
+        /* visibility metadata must never fail the rename */
+      }
     }
     sendJson(res, 200, sessionDetailView(updated));
   }
@@ -1028,6 +1050,7 @@ export function createWebServer({
     launchRun({
       runId,
       projectId: project.id,
+      projectName: project.name ?? null,
       dir,
       goal,
       agentId: session.agent,
@@ -1037,6 +1060,7 @@ export function createWebServer({
       parentRunId,
       resumeOf: { sessionId: session.claudeSessionId, parentRunId },
       sessionId,
+      sessionTitle: session.title ?? null,
       turnIndex,
       claudeSessionId: null,
       origin: 'web',
@@ -1146,6 +1170,44 @@ export function createWebServer({
       return;
     }
     sendSummaryAndEnd(summary);
+  }
+
+  function handleActiveRunEvents(req, res) {
+    res.writeHead(200, SSE_HEADERS);
+    res.flushHeaders?.();
+
+    let closed = false;
+    let heartbeat = null;
+    let unsubscribe = null;
+    let lastPayload = '';
+    const cleanup = () => {
+      if (closed) return;
+      closed = true;
+      if (heartbeat) clearInterval(heartbeat);
+      if (unsubscribe) unsubscribe();
+      activeRunStreams.delete(cleanup);
+      sseResponses.delete(res);
+    };
+    const push = (runs) => {
+      if (closed || res.writableEnded) return;
+      const payload = JSON.stringify({ runs });
+      if (payload === lastPayload) return;
+      lastPayload = payload;
+      res.write(`event: snapshot\ndata: ${payload}\n\n`);
+    };
+
+    activeRunStreams.add(cleanup);
+    sseResponses.add(res);
+    req.on('close', cleanup);
+    res.on('close', cleanup);
+    res.on('error', cleanup);
+
+    push(activeRunRegistry.snapshot());
+    unsubscribe = activeRunRegistry.subscribe((runs) => push(runs));
+    heartbeat = setInterval(() => {
+      if (!closed && !res.writableEnded) res.write(': ping\n\n');
+    }, HEARTBEAT_MS);
+    heartbeat.unref?.();
   }
 
   async function handleRunMessage(req, res, runId) {
@@ -1294,6 +1356,15 @@ export function createWebServer({
         )
       ).sort((a, b) => (a.id === DEFAULT_AGENT_ID ? -1 : b.id === DEFAULT_AGENT_ID ? 1 : String(a.id).localeCompare(String(b.id))));
       sendJson(res, 200, list);
+      return;
+    }
+
+    if (pathname === '/api/active-runs' && method === 'GET') {
+      sendJson(res, 200, { runs: activeRunRegistry.snapshot() });
+      return;
+    }
+    if (pathname === '/api/active-runs/events' && method === 'GET') {
+      handleActiveRunEvents(req, res);
       return;
     }
 
@@ -1509,6 +1580,14 @@ export function createWebServer({
           /* ignore */
         }
       }
+      for (const cleanup of [...activeRunStreams]) {
+        try {
+          cleanup();
+        } catch {
+          /* ignore */
+        }
+      }
+      activeRunStreams.clear();
       sseResponses.clear();
       server.closeAllConnections?.();
 
@@ -1519,7 +1598,15 @@ export function createWebServer({
     return shutdownPromise;
   }
 
-  return { server, shutdown, dataDir: resolvedDataDir, runs, activeProjects };
+  return {
+    server,
+    shutdown,
+    dataDir: resolvedDataDir,
+    runs,
+    activeProjects,
+    activeRunRegistry,
+    activeRunSubscriberCount: () => activeRunRegistry.listenerCount(),
+  };
 }
 
 export async function startWebServer({ host = '127.0.0.1', port = 3717, ...options } = {}) {

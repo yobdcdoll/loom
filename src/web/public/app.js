@@ -203,6 +203,10 @@ const els = {
   addProjectSubmit: $('add-project-submit'),
   addProjectCancel: $('add-project-cancel'),
   projectList: $('project-list'),
+  runningSection: $('running-section'),
+  runningHeading: $('running-heading'),
+  runningCount: $('running-count'),
+  runningList: $('running-list'),
   unassignedBtn: $('unassigned-btn'),
   unassignedCount: $('unassigned-count'),
 
@@ -468,6 +472,14 @@ const state = {
   sidebarSignature: '',
   sidebarPollTimer: null,
   sidebarRefreshQueued: false,
+
+  // active runs ("Running" sidebar section, issue #8 slice 1)
+  activeRuns: [],
+  activeRunsSignature: '',
+  activeRunsSource: null,
+  activeRunsSseOpen: false,
+  activeRunsPollTimer: null,
+  runningElapsedTimer: null,
 
   // session page
   currentSession: null,
@@ -1132,6 +1144,230 @@ async function openDataDir() {
     return;
   }
   setSettingsDataNote('Opened the data directory in the file manager.');
+}
+
+/* ---------- Running section: active runs across projects (issue #8 slice 1) ---------- */
+
+function runningActivityText(run) {
+  const summary =
+    run && run.lastActivity && typeof run.lastActivity.summary === 'string' ? run.lastActivity.summary.trim() : '';
+  return clip(summary || 'Working…', 80);
+}
+
+function runningModelLabel(agentId, model) {
+  const raw = normalizeModelValue(model);
+  if (!raw) return 'Default';
+  const agent = agentById(agentId);
+  const match = agentModels(agent).find((m) => m && m.value === raw);
+  return clip((match && match.displayName) || raw, 40);
+}
+
+function runningAgentModelLabel(run) {
+  const agentLabel = (run && run.agentDisplayName) || agentName(run && run.agentId) || (run && run.agentId) || 'Agent';
+  return `${agentLabel} · ${runningModelLabel(run && run.agentId, run && run.model)}`;
+}
+
+function runningProjectLabel(run) {
+  if (run && typeof run.projectName === 'string' && run.projectName.trim()) return run.projectName.trim();
+  if (run && run.projectId) return 'Project';
+  return 'Unassigned';
+}
+
+function runningElapsedText(startedAt) {
+  const ms = Date.parse(startedAt || '');
+  if (!Number.isFinite(ms)) return '0:00';
+  return formatClock(Math.max(0, Date.now() - ms));
+}
+
+function sortActiveRuns(runs) {
+  return [...runs].sort((a, b) => {
+    const ta = typeof a?.startedAt === 'string' ? a.startedAt : '';
+    const tb = typeof b?.startedAt === 'string' ? b.startedAt : '';
+    if (ta !== tb) return ta < tb ? -1 : 1;
+    return String(a?.runId ?? '').localeCompare(String(b?.runId ?? ''));
+  });
+}
+
+function applyActiveRuns(runs) {
+  const list = sortActiveRuns(
+    Array.isArray(runs) ? runs.filter((r) => r && typeof r === 'object' && typeof r.runId === 'string') : [],
+  );
+  const sig = JSON.stringify(list);
+  if (sig === state.activeRunsSignature) return;
+  state.activeRunsSignature = sig;
+  state.activeRuns = list;
+  renderRunningSection();
+}
+
+function renderRunningSection() {
+  if (!els.runningSection || !els.runningList) return;
+  const runs = state.activeRuns;
+  if (!runs.length) {
+    els.runningSection.hidden = true;
+    els.runningList.replaceChildren();
+    if (els.runningCount) els.runningCount.textContent = '';
+    stopRunningElapsedTimer();
+    return;
+  }
+  els.runningSection.hidden = false;
+  const count = runs.length;
+  if (els.runningCount) els.runningCount.textContent = String(count);
+  const label = `Running, ${count} ${count === 1 ? 'session' : 'sessions'}`;
+  els.runningSection.setAttribute('aria-label', label);
+  if (els.runningHeading) els.runningHeading.title = label;
+
+  const fragment = document.createDocumentFragment();
+  for (const run of runs) {
+    const li = make('li', 'running-item');
+    const row = make('button', 'running-row');
+    row.type = 'button';
+    row.dataset.runId = run.runId;
+    if (run.sessionId) row.dataset.sessionId = run.sessionId;
+    if (run.projectId) row.dataset.projectId = run.projectId;
+
+    const spinner = make('span', 'running-spinner');
+    spinner.setAttribute('aria-hidden', 'true');
+    row.appendChild(spinner);
+
+    const body = make('span', 'running-body');
+    const titleText =
+      typeof run.sessionTitle === 'string' && run.sessionTitle.trim() ? run.sessionTitle.trim() : 'Untitled session';
+    const top = make('span', 'running-top');
+    const title = make('span', 'running-title', titleText);
+    title.title = titleText;
+    const elapsed = make('span', 'running-elapsed', runningElapsedText(run.startedAt));
+    top.appendChild(title);
+    top.appendChild(elapsed);
+    body.appendChild(top);
+
+    const meta = make('span', 'running-meta');
+    const projectText = runningProjectLabel(run);
+    const agentText = runningAgentModelLabel(run);
+    const activityText = runningActivityText(run);
+    const project = make('span', 'running-project', projectText);
+    project.title = projectText;
+    const agent = make('span', 'running-agent', agentText);
+    agent.title = agentText;
+    const activity = make('span', 'running-activity', activityText);
+    activity.title = activityText;
+    const sep = () => make('span', 'running-sep', '·');
+    for (const part of [project, sep(), agent, sep(), activity]) meta.appendChild(part);
+    body.appendChild(meta);
+    row.appendChild(body);
+
+    row.title = `${titleText} — ${runningProjectLabel(run)} · ${runningAgentModelLabel(run)} · ${runningActivityText(run)}`;
+    row.addEventListener('click', () => openActiveRun(run));
+    li.appendChild(row);
+    fragment.appendChild(li);
+  }
+  els.runningList.replaceChildren(fragment);
+  ensureRunningElapsedTimer();
+}
+
+function openActiveRun(run) {
+  if (!run || typeof run !== 'object') return;
+  if (typeof run.sessionId === 'string' && /^ses_[A-Za-z0-9_-]+$/.test(run.sessionId)) {
+    // Same path as the project tree: fetches the session even if it is not in the current DOM.
+    openSession(run.sessionId);
+    return;
+  }
+  if (typeof run.runId === 'string' && /^[A-Za-z0-9_-]+$/.test(run.runId)) {
+    openRun(run.runId, null, {});
+    return;
+  }
+  if (typeof run.projectId === 'string' && state.projects.some((p) => p.id === run.projectId)) {
+    selectProject(run.projectId, { show: true, toggle: false });
+  }
+}
+
+function updateRunningElapsed() {
+  if (!els.runningList) return;
+  const byId = new Map(state.activeRuns.map((r) => [r.runId, r]));
+  for (const row of els.runningList.querySelectorAll('.running-row')) {
+    const run = byId.get(row.dataset.runId);
+    if (!run) continue;
+    const el = row.querySelector('.running-elapsed');
+    if (el) el.textContent = runningElapsedText(run.startedAt);
+  }
+}
+
+function ensureRunningElapsedTimer() {
+  if (state.runningElapsedTimer) return;
+  state.runningElapsedTimer = setInterval(updateRunningElapsed, 1000);
+}
+
+function stopRunningElapsedTimer() {
+  if (state.runningElapsedTimer) {
+    clearInterval(state.runningElapsedTimer);
+    state.runningElapsedTimer = null;
+  }
+}
+
+async function fetchActiveRuns() {
+  const data = await getJson('/api/active-runs');
+  if (data && Array.isArray(data.runs)) applyActiveRuns(data.runs);
+}
+
+function startActiveRunsPolling() {
+  if (state.activeRunsPollTimer) return;
+  state.activeRunsPollTimer = setInterval(() => {
+    if (document.hidden) return;
+    fetchActiveRuns().catch(() => {});
+  }, 2000);
+}
+
+function stopActiveRunsPolling() {
+  if (state.activeRunsPollTimer) {
+    clearInterval(state.activeRunsPollTimer);
+    state.activeRunsPollTimer = null;
+  }
+}
+
+function startActiveRunsStream() {
+  fetchActiveRuns().catch(() => {});
+  if (typeof EventSource !== 'function') {
+    startActiveRunsPolling();
+    return;
+  }
+  let es;
+  try {
+    es = new EventSource('/api/active-runs/events');
+  } catch {
+    startActiveRunsPolling();
+    return;
+  }
+  state.activeRunsSource = es;
+  es.addEventListener('snapshot', (event) => {
+    let data;
+    try {
+      data = JSON.parse(event.data);
+    } catch {
+      return;
+    }
+    if (data && Array.isArray(data.runs)) applyActiveRuns(data.runs);
+  });
+  es.onopen = () => {
+    state.activeRunsSseOpen = true;
+    stopActiveRunsPolling();
+  };
+  es.onerror = () => {
+    state.activeRunsSseOpen = false;
+    startActiveRunsPolling();
+  };
+}
+
+function wireRunningListKeyboard() {
+  if (!els.runningList) return;
+  els.runningList.addEventListener('keydown', (event) => {
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    const rows = [...els.runningList.querySelectorAll('.running-row')];
+    const idx = rows.indexOf(document.activeElement);
+    if (idx === -1) return;
+    event.preventDefault();
+    const next = event.key === 'ArrowDown' ? Math.min(rows.length - 1, idx + 1) : Math.max(0, idx - 1);
+    const target = rows[next];
+    if (target && typeof target.focus === 'function') target.focus();
+  });
 }
 
 /* ---------- projects & sidebar tree ---------- */
@@ -6489,6 +6725,7 @@ async function pickInitialProject() {
 async function init() {
   wire();
   wireThemeMedia();
+  wireRunningListKeyboard();
   // Light boot skeleton in the sidebar while projects/sessions load.
   if (els.projectList) {
     for (let i = 0; i < 5; i += 1) {
@@ -6499,6 +6736,7 @@ async function init() {
   }
   await Promise.all([loadAgents(), loadSettings(), loadProjects()]);
   renderSettingsUi();
+  startActiveRunsStream();
   await loadUnassigned({ showView: false });
   startSidebarPolling();
 
