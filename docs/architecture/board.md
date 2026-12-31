@@ -69,9 +69,9 @@ the optional `closedAt` (D6).
   - The Board view is full-width and does **not** render the right tool panel
     (`#right-panel` belongs to `#view-session`). A card menu `View diff` opens
     the session and the right panel's Diff tab.
-  - The session top bar keeps its existing `Project / Session title` breadcrumb
-    and reserves `#session-view-slot` (`data-reserved="slice-5"`, hidden) for
-    the slice-5 subagent view switch; nothing is rendered there in this slice.
+  - The session top bar keeps its existing `Project / Session title` breadcrumb;
+    the slice-5 subagent view switch now uses `#session-view-slot` (shown only
+    when the session has subagents; see `docs/architecture/subagent-view.md`).
 - **Right panel (slice 4)** is unchanged and stays inside the Session view.
   Its max inline width calculation now subtracts the rail width too, so the
   inline panel still leaves the center about 360px.

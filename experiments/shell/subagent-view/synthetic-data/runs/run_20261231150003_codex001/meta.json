@@ -1,0 +1,24 @@
+{
+  "runId": "run_20261231150003_codex001",
+  "goal": "List the project files",
+  "projectId": "prj_codex_demo",
+  "sessionId": "ses_20261231150001_codexdemo",
+  "turnIndex": 1,
+  "claudeSessionId": "thread_demo_1",
+  "agent": {
+    "id": "codex",
+    "version": "0.9.0",
+    "permission": "default",
+    "sessionId": "thread_demo_1",
+    "model": "gpt-5-codex",
+    "requestedModel": null
+  },
+  "workspace": {
+    "dir": "__CODEX_PROJECT_DIR__"
+  },
+  "startedAt": "2026-12-31T15:00:01.000Z",
+  "endedAt": "2026-12-31T15:00:06.000Z",
+  "durationMs": 5000,
+  "exitCode": 0,
+  "status": "succeeded"
+}

@@ -1,0 +1,24 @@
+{
+  "runId": "run_20261231150001_hist0001",
+  "goal": "Fix slugify edge cases and add tests",
+  "projectId": "prj_subagent_demo",
+  "sessionId": "ses_20261231150000_subdemo1",
+  "turnIndex": 1,
+  "claudeSessionId": "33333333-3333-4333-8333-333333333333",
+  "agent": {
+    "id": "claude-code",
+    "version": "2.1.0",
+    "permission": "default",
+    "sessionId": "33333333-3333-4333-8333-333333333333",
+    "model": "claude-sonnet-4-5",
+    "requestedModel": null
+  },
+  "workspace": {
+    "dir": "__PROJECT_DIR__"
+  },
+  "startedAt": "2026-12-31T15:00:01.000Z",
+  "endedAt": "2026-12-31T15:00:15.000Z",
+  "durationMs": 14000,
+  "exitCode": 0,
+  "status": "succeeded"
+}

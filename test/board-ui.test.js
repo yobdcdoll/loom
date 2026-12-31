@@ -90,8 +90,9 @@ test('board UI static: four-region skeleton (48px rail, 272px sidebar, collapse,
   assert.ok(/\.sidebar-search-input\s*\{[^}]*border-radius:\s*var\(--radius-md\)/.test(css), 'search input radius 8');
   assert.ok(/\.rail-btn\s*\{[^}]*width:\s*36px[^}]*height:\s*36px/.test(css), 'rail buttons are 36px hit targets (>=32)');
 
-  // Session view reserves a hidden slice-5 slot; breadcrumb kept.
-  assert.ok(html.includes('id="session-view-slot"') && html.includes('data-reserved="slice-5"'), 'slice-5 view switch slot reserved');
+  // Session view now owns the slice-5 subagent breadcrumb slot (Main -> subagent).
+  assert.ok(html.includes('id="session-view-slot"') && !html.includes('data-reserved="slice-5"'), 'slice-5 breadcrumb slot is implemented (no longer reserved)');
+  assert.ok(html.includes('id="subagent-switch-btn"') && html.includes('id="subagent-menu"') && html.includes('role="listbox"'), 'subagent switch dropdown lives in the topbar slot');
   assert.ok(html.includes('id="session-project-name"') && html.includes('id="session-crumb-title"'), 'session breadcrumb kept');
 
   // JS functions + wiring + persistence.

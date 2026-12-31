@@ -417,14 +417,14 @@ test('round 4: bottom-anchored composer, add-project modal, subagent display, th
   assert.ok(app.includes('This project has already been added'), 'human-readable duplicate error');
   assert.ok(css.includes('dialog.modal') && css.includes('dialog.modal::backdrop'), 'dialog + backdrop styling');
 
-  // 3) Subagent display: nested process model + collapsed rows.
+  // 3) Subagent display: nested process model + clickable entry to the read-only view.
   for (const fn of ['ensureSubagentStep', 'renderProcessSteps', 'addActivityStep', 'buildStepContent']) {
     assert.ok(app.includes(`function ${fn}`), `app.js should define ${fn}`);
   }
   assert.ok(app.includes('parentToolUseId'), 'frontend routes activities by parentToolUseId');
   assert.ok(app.includes("kind === 'subagent'"), 'frontend handles kind=subagent');
   assert.ok(app.includes('Subagent'), 'subagent label copy');
-  assert.ok(app.includes('Subagent result'), 'subagent result section');
+  assert.ok(read('src/web/public/subagent-model.js').includes("resultTitle: 'Subagent result'"), 'subagent result section');
   for (const cls of ['.subagent-step', '.subagent-summary', '.subagent-body', '.subagent-timeline']) {
     assert.ok(css.includes(cls), `styles.css should define ${cls}`);
   }
@@ -533,9 +533,11 @@ test('folder picker UI + QA round-4 fixes (R4-02 theme migration, R4-03 subagent
   assert.ok(/apiJson\('\/api\/settings',\s*\{\s*method:\s*'PATCH',\s*body:\s*\{\s*theme:\s*legacyMode\s*\}/.test(app), 'legacy theme is PATCHed to /api/settings');
   assert.ok(/loomMode === null \|\| loomMode === oldMode/.test(app), 'manual LOOM theme choices are not overwritten');
 
-  // 3) R4-03: subagent limitation is visible in the UI.
-  assert.ok(app.includes('you cannot message a subagent directly or resume it on its own'), 'subagent limitation copy lives in the UI');
-  assert.ok(app.includes("'subagent-note'"), 'subagent note element is rendered');
+  // 3) R4-03 (superseded by slice 5): the one-shot limitation notice lives in the subagent view.
+  assert.ok(html.includes('id="subagent-note"') && html.includes('class="subagent-note"'), 'subagent note element is rendered');
+  assert.ok(app.includes('els.subagentNote.textContent = SUBAGENT_COPY.notice'), 'app fills the one-shot notice copy from the model');
+  assert.ok(app.includes("from './subagent-model.js'"), 'app.js imports the pure subagent model');
+  assert.ok(read('src/web/public/subagent-model.js').includes("Read-only subagent view. This subagent ran once and returned its result to the main agent"), 'one-shot notice copy (experience.md)');
   assert.ok(css.includes('.subagent-note'), 'subagent note has styling');
 
   // 4) R4-04: separators use a >= 4.5:1 token in both themes (not --text-disabled).
@@ -890,4 +892,175 @@ test('visibility slice 4: right tool panel contract (Files / Diff / Preview / Tr
   assert.ok(doc.includes('GET /api/sessions/:id/file?path=<rel>'));
   assert.ok(doc.includes('OUTSIDE_PROJECT') && doc.includes('FILE_TOO_LARGE') && doc.includes('BINARY_FILE'));
   assert.ok(read('docs/architecture/boss-trial.md').includes('docs/architecture/right-panel.md'));
+});
+
+test('visibility slice 5: read-only subagent view + Main <-> subagent breadcrumb contract (English default)', () => {
+  const html = read('src/web/public/index.html');
+  const app = read('src/web/public/app.js');
+  const css = read('src/web/public/styles.css');
+  const model = read('src/web/public/subagent-model.js');
+  const server = read('src/web/server.js');
+  const doc = read('docs/architecture/subagent-view.md');
+
+  // 1) Topbar breadcrumb slot (slice-5 reservation is now implemented).
+  assert.ok(!html.includes('data-reserved="slice-5"'), 'slice-5 placeholder is no longer reserved');
+  const crumbsStart = html.indexOf('<nav class="crumbs" aria-label="Breadcrumb">');
+  const crumbsEnd = html.indexOf('</nav>', crumbsStart);
+  const crumbs = html.slice(crumbsStart, crumbsEnd);
+  for (const id of ['session-project-name', 'session-crumb-title', 'session-view-slot', 'subagent-crumb-chain', 'subagent-switch-btn', 'subagent-switch-label', 'subagent-menu']) {
+    assert.ok(crumbs.includes(`id="${id}"`), `breadcrumb contains #${id}`);
+  }
+  assert.ok(/id="session-view-slot"[^>]*hidden/.test(crumbs), 'subagent breadcrumb slot starts hidden (no subagents -> unchanged layout)');
+  assert.ok(/id="subagent-switch-btn"[^>]*aria-haspopup="listbox"/.test(crumbs), 'switch trigger has aria-haspopup=listbox');
+  assert.ok(/id="subagent-switch-btn"[^>]*aria-expanded="false"/.test(crumbs), 'switch trigger starts collapsed');
+  assert.ok(/id="subagent-switch-btn"[^>]*aria-controls="subagent-menu"/.test(crumbs), 'switch trigger controls the dropdown');
+  assert.ok(/id="subagent-menu"[^>]*role="listbox"/.test(crumbs), 'dropdown is a listbox');
+
+  // 2) Read-only subagent view markup: header/body/result/notice; no composer/input/send/stop controls.
+  const viewStart = html.indexOf('<section id="subagent-view"');
+  assert.ok(viewStart > 0, 'index.html has the subagent view');
+  assert.ok(/<section id="subagent-view"[^>]*hidden/.test(html), 'subagent view starts hidden');
+  const viewEnd = html.indexOf('<div class="session-dock">', viewStart);
+  const subHtml = html.slice(viewStart, viewEnd > viewStart ? viewEnd : undefined);
+  for (const id of [
+    'subagent-view-title',
+    'subagent-bg-chip',
+    'subagent-status-badge',
+    'subagent-duration',
+    'subagent-origin',
+    'subagent-counts',
+    'subagent-prompt-box',
+    'subagent-empty',
+    'subagent-process',
+    'subagent-result-section',
+    'subagent-result-body',
+    'subagent-note',
+    'subagent-back-main',
+  ]) {
+    assert.ok(subHtml.includes(`id="${id}"`), `subagent view contains #${id}`);
+  }
+  assert.ok(subHtml.includes('class="subagent-notice"') && subHtml.includes('role="note"'), 'one-shot notice bar is present');
+  assert.ok(subHtml.includes('>Back to Main</span>'), 'Back to Main button copy');
+  for (const forbidden of ['<form', '<textarea', '<input', 'turn-send-btn', 'turn-goal', 'session-stop-btn', 'queue-tray', 'session-composer']) {
+    assert.ok(!subHtml.includes(forbidden), `read-only subagent view must not include ${forbidden}`);
+  }
+  assert.ok(
+    !/subagent-view[\s\S]{0,4000}id="(turn-form|queue-tray|session-stop-btn|turn-send-btn)"/.test(html.slice(viewStart, html.indexOf('<div class="session-dock">', viewStart))),
+    'subagent view never embeds composer/queue/stop controls',
+  );
+  assert.ok(html.includes('id="session-subagent-notice"'), 'missing-target notice element exists');
+  assert.ok(html.includes('class="tl-item subagent') || app.includes('tl-item subagent'), 'subagent entry row uses the timeline component family');
+
+  // 3) One-shot copy (docs/experience.md exact sentence) + English-only copy.
+  assert.ok(
+    model.includes(
+      "Read-only subagent view. This subagent ran once and returned its result to the main agent — it can't be messaged, resumed, or dispatched again from here. To try again, go back to Main and ask the main agent.",
+    ),
+    'exact one-shot notice copy from experience.md',
+  );
+  assert.ok(app.includes('els.subagentNote.textContent = SUBAGENT_COPY.notice'), 'notice bar is filled from the model copy');
+  assert.ok(!app.includes('cannot message a subagent directly or resume it on its own'), 'old inline subagent note is retired');
+  for (const [name, source] of [
+    ['subagent model', model],
+    ['subagent view HTML', subHtml],
+    ['subagent docs', doc],
+  ]) {
+    assert.equal(/[\u3000-\u9fff]/.test(source), false, `${name} must be English-only`);
+  }
+
+  // 4) Read-only contract in CSS: hide composer dock/tray, main timeline, main head and Stop.
+  const modeBlock = css.slice(css.indexOf('Read-only subagent view + Main <-> subagent breadcrumb'));
+  assert.ok(/body\[data-session-mode=['"]subagent['"]\]\s*\.session-dock\s*\{[^}]*display:\s*none/.test(modeBlock), 'composer/tray dock hidden in subagent mode');
+  assert.ok(/body\[data-session-mode=['"]subagent['"]\]\s*#session-turns\s*\{[^}]*display:\s*none/.test(modeBlock), 'main timeline hidden in subagent mode');
+  assert.ok(/body\[data-session-mode=['"]subagent['"]\]\s*#session-stop-btn\s*\{[^}]*display:\s*none/.test(modeBlock), 'Stop hidden in subagent mode');
+  for (const cls of [
+    '.session-view-slot',
+    '.subagent-crumb-chain',
+    '.crumb-btn',
+    '.subagent-switch',
+    '.subagent-switch-btn',
+    '.subagent-menu',
+    '.subagent-menu-item',
+    '.subagent-menu-group',
+    '.subagent-missing-notice',
+    '.subagent-view',
+    '.subagent-view-head',
+    '.subagent-view-title',
+    '.subagent-meta-row',
+    '.subagent-prompt-text',
+    '.subagent-view-body',
+    '.subagent-result-section',
+    '.subagent-result-md',
+    '.subagent-notice',
+    '.subagent-back-btn',
+    '.subagent-entry-status',
+    '.subagent-spinner',
+  ]) {
+    assert.ok(modeBlock.includes(cls), `styles.css should define ${cls}`);
+  }
+  assert.ok(/\.subagent-summary\s*\{[^}]*min-height:\s*32px/.test(modeBlock) || /\.subagent-summary\s*\{[^}]*min-height:\s*32px/.test(css), 'subagent entry target is >= 32px');
+  assert.ok(/\.crumb-btn\s*\{[^}]*min-height:\s*32px/.test(modeBlock), 'breadcrumb buttons are >= 32px');
+  assert.ok(/\.subagent-menu-item\s*\{[^}]*min-height:\s*36px/.test(modeBlock), 'dropdown options are >= 32px');
+  assert.ok(/\.subagent-back-btn\s*\{[^}]*min-height:\s*32px/.test(modeBlock), 'Back to Main button is >= 32px');
+  assert.ok(!/#[0-9a-fA-F]{3,8}\b/.test(modeBlock), 'subagent CSS reuses theme tokens (no raw hex palette)');
+  assert.ok(modeBlock.includes('@media (max-width: 760px)'), 'narrow fallback for breadcrumb menu');
+
+  // 5) JS wiring / pure model usage / live + replay consistency.
+  assert.ok(app.includes("from './subagent-model.js'"), 'app.js imports the pure subagent model');
+  for (const fn of [
+    'collectSessionSubagents',
+    'subagentOpenState',
+    'resetSubagentMode',
+    'renderSubagentNotice',
+    'renderSubagentNavigation',
+    'renderSubagentMenu',
+    'openSubagentMenu',
+    'closeSubagentMenu',
+    'renderSubagentResult',
+    'renderSubagentView',
+    'applySubagentMode',
+    'refreshSubagentUi',
+    'enterSubagentView',
+    'leaveSubagentView',
+    'openSubagentForStep',
+    'updateSubagentLiveDuration',
+    'inSubagentMode',
+  ]) {
+    assert.ok(app.includes(`function ${fn}`), `app.js should define ${fn}`);
+  }
+  for (const imported of [
+    'SUBAGENT_COPY',
+    'SUBAGENT_STATUS_LABELS',
+    'SUBAGENT_STATUS_TONES',
+    'buildSubagentLabel',
+    'collectSubagents',
+    'createSubagentNavState',
+    'deriveSubagentStatus',
+    'findSubagent',
+    'formatSubagentDuration',
+    'groupSubagentsForMenu',
+    'reduceSubagentNav',
+    'resolveSubagentNav',
+    'subagentDurationMs',
+    'subagentsButtonLabel',
+    'truncateSubagentLabel',
+  ]) {
+    assert.ok(app.includes(imported), `app.js imports ${imported}`);
+  }
+  assert.ok(app.includes("setAttribute('data-session-mode', 'subagent')"), 'subagent mode toggles the body attribute');
+  assert.ok(app.includes("addEventListener('click', () => openSubagentForStep(step))"), 'subagent entry opens the read-only view');
+  assert.ok(app.includes("btn.setAttribute('aria-label', `${SUBAGENT_COPY.openEntry}:"), 'entry exposes an aria label');
+  assert.ok(app.includes('startedAt: eventTs'), 'subagent step records startedAt from the event ts');
+  assert.ok(app.includes('targetStep.endedAt = eventTs'), 'tool_result records endedAt from the event ts');
+  assert.ok(/if \(inSubagentMode\(\)\) return;\s*\n\s*if \(state\.sendingTurn\) return;/.test(app), 'submitTurn refuses to submit in subagent mode');
+  assert.ok(app.includes('if (inSubagentMode()) return;') && app.includes('function scrollTurnsToBottom'), 'main auto-scroll is paused while the subagent view is shown');
+  assert.ok(app.includes("reduceSubagentNav(state.subagentView, { type: 'session-changed' })"), 'switching sessions resets the view to Main');
+  assert.ok(app.includes("reduceSubagentNav(state.subagentView, { type: 'target-missing' })"), 'missing target falls back to Main with a notice');
+  assert.ok(app.includes("reduceSubagentNav(state.subagentView, { type: 'view-changed' })"), 'leaving the session view resets to Main');
+  assert.ok(app.includes('refreshSubagentUi()'), 'live events/finalize refresh the subagent view');
+  assert.ok(app.includes('setMarkdown(md, output)'), 'subagent result is Markdown-rendered via the shared renderer');
+  assert.ok(app.includes('els.subagentBackMain') && app.includes('leaveSubagentView()'), 'Back to Main / Main crumb both return to Main');
+  assert.ok(app.includes("event.key === 'ArrowDown'") && app.includes("closeSubagentMenu(true)"), 'dropdown supports keyboard navigation + Esc return-focus');
+  assert.ok(server.includes("pathname === '/subagent-model.js'"), 'server serves subagent-model.js');
+  assert.ok(doc.includes('Subagent') && doc.includes('Main') && doc.includes('running') && doc.includes('replay'), 'subagent-view.md documents behavior');
 });
