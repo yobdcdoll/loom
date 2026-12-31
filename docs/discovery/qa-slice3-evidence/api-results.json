@@ -1,0 +1,194 @@
+{
+  "boardSynth": {
+    "status": 200,
+    "counts": {
+      "active": 0,
+      "idle": 1,
+      "done": 7,
+      "closed": 0
+    },
+    "topKeys": [
+      "generatedAt",
+      "columns",
+      "cards",
+      "counts",
+      "total",
+      "limit",
+      "truncated"
+    ],
+    "cardKeys": [
+      "agentDisplayName",
+      "agentId",
+      "closedAt",
+      "createdAt",
+      "cumulativeTokens",
+      "elapsedMs",
+      "errorCode",
+      "lastActivity",
+      "lastRunId",
+      "lastRunStatus",
+      "model",
+      "permission",
+      "projectId",
+      "projectName",
+      "sessionId",
+      "startedAt",
+      "state",
+      "statusBadge",
+      "title",
+      "turnCount",
+      "updatedAt"
+    ],
+    "forbiddenKeys": [],
+    "limit": 500,
+    "truncated": false,
+    "badgesBySession": {
+      "ses_s2_huge": "done/succeeded",
+      "ses_s2_huge2": "done/succeeded",
+      "ses_s2_cancel": "done/cancelled",
+      "ses_s2_empty": "idle/never_run",
+      "ses_s2_failed": "done/failed",
+      "ses_s2_incomplete": "done/incomplete",
+      "ses_s2_legacy": "done/succeeded",
+      "ses_s2_synth": "done/succeeded"
+    }
+  },
+  "readOnly": {
+    "POST": {
+      "status": 405,
+      "code": "METHOD_NOT_ALLOWED"
+    },
+    "PUT": {
+      "status": 405,
+      "code": "METHOD_NOT_ALLOWED"
+    },
+    "DELETE": {
+      "status": 405,
+      "code": "METHOD_NOT_ALLOWED"
+    },
+    "PATCH": {
+      "status": 405,
+      "code": "METHOD_NOT_ALLOWED"
+    }
+  },
+  "projectFilter": {
+    "projectId": "prj_s2_synth",
+    "matchedCards": 8,
+    "matchedCounts": {
+      "active": 0,
+      "idle": 1,
+      "done": 7,
+      "closed": 0
+    },
+    "unknownCards": 0,
+    "unknownCounts": {
+      "active": 0,
+      "idle": 0,
+      "done": 0,
+      "closed": 0
+    }
+  },
+  "closeReopen": {
+    "incomplete": {
+      "close1": {
+        "status": 200,
+        "closedAt": "2026-12-31T09:13:43.866Z"
+      },
+      "close2": {
+        "status": 200,
+        "closedAt": "2026-12-31T09:13:43.866Z",
+        "idempotent": true
+      },
+      "boardWhileClosed": {
+        "state": "closed",
+        "statusBadge": "incomplete"
+      },
+      "reopen1": {
+        "status": 200,
+        "closedAt": null
+      },
+      "reopen2": {
+        "status": 200,
+        "closedAt": null
+      },
+      "boardAfterReopen": {
+        "state": "done",
+        "statusBadge": "incomplete"
+      }
+    },
+    "idle": {
+      "closedState": "closed",
+      "reopenedState": "idle",
+      "reopenedBadge": "never_run"
+    },
+    "errors": {
+      "invalidStopType": {
+        "status": 400,
+        "code": "INVALID_STOP"
+      },
+      "unknownClose": {
+        "status": 404,
+        "code": "SESSION_NOT_FOUND"
+      },
+      "unknownReopen": {
+        "status": 404,
+        "code": "SESSION_NOT_FOUND"
+      }
+    },
+    "unknownFieldsOnDisk": {
+      "futureTop": {
+        "keep": true
+      },
+      "futureField": {
+        "a": 1
+      },
+      "closedAt": null
+    }
+  },
+  "activeClose409": {
+    "turnStart": {
+      "status": 201,
+      "runId": "run_20261231091344_3c9558ea",
+      "turnIndex": 4
+    },
+    "boardActiveCard": {
+      "state": "active",
+      "statusBadge": "running",
+      "active": {
+        "runId": "run_20261231091344_3c9558ea",
+        "startedAt": "2026-12-31T09:13:44.176Z",
+        "currentActivity": {
+          "summary": "Starting agent…",
+          "ts": "2026-12-31T09:13:44.177Z"
+        },
+        "lastRequestContextTokens": 116972
+      }
+    },
+    "sawActive": true,
+    "closeWithoutStop": {
+      "status": 409,
+      "code": "SESSION_RUNNING",
+      "activeRunIdMatches": true
+    },
+    "cancel": {
+      "status": 202,
+      "body": {
+        "runId": "run_20261231091344_3c9558ea",
+        "status": "cancelling",
+        "cancelled": true
+      },
+      "ms": 93
+    },
+    "cancelTerminal": {
+      "status": "cancelled",
+      "lastState": "cancelled",
+      "durationMs": 162,
+      "msSinceCancel": 162
+    },
+    "afterCancel": {
+      "state": "done",
+      "statusBadge": "cancelled",
+      "closedAt": null
+    }
+  }
+}

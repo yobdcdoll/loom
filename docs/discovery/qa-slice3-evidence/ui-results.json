@@ -1,0 +1,120 @@
+{
+  "note": "Values measured live in agent-browser against clean export bcfccec (servers 39480 real data, 39481 synthetic data) on 2026-12-31. Times are from in-page Date.now()/performance logs unless marked.",
+  "skeleton": {
+    "railWidthPx": 48,
+    "railButtons": ["rail-brand", "rail-sessions", "rail-board", "rail-running", "sidebar-toggle", "settings-btn"],
+    "iconSizePx": 20,
+    "buttonHitPx": "36x36",
+    "reservedHidden": { "rail-bots": true, "rail-rooms": true, "data-reserved": "issue-9" },
+    "sidebarWidthPx": 272,
+    "sidebarCollapse": { "stored": "loom.ui.sidebarCollapsed=1", "sidebarHidden": true, "railWidthPx": 48, "persistedAfterReload": true, "toggleLabel": "Expand sidebar" },
+    "boardSwitch": { "hash": "#board", "saved": "loom.ui.view=board", "persistedAfterReload": true, "sessionsRestore": "returns to project/session; hash cleared; saved=sessions" },
+    "boardRightPanelHidden": true,
+    "slice5Slot": { "id": "session-view-slot", "reserved": "slice-5", "hidden": true },
+    "breadcrumbKept": ["#session-project-name", "#session-crumb-title"]
+  },
+  "sidebarSearch": {
+    "slashFocus": true,
+    "slashInsideInputInsertsLiteral": true,
+    "queryFailed": { "matchedProjects": 1, "matchedSessions": ["Failed Session"], "autoExpanded": true },
+    "queryLEGACY": { "matchedSessions": ["Legacy Session"] },
+    "noMatchEmpty": "No projects or sessions match. + Clear filter",
+    "clearFilterRestores": { "projects": 1, "sessions": 8, "focus": "sidebar-search" },
+    "escClearsRestoresCollapsedExpansion": true,
+    "clientSideNoSearchRequest": true
+  },
+  "boardModel": {
+    "synthCounts": { "active": 0, "idle": 1, "done": 7, "closed": 0 },
+    "colOrder": ["Active", "Idle", "Done", "Closed"],
+    "badges": { "ses_s2_empty": "Idle / Not started", "ses_s2_failed": "Done / Failed", "ses_s2_cancel": "Done / Stopped", "ses_s2_incomplete": "Done / Incomplete", "ses_s2_synth": "Done / Completed" },
+    "missingTokensShown": "—",
+    "cardTooltips": { "title": "full title", "meta": "project · agent · model", "elapsed": "Cumulative elapsed across finished turns", "tokensMissing": "The agent did not report token usage." },
+    "noUndefinedOrNaN": true,
+    "draggable": false,
+    "waitingForYouRendered": false,
+    "noProgressBar": true,
+    "contextEstimateTextObserved": "≈ 22.1k (~ est.) / ≈ 44.5k (~ est.)",
+    "contextEstimateRequiredText": "≈ 42k tokens in context (estimate) (design D8 / B5)",
+    "cardMenu": { "Active": ["Open", "View diff", "Stop", "Stop and close"], "Done": ["Open", "View diff", "Close"], "Closed": ["Open", "View diff", "Reopen"], "missingVsDesign46": ["Preview transcript", "Export patch"] }
+  },
+  "boardSearchSortFilter": {
+    "searchFailed": { "columns": { "active": 0, "idle": 0, "done": 1, "closed": 0 }, "emptyColumnText": "No matching sessions." },
+    "searchClaudeCode": { "matched": ["ses_20261231073906_b4608e7e"] },
+    "searchNoMatch": "No sessions match. + Clear search and filters",
+    "clearSearchAndFiltersResets": { "query": "", "projectFilter": "all" },
+    "escClearsKeepsFocus": true,
+    "slashFocusOnBoard": true,
+    "sortTitleOrder": ["<b>Synth</b> Session", "Cancelled Session", "Failed Session", "Huge Normal Output Session", "Huge Pure-letter Session", "Incomplete Session", "Legacy Session"],
+    "projectFilterPersistsAfterReload": true,
+    "searchQueryPersistsAfterReload": false,
+    "sidebarProjectSelectionSyncsBoardFilter": false,
+    "sidebarSelection": "S2 Claude Project (loom.selectedProject=prj_1798702746319_1ee3d4b5)",
+    "boardFilterAfterSidebarSelection": "S2 Codex Project (prj_1798702746324_955ffcc0), cards=[Codex only]",
+    "savedBoardPrefsShape": "{\"projectFilter\":\"...\",\"sort\":\"activity\"} (no query)"
+  },
+  "pollingRealtime": {
+    "intervalMsMeasured": "2000 (fetches at 205, 2200, 4726, 6727, 8732, 10733, 12730, 14726 ...)",
+    "realBackgroundTab": { "hidden": true, "hiddenDurationMs": 12204, "fetchesWhileHidden": 0, "fetchOnVisibleAtMs": 12233, "requestsOnVisible": ["/api/board", "/api/active-runs", "/api/projects/.../sessions (x2)"] },
+    "syntheticHiddenOverride": { "hiddenMs": 5243, "fetchesWhileHidden": 0, "boardFetchOnVisibleMsAfterDispatch": 0 },
+    "claudeActiveAppearLatencyMs": 302,
+    "codexActiveSeenInBoard": true,
+    "railRunningViaSseMs": 205,
+    "claudeDoneSeenMs": "active card removed within the next 2s poll after run ended (run endedAt 09:00:45.511Z, monitor cleared at page t=44603; end-to-visible <= 2s)"
+  },
+  "closeReopenUI": {
+    "stopAndCloseActive": {
+      "confirmTitle": "Stop and close?",
+      "confirmMessage": "Stop the running turn and close this session? Partial output and changes are kept.",
+      "confirmFocus": "board-confirm-cancel",
+      "clickToClosedCardMs": 159,
+      "clickToClosedAtMs": 151,
+      "statusMessage": "Stopped the running turn and closed the session.",
+      "statusMessageMs": 157,
+      "runTerminalStatus": "cancelled",
+      "runTerminalMsAfterClick": 5932,
+      "railRunningStillVisibleAtMs": 1200,
+      "railRunningHiddenAtMs": "after run terminal (~5.9s)",
+      "reopenResult": "Done / Stopped, status 'Session reopened.'",
+      "sessionTurnAfterReopen": "Turn 5 · Stopped · worked for 32s · No changes · 1 command; copy 'You stopped the task; any changes and output remain.'"
+    },
+    "claudeCancelLatencyWhileBashTool": {
+      "tool": "sleep 30",
+      "cancelSentAtMs": 9020,
+      "cancelHttp": 202,
+      "terminalStatus": "cancelled",
+      "cancelToTerminalMs": 5783
+    },
+    "closeDone": {
+      "confirmTitle": "Close session?",
+      "confirmMessage": "Close this session? It moves to Closed and leaves the sidebar; you can reopen it anytime.",
+      "statusMessage": "Session closed.",
+      "sidebarHidesClosed": true,
+      "closedPersistsAfterReload": true,
+      "reopenBadgeRestored": "succeeded"
+    },
+    "codexCancelViaApiMs": 162
+  },
+  "viewports": {
+    "1440x900": { "pageOverflowX": false, "rail": 48, "sidebar": 272, "boardWidth": 1120, "columnsDisplay": "grid", "columnWidth": 263, "controlsHeight": 32 },
+    "1280x800": { "pageOverflowX": false, "rail": 48, "sidebar": 272, "boardWidth": 960, "columnsDisplay": "grid", "columnWidth": 223, "columns": 4, "internalScrollX": false },
+    "960x640": { "pageOverflowX": false, "rail": 48, "sidebar": 272, "boardWidth": 640, "columnsDisplay": "flex", "columnWidth": 240, "internalScrollX": true, "scrollWidth": 1020, "clientWidth": 640 },
+    "640x800": { "pageOverflowX": false, "rail": { "w": 48, "h": 800 }, "sidebar": { "x": 48, "w": 592, "h": 179 }, "shellBodyDirection": "column", "board": { "x": 48, "y": 179, "w": 592 }, "columnsDisplay": "flex", "columnWidth": 240, "internalScrollX": true, "scrollWidth": 1020, "clientWidth": 592, "controls": "3 controls in one row inside 592px" }
+  },
+  "contrast": {
+    "dark": { "boardTitle": 16.7, "cardTitle": 15.43, "cardMeta": 5.16, "cardStats": 7.95, "columnTitle": 8.31, "columnCount": 4.81, "railInactive": 5.39, "railActive": 16.13, "badgeNeverRun": 6.74, "badgeCompleted": 7.76, "badgeFailed": 6.23, "badgeIncomplete": 7.37, "placeholderSearch": 3.3 },
+    "light": { "boardTitle": 16.14, "cardTitle": 17.61, "cardMeta": 6.05, "cardStats": 7.56, "columnTitle": 7.24, "railInactive": 5.79, "badgeNeverRun": 4.97, "badgeCompleted": 5.73, "badgeFailed": 5.64, "badgeIncomplete": 6.44, "placeholderSearch": 3.61 }
+  },
+  "controls": {
+    "railButtons": "36x36",
+    "boardSelectsAndSearch": 32,
+    "cardMenuButton": "32x32",
+    "cardOpenButton": "243x86 (synth 1440)",
+    "sessionPanelToggle": 28,
+    "composerAt1440NoPanel": { "w": 760, "h": 134 },
+    "composerAt1440WithPanel": { "w": 672, "h": 134, "panelW": 400 }
+  },
+  "performance": {
+    "100SessionsWithRealRuns": { "coldMs": 81.16, "warmMs": [5.71, 5.5], "bytes": 57261 },
+    "520SessionsEmptyRuns": { "coldMs": 35.05, "warmMs": 6.16, "cards": 500, "limit": 500, "truncated": true, "total": 500, "bytes": 261012 }
+  }
+}
