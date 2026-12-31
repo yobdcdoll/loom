@@ -44,6 +44,28 @@ import {
   normalizeRelativePath,
   isMarkdownPath,
 } from './right-panel-model.js';
+import {
+  BOARD_COPY,
+  COLUMN_LABELS,
+  buildBoardColumns,
+  badgeForCard,
+  cardTitle,
+  cardProjectName,
+  cardAgentModel,
+  formatCumulativeTokens,
+  formatContextEstimate,
+  formatElapsed,
+  formatLiveElapsed,
+  formatRelativeTime,
+  lastActivityTs,
+  matchesQuery,
+  loadBoardPrefs,
+  saveBoardPrefs,
+  loadSidebarCollapsed,
+  saveSidebarCollapsed,
+  loadUiView,
+  saveUiView,
+} from './board-model.js';
 
 /* ---------- element lookup ---------- */
 
@@ -216,6 +238,32 @@ function formatShortTime(ts) {
 
 const els = {
   main: $('main'),
+  shell: $('shell'),
+  rail: $('rail'),
+  railBrand: $('rail-brand'),
+  railSessions: $('rail-sessions'),
+  railBoard: $('rail-board'),
+  railRunning: $('rail-running'),
+  railRunningCount: $('rail-running-count'),
+  sidebarToggle: $('sidebar-toggle'),
+  sidebar: $('sidebar'),
+  sidebarSearch: $('sidebar-search'),
+  sidebarSearchClear: $('sidebar-search-clear'),
+  viewBoard: $('view-board'),
+  boardColumns: $('board-columns'),
+  boardProjectFilter: $('board-project-filter'),
+  boardSearch: $('board-search'),
+  boardSearchClear: $('board-search-clear'),
+  boardSort: $('board-sort'),
+  boardActiveCount: $('board-active-count'),
+  boardStatus: $('board-status'),
+  boardConfirmDialog: $('board-confirm-dialog'),
+  boardConfirmTitle: $('board-confirm-title'),
+  boardConfirmMessage: $('board-confirm-message'),
+  boardConfirmCancel: $('board-confirm-cancel'),
+  boardConfirmOk: $('board-confirm-ok'),
+  boardConfirmClose: $('board-confirm-close'),
+  sessionViewSlot: $('session-view-slot'),
   addToggle: $('add-project-toggle'),
   addProjectDialog: $('add-project-dialog'),
   addProjectClose: $('add-project-close'),
@@ -516,6 +564,9 @@ const state = {
   selectedPermission: null,
   selectedModel: null,
   view: 'no-project',
+  workspaceView: 'no-project',
+  sidebarCollapsed: false,
+  sidebarQuery: '',
   unassignedActive: false,
   unassignedRuns: [],
   sidebarSignature: '',
@@ -596,6 +647,25 @@ const state = {
     transcript: new Map(), // sessionId -> { status, html, error, statusCode }
     diffOpen: new Set(), // open diff file paths in the panel
     diffRawOpen: new Set(), // file paths showing raw patch
+  },
+
+  // session board (issue #8 slice 3)
+  board: {
+    cards: [],
+    loaded: false,
+    error: null,
+    signature: '',
+    pollTimer: null,
+    clockTimer: null,
+    inFlight: null,
+    query: '',
+    projectFilter: 'all',
+    sort: 'activity',
+    status: '',
+    statusTone: 'info',
+    statusTimer: null,
+    pendingAction: null,
+    actionBusy: false,
   },
 };
 
@@ -889,13 +959,31 @@ const VIEW_ELEMENTS = {
   session: els.viewSession,
   run: els.viewRun,
   unassigned: els.viewUnassigned,
+  board: els.viewBoard,
 };
 
 function setView(name) {
+  if (!VIEW_ELEMENTS[name]) name = 'no-project';
   state.view = name;
+  if (name !== 'board') state.workspaceView = name;
   for (const [key, node] of Object.entries(VIEW_ELEMENTS)) {
+    if (!node) continue;
     node.hidden = key !== name;
   }
+  if (name === 'board') {
+    startBoardPolling();
+    refreshBoard({ force: true }).catch(() => {});
+    saveUiView(window.localStorage, 'board');
+  } else {
+    stopBoardPolling();
+    saveUiView(window.localStorage, 'sessions');
+    try {
+      if (location.hash === '#board') history.replaceState(null, '', location.pathname);
+    } catch {
+      /* ignore */
+    }
+  }
+  updateRailState();
   rpApplyLayout();
   try {
     if (els.main) els.main.scrollTop = 0;
@@ -1288,6 +1376,7 @@ function applyActiveRuns(runs) {
   state.activeRunsSignature = sig;
   state.activeRuns = list;
   renderRunningSection();
+  updateRailState();
 }
 
 function renderRunningSection() {
@@ -1477,6 +1566,630 @@ function wireRunningListKeyboard() {
   });
 }
 
+/* ---------- rail, sidebar collapse/search and board view (issue #8 slice 3) ---------- */
+
+function updateRailState() {
+  const inBoard = state.view === 'board';
+  if (els.railSessions) {
+    els.railSessions.classList.toggle('is-active', !inBoard);
+    if (inBoard) els.railSessions.removeAttribute('aria-current');
+    else els.railSessions.setAttribute('aria-current', 'page');
+  }
+  if (els.railBoard) {
+    els.railBoard.classList.toggle('is-active', inBoard);
+    if (inBoard) els.railBoard.setAttribute('aria-current', 'page');
+    else els.railBoard.removeAttribute('aria-current');
+  }
+  if (els.railRunning) {
+    const count = Array.isArray(state.activeRuns) ? state.activeRuns.length : 0;
+    els.railRunning.hidden = count === 0;
+    const label = `Running, ${count} ${count === 1 ? 'session' : 'sessions'}`;
+    els.railRunning.setAttribute('aria-label', label);
+    els.railRunning.title = label;
+    if (els.railRunningCount) els.railRunningCount.textContent = count > 0 ? String(count) : '';
+  }
+}
+
+function applySidebarCollapsed(collapsed, { persist = true } = {}) {
+  state.sidebarCollapsed = Boolean(collapsed);
+  if (els.shell) els.shell.classList.toggle('is-sidebar-collapsed', state.sidebarCollapsed);
+  if (els.sidebar) els.sidebar.hidden = state.sidebarCollapsed;
+  if (els.sidebarToggle) {
+    const label = state.sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar';
+    els.sidebarToggle.setAttribute('aria-expanded', String(!state.sidebarCollapsed));
+    els.sidebarToggle.setAttribute('aria-label', label);
+    els.sidebarToggle.title = label;
+    els.sidebarToggle.classList.toggle('is-active', state.sidebarCollapsed);
+  }
+  if (persist) saveSidebarCollapsed(window.localStorage, state.sidebarCollapsed);
+  rpApplyLayout();
+}
+
+function expandSidebar() {
+  if (state.sidebarCollapsed) applySidebarCollapsed(false);
+}
+
+function jumpToRunningSection() {
+  if (state.view === 'board') showSessionsView();
+  expandSidebar();
+  if (els.runningSection && !els.runningSection.hidden) {
+    try {
+      els.runningSection.scrollIntoView({ block: 'nearest' });
+    } catch {
+      /* ignore */
+    }
+    const first = els.runningList?.querySelector('.running-row');
+    if (first && typeof first.focus === 'function') {
+      try {
+        first.focus();
+      } catch {
+        /* ignore */
+      }
+    }
+  }
+}
+
+function showSessionsView() {
+  if (state.view !== 'board') return;
+  const target =
+    state.workspaceView && state.workspaceView !== 'board'
+      ? state.workspaceView
+      : state.selectedSessionId
+        ? 'session'
+        : state.projects.length
+          ? 'project'
+          : 'no-project';
+  if (target === 'session') {
+    if (state.currentSession && state.selectedSessionId && state.currentSession.id === state.selectedSessionId) {
+      setView('session');
+      try {
+        history.replaceState(null, '', `#session/${state.selectedSessionId}`);
+      } catch {
+        /* ignore */
+      }
+    } else if (state.selectedSessionId) {
+      openSession(state.selectedSessionId);
+    } else {
+      pickInitialProject();
+    }
+    return;
+  }
+  if (target === 'project' || target === 'new-session' || target === 'unassigned' || target === 'no-project' || target === 'run') {
+    setView(target);
+    return;
+  }
+  pickInitialProject();
+}
+
+function enterBoardView() {
+  if (state.view === 'board') return;
+  setView('board');
+  try {
+    history.replaceState(null, '', '#board');
+  } catch {
+    /* ignore */
+  }
+}
+
+/* ---------- sidebar minimal search (client-side) ---------- */
+
+function sidebarSessionMatches(session, project, query) {
+  return matchesQuery(
+    {
+      title: session?.title,
+      projectName: project?.name || project?.dir,
+      agentDisplayName: agentName(session?.agent),
+      agentId: session?.agent,
+    },
+    query,
+  );
+}
+
+function sidebarProjectMatches(project, query) {
+  const name = project?.name || project?.dir || '';
+  return matchesQuery({ title: name, projectName: name }, query);
+}
+
+function renderSidebarSearchControls() {
+  const q = state.sidebarQuery || '';
+  if (els.sidebarSearch && els.sidebarSearch.value !== q) els.sidebarSearch.value = q;
+  if (els.sidebarSearchClear) els.sidebarSearchClear.hidden = q.length === 0;
+}
+
+function setSidebarQuery(value) {
+  state.sidebarQuery = String(value ?? '');
+  renderSidebarSearchControls();
+  renderProjectTree();
+}
+
+function clearSidebarSearch({ focus = true } = {}) {
+  state.sidebarQuery = '';
+  renderSidebarSearchControls();
+  renderProjectTree();
+  if (focus && els.sidebarSearch) {
+    try {
+      els.sidebarSearch.focus();
+    } catch {
+      /* ignore */
+    }
+  }
+}
+
+/* ---------- board view (Jira-style session board) ---------- */
+
+function boardModelLabel(card) {
+  if (!card) return 'Default';
+  const raw = normalizeModelValue(card.model);
+  if (!raw) return 'Default';
+  const agent = agentById(card.agentId);
+  return modelDisplayName(agent, raw);
+}
+
+function syncBoardProjectFilterOptions() {
+  if (!els.boardProjectFilter) return;
+  const projects = Array.isArray(state.projects) ? state.projects : [];
+  if (state.board.projectFilter !== 'all' && !projects.some((p) => p.id === state.board.projectFilter)) {
+    state.board.projectFilter = 'all';
+    saveBoardPrefs(window.localStorage, { projectFilter: state.board.projectFilter, sort: state.board.sort });
+  }
+  const sig = `${projects.map((p) => `${p.id}:${p.name || p.dir}`).join('|')}|${state.board.projectFilter}`;
+  if (els.boardProjectFilter.dataset.sig === sig) return;
+  els.boardProjectFilter.dataset.sig = sig;
+  els.boardProjectFilter.replaceChildren();
+  const all = make('option', '', BOARD_COPY.allProjects);
+  all.value = 'all';
+  els.boardProjectFilter.appendChild(all);
+  for (const project of projects) {
+    const opt = make('option', '', project.name || project.dir);
+    opt.value = project.id;
+    els.boardProjectFilter.appendChild(opt);
+  }
+  els.boardProjectFilter.value = state.board.projectFilter;
+}
+
+function syncBoardControls() {
+  syncBoardProjectFilterOptions();
+  if (els.boardProjectFilter && els.boardProjectFilter.value !== state.board.projectFilter) {
+    els.boardProjectFilter.value = state.board.projectFilter;
+  }
+  if (els.boardSort && els.boardSort.value !== state.board.sort) els.boardSort.value = state.board.sort;
+  if (els.boardSearch && els.boardSearch.value !== state.board.query) els.boardSearch.value = state.board.query;
+  if (els.boardSearchClear) els.boardSearchClear.hidden = state.board.query.length === 0;
+  if (els.sidebarSearch && els.sidebarSearch.value !== state.sidebarQuery) els.sidebarSearch.value = state.sidebarQuery;
+  if (els.sidebarSearchClear) els.sidebarSearchClear.hidden = state.sidebarQuery.length === 0;
+}
+
+function setBoardStatus(text, tone = 'info') {
+  if (!els.boardStatus) return;
+  if (state.board.statusTimer) {
+    clearTimeout(state.board.statusTimer);
+    state.board.statusTimer = null;
+  }
+  const message = text || '';
+  els.boardStatus.textContent = message;
+  els.boardStatus.hidden = message.length === 0;
+  els.boardStatus.classList.toggle('is-error', tone === 'error');
+  els.boardStatus.classList.toggle('is-success', tone === 'success');
+  if (message && tone !== 'error') {
+    state.board.statusTimer = setTimeout(() => {
+      if (els.boardStatus) {
+        els.boardStatus.hidden = true;
+        els.boardStatus.textContent = '';
+      }
+      state.board.statusTimer = null;
+    }, 6000);
+  }
+}
+
+function openBoardCard(sessionId, { diff = false } = {}) {
+  if (typeof sessionId !== 'string' || !/^ses_[A-Za-z0-9_-]+$/.test(sessionId)) return;
+  closeBoardConfirm();
+  const opening = openSession(sessionId);
+  if (diff) {
+    Promise.resolve(opening).then(() => {
+      if (state.currentSession && state.currentSession.id === sessionId) {
+        rpOpenDiff({ scope: 'session', runId: null });
+      }
+    });
+  }
+}
+
+function closeBoardConfirm() {
+  state.board.pendingAction = null;
+  if (els.boardConfirmDialog && els.boardConfirmDialog.open) els.boardConfirmDialog.close();
+}
+
+function openBoardConfirm(pending) {
+  if (!els.boardConfirmDialog || !pending) return;
+  state.board.pendingAction = pending;
+  let title = BOARD_COPY.closeConfirmTitle;
+  let message = BOARD_COPY.closeConfirm;
+  let okLabel = BOARD_COPY.close;
+  if (pending.type === 'stop') {
+    title = BOARD_COPY.stopConfirmTitle;
+    message = BOARD_COPY.stopConfirm;
+    okLabel = BOARD_COPY.stop;
+  } else if (pending.type === 'close' && pending.stop) {
+    title = BOARD_COPY.stopAndCloseConfirmTitle;
+    message = BOARD_COPY.stopAndCloseConfirm;
+    okLabel = BOARD_COPY.stopAndClose;
+  }
+  if (els.boardConfirmTitle) els.boardConfirmTitle.textContent = title;
+  if (els.boardConfirmMessage) els.boardConfirmMessage.textContent = message;
+  if (els.boardConfirmOk) {
+    const label = els.boardConfirmOk.querySelector('.btn-label');
+    if (label) label.textContent = okLabel;
+    else els.boardConfirmOk.textContent = okLabel;
+  }
+  if (els.boardConfirmDialog.open) return;
+  if (typeof els.boardConfirmDialog.showModal === 'function') els.boardConfirmDialog.showModal();
+  else els.boardConfirmDialog.setAttribute('open', '');
+  try {
+    els.boardConfirmCancel?.focus();
+  } catch {
+    /* ignore */
+  }
+}
+
+async function runBoardAction(pending) {
+  if (!pending || state.board.actionBusy) return;
+  state.board.actionBusy = true;
+  try {
+    let res;
+    if (pending.type === 'close') {
+      res = await apiJson(`/api/sessions/${encodeURIComponent(pending.sessionId)}/close`, {
+        method: 'POST',
+        body: pending.stop ? { stop: true } : {},
+      });
+      if (res.ok) setBoardStatus(pending.stop ? BOARD_COPY.stoppedAndClosedStatus : BOARD_COPY.closedStatus, 'success');
+    } else if (pending.type === 'reopen') {
+      res = await apiJson(`/api/sessions/${encodeURIComponent(pending.sessionId)}/reopen`, { method: 'POST', body: {} });
+      if (res.ok) setBoardStatus(BOARD_COPY.reopenedStatus, 'success');
+    } else if (pending.type === 'stop') {
+      const runId =
+        pending.activeRunId ||
+        state.board.cards.find((c) => c && c.sessionId === pending.sessionId)?.active?.runId ||
+        null;
+      if (!runId) {
+        setBoardStatus(BOARD_COPY.failed, 'error');
+        return;
+      }
+      res = await apiJson(`/api/runs/${encodeURIComponent(runId)}/cancel`, { method: 'POST', body: {} });
+      if (res.ok) setBoardStatus(BOARD_COPY.stoppedStatus, 'success');
+    } else {
+      return;
+    }
+    if (!res) return;
+    if (!res.ok) {
+      if (res.status === 409 && res.data?.code === 'SESSION_RUNNING') {
+        setBoardStatus(BOARD_COPY.stillRunning, 'error');
+        refreshBoard({ force: true }).catch(() => {});
+        return;
+      }
+      if (res.status === 404) {
+        setBoardStatus(BOARD_COPY.notFound, 'error');
+        refreshBoard({ force: true }).catch(() => {});
+        return;
+      }
+      setBoardStatus(res.status === 0 ? BOARD_COPY.unreachable : BOARD_COPY.failed, 'error');
+      return;
+    }
+    await refreshBoard({ force: true });
+    state.sidebarSignature = '';
+    refreshSidebarSessions({ force: true }).catch(() => {});
+    if (state.currentSession && state.currentSession.id === pending.sessionId) {
+      const data = await getJson(`/api/sessions/${encodeURIComponent(pending.sessionId)}`);
+      if (data && state.currentSession && state.currentSession.id === pending.sessionId) {
+        state.currentSession.closedAt = data.closedAt ?? null;
+        state.currentSession.running = Boolean(data.running);
+        state.currentSession.activeRunId = data.activeRunId ?? null;
+        renderSessionHeader();
+      }
+    }
+  } finally {
+    state.board.actionBusy = false;
+  }
+}
+
+function onBoardCardAction(action, sessionId) {
+  const card = state.board.cards.find((c) => c && c.sessionId === sessionId);
+  if (!card) return;
+  if (action === 'open') return openBoardCard(sessionId);
+  if (action === 'diff') return openBoardCard(sessionId, { diff: true });
+  if (action === 'stop') {
+    return openBoardConfirm({
+      type: 'stop',
+      sessionId,
+      title: cardTitle(card),
+      activeRunId: card.active?.runId || null,
+    });
+  }
+  if (action === 'close') {
+    return openBoardConfirm({ type: 'close', sessionId, title: cardTitle(card), stop: card.state === 'active' });
+  }
+  if (action === 'reopen') {
+    return void runBoardAction({ type: 'reopen', sessionId, title: cardTitle(card) });
+  }
+}
+
+function positionBoardMenu(menu) {
+  const panel = menu?.querySelector('.menu-panel');
+  const summary = menu?.querySelector('summary');
+  if (!panel || !summary || !menu.open) return;
+  panel.style.position = 'fixed';
+  panel.style.right = 'auto';
+  panel.style.left = '0px';
+  panel.style.top = '0px';
+  const r = summary.getBoundingClientRect();
+  const pr = panel.getBoundingClientRect();
+  const left = Math.max(8, Math.min(r.right - pr.width, window.innerWidth - pr.width - 8));
+  let top = r.bottom + 6;
+  if (top + pr.height > window.innerHeight - 8) top = Math.max(8, r.top - pr.height - 6);
+  panel.style.left = `${Math.round(left)}px`;
+  panel.style.top = `${Math.round(top)}px`;
+}
+
+function boardCardElement(card) {
+  const title = cardTitle(card);
+  const badge = badgeForCard(card);
+  const project = cardProjectName(card);
+  const modelLabel = boardModelLabel(card);
+  const article = make('article', `board-card board-card-${card.state}`);
+  article.dataset.sessionId = card.sessionId;
+  article.dataset.state = card.state;
+  article.dataset.badge = badge.key;
+  if (card.projectId) article.dataset.projectId = card.projectId;
+
+  const openBtn = make('button', 'board-card-open');
+  openBtn.type = 'button';
+  openBtn.setAttribute('aria-label', `Open session: ${title} — ${badge.label}`);
+
+  const top = make('span', 'board-card-top');
+  const titleEl = make('span', 'board-card-title', title);
+  titleEl.title = title;
+  const badgeEl = make('span', `board-badge tone-${badge.tone}`, badge.label);
+  badgeEl.dataset.badge = badge.key;
+  if (badge.key === 'running') badgeEl.prepend(make('span', 'board-badge-dot'));
+  top.append(titleEl, badgeEl);
+  openBtn.appendChild(top);
+
+  const meta = make('span', 'board-card-meta');
+  meta.textContent = `${project} · ${cardAgentModel(card, modelLabel)}`;
+  meta.title = `${project} · ${cardAgentModel(card, card.model || 'Default')}`;
+  openBtn.appendChild(meta);
+
+  const stats = make('span', 'board-card-stats');
+  const ts = lastActivityTs(card);
+  const rel = make('span', 'board-card-rel', formatRelativeTime(ts));
+  if (ts) rel.dataset.relTs = ts;
+  rel.title = ts || '';
+  const elapsedText = card.state === 'idle' && !card.turnCount ? '—' : formatElapsed(card.elapsedMs);
+  const elapsed = make('span', 'board-card-elapsed', elapsedText);
+  elapsed.title = 'Cumulative elapsed across finished turns';
+  const tokens = make('span', 'board-card-tokens', formatCumulativeTokens(card.cumulativeTokens));
+  tokens.title = card.cumulativeTokens ? BOARD_COPY.cumulativeTokensNote : BOARD_COPY.cumulativeEmptyNote;
+  stats.append(rel, make('span', 'board-card-sep', '·'), elapsed, make('span', 'board-card-sep', '·'), tokens);
+  openBtn.appendChild(stats);
+
+  if (card.state === 'active' && card.active) {
+    const activity =
+      card.active.currentActivity && typeof card.active.currentActivity.summary === 'string'
+        ? card.active.currentActivity.summary
+        : 'Working…';
+    const activeRow = make('span', 'board-card-active-row');
+    const dot = make('span', 'board-active-dot');
+    dot.setAttribute('aria-hidden', 'true');
+    const act = make('span', 'board-card-current', activity);
+    act.title = activity;
+    const live = make('span', 'board-live-elapsed', formatLiveElapsed(card.active.startedAt));
+    if (card.active.startedAt) live.dataset.liveStartedAt = card.active.startedAt;
+    live.setAttribute('aria-label', `Running for ${formatLiveElapsed(card.active.startedAt)}`);
+    activeRow.append(dot, act, live);
+    openBtn.appendChild(activeRow);
+    const ctx = formatContextEstimate(card.active.lastRequestContextTokens);
+    if (ctx) {
+      const ctxEl = make('span', 'board-card-context', ctx);
+      ctxEl.title = BOARD_COPY.contextEstimateNote;
+      ctxEl.setAttribute('aria-label', `${ctx}. ${BOARD_COPY.contextEstimateNote}`);
+      openBtn.appendChild(ctxEl);
+    }
+  }
+  article.appendChild(openBtn);
+
+  const menu = make('details', 'menu board-card-menu');
+  const summary = make('summary', 'icon-btn sm board-card-menu-btn');
+  summary.setAttribute('aria-label', `${BOARD_COPY.actions}: ${title}`);
+  summary.title = BOARD_COPY.actions;
+  summary.appendChild(icon('more-horizontal'));
+  menu.appendChild(summary);
+  const panel = make('div', 'menu-panel board-menu-panel');
+  const addItem = (action, label, { danger = false } = {}) => {
+    const btn = make('button', `menu-item ghost sm${danger ? ' danger' : ''}`, label);
+    btn.type = 'button';
+    btn.dataset.boardAction = action;
+    panel.appendChild(btn);
+  };
+  addItem('open', BOARD_COPY.open);
+  addItem('diff', BOARD_COPY.viewDiff);
+  if (card.state === 'active') {
+    addItem('stop', BOARD_COPY.stop, { danger: true });
+    addItem('close', BOARD_COPY.stopAndClose, { danger: true });
+  } else if (card.state === 'closed') {
+    addItem('reopen', BOARD_COPY.reopen);
+  } else {
+    addItem('close', BOARD_COPY.close);
+  }
+  menu.appendChild(panel);
+  menu.addEventListener('toggle', () => {
+    if (menu.open) positionBoardMenu(menu);
+  });
+  article.appendChild(menu);
+  return article;
+}
+
+function renderBoardColumnsDom(built) {
+  const root = els.boardColumns;
+  if (!root) return;
+  root.replaceChildren();
+  if (!state.board.loaded) {
+    root.classList.add('is-empty');
+    root.appendChild(
+      makeStateBlock({ kind: 'loading', iconName: 'board', title: 'Loading board…', text: 'Reading sessions…' }),
+    );
+    return;
+  }
+  if (state.board.error && !state.board.cards.length) {
+    root.classList.add('is-empty');
+    root.appendChild(
+      makeStateBlock({
+        kind: 'error',
+        iconName: 'alert-triangle',
+        title: 'Could not load the board',
+        text: state.board.error,
+        action: { label: 'Retry', primary: false, icon: 'refresh', onClick: () => refreshBoard({ force: true }) },
+      }),
+    );
+    return;
+  }
+  if (built.total === 0) {
+    root.classList.add('is-empty');
+    root.appendChild(
+      makeStateBlock({ kind: 'empty', iconName: 'board', title: 'No sessions yet', text: BOARD_COPY.empty }),
+    );
+    return;
+  }
+  if (built.visibleCount === 0) {
+    root.classList.add('is-empty');
+    root.appendChild(
+      makeStateBlock({
+        kind: 'empty',
+        iconName: 'search',
+        title: 'No sessions match',
+        text: BOARD_COPY.emptyFiltered,
+        action: { label: 'Clear search and filters', primary: false, icon: 'x', onClick: clearBoardFilters },
+      }),
+    );
+    return;
+  }
+  root.classList.remove('is-empty');
+  for (const col of built.columns) {
+    const section = make('section', `board-column board-column-${col.key}`);
+    section.dataset.column = col.key;
+    section.setAttribute('aria-labelledby', `board-col-${col.key}`);
+    const head = make('header', 'board-column-head');
+    const heading = make('h3', 'board-column-title', col.label);
+    heading.id = `board-col-${col.key}`;
+    const count = make('span', 'board-column-count', String(col.count));
+    count.setAttribute('aria-label', `${col.count} ${col.count === 1 ? 'session' : 'sessions'}`);
+    head.append(heading, count);
+    section.appendChild(head);
+    const body = make('div', 'board-column-body');
+    if (!col.cards.length) {
+      body.appendChild(make('p', 'board-column-empty', col.emptyText));
+    } else {
+      for (const card of col.cards) body.appendChild(boardCardElement(card));
+    }
+    section.appendChild(body);
+    root.appendChild(section);
+  }
+}
+
+function renderBoard({ rebuild = true } = {}) {
+  syncBoardControls();
+  const built = buildBoardColumns(state.board.cards, {
+    query: state.board.query,
+    projectFilter: state.board.projectFilter,
+    sort: state.board.sort,
+  });
+  if (els.boardActiveCount) {
+    const activeCount = built.columns[0] ? built.columns[0].count : 0;
+    els.boardActiveCount.textContent = `${activeCount} active`;
+  }
+  if (rebuild) renderBoardColumnsDom(built);
+  return built;
+}
+
+function clearBoardFilters() {
+  state.board.query = '';
+  state.board.projectFilter = 'all';
+  saveBoardPrefs(window.localStorage, { projectFilter: state.board.projectFilter, sort: state.board.sort });
+  renderBoard({ rebuild: true });
+}
+
+async function fetchBoardSnapshot() {
+  if (state.board.inFlight) return state.board.inFlight;
+  const task = (async () => {
+    try {
+      const res = await fetch('/api/board');
+      const data = res.ok ? await res.json().catch(() => null) : null;
+      if (!data || !Array.isArray(data.cards)) {
+        state.board.error = BOARD_COPY.failed;
+        if (!state.board.cards.length) renderBoard({ rebuild: true });
+        else setBoardStatus(BOARD_COPY.failed, 'error');
+        return;
+      }
+      state.board.error = null;
+      state.board.loaded = true;
+      const sig = JSON.stringify(data.cards);
+      if (sig !== state.board.signature) {
+        state.board.signature = sig;
+        state.board.cards = data.cards;
+        renderBoard({ rebuild: true });
+      } else {
+        renderBoard({ rebuild: false });
+      }
+    } catch {
+      state.board.error = BOARD_COPY.unreachable;
+      if (!state.board.cards.length) renderBoard({ rebuild: true });
+      else setBoardStatus(BOARD_COPY.unreachable, 'error');
+    } finally {
+      state.board.inFlight = null;
+    }
+  })();
+  state.board.inFlight = task;
+  return task;
+}
+
+async function refreshBoard({ force = false } = {}) {
+  if (force) state.board.signature = '';
+  if (!state.board.loaded) renderBoard({ rebuild: true });
+  await fetchBoardSnapshot();
+}
+
+function tickBoardClocks() {
+  if (state.view !== 'board') return;
+  const now = Date.now();
+  for (const el of document.querySelectorAll('#board-columns [data-live-started-at]')) {
+    const text = formatLiveElapsed(el.dataset.liveStartedAt, now);
+    if (el.textContent !== text) el.textContent = text;
+    el.setAttribute('aria-label', `Running for ${text}`);
+  }
+  for (const el of document.querySelectorAll('#board-columns [data-rel-ts]')) {
+    const text = formatRelativeTime(el.dataset.relTs, now);
+    if (el.textContent !== text) el.textContent = text;
+  }
+}
+
+function startBoardPolling() {
+  if (state.board.pollTimer) return;
+  state.board.pollTimer = setInterval(() => {
+    if (document.hidden || state.view !== 'board') return;
+    fetchBoardSnapshot().catch(() => {});
+  }, 2000);
+  if (!state.board.clockTimer) state.board.clockTimer = setInterval(tickBoardClocks, 1000);
+}
+
+function stopBoardPolling() {
+  if (state.board.pollTimer) {
+    clearInterval(state.board.pollTimer);
+    state.board.pollTimer = null;
+  }
+  if (state.board.clockTimer) {
+    clearInterval(state.board.clockTimer);
+    state.board.clockTimer = null;
+  }
+}
+
 /* ---------- projects & sidebar tree ---------- */
 
 async function loadProjects() {
@@ -1490,6 +2203,8 @@ async function loadProjects() {
 
 function renderProjectTree() {
   els.projectList.replaceChildren();
+  renderSidebarSearchControls();
+  const query = state.sidebarQuery.trim();
   if (!state.projects.length) {
     const empty = document.createElement('li');
     empty.className = 'tree-empty-projects';
@@ -1504,12 +2219,23 @@ function renderProjectTree() {
     updateProjectEmptyState();
     return;
   }
+  let visibleProjects = 0;
   for (const project of state.projects) {
+    const allSessions = state.sessionsByProject[project.id] ?? [];
+    // Closed sessions are hidden from the sidebar tree by default (D6); they
+    // live in the board's Closed column and remain reopenable.
+    const openSessions = allSessions.filter((s) => !s.closedAt);
+    const projectHit = query ? sidebarProjectMatches(project, query) : false;
+    let sessions = openSessions;
+    if (query && !projectHit) {
+      sessions = openSessions.filter((s) => sidebarSessionMatches(s, project, query));
+      if (!sessions.length) continue;
+    }
+    visibleProjects += 1;
     const li = document.createElement('li');
     li.className = 'tree-project';
 
-    const expanded = state.expanded instanceof Set && state.expanded.has(project.id);
-    const sessions = state.sessionsByProject[project.id] ?? [];
+    const expanded = query ? true : state.expanded instanceof Set && state.expanded.has(project.id);
     const runningCount = sessions.filter((s) => s.running || s.lastStatus === 'running').length;
 
     const row = make('div', 'tree-project-row');
@@ -1521,6 +2247,7 @@ function renderProjectTree() {
     toggle.title = expanded ? 'Collapse session list' : 'Expand session list';
     toggle.addEventListener('click', (e) => {
       e.stopPropagation();
+      if (query) return; // auto-expanded while filtering; clearing restores persisted state
       toggleProjectExpanded(project.id);
     });
 
@@ -1570,7 +2297,9 @@ function renderProjectTree() {
         const btn = make('button', 'tree-session');
         btn.type = 'button';
         btn.dataset.sessionId = session.id;
-        if (state.selectedSessionId === session.id && state.view === 'session') btn.classList.add('active');
+        if (state.selectedSessionId === session.id && (state.view === 'session' || state.view === 'board')) {
+          btn.classList.add('active');
+        }
         const running = Boolean(session.running);
         const tone = statusTone(running ? 'running' : session.lastStatus);
         const dot = make('span', `status-dot ${tone}`);
@@ -1596,6 +2325,15 @@ function renderProjectTree() {
     }
     li.appendChild(sub);
     els.projectList.appendChild(li);
+  }
+  if (query && visibleProjects === 0) {
+    const empty = make('li', 'tree-search-empty');
+    empty.appendChild(make('p', 'tree-search-empty-text', 'No projects or sessions match.'));
+    const clear = make('button', 'ghost sm tree-search-clear', 'Clear filter');
+    clear.type = 'button';
+    clear.addEventListener('click', () => clearSidebarSearch({ focus: true }));
+    empty.appendChild(clear);
+    els.projectList.appendChild(empty);
   }
   updateProjectEmptyState();
 }
@@ -6024,6 +6762,7 @@ async function openSession(sessionId, { liveRunId = null } = {}) {
   state.followBottom = true;
   loadExpandedTurns(sessionId);
   setView('session');
+  renderProjectTree();
   try {
     history.replaceState(null, '', `#session/${sessionId}`);
   } catch {
@@ -6701,7 +7440,9 @@ function rpMaxInlineWidth() {
   const viewport = (typeof window !== 'undefined' && window.innerWidth) || document.documentElement?.clientWidth || 1280;
   const sidebar = document.querySelector('.sidebar');
   const sidebarW = sidebar && typeof sidebar.getBoundingClientRect === 'function' ? sidebar.getBoundingClientRect().width : 0;
-  const container = Math.max(0, viewport - sidebarW);
+  const rail = document.querySelector('.rail');
+  const railW = rail && typeof rail.getBoundingClientRect === 'function' ? rail.getBoundingClientRect().width : 0;
+  const container = Math.max(0, viewport - sidebarW - railW);
   return Math.max(PANEL_MIN_WIDTH, Math.min(PANEL_MAX_WIDTH, container - 360));
 }
 
@@ -7997,8 +8738,123 @@ function wire() {
     if (els.addProjectDialog?.open) trapDialogFocus(els.addProjectDialog, event);
     else if (els.settingsDialog?.open) trapDialogFocus(els.settingsDialog, event);
     else if (els.transcriptDialog?.open) trapDialogFocus(els.transcriptDialog, event);
+    else if (els.boardConfirmDialog?.open) trapDialogFocus(els.boardConfirmDialog, event);
   });
   els.unassignedBtn.addEventListener('click', showUnassigned);
+
+  /* ---------- rail, sidebar collapse/search and board (issue #8 slice 3) ---------- */
+  if (els.railBrand) els.railBrand.addEventListener('click', () => showSessionsView());
+  if (els.railSessions) els.railSessions.addEventListener('click', () => showSessionsView());
+  if (els.railBoard) els.railBoard.addEventListener('click', () => enterBoardView());
+  if (els.railRunning) els.railRunning.addEventListener('click', () => jumpToRunningSection());
+  if (els.sidebarToggle) els.sidebarToggle.addEventListener('click', () => applySidebarCollapsed(!state.sidebarCollapsed));
+  if (els.sidebarSearch) {
+    els.sidebarSearch.addEventListener('input', () => setSidebarQuery(els.sidebarSearch.value));
+    els.sidebarSearch.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape') return;
+      if (els.sidebarSearch.value !== '') {
+        event.preventDefault();
+        event.stopPropagation();
+        clearSidebarSearch({ focus: true });
+      }
+    });
+  }
+  if (els.sidebarSearchClear) els.sidebarSearchClear.addEventListener('click', () => clearSidebarSearch({ focus: true }));
+  if (els.boardSearch) {
+    els.boardSearch.addEventListener('input', () => {
+      state.board.query = els.boardSearch.value;
+      if (els.boardSearchClear) els.boardSearchClear.hidden = state.board.query.length === 0;
+      renderBoard({ rebuild: true });
+    });
+    els.boardSearch.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape') return;
+      if (els.boardSearch.value !== '') {
+        event.preventDefault();
+        event.stopPropagation();
+        state.board.query = '';
+        renderBoard({ rebuild: true });
+        try {
+          els.boardSearch.focus();
+        } catch {
+          /* ignore */
+        }
+      }
+    });
+  }
+  if (els.boardSearchClear) {
+    els.boardSearchClear.addEventListener('click', () => {
+      state.board.query = '';
+      renderBoard({ rebuild: true });
+      try {
+        els.boardSearch?.focus();
+      } catch {
+        /* ignore */
+      }
+    });
+  }
+  if (els.boardProjectFilter) {
+    els.boardProjectFilter.addEventListener('change', () => {
+      state.board.projectFilter = els.boardProjectFilter.value || 'all';
+      saveBoardPrefs(window.localStorage, { projectFilter: state.board.projectFilter, sort: state.board.sort });
+      renderBoard({ rebuild: true });
+    });
+  }
+  if (els.boardSort) {
+    els.boardSort.addEventListener('change', () => {
+      state.board.sort = els.boardSort.value === 'title' ? 'title' : 'activity';
+      saveBoardPrefs(window.localStorage, { projectFilter: state.board.projectFilter, sort: state.board.sort });
+      renderBoard({ rebuild: true });
+    });
+  }
+  if (els.boardColumns) {
+    els.boardColumns.addEventListener('scroll', () => {
+      for (const menu of document.querySelectorAll('details.board-card-menu[open]')) menu.open = false;
+    }, true);
+    els.boardColumns.addEventListener('click', (event) => {
+      const target = event.target instanceof Element ? event.target : null;
+      if (!target) return;
+      const actionBtn = target.closest('[data-board-action]');
+      if (actionBtn) {
+        event.preventDefault();
+        event.stopPropagation();
+        const menu = actionBtn.closest('details.menu');
+        if (menu) menu.open = false;
+        const cardEl = actionBtn.closest('.board-card');
+        if (cardEl) onBoardCardAction(actionBtn.dataset.boardAction, cardEl.dataset.sessionId);
+        return;
+      }
+      const openBtn = target.closest('.board-card-open');
+      if (openBtn) {
+        const cardEl = openBtn.closest('.board-card');
+        if (cardEl) openBoardCard(cardEl.dataset.sessionId);
+      }
+    });
+  }
+  if (els.boardConfirmDialog) {
+    els.boardConfirmDialog.addEventListener('click', (event) => {
+      if (event.target === els.boardConfirmDialog) closeBoardConfirm();
+    });
+    els.boardConfirmDialog.addEventListener('close', () => {
+      state.board.pendingAction = null;
+    });
+    els.boardConfirmDialog.addEventListener('cancel', () => {
+      state.board.pendingAction = null;
+    });
+  }
+  if (els.boardConfirmCancel) els.boardConfirmCancel.addEventListener('click', () => closeBoardConfirm());
+  if (els.boardConfirmClose) els.boardConfirmClose.addEventListener('click', () => closeBoardConfirm());
+  if (els.boardConfirmOk) {
+    els.boardConfirmOk.addEventListener('click', () => {
+      const pending = state.board.pendingAction;
+      closeBoardConfirm();
+      if (pending) runBoardAction(pending);
+    });
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) return;
+    if (state.view === 'board') fetchBoardSnapshot().catch(() => {});
+    fetchActiveRuns().catch(() => {});
+  });
 
   if (els.settingsBtn) els.settingsBtn.addEventListener('click', () => openSettingsDialog(els.settingsBtn));
   if (els.settingsClose) els.settingsClose.addEventListener('click', closeSettingsDialog);
@@ -8419,6 +9275,26 @@ function wire() {
   document.addEventListener('keydown', (event) => {
     if (event.defaultPrevented) return;
     const key = String(event.key || '').toLowerCase();
+    if (key === '/' && !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey) {
+      if (els.addProjectDialog?.open || els.settingsDialog?.open || els.transcriptDialog?.open || els.boardConfirmDialog?.open) return;
+      if (rpIsEditableTarget(event.target)) return;
+      event.preventDefault();
+      if (state.view === 'board') {
+        try {
+          els.boardSearch?.focus();
+        } catch {
+          /* ignore */
+        }
+      } else {
+        expandSidebar();
+        try {
+          els.sidebarSearch?.focus();
+        } catch {
+          /* ignore */
+        }
+      }
+      return;
+    }
     if ((event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey && key === 'b') {
       if (state.view !== 'session' || !state.currentSession) return;
       if (rpIsEditableTarget(event.target)) return;
@@ -8509,6 +9385,11 @@ async function init() {
   wire();
   wireThemeMedia();
   wireRunningListKeyboard();
+  const boardPrefs = loadBoardPrefs(window.localStorage);
+  state.board.projectFilter = boardPrefs.projectFilter;
+  state.board.sort = boardPrefs.sort;
+  applySidebarCollapsed(loadSidebarCollapsed(window.localStorage), { persist: false });
+  updateRailState();
   // Light boot skeleton in the sidebar while projects/sessions load.
   if (els.projectList) {
     for (let i = 0; i < 5; i += 1) {
@@ -8524,6 +9405,12 @@ async function init() {
   startSidebarPolling();
 
   const hash = location.hash.replace(/^#/, '');
+  if (hash === 'board') {
+    state.workspaceView = readSavedSession() ? 'session' : 'project';
+    if (readSavedSession() && !state.selectedSessionId) state.selectedSessionId = readSavedSession();
+    enterBoardView();
+    return;
+  }
   if (hash.startsWith('session/')) {
     const sessionId = decodeURIComponent(hash.slice('session/'.length));
     if (/^ses_[A-Za-z0-9_-]+$/.test(sessionId)) {
@@ -8540,6 +9427,16 @@ async function init() {
     return;
   }
   const savedSession = readSavedSession();
+  if (loadUiView(window.localStorage) === 'board') {
+    if (savedSession && /^ses_[A-Za-z0-9_-]+$/.test(savedSession)) {
+      state.selectedSessionId = savedSession;
+      state.workspaceView = 'session';
+    } else {
+      state.workspaceView = 'project';
+    }
+    enterBoardView();
+    return;
+  }
   if (savedSession && /^ses_[A-Za-z0-9_-]+$/.test(savedSession)) {
     const data = await getJson(`/api/sessions/${encodeURIComponent(savedSession)}`);
     if (data && data.id === savedSession) {

@@ -558,16 +558,21 @@ test('visibility slice 1: sidebar Running section contract (HTML/CSS/JS/docs, En
   for (const id of ['running-section', 'running-heading', 'running-count', 'running-list']) {
     assert.ok(html.includes(`id="${id}"`), `index.html should contain id="${id}"`);
   }
-  const brandPos = html.indexOf('class="brand"');
+  // Slice 3 moved the brand into the 48px rail and added the sidebar search
+  // above Running; the Running section still sits above the project tree.
+  const railPos = html.indexOf('<nav class="rail"');
+  const brandPos = html.indexOf('id="rail-brand"');
+  const sidebarPos = html.indexOf('<aside class="sidebar"');
+  const searchPos = html.indexOf('id="sidebar-search"');
   const runningPos = html.indexOf('id="running-section"');
   const projectsPos = html.indexOf('id="project-list"');
-  assert.ok(brandPos > 0 && runningPos > brandPos, 'Running section sits below the brand row');
+  assert.ok(railPos > 0 && brandPos > railPos && sidebarPos > brandPos, 'brand lives in the leftmost rail');
+  assert.ok(searchPos > sidebarPos && runningPos > searchPos, 'Running section sits below the sidebar search');
   assert.ok(runningPos < projectsPos, 'Running section sits above the project tree');
   const runningTag = html.slice(html.lastIndexOf('<section', runningPos), html.indexOf('>', runningPos) + 1);
   assert.ok(/\bhidden\b/.test(runningTag), 'Running section starts hidden when no run is active');
   assert.ok(html.includes('>Running</h2>'), 'English header label "Running"');
   assert.ok(/id="running-heading"[^>]*>Running/.test(html), 'Running heading id is wired');
-  assert.ok(!/rail/.test(html.slice(html.indexOf('<aside'), html.indexOf('</aside>'))), 'no left icon rail added in slice 1');
 
   // 2) JS: SSE snapshot + 2s polling fallback, render, click-to-open, live elapsed, keyboard, hide on empty.
   for (const fn of [

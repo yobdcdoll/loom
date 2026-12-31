@@ -1,0 +1,267 @@
+{
+  "generatedAt": "2026-12-31T08:41:58.362Z",
+  "columns": [
+    "active",
+    "idle",
+    "done",
+    "closed"
+  ],
+  "cards": [
+    {
+      "sessionId": "ses_20261231084158_6eaf618a",
+      "projectId": "prj_1798706518294_309a4aee",
+      "projectName": "Loom Demo",
+      "title": "Run the full test suite and report findings",
+      "agentId": "claude-code",
+      "agentDisplayName": "Claude Code",
+      "model": "claude-opus-5-5",
+      "permission": "default",
+      "state": "active",
+      "statusBadge": "running",
+      "lastRunId": "run_20261231084158_0f55fe84",
+      "lastRunStatus": "running",
+      "errorCode": null,
+      "lastActivity": {
+        "ts": "2026-12-31T08:41:58.335Z",
+        "summary": "Running command…"
+      },
+      "startedAt": "2026-12-31T08:41:58.333Z",
+      "updatedAt": "2026-12-31T08:41:58.322Z",
+      "createdAt": "2026-12-31T08:41:58.320Z",
+      "turnCount": 1,
+      "closedAt": null,
+      "cumulativeTokens": null,
+      "elapsedMs": 0,
+      "active": {
+        "runId": "run_20261231084158_0f55fe84",
+        "startedAt": "2026-12-31T08:41:58.333Z",
+        "currentActivity": {
+          "summary": "Running command…",
+          "ts": "2026-12-31T08:41:58.335Z"
+        },
+        "lastRequestContextTokens": 42200
+      }
+    },
+    {
+      "sessionId": "ses_20261231120000_fix001",
+      "projectId": "prj_1798706518294_309a4aee",
+      "projectName": "Loom Demo",
+      "title": "Fix slugify edge cases",
+      "agentId": "claude-code",
+      "agentDisplayName": "Claude Code",
+      "model": "claude-opus-5-5",
+      "permission": "default",
+      "state": "done",
+      "statusBadge": "succeeded",
+      "lastRunId": "run_20261231120001_fix0001",
+      "lastRunStatus": "succeeded",
+      "errorCode": null,
+      "lastActivity": {
+        "ts": "2026-12-31T08:39:58.291Z"
+      },
+      "startedAt": "2026-12-31T08:38:46.291Z",
+      "updatedAt": "2026-12-31T08:39:58.291Z",
+      "createdAt": "2026-12-31T08:31:58.291Z",
+      "turnCount": 1,
+      "closedAt": null,
+      "cumulativeTokens": {
+        "input": 90000,
+        "output": 8400,
+        "total": 128400
+      },
+      "elapsedMs": 72000
+    },
+    {
+      "sessionId": "ses_20261231120000_idle01",
+      "projectId": "prj_1798706518294_309a4aee",
+      "projectName": "Loom Demo",
+      "title": "Write onboarding guide",
+      "agentId": "claude-code",
+      "agentDisplayName": "Claude Code",
+      "model": null,
+      "permission": "default",
+      "state": "idle",
+      "statusBadge": "never_run",
+      "lastRunId": null,
+      "lastRunStatus": null,
+      "errorCode": null,
+      "lastActivity": {
+        "ts": "2026-12-31T08:36:58.291Z"
+      },
+      "startedAt": "2026-12-31T08:35:58.291Z",
+      "updatedAt": "2026-12-31T08:36:58.291Z",
+      "createdAt": "2026-12-31T08:35:58.291Z",
+      "turnCount": 0,
+      "closedAt": null,
+      "cumulativeTokens": null,
+      "elapsedMs": 0
+    },
+    {
+      "sessionId": "ses_20261231120000_chkl01",
+      "projectId": "prj_1798706518295_5eb6b418",
+      "projectName": "Garden App",
+      "title": "Draft launch checklist",
+      "agentId": "claude-code",
+      "agentDisplayName": "Claude Code",
+      "model": null,
+      "permission": "default",
+      "state": "closed",
+      "statusBadge": "never_run",
+      "lastRunId": null,
+      "lastRunStatus": null,
+      "errorCode": null,
+      "lastActivity": {
+        "ts": "2026-12-31T08:21:58.291Z"
+      },
+      "startedAt": "2026-12-31T08:15:58.291Z",
+      "updatedAt": "2026-12-31T08:16:58.291Z",
+      "createdAt": "2026-12-31T08:15:58.291Z",
+      "turnCount": 0,
+      "closedAt": "2026-12-31T08:21:58.291Z",
+      "cumulativeTokens": null,
+      "elapsedMs": 0
+    },
+    {
+      "sessionId": "ses_20261231120000_codex1",
+      "projectId": "prj_1798706518295_5eb6b418",
+      "projectName": "Garden App",
+      "title": "Codex: tighten CLI flags",
+      "agentId": "codex",
+      "agentDisplayName": "Codex",
+      "model": "gpt-5-codex",
+      "permission": "default",
+      "state": "done",
+      "statusBadge": "succeeded",
+      "lastRunId": "run_20261231120001_codex01",
+      "lastRunStatus": "succeeded",
+      "errorCode": null,
+      "lastActivity": {
+        "ts": "2026-12-31T08:11:58.291Z"
+      },
+      "startedAt": "2026-12-31T08:11:40.291Z",
+      "updatedAt": "2026-12-31T08:11:58.291Z",
+      "createdAt": "2026-12-31T08:10:58.291Z",
+      "turnCount": 1,
+      "closedAt": null,
+      "cumulativeTokens": {
+        "input": 40000,
+        "output": 10000,
+        "total": 50000
+      },
+      "elapsedMs": 18000
+    },
+    {
+      "sessionId": "ses_20261231120000_arch01",
+      "projectId": "prj_1798706518294_309a4aee",
+      "projectName": "Loom Demo",
+      "title": "Archive old release notes",
+      "agentId": "claude-code",
+      "agentDisplayName": "Claude Code",
+      "model": "claude-sonnet-5-6",
+      "permission": "default",
+      "state": "closed",
+      "statusBadge": "succeeded",
+      "lastRunId": "run_20261231120001_arch01",
+      "lastRunStatus": "succeeded",
+      "errorCode": null,
+      "lastActivity": {
+        "ts": "2026-12-31T08:31:58.291Z"
+      },
+      "startedAt": "2026-12-31T08:01:49.291Z",
+      "updatedAt": "2026-12-31T08:01:58.291Z",
+      "createdAt": "2026-12-31T08:00:58.291Z",
+      "turnCount": 1,
+      "closedAt": "2026-12-31T08:31:58.291Z",
+      "cumulativeTokens": {
+        "input": 12000,
+        "output": 2000,
+        "total": 19000
+      },
+      "elapsedMs": 9000
+    },
+    {
+      "sessionId": "ses_20261231120000_prune1",
+      "projectId": "prj_1798706518295_5eb6b418",
+      "projectName": "Garden App",
+      "title": "Add nightly pruning job",
+      "agentId": "codex",
+      "agentDisplayName": "Codex",
+      "model": "gpt-5-codex",
+      "permission": "default",
+      "state": "done",
+      "statusBadge": "failed",
+      "lastRunId": "run_20261231120001_prune01",
+      "lastRunStatus": "failed",
+      "errorCode": "AGENT_ERROR",
+      "lastActivity": {
+        "ts": "2026-12-31T07:41:58.291Z"
+      },
+      "startedAt": "2026-12-31T07:41:46.291Z",
+      "updatedAt": "2026-12-31T07:41:58.291Z",
+      "createdAt": "2026-12-31T07:40:58.291Z",
+      "turnCount": 1,
+      "closedAt": null,
+      "cumulativeTokens": null,
+      "elapsedMs": 12000
+    },
+    {
+      "sessionId": "ses_20261231120000_refac1",
+      "projectId": "prj_1798706518294_309a4aee",
+      "projectName": "Loom Demo",
+      "title": "Refactor build pipeline",
+      "agentId": "claude-code",
+      "agentDisplayName": "Claude Code",
+      "model": null,
+      "permission": "default",
+      "state": "done",
+      "statusBadge": "cancelled",
+      "lastRunId": "run_20261231120001_refac01",
+      "lastRunStatus": "cancelled",
+      "errorCode": null,
+      "lastActivity": {
+        "ts": "2026-12-31T06:41:58.291Z"
+      },
+      "startedAt": "2026-12-31T06:41:16.291Z",
+      "updatedAt": "2026-12-31T06:41:58.291Z",
+      "createdAt": "2026-12-31T06:40:58.291Z",
+      "turnCount": 1,
+      "closedAt": null,
+      "cumulativeTokens": null,
+      "elapsedMs": 42000
+    },
+    {
+      "sessionId": "ses_20261231120000_migr01",
+      "projectId": "prj_1798706518294_309a4aee",
+      "projectName": "Loom Demo",
+      "title": "Try migrating the fixtures",
+      "agentId": "claude-code",
+      "agentDisplayName": "Claude Code",
+      "model": null,
+      "permission": "default",
+      "state": "done",
+      "statusBadge": "incomplete",
+      "lastRunId": "run_20261231120001_migr01",
+      "lastRunStatus": "incomplete",
+      "errorCode": null,
+      "lastActivity": {
+        "ts": "2026-12-31T05:41:58.291Z"
+      },
+      "startedAt": "2026-12-31T05:41:58.291Z",
+      "updatedAt": "2026-12-31T05:41:58.291Z",
+      "createdAt": "2026-12-31T05:40:58.291Z",
+      "turnCount": 1,
+      "closedAt": null,
+      "cumulativeTokens": null,
+      "elapsedMs": 0
+    }
+  ],
+  "counts": {
+    "active": 1,
+    "idle": 1,
+    "done": 5,
+    "closed": 2
+  },
+  "total": 9,
+  "limit": 500,
+  "truncated": false
+}

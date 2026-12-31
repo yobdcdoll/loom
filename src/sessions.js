@@ -5,9 +5,16 @@
  * Storage: `<dataDir>/sessions.json`
  *   { "version": 1, "sessions": [
  *       { id: "ses_<ts>_<rand>", projectId, title, agent: "claude-code",
- *         permission, claudeSessionId, createdAt, updatedAt, turnCount,
- *         lastStatus, runs: [runId...] }
+ *         permission, model, claudeSessionId, closedAt: null, createdAt,
+ *         updatedAt, turnCount, lastStatus, runs: [runId...] }
  *   ] }
+ *
+ * `closedAt` (issue #8 slice 3, D6) is an OPTIONAL additive field: an ISO
+ * timestamp string when the user explicitly closed the session, null/absent
+ * otherwise. Old stores without the field load as closedAt: null. There is no
+ * `archived` duplicate. Group-level and session-level unknown keys are
+ * preserved round-trip (read → write) so later slices (#9) can add fields
+ * without this store dropping them.
  *
  * Contract (same spirit as projects.js):
  * - All functions are SYNCHRONOUS (fs sync) and read the file fresh on every
@@ -38,6 +45,21 @@ const DEFAULT_AGENT = 'claude-code';
 const DEFAULT_PERMISSION = 'default';
 const MAX_MODEL_LENGTH = 100;
 const KNOWN_STATUSES = new Set(['queued', 'running', 'succeeded', 'failed', 'cancelled', 'incomplete', 'missing']);
+const SESSION_KNOWN_KEYS = new Set([
+  'id',
+  'projectId',
+  'title',
+  'agent',
+  'permission',
+  'model',
+  'claudeSessionId',
+  'closedAt',
+  'createdAt',
+  'updatedAt',
+  'turnCount',
+  'lastStatus',
+  'runs',
+]);
 
 export class SessionStoreError extends Error {
   constructor(code, message, extra = {}) {
@@ -197,7 +219,21 @@ function validateSession(entry, file) {
     }
     model = entry.model.trim();
   }
+  let closedAt = null;
+  if (entry.closedAt !== undefined && entry.closedAt !== null) {
+    if (typeof entry.closedAt !== 'string' || entry.closedAt.trim() === '' || Number.isNaN(Date.parse(entry.closedAt))) {
+      throw corrupt(`Invalid session entry in ${file}: invalid closedAt for ${id}`);
+    }
+    closedAt = entry.closedAt;
+  }
+  // Preserve unknown keys on the session object so forward-compatible fields
+  // (#9 bots, etc.) survive read-modify-write cycles.
+  const extra = {};
+  for (const [key, value] of Object.entries(entry)) {
+    if (!SESSION_KNOWN_KEYS.has(key)) extra[key] = value;
+  }
   return {
+    ...extra,
     id,
     projectId,
     title,
@@ -205,6 +241,7 @@ function validateSession(entry, file) {
     permission,
     model,
     claudeSessionId: claudeSessionId === '' ? null : claudeSessionId,
+    closedAt,
     createdAt,
     updatedAt,
     turnCount: runs.length,
@@ -247,7 +284,8 @@ function readStore(dataDir, { forWrite = false } = {}) {
     seen.add(session.id);
     return session;
   });
-  return { version: SESSIONS_STORE_VERSION, sessions };
+  // Keep unknown top-level keys (future store metadata) intact on rewrite.
+  return { ...parsed, version: SESSIONS_STORE_VERSION, sessions };
 }
 
 function writeStore(dataDir, store) {
@@ -363,6 +401,7 @@ export function createSession(dataDir, input = {}) {
       permission: permission.trim(),
       model: cleanModel,
       claudeSessionId: claudeSessionId === null ? null : claudeSessionId.trim(),
+      closedAt: null,
       createdAt: stamp,
       updatedAt: stamp,
       turnCount: 0,
@@ -422,6 +461,51 @@ export function updateSession(dataDir, id, input = {}) {
 
 export function renameSession(dataDir, id, title) {
   return updateSession(dataDir, id, { title });
+}
+
+/**
+ * Explicitly close a session (issue #8 slice 3, D6). Sets `closedAt` to an ISO
+ * timestamp unless the session is already closed (idempotent: keeps the first
+ * `closedAt`). `updatedAt` is left untouched so closing does not rewrite the
+ * session's last activity; the close timestamp lives in `closedAt`.
+ */
+export function closeSession(dataDir, id, input = {}) {
+  assertDataDir(dataDir);
+  if (typeof id !== 'string' || id === '') throw new TypeError('session id must be a non-empty string');
+  if (input !== null && input !== undefined && (typeof input !== 'object' || Array.isArray(input))) {
+    throw new TypeError('closeSession requires an options object');
+  }
+  const now = input?.now;
+  return withStoreLock(dataDir, () => {
+    const store = readStore(dataDir, { forWrite: true });
+    const session = store.sessions.find((s) => s.id === id);
+    if (!session) throw makeError('SESSION_NOT_FOUND', `session not found: ${id}`, { sessionId: id });
+    if (typeof session.closedAt !== 'string' || session.closedAt === '') {
+      session.closedAt = nowIso(now);
+      writeStore(dataDir, store);
+    }
+    return cloneSession(session);
+  });
+}
+
+/**
+ * Reopen a closed session: clears `closedAt` back to null (idempotent). The
+ * derived column after reopening is `Done` when the session has finished
+ * turns (keeping the last outcome badge) and `Idle` when it never ran.
+ */
+export function reopenSession(dataDir, id) {
+  assertDataDir(dataDir);
+  if (typeof id !== 'string' || id === '') throw new TypeError('session id must be a non-empty string');
+  return withStoreLock(dataDir, () => {
+    const store = readStore(dataDir, { forWrite: true });
+    const session = store.sessions.find((s) => s.id === id);
+    if (!session) throw makeError('SESSION_NOT_FOUND', `session not found: ${id}`, { sessionId: id });
+    if (session.closedAt !== null) {
+      session.closedAt = null;
+      writeStore(dataDir, store);
+    }
+    return cloneSession(session);
+  });
 }
 
 /**
