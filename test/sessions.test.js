@@ -11,11 +11,35 @@ import {
   renameSession,
   appendSessionRun,
   updateSessionRun,
+  withStoreLock,
   newSessionId,
   SessionStoreError,
   SESSIONS_FILE_NAME,
 } from '../src/sessions.js';
 import { makeTempDir } from './_helpers.js';
+
+/*
+ * Windows lock behaviour (issue #29): the sessions store serializes writers
+ * with an exclusive `sessions.json.lock` file. On Windows an `openSync('wx')`
+ * can fail with EPERM/EACCES/EBUSY instead of EEXIST while the lock file is in
+ * the delete-pending state (unlinked while another handle still has it open)
+ * or briefly held by antivirus. Deleting a file with an open handle also fails
+ * with EPERM/EBUSY. `withStoreLock` therefore retries those contention codes
+ * with bounded backoff until its timeout, closes its own fd before unlinking,
+ * and only removes a lock whose owner token matches its own. Holders in tests
+ * must create the lock exclusively ('wx'), close the handle before unlinking,
+ * and use unique temp dirs per test.
+ */
+
+function fsError(code) {
+  const err = new Error(`${code}: simulated`);
+  err.code = code;
+  return err;
+}
+
+function fakeFs(overrides) {
+  return { ...fs, ...overrides };
+}
 
 const SESSIONS_MODULE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'src', 'sessions.js');
 
@@ -214,14 +238,28 @@ test('sessions: stale lock file is recovered; fresh lock makes writer wait', asy
   assert.deepEqual(getSession(dataDir, s.id).runs, ['run_after_stale']);
 
   // Fresh lock held briefly by a child; writer waits for release instead of losing the update.
+  // The holder creates the lock exclusively ('wx'), closes its fd before unlinking
+  // (Windows cannot unlink a file with an open handle: EPERM/EBUSY), then releases
+  // with rmSync retries before taking its own turn in the store.
   const holderSource = `
     import fs from 'node:fs';
     import { appendSessionRun } from ${JSON.stringify(`file://${SESSIONS_MODULE.replace(/\\/g, '/')}`)};
     const lock = ${JSON.stringify(lockFile)};
-    fs.writeFileSync(lock, 'held\\n');
+    const fd = fs.openSync(lock, 'wx');
+    try { fs.writeSync(fd, 'held\\n'); } finally { fs.closeSync(fd); }
     process.stdout.write('locked\\n');
     await new Promise((r) => setTimeout(r, 250));
-    fs.rmSync(lock, { force: true });
+    const rmDeadline = Date.now() + 2000;
+    for (;;) {
+      try {
+        fs.rmSync(lock, { force: true, maxRetries: 5, retryDelay: 10 });
+        break;
+      } catch (err) {
+        if (err && err.code === 'ENOENT') break;
+        if (Date.now() > rmDeadline) throw err;
+        await new Promise((r) => setTimeout(r, 10));
+      }
+    }
     appendSessionRun(${JSON.stringify(dataDir)}, ${JSON.stringify(s.id)}, { runId: 'run_holder' });
     console.log('holder-done');
   `;
@@ -260,6 +298,215 @@ test('sessions: stale lock file is recovered; fresh lock makes writer wait', asy
   assert.ok(waited >= 150, `writer should have waited for the lock (waited ${waited}ms)`);
   const final = getSession(dataDir, s.id);
   assert.deepEqual(new Set(final.runs), new Set(['run_after_stale', 'run_waiter', 'run_holder']));
+});
+
+test('sessions: withStoreLock retries transient Windows open errors (EPERM/EACCES/EBUSY) then succeeds', (t) => {
+  for (const code of ['EPERM', 'EACCES', 'EBUSY']) {
+    const dataDir = makeTempDir(t, 'loom-ses-transient-');
+    const lockFile = path.join(dataDir, 'sessions.json.lock');
+    let failures = 3;
+    let lockOpens = 0;
+    const fsImpl = fakeFs({
+      openSync(target, flags, ...rest) {
+        if (target === lockFile && flags === 'wx') {
+          lockOpens += 1;
+          if (failures > 0) {
+            failures -= 1;
+            throw fsError(code);
+          }
+        }
+        return fs.openSync(target, flags, ...rest);
+      },
+    });
+    const result = withStoreLock(
+      dataDir,
+      () => {
+        assert.ok(fs.existsSync(lockFile), 'lock file exists while held');
+        return 'done';
+      },
+      { fsImpl, timeoutMs: 1000, sleep: () => {}, token: 'transtoken' },
+    );
+    assert.equal(result, 'done', code);
+    assert.equal(lockOpens, 4, `${code} should be retried until success`);
+    assert.ok(!fs.existsSync(lockFile), `${code}: lock released after success`);
+  }
+});
+
+test('sessions: non-contention lock error fails immediately; persistent contention fails at timeout', (t) => {
+  // ENOENT from openSync is not contention: fail at once with WRITE_FAILED.
+  {
+    const dataDir = makeTempDir(t, 'loom-ses-enoent-');
+    let calls = 0;
+    const fsImpl = fakeFs({
+      openSync() {
+        calls += 1;
+        throw fsError('ENOENT');
+      },
+    });
+    assert.throws(
+      () => withStoreLock(dataDir, () => 'unreachable', { fsImpl, timeoutMs: 500, sleep: () => {} }),
+      (err) => err instanceof SessionStoreError && err.code === 'SESSION_STORE_WRITE_FAILED' && /ENOENT/.test(err.message),
+    );
+    assert.equal(calls, 1);
+  }
+  // Persistent EACCES (real permission denial) is retried only until timeout,
+  // then surfaced as WRITE_FAILED with the underlying error.
+  {
+    const dataDir = makeTempDir(t, 'loom-ses-eacces-');
+    let clock = 0;
+    let calls = 0;
+    const fsImpl = fakeFs({
+      openSync() {
+        calls += 1;
+        throw fsError('EACCES');
+      },
+    });
+    const start = Date.now();
+    assert.throws(
+      () =>
+        withStoreLock(dataDir, () => 'unreachable', {
+          fsImpl,
+          timeoutMs: 200,
+          now: () => clock,
+          sleep: (ms) => {
+            clock += ms;
+          },
+        }),
+      (err) => err instanceof SessionStoreError && err.code === 'SESSION_STORE_WRITE_FAILED' && /EACCES/.test(err.message),
+    );
+    assert.ok(calls >= 2 && calls <= 100, `bounded retries, got ${calls}`);
+    assert.ok(Date.now() - start < 1000, 'timeout is driven by the injected clock');
+  }
+  // Persistent EEXIST with a fresh lock times out as SESSION_STORE_LOCKED and
+  // leaves the other owner's lock untouched.
+  {
+    const dataDir = makeTempDir(t, 'loom-ses-eexist-');
+    const lockFile = path.join(dataDir, 'sessions.json.lock');
+    fs.writeFileSync(lockFile, '123 456 othertoken\n');
+    let clock = Date.now();
+    const fsImpl = fakeFs({
+      openSync(target, flags, ...rest) {
+        if (target === lockFile && flags === 'wx') throw fsError('EEXIST');
+        return fs.openSync(target, flags, ...rest);
+      },
+    });
+    assert.throws(
+      () =>
+        withStoreLock(dataDir, () => 'unreachable', {
+          fsImpl,
+          timeoutMs: 200,
+          now: () => clock,
+          sleep: (ms) => {
+            clock += ms;
+          },
+        }),
+      (err) => err instanceof SessionStoreError && err.code === 'SESSION_STORE_LOCKED',
+    );
+    assert.equal(fs.readFileSync(lockFile, 'utf8'), '123 456 othertoken\n');
+  }
+});
+
+test('sessions: stale lock is reaped only after re-confirming it is still stale', (t) => {
+  // A confirmed stale lock (legacy/diagnostic content without an owner token)
+  // is removed and the acquisition succeeds.
+  const dataDir = makeTempDir(t, 'loom-ses-stale-');
+  const lockFile = path.join(dataDir, 'sessions.json.lock');
+  fs.writeFileSync(lockFile, '111 1 oldtoken\n');
+  const old = new Date(Date.now() - 120_000);
+  fs.utimesSync(lockFile, old, old);
+  const result = withStoreLock(
+    dataDir,
+    () => {
+      const raw = fs.readFileSync(lockFile, 'utf8');
+      assert.match(raw, /^\d+ \d+ testtoken\n$/);
+      return 'acquired';
+    },
+    { token: 'testtoken', staleLockMs: 1000 },
+  );
+  assert.equal(result, 'acquired');
+  assert.ok(!fs.existsSync(lockFile));
+
+  // Simulated TOCTOU race: the lock was stale at the first stat, but a fresh
+  // lock replaced it before deletion. The fresh lock must NOT be deleted.
+  const dataDir2 = makeTempDir(t, 'loom-ses-stale-race-');
+  const lockFile2 = path.join(dataDir2, 'sessions.json.lock');
+  fs.writeFileSync(lockFile2, '111 1 oldtoken\n');
+  fs.utimesSync(lockFile2, old, old);
+  let statCalls = 0;
+  let rmCalls = 0;
+  let clock = Date.now();
+  const fsImpl = fakeFs({
+    openSync(target, flags, ...rest) {
+      if (target === lockFile2 && flags === 'wx') throw fsError('EEXIST');
+      return fs.openSync(target, flags, ...rest);
+    },
+    statSync(target, ...rest) {
+      if (target === lockFile2) {
+        statCalls += 1;
+        if (statCalls > 1) {
+          const fresh = fs.statSync(target);
+          return { ...fresh, mtimeMs: Date.now(), size: fresh.size + 1 };
+        }
+      }
+      return fs.statSync(target, ...rest);
+    },
+    rmSync(target, opts) {
+      if (target === lockFile2) {
+        rmCalls += 1;
+        return undefined;
+      }
+      return fs.rmSync(target, opts);
+    },
+  });
+  assert.throws(
+    () =>
+      withStoreLock(dataDir2, () => 'unreachable', {
+        fsImpl,
+        timeoutMs: 100,
+        staleLockMs: 1000,
+        now: () => clock,
+        sleep: (ms) => {
+          clock += ms;
+        },
+      }),
+    (err) => err instanceof SessionStoreError && err.code === 'SESSION_STORE_LOCKED',
+  );
+  assert.equal(rmCalls, 0, 'fresh replacement lock must not be removed');
+  assert.equal(fs.readFileSync(lockFile2, 'utf8'), '111 1 oldtoken\n');
+});
+
+test('sessions: lock release removes only its own lock (owner token) and tolerates unlink errors', (t) => {
+  // If our lock was reaped as stale and re-acquired by another waiter while we
+  // were stalled, the content carries a different owner token: leave it alone.
+  const dataDir = makeTempDir(t, 'loom-ses-owner-');
+  const lockFile = path.join(dataDir, 'sessions.json.lock');
+  const result = withStoreLock(
+    dataDir,
+    () => {
+      fs.writeFileSync(lockFile, '222 2 othertoken\n');
+      return 'ok';
+    },
+    { token: 'ourtoken' },
+  );
+  assert.equal(result, 'ok');
+  assert.equal(fs.readFileSync(lockFile, 'utf8'), '222 2 othertoken\n');
+
+  // Release tolerates transient unlink errors (Windows EPERM) without masking the result.
+  const dataDir2 = makeTempDir(t, 'loom-ses-release-');
+  const lockFile2 = path.join(dataDir2, 'sessions.json.lock');
+  let rmCalls = 0;
+  const fsImpl = fakeFs({
+    rmSync(target, opts) {
+      if (target === lockFile2) {
+        rmCalls += 1;
+        throw fsError(rmCalls === 1 ? 'EPERM' : 'ENOENT');
+      }
+      return fs.rmSync(target, opts);
+    },
+  });
+  const result2 = withStoreLock(dataDir2, () => 'still-ok', { fsImpl, token: 'tok2' });
+  assert.equal(result2, 'still-ok');
+  assert.equal(rmCalls, 1);
 });
 
 test('sessions: newSessionId format and uniqueness', () => {
