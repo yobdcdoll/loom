@@ -1,5 +1,7 @@
 # LOOM 分支与 worktree 工作流（硬性规矩）
 
+> 简短版自动加载规则见仓库根 `AGENTS.md`（`CLAUDE.md` 以 `@AGENTS.md` 自动载入）；本文是完整说明与示例。
+
 来源：老板 2026-12-31 指示——不是直接 merge 到 main，而是先 merge 到 feature 分支；worker 一律独立 worktree。本文是 LOOM 仓库分支流程的唯一权威，违例视为流程缺陷（有 `.githooks/pre-commit` 护栏）。
 
 ## 1. 分支模型（三级）
