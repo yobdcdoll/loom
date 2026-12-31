@@ -17,6 +17,33 @@
  */
 
 import { renderMarkdown } from './markdown.js';
+import {
+  PANEL_MIN_WIDTH,
+  PANEL_MAX_WIDTH,
+  PANEL_DEFAULT_WIDTH,
+  TAB_KINDS,
+  TAB_LABELS,
+  PREVIEW_COPY,
+  clampPanelWidth,
+  defaultPanelState,
+  loadPanelState,
+  savePanelState,
+  ensureTab,
+  activateTab,
+  closeTab,
+  missingTabKinds,
+  selectPreviewFile,
+  modeForViewport,
+  previewKindForPath,
+  diffStatusLabel,
+  diffStatusTone,
+  buildDiffRows,
+  buildLineRows,
+  markdownForPreview,
+  resolveRelativeHref,
+  normalizeRelativePath,
+  isMarkdownPath,
+} from './right-panel-model.js';
 
 /* ---------- element lookup ---------- */
 
@@ -301,6 +328,16 @@ const els = {
   sessionStopBtn: $('session-stop-btn'),
   sessionTurns: $('session-turns'),
   sessionTurnsEmpty: $('session-turns-empty'),
+  sessionPanelToggle: $('session-panel-toggle'),
+  rightPanel: $('right-panel'),
+  rightPanelScrim: $('right-panel-scrim'),
+  rpResize: $('right-panel-resize'),
+  rpTitle: $('rp-title'),
+  rpAddMenu: $('rp-add-menu'),
+  rpAddMenuPanel: $('rp-add-menu-panel'),
+  rpCloseBtn: $('rp-close-btn'),
+  rightPanelTabs: $('right-panel-tabs'),
+  rightPanelBody: $('right-panel-body'),
   sessionComposer: $('session-composer'),
   turnForm: $('turn-form'),
   turnGoal: $('turn-goal'),
@@ -538,6 +575,28 @@ const state = {
   // transcript export dialog (issue #8 slice 2)
   transcriptTrigger: null,
   transcriptDownloading: false,
+
+  // right tool panel (issue #8 slice 4)
+  rightPanel: {
+    sessionId: null,
+    open: false,
+    width: PANEL_DEFAULT_WIDTH,
+    tabs: defaultPanelState().tabs,
+    activeId: 'files',
+    selectedFile: null,
+    mdSource: false,
+    wrapLines: false,
+    filesFilter: '',
+    diffScope: { scope: 'session', runId: null },
+    mode: 'inline',
+    resize: null,
+    files: new Map(), // sessionId -> { status, files, truncated, limit, error, statusCode }
+    changes: new Map(), // `${sessionId}:${scope}:${runId}` -> { status, data, error, statusCode, promise }
+    fileViews: new Map(), // `${sessionId}:${path}` -> { status, kind, path, data, error, statusCode }
+    transcript: new Map(), // sessionId -> { status, html, error, statusCode }
+    diffOpen: new Set(), // open diff file paths in the panel
+    diffRawOpen: new Set(), // file paths showing raw patch
+  },
 };
 
 /* ---------- small helpers ---------- */
@@ -837,6 +896,7 @@ function setView(name) {
   for (const [key, node] of Object.entries(VIEW_ELEMENTS)) {
     node.hidden = key !== name;
   }
+  rpApplyLayout();
   try {
     if (els.main) els.main.scrollTop = 0;
     window.scrollTo(0, 0);
@@ -3024,7 +3084,7 @@ function makeIconCopyButton(getText, title = 'Copy path') {
  * Shared by the standalone run view and per-turn session boxes.
  * Returns aggregate { files, added, removed } for summary headers.
  */
-function renderDiffFilesInto({ listEl, titleEl, noteEl, summary, patchText }) {
+function renderDiffFilesInto({ listEl, titleEl, noteEl, summary, patchText, onOpenFile = null }) {
   const wc = summary?.workspaceChanged;
   const files = Array.isArray(wc?.files) ? wc.files : [];
   const text = typeof patchText === 'string' ? patchText : null;
@@ -3066,8 +3126,19 @@ function renderDiffFilesInto({ listEl, titleEl, noteEl, summary, patchText }) {
       const iconWrap = make('span', 'diff-file-icon', '');
       iconWrap.appendChild(icon('file'));
       head.appendChild(iconWrap);
-      const pathEl = make('span', 'diff-path mono', file.path || '');
-      pathEl.title = file.path || '';
+      const canOpen = typeof onOpenFile === 'function' && typeof file.path === 'string' && file.path !== '';
+      const pathEl = canOpen
+        ? make('button', 'diff-path mono file-link', file.path || '')
+        : make('span', 'diff-path mono', file.path || '');
+      pathEl.title = canOpen ? `${file.path || ''} — open in right panel` : file.path || '';
+      if (canOpen) {
+        pathEl.type = 'button';
+        pathEl.addEventListener('click', (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          onOpenFile(file.path);
+        });
+      }
       head.appendChild(pathEl);
       const copyBtn = makeIconCopyButton(() => file.path || '');
       if (isManifest) {
@@ -5341,15 +5412,27 @@ function buildStepContent(view, step, tag = 'div') {
     const node = make(tag, `tl-item ${failed ? 'warn' : 'info'}`);
     const content = make('div', 'tl-content');
     const line = make('div', 'tl-line');
-    let label;
+    const labelParts = [];
     if (step.type === 'tool_result') {
-      label = `Tool result · ${step.name || 'tool'} (${step.ok === false ? 'error' : 'returned'})`;
+      labelParts.push(make('span', 'tl-text', `Tool result · ${step.name || 'tool'} (${step.ok === false ? 'error' : 'returned'})`));
     } else if (isEdit) {
-      label = `Edited file: ${step.path || step.summary || '(unknown path)'}`;
+      const pathText = step.path || step.summary || '(unknown path)';
+      labelParts.push(make('span', 'tl-text', 'Edited file: '));
+      if (step.path) labelParts.push(makeFileLinkButton(step.path));
+      else labelParts.push(make('span', 'tl-text', pathText));
     } else {
-      label = `Using tool ${step.name || 'tool'}${step.inputSummary ? ` · ${clip(step.inputSummary, 120)}` : ''}`;
+      const toolName = String(step.name || 'tool');
+      const candidate = step.type === 'tool' && step.toolClass !== 'command' ? timelineFileCandidate(step) : null;
+      if (candidate && /^(Read|Write|Edit|MultiEdit|NotebookEdit|View)$/i.test(toolName)) {
+        labelParts.push(make('span', 'tl-text', `Using tool ${toolName} · `));
+        labelParts.push(makeFileLinkButton(candidate));
+      } else {
+        labelParts.push(
+          make('span', 'tl-text', `Using tool ${toolName}${step.inputSummary ? ` · ${clip(step.inputSummary, 120)}` : ''}`),
+        );
+      }
     }
-    line.appendChild(make('span', 'tl-text', label));
+    for (const part of labelParts) line.appendChild(part);
     if (step.type === 'tool' && step.status === 'pending' && step.toolClass !== 'command') {
       line.appendChild(make('span', 'chip', 'In progress'));
     }
@@ -5580,6 +5663,7 @@ function renderTurnExtras(view, summary) {
       noteEl: view.diffNote,
       summary,
       patchText,
+      onOpenFile: (p) => rpOpenFile(p),
     });
     updateTurnDiffSummary(view, wc, stats);
     if (patchText === null) {
@@ -5606,7 +5690,15 @@ function renderTurnExtras(view, summary) {
   view.actionNote.hidden = true;
   if (terminal) {
     if (wc && changedFiles.length > 0) {
-      // Card foot: copy patch only — session-level export lives once in the topbar.
+      // View diff opens/reuses the right panel Diff tab scoped to this turn;
+      // Copy patch stays as a quick per-turn copy beside the summary row.
+      const viewDiffBtn = make('button', 'ghost sm');
+      viewDiffBtn.type = 'button';
+      viewDiffBtn.appendChild(icon('git-compare'));
+      viewDiffBtn.appendChild(make('span', 'btn-label', 'View diff'));
+      viewDiffBtn.title = 'Open this turn’s changes in the right panel';
+      viewDiffBtn.addEventListener('click', () => rpOpenDiff({ scope: 'turn', runId: view.runId }));
+      view.actions.appendChild(viewDiffBtn);
       const copyBtn = make('button', 'ghost sm');
       copyBtn.type = 'button';
       copyBtn.appendChild(icon('copy'));
@@ -5714,6 +5806,7 @@ function finalizeTurnView(view, summary, { live = false } = {}) {
     setBtnLabel(els.sessionStopBtn, 'Stop');
     renderSessionHeader();
     scheduleSidebarRefresh(true);
+    rpInvalidateSessionData(session.id);
   } else {
     renderTurnSummaryRow(view);
     updateJumpLatestButton();
@@ -5893,6 +5986,9 @@ async function openSession(sessionId, { liveRunId = null } = {}) {
   state.selectedSessionId = sessionId;
   state.unassignedActive = false;
   saveSession(sessionId);
+  rpClearSessionCaches(sessionId);
+  rpLoadForSession(sessionId);
+  rpApplyLayout();
   renderProjectTree();
   setBackTarget('project');
   els.sessionTitleText.textContent = 'Loading…';
@@ -5960,6 +6056,7 @@ async function openSession(sessionId, { liveRunId = null } = {}) {
     renderProjectTree();
   }
   renderSessionHeader();
+  rpOnSessionLoaded(sessionId);
 
   els.sessionTurns.replaceChildren();
   if (data.turns.length === 0) {
@@ -6341,29 +6438,12 @@ async function submitTurn(event) {
 }
 
 async function exportSessionPatch() {
-  const view = latestExportableView();
-  if (!view || !view.summary) return;
-  const btn = els.sessionExportBtn;
-  let patch = state.sessionPatches.get(view.runId);
-  if (!patch || patch.status !== 'ok') {
-    const result = await requestPatch(view.runId);
-    patch = result.ok ? { status: 'ok', text: result.text } : { status: result.status, text: null };
-    state.sessionPatches.set(view.runId, patch);
-    if (state.currentSession && state.turnViews.get(view.runId) === view) renderTurnExtras(view, view.summary);
-  }
-  if (!patch || patch.status !== 'ok') {
-    view.actionNote.textContent = 'No patch file available to export.';
-    view.actionNote.hidden = false;
-    flashCopied(btn, false, 'Export patch');
-    return;
-  }
-  const record = await recordAction(view.runId, 'export_patch');
-  view.actionNote.textContent = record.ok
-    ? 'Patch exported and recorded in the action log.'
-    : 'Patch exported, but the action log was not written: ' + actionErrorText(record);
-  view.actionNote.hidden = false;
-  triggerDownload(patch.text, `loom-${view.runId}.patch`);
-  flashCopied(btn, true, 'Export patch');
+  const session = state.currentSession;
+  if (!session) return;
+  // Single export location (visibility §8): the session header button opens
+  // the right panel Diff tab and exports the session patch from there.
+  rpOpenDiff({ scope: 'session', runId: null });
+  await rpExportPatch(els.sessionExportBtn);
 }
 
 function newGoalMinHeight() {
@@ -6581,6 +6661,1304 @@ async function downloadTranscript() {
     if (els.transcriptDownload) els.transcriptDownload.disabled = false;
     if (label) label.textContent = 'Download';
   }
+}
+
+/* ======================================================================== */
+/* Right tool panel (issue #8 slice 4 — Files / Diff / Preview / Transcript) */
+/* ======================================================================== */
+
+function rpIsEditableTarget(target) {
+  const el = target instanceof Element ? target : null;
+  if (!el) return false;
+  return Boolean(el.closest('input, textarea, select, [contenteditable="true"]'));
+}
+
+function rpModeNow() {
+  const width = (typeof window !== 'undefined' && window.innerWidth) || document.documentElement?.clientWidth || 1280;
+  return modeForViewport(width);
+}
+
+/** Max inline panel width that still leaves ~360px for the session center. */
+function rpMaxInlineWidth() {
+  const viewport = (typeof window !== 'undefined' && window.innerWidth) || document.documentElement?.clientWidth || 1280;
+  const sidebar = document.querySelector('.sidebar');
+  const sidebarW = sidebar && typeof sidebar.getBoundingClientRect === 'function' ? sidebar.getBoundingClientRect().width : 0;
+  const container = Math.max(0, viewport - sidebarW);
+  return Math.max(PANEL_MIN_WIDTH, Math.min(PANEL_MAX_WIDTH, container - 360));
+}
+
+/** Width actually applied inline: user preference clamped to 360–480 and to the center-min rule. */
+function rpEffectiveWidth() {
+  if (rpModeNow() === 'drawer') return clampPanelWidth(state.rightPanel.width);
+  return clampPanelWidth(Math.min(state.rightPanel.width, rpMaxInlineWidth()));
+}
+
+function rpApplyLayout() {
+  const rp = state.rightPanel;
+  const session = state.currentSession;
+  const active = Boolean(session && state.view === 'session' && rp.sessionId === session.id);
+  const isOpen = Boolean(active && rp.open);
+  const mode = rpModeNow();
+  rp.mode = mode;
+  const effectiveWidth = rpEffectiveWidth();
+  if (els.rightPanel) {
+    els.rightPanel.hidden = !isOpen;
+    els.rightPanel.classList.toggle('is-drawer', isOpen && mode === 'drawer');
+    if (isOpen && mode === 'inline') els.rightPanel.style.width = `${effectiveWidth}px`;
+    else els.rightPanel.style.width = '';
+  }
+  if (els.rightPanelScrim) els.rightPanelScrim.hidden = !(isOpen && mode === 'drawer');
+  if (els.sessionPanelToggle) els.sessionPanelToggle.setAttribute('aria-expanded', String(isOpen));
+  if (els.rpResize) els.rpResize.setAttribute('aria-valuenow', String(effectiveWidth));
+}
+
+function rpLoadForSession(sessionId) {
+  const rp = state.rightPanel;
+  const saved = loadPanelState(window.localStorage, sessionId);
+  rp.sessionId = sessionId;
+  rp.open = saved.open;
+  rp.width = saved.width;
+  rp.tabs = saved.tabs;
+  rp.activeId = saved.activeId;
+  rp.selectedFile = saved.selectedFile;
+  rp.mdSource = saved.mdSource;
+  rp.wrapLines = saved.wrapLines;
+  rp.filesFilter = saved.filesFilter;
+  rp.diffScope = saved.diffScope;
+  rp.mode = rpModeNow();
+  rp.resize = null;
+  if (els.rightPanelBody) els.rightPanelBody.replaceChildren();
+}
+
+function rpPersist() {
+  const rp = state.rightPanel;
+  if (!rp.sessionId) return;
+  savePanelState(window.localStorage, rp.sessionId, {
+    v: 1,
+    open: rp.open,
+    width: rp.width,
+    tabs: rp.tabs,
+    activeId: rp.activeId,
+    selectedFile: rp.selectedFile,
+    mdSource: rp.mdSource,
+    wrapLines: rp.wrapLines,
+    filesFilter: rp.filesFilter,
+    diffScope: rp.diffScope,
+  });
+}
+
+function rpClearSessionCaches(sessionId) {
+  const rp = state.rightPanel;
+  rp.files.delete(sessionId);
+  rp.transcript.delete(sessionId);
+  for (const key of [...rp.changes.keys()]) if (key.startsWith(`${sessionId}:`)) rp.changes.delete(key);
+  for (const key of [...rp.fileViews.keys()]) if (key.startsWith(`${sessionId}:`)) rp.fileViews.delete(key);
+  rp.diffOpen.clear();
+  rp.diffRawOpen.clear();
+}
+
+function rpInvalidateSessionData(sessionId) {
+  const rp = state.rightPanel;
+  if (!sessionId) return;
+  rp.files.delete(sessionId);
+  rp.transcript.delete(sessionId);
+  for (const key of [...rp.changes.keys()]) if (key.startsWith(`${sessionId}:`)) rp.changes.delete(key);
+  for (const key of [...rp.fileViews.keys()]) if (key.startsWith(`${sessionId}:`)) rp.fileViews.delete(key);
+  if (state.currentSession?.id === sessionId && rp.open) rpRenderBody();
+}
+
+function rpOnSessionLoaded(sessionId) {
+  const rp = state.rightPanel;
+  if (rp.sessionId !== sessionId) rpLoadForSession(sessionId);
+  rpApplyLayout();
+  if (state.currentSession && state.currentSession.id === rp.sessionId && rp.open) {
+    rpRenderAddMenu();
+    rpRenderTabs();
+    rpRenderBody();
+  }
+}
+
+function rpSetOpen(open, { focus = false } = {}) {
+  const rp = state.rightPanel;
+  const session = state.currentSession;
+  if (!session || rp.sessionId !== session.id) return false;
+  const wasOpen = rp.open;
+  rp.open = Boolean(open);
+  if (rp.open && !wasOpen) {
+    rp.mode = rpModeNow();
+    if (!Array.isArray(rp.tabs)) rp.tabs = defaultPanelState().tabs;
+    if (!rp.activeId || !rp.tabs.some((t) => t.id === rp.activeId)) rp.activeId = rp.tabs[0]?.id ?? null;
+  }
+  rpPersist();
+  rpApplyLayout();
+  if (rp.open) {
+    rpRenderAddMenu();
+    rpRenderTabs();
+    rpRenderBody();
+    if (focus) {
+      try {
+        els.rightPanelTabs?.querySelector('[role="tab"][aria-selected="true"]')?.focus();
+      } catch {
+        /* ignore */
+      }
+    }
+  } else if (els.rightPanelBody) {
+    els.rightPanelBody.replaceChildren();
+  }
+  return rp.open;
+}
+
+function rpClosePanel({ returnFocus = true } = {}) {
+  const rp = state.rightPanel;
+  if (!rp.open) return;
+  const focusInside = Boolean(els.rightPanel && els.rightPanel.contains(document.activeElement));
+  rp.open = false;
+  rpPersist();
+  rpApplyLayout();
+  if (els.rightPanelBody) els.rightPanelBody.replaceChildren();
+  if (returnFocus && focusInside) {
+    try {
+      els.sessionPanelToggle?.focus();
+    } catch {
+      /* ignore */
+    }
+  }
+}
+
+function rpActivateTab(tabId, { focusTab = false } = {}) {
+  const rp = state.rightPanel;
+  activateTab(rp, tabId);
+  rpPersist();
+  rpRenderAddMenu();
+  rpRenderTabs();
+  rpRenderBody();
+  if (focusTab) {
+    try {
+      els.rightPanelTabs?.querySelector(`[role="tab"][data-tab-id="${tabId}"]`)?.focus();
+    } catch {
+      /* ignore */
+    }
+  }
+}
+
+function rpCloseTab(tabId) {
+  const rp = state.rightPanel;
+  const wasActive = rp.activeId === tabId;
+  const nextActive = closeTab(rp, tabId);
+  rpPersist();
+  rpRenderAddMenu();
+  rpRenderTabs();
+  if (wasActive && nextActive) {
+    try {
+      els.rightPanelTabs?.querySelector('[role="tab"][aria-selected="true"]')?.focus();
+    } catch {
+      /* ignore */
+    }
+  }
+  rpRenderBody();
+}
+
+function rpAddTab(kind) {
+  const rp = state.rightPanel;
+  if (!TAB_KINDS.includes(kind)) return;
+  const id = ensureTab(rp, kind);
+  if (!id) return;
+  rp.activeId = id;
+  if (els.rpAddMenu) els.rpAddMenu.open = false;
+  rpPersist();
+  rpRenderAddMenu();
+  rpRenderTabs();
+  rpRenderBody();
+  try {
+    els.rightPanelTabs?.querySelector(`[role="tab"][data-tab-id="${id}"]`)?.focus();
+  } catch {
+    /* ignore */
+  }
+}
+
+function rpRenderAddMenu() {
+  const panel = els.rpAddMenuPanel;
+  if (!panel) return;
+  const rp = state.rightPanel;
+  panel.replaceChildren();
+  const missing = missingTabKinds(rp);
+  if (!missing.length) {
+    panel.appendChild(make('p', 'rp-note', 'All tabs are open.'));
+    return;
+  }
+  for (const kind of missing) {
+    const btn = make('button', 'menu-item ghost sm', TAB_LABELS[kind]);
+    btn.type = 'button';
+    btn.dataset.addTab = kind;
+    btn.addEventListener('click', () => rpAddTab(kind));
+    panel.appendChild(btn);
+  }
+}
+
+function rpRenderTabs() {
+  const list = els.rightPanelTabs;
+  if (!list) return;
+  const rp = state.rightPanel;
+  list.replaceChildren();
+  for (const tab of rp.tabs) {
+    const active = tab.id === rp.activeId;
+    const label = TAB_LABELS[tab.kind] ?? tab.kind;
+    const wrap = make('div', `rp-tab-wrap${active ? ' is-active' : ''}`);
+    const tabBtn = make('button', `rp-tab${active ? ' is-active' : ''}`, label);
+    tabBtn.type = 'button';
+    tabBtn.setAttribute('role', 'tab');
+    tabBtn.id = `rp-tab-${tab.id}`;
+    tabBtn.dataset.tabId = tab.id;
+    tabBtn.setAttribute('aria-selected', String(active));
+    tabBtn.setAttribute('aria-controls', 'right-panel-body');
+    tabBtn.setAttribute('tabindex', active ? '0' : '-1');
+    wrap.appendChild(tabBtn);
+    const closeBtn = make('button', 'rp-tab-close');
+    closeBtn.type = 'button';
+    closeBtn.dataset.closeTab = tab.id;
+    closeBtn.setAttribute('aria-label', `Close ${label} tab`);
+    closeBtn.title = `Close ${label} tab`;
+    closeBtn.appendChild(icon('x'));
+    wrap.appendChild(closeBtn);
+    list.appendChild(wrap);
+  }
+}
+
+function rpRenderBody() {
+  const rp = state.rightPanel;
+  const body = els.rightPanelBody;
+  if (!body) return;
+  const session = state.currentSession;
+  if (!rp.open || !session || rp.sessionId !== session.id) {
+    body.replaceChildren();
+    return;
+  }
+  if (!rp.tabs || !rp.tabs.length || !rp.activeId) {
+    body.replaceChildren(
+      makeStateBlock({
+        kind: 'empty',
+        iconName: 'panel-right',
+        title: 'No tabs open',
+        text: 'Use + to open a panel tab.',
+        action: { label: 'Open Files', primary: false, icon: 'folder', onClick: () => rpAddTab('files') },
+      }),
+    );
+    return;
+  }
+  const tab = rp.tabs.find((t) => t.id === rp.activeId);
+  if (!tab) {
+    body.replaceChildren();
+    return;
+  }
+  if (tab.kind === 'files') rpRenderFilesTab(body, session);
+  else if (tab.kind === 'diff') rpRenderDiffTab(body, session);
+  else if (tab.kind === 'preview') rpRenderPreviewTab(body, session);
+  else if (tab.kind === 'transcript') rpRenderTranscriptTab(body, session);
+  else body.replaceChildren();
+}
+
+function rpApiErrorMessage(status, data, kind) {
+  const code = data && typeof data.code === 'string' ? data.code : '';
+  const detail = data && typeof data.error === 'string' && data.error ? data.error : '';
+  if (status === 0) return 'Could not reach the local service. Next: make sure LOOM is still running and retry.';
+  if (code === 'BINARY_FILE') return PREVIEW_COPY.binary;
+  if (code === 'FILE_TOO_LARGE') return PREVIEW_COPY.tooLarge;
+  if (code === 'OUTSIDE_PROJECT') return PREVIEW_COPY.outside;
+  if (code === 'INVALID_PATH' || code === 'IS_DIRECTORY') return detail || PREVIEW_COPY.invalidPath;
+  if (code === 'PATH_NOT_FOUND') return PREVIEW_COPY.notFound;
+  if (code === 'SESSION_NOT_FOUND') return 'This session no longer exists (it may have been removed from the local data directory).';
+  if (code === 'PROJECT_NOT_FOUND' || code === 'PROJECT_DIR_MISSING') return 'The project directory is not available.';
+  if (code === 'RUN_NOT_FOUND') return 'This turn is no longer part of the session.';
+  if (status === 404) return kind === 'file' ? PREVIEW_COPY.notFound : 'This item isn’t available.';
+  if (status >= 500) return 'The local service returned an error. Next: check the message in the launcher window and retry.';
+  return detail || `Request failed (HTTP ${status}).`;
+}
+
+/* ---------- right panel data loaders ---------- */
+
+function rpLoadFiles(sessionId, { force = false } = {}) {
+  const rp = state.rightPanel;
+  const existing = rp.files.get(sessionId);
+  if (!force && existing && (existing.status === 'loading' || existing.status === 'ready')) return;
+  rp.files.set(sessionId, { status: 'loading', files: [], truncated: false, limit: 2000, error: '', statusCode: 0 });
+  fetch(`/api/sessions/${encodeURIComponent(sessionId)}/files`, { cache: 'no-store' })
+    .then(async (res) => {
+      const data = await res.json().catch(() => null);
+      if (res.ok && data && Array.isArray(data.files)) {
+        rp.files.set(sessionId, {
+          status: 'ready',
+          files: data.files,
+          truncated: Boolean(data.truncated),
+          limit: Number.isFinite(data.limit) ? data.limit : 2000,
+          error: '',
+          statusCode: 200,
+        });
+      } else {
+        rp.files.set(sessionId, {
+          status: 'error',
+          files: [],
+          truncated: false,
+          limit: 2000,
+          error: rpApiErrorMessage(res.status, data, 'files'),
+          statusCode: res.status,
+        });
+      }
+    })
+    .catch(() => {
+      rp.files.set(sessionId, {
+        status: 'error',
+        files: [],
+        truncated: false,
+        limit: 2000,
+        error: 'Could not reach the local service. Next: make sure LOOM is still running and retry.',
+        statusCode: 0,
+      });
+    })
+    .finally(() => {
+      if (state.currentSession?.id === sessionId && state.rightPanel.open && state.rightPanel.activeId === 'files') {
+        rpRenderBody();
+      }
+    });
+}
+
+function rpChangesKey(sessionId, scope) {
+  const sc = scope && scope.scope === 'turn' ? 'turn' : 'session';
+  return `${sessionId}:${sc}:${sc === 'turn' ? scope.runId || '' : ''}`;
+}
+
+function rpEnsureChanges(sessionId, scope, { force = false } = {}) {
+  const rp = state.rightPanel;
+  const normalizedScope =
+    scope && scope.scope === 'turn' && typeof scope.runId === 'string' && scope.runId
+      ? { scope: 'turn', runId: scope.runId }
+      : { scope: 'session', runId: null };
+  const key = rpChangesKey(sessionId, normalizedScope);
+  const existing = rp.changes.get(key);
+  if (!force && existing && existing.status === 'ready' && existing.data) return Promise.resolve(existing);
+  if (!force && existing && existing.status === 'loading' && existing.promise) return existing.promise;
+  const qs =
+    normalizedScope.scope === 'turn'
+      ? `?scope=turn&runId=${encodeURIComponent(normalizedScope.runId)}`
+      : '?scope=session';
+  const entry = {
+    status: 'loading',
+    data: existing?.data ?? null,
+    error: '',
+    statusCode: 0,
+    promise: null,
+  };
+  rp.changes.set(key, entry);
+  entry.promise = fetch(`/api/sessions/${encodeURIComponent(sessionId)}/changes${qs}`, { cache: 'no-store' })
+    .then(async (res) => {
+      const data = await res.json().catch(() => null);
+      if (res.ok && data && Array.isArray(data.files)) {
+        entry.status = 'ready';
+        entry.data = data;
+        entry.error = '';
+        entry.statusCode = 200;
+      } else {
+        entry.status = 'error';
+        entry.data = null;
+        entry.error = rpApiErrorMessage(res.status, data, 'changes');
+        entry.statusCode = res.status;
+      }
+      return entry;
+    })
+    .catch(() => {
+      entry.status = 'error';
+      entry.data = null;
+      entry.error = 'Could not reach the local service. Next: make sure LOOM is still running and retry.';
+      entry.statusCode = 0;
+      return entry;
+    })
+    .finally(() => {
+      if (
+        state.currentSession?.id === sessionId &&
+        state.rightPanel.open &&
+        state.rightPanel.activeId === 'diff' &&
+        rpChangesKey(sessionId, state.rightPanel.diffScope) === key
+      ) {
+        rpRenderBody();
+      }
+    });
+  return entry.promise;
+}
+
+function rpLoadChanges(sessionId, scope, options = {}) {
+  rpEnsureChanges(sessionId, scope, options).catch(() => {});
+}
+
+function rpFileKey(sessionId, path) {
+  return `${sessionId}:${path}`;
+}
+
+function rpLoadFile(sessionId, relPath, { force = false } = {}) {
+  const rp = state.rightPanel;
+  const check = normalizeRelativePath(relPath);
+  if (!check.ok) return;
+  const path = check.path;
+  const kind = previewKindForPath(path);
+  if (kind === 'image') return; // callers render the placeholder without a request
+  const key = rpFileKey(sessionId, path);
+  const existing = rp.fileViews.get(key);
+  if (!force && existing && (existing.status === 'loading' || existing.status === 'ready' || existing.status === 'error')) return;
+  rp.fileViews.set(key, { status: 'loading', kind, path, data: null, error: '', statusCode: 0 });
+  fetch(`/api/sessions/${encodeURIComponent(sessionId)}/file?path=${encodeURIComponent(path)}`, { cache: 'no-store' })
+    .then(async (res) => {
+      const data = await res.json().catch(() => null);
+      if (res.ok && data && typeof data.content === 'string') {
+        rp.fileViews.set(key, { status: 'ready', kind, path, data, error: '', statusCode: 200 });
+      } else if (res.status === 415) {
+        rp.fileViews.set(key, {
+          status: 'placeholder',
+          kind: 'binary',
+          path,
+          data: data && typeof data.size === 'number' ? { size: data.size } : null,
+          error: PREVIEW_COPY.binary,
+          statusCode: 415,
+        });
+      } else {
+        rp.fileViews.set(key, {
+          status: 'error',
+          kind,
+          path,
+          data: null,
+          error: rpApiErrorMessage(res.status, data, 'file'),
+          statusCode: res.status,
+        });
+      }
+    })
+    .catch(() => {
+      rp.fileViews.set(key, {
+        status: 'error',
+        kind,
+        path,
+        data: null,
+        error: 'Could not reach the local service. Next: make sure LOOM is still running and retry.',
+        statusCode: 0,
+      });
+    })
+    .finally(() => {
+      if (
+        state.currentSession?.id === sessionId &&
+        state.rightPanel.open &&
+        state.rightPanel.activeId === 'preview' &&
+        state.rightPanel.selectedFile === path
+      ) {
+        rpRenderBody();
+      }
+    });
+}
+
+function rpLoadTranscript(sessionId, { force = false } = {}) {
+  const rp = state.rightPanel;
+  const existing = rp.transcript.get(sessionId);
+  if (!force && existing && (existing.status === 'loading' || existing.status === 'ready' || existing.status === 'error')) return;
+  rp.transcript.set(sessionId, { status: 'loading', html: '', error: '', statusCode: 0 });
+  fetch(`/api/sessions/${encodeURIComponent(sessionId)}/transcript?format=html&redact=1`, { cache: 'no-store' })
+    .then(async (res) => {
+      const text = await res.text();
+      if (res.ok) {
+        rp.transcript.set(sessionId, { status: 'ready', html: text, error: '', statusCode: 200 });
+      } else {
+        let data = null;
+        try {
+          data = JSON.parse(text);
+        } catch {
+          data = null;
+        }
+        rp.transcript.set(sessionId, {
+          status: 'error',
+          html: '',
+          error: rpApiErrorMessage(res.status, data, 'transcript'),
+          statusCode: res.status,
+        });
+      }
+    })
+    .catch(() => {
+      rp.transcript.set(sessionId, {
+        status: 'error',
+        html: '',
+        error: 'Could not reach the local service. Next: make sure LOOM is still running and retry.',
+        statusCode: 0,
+      });
+    })
+    .finally(() => {
+      if (state.currentSession?.id === sessionId && state.rightPanel.open && state.rightPanel.activeId === 'transcript') {
+        rpRenderBody();
+      }
+    });
+}
+
+/* ---------- right panel openers ---------- */
+
+function rpOpenFile(path, { focus = true } = {}) {
+  const rp = state.rightPanel;
+  const session = state.currentSession;
+  if (!session || rp.sessionId !== session.id) return;
+  const selected = selectPreviewFile(rp, path);
+  if (!selected) return;
+  if (!rp.open) {
+    rp.open = true;
+    rpApplyLayout();
+    rpRenderAddMenu();
+    rpRenderTabs();
+  }
+  rpPersist();
+  rpRenderTabs();
+  rpRenderBody();
+  if (focus) {
+    try {
+      els.rightPanelBody?.focus({ preventScroll: true });
+    } catch {
+      /* ignore */
+    }
+  }
+}
+
+function rpOpenDiff({ scope = 'session', runId = null } = {}) {
+  const rp = state.rightPanel;
+  const session = state.currentSession;
+  if (!session || rp.sessionId !== session.id) return;
+  rp.diffScope =
+    scope === 'turn' && typeof runId === 'string' && runId ? { scope: 'turn', runId } : { scope: 'session', runId: null };
+  ensureTab(rp, 'diff');
+  rp.activeId = 'diff';
+  rp.open = true;
+  rpPersist();
+  rpApplyLayout();
+  rpRenderAddMenu();
+  rpRenderTabs();
+  rpRenderBody();
+  try {
+    els.rightPanelBody?.focus({ preventScroll: true });
+  } catch {
+    /* ignore */
+  }
+}
+
+function rpTurnNumber(runId) {
+  const turns = Array.isArray(state.currentSession?.turns) ? state.currentSession.turns : [];
+  const found = turns.find((t) => t && t.runId === runId);
+  if (found && Number.isInteger(found.turnIndex)) return found.turnIndex;
+  const idx = turns.findIndex((t) => t && t.runId === runId);
+  return idx >= 0 ? idx + 1 : 1;
+}
+
+async function rpExportPatch(btn = null) {
+  const session = state.currentSession;
+  const rp = state.rightPanel;
+  if (!session) return;
+  const scope = rp.diffScope && rp.diffScope.scope === 'turn' ? rp.diffScope : { scope: 'session', runId: null };
+  let entry;
+  try {
+    entry = await rpEnsureChanges(session.id, scope);
+  } catch {
+    entry = null;
+  }
+  const setStatus = (text) => {
+    const el = document.getElementById('rp-diff-status');
+    if (el) {
+      el.textContent = text || '';
+      el.hidden = !text;
+    }
+  };
+  if (!entry || entry.status !== 'ready' || !entry.data) {
+    setStatus('Could not load the patch to export.');
+    flashCopied(btn, false, 'Export patch');
+    return;
+  }
+  const text = typeof entry.data.patch === 'string' ? entry.data.patch : '';
+  if (!text) {
+    setStatus('No patch available to export for this selection.');
+    flashCopied(btn, false, 'Export patch');
+    return;
+  }
+  const filename =
+    scope.scope === 'turn' && scope.runId ? `loom-${scope.runId}.patch` : `loom-${session.id}.patch`;
+  const ok = triggerDownload(text, filename, 'text/plain;charset=utf-8');
+  if (!ok) {
+    setStatus('The browser could not start the download.');
+    flashCopied(btn, false, 'Export patch');
+    return;
+  }
+  const turns = Array.isArray(session.turns) ? session.turns : [];
+  const latestRunId =
+    scope.scope === 'turn' && scope.runId
+      ? scope.runId
+      : turns[turns.length - 1]?.runId || (Array.isArray(session.runs) ? session.runs[session.runs.length - 1] : null);
+  let statusText = `Exported ${filename}.`;
+  if (latestRunId) {
+    try {
+      const record = await recordAction(latestRunId, 'export_patch');
+      statusText += record.ok
+        ? ' Recorded in the action log.'
+        : ' The action log was not written: ' + actionErrorText(record);
+    } catch {
+      /* action log is best-effort */
+    }
+  }
+  setStatus(statusText);
+  flashCopied(btn, true, 'Export patch');
+}
+
+/* ---------- right panel: Files tab ---------- */
+
+function rpChangeLetter(change) {
+  if (change === 'added') return 'A';
+  if (change === 'deleted') return 'D';
+  if (change === 'renamed') return 'R';
+  return 'M';
+}
+
+function rpRenderFilesTab(body, session) {
+  const rp = state.rightPanel;
+  const sessionId = session.id;
+  rpLoadFiles(sessionId);
+  const entry = rp.files.get(sessionId);
+  body.replaceChildren();
+
+  const head = make('div', 'rp-tab-head');
+  head.appendChild(make('h3', 'rp-tab-title', 'Files'));
+  const refreshBtn = make('button', 'icon-btn sm');
+  refreshBtn.type = 'button';
+  refreshBtn.title = 'Refresh file list';
+  refreshBtn.setAttribute('aria-label', 'Refresh file list');
+  refreshBtn.appendChild(icon('refresh'));
+  refreshBtn.addEventListener('click', () => {
+    const filter = rp.filesFilter;
+    rpLoadFiles(sessionId, { force: true });
+    rp.filesFilter = filter;
+    rpRenderBody();
+  });
+  head.appendChild(refreshBtn);
+  body.appendChild(head);
+
+  const filterInput = make('input', 'rp-input');
+  filterInput.type = 'search';
+  filterInput.id = 'rp-file-filter';
+  filterInput.placeholder = 'Filter files';
+  filterInput.setAttribute('aria-label', 'Filter files');
+  filterInput.value = rp.filesFilter || '';
+  body.appendChild(filterInput);
+
+  const openRow = make('div', 'rp-actions');
+  const openInput = make('input', 'rp-input');
+  openInput.type = 'text';
+  openInput.id = 'rp-open-path';
+  openInput.placeholder = 'Open file by path…';
+  openInput.setAttribute('aria-label', 'Open file by path');
+  openInput.autocomplete = 'off';
+  openInput.spellcheck = false;
+  openInput.style.flex = '1 1 140px';
+  const openBtn = make('button', 'secondary sm', 'Open');
+  openBtn.type = 'button';
+  openBtn.title = 'Open a project-relative path in Preview';
+  openRow.appendChild(openInput);
+  openRow.appendChild(openBtn);
+  body.appendChild(openRow);
+  const openError = make('p', 'rp-note');
+  openError.id = 'rp-open-error';
+  openError.setAttribute('role', 'alert');
+  openError.hidden = true;
+  body.appendChild(openError);
+
+  const submitOpenPath = () => {
+    const check = normalizeRelativePath(openInput.value.trim());
+    if (!check.ok) {
+      openError.textContent = check.message || PREVIEW_COPY.invalidPath;
+      openError.hidden = false;
+      return;
+    }
+    openError.hidden = true;
+    rpOpenFile(check.path);
+  };
+  openBtn.addEventListener('click', submitOpenPath);
+  openInput.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      submitOpenPath();
+    }
+  });
+
+  if (!entry || (entry.status === 'loading' && !entry.files?.length)) {
+    body.appendChild(makeSkeletonBlock(6));
+    return;
+  }
+  if (entry.status === 'error') {
+    body.appendChild(
+      makeStateBlock({
+        kind: 'error',
+        iconName: 'alert-triangle',
+        title: 'Files unavailable',
+        text: entry.error,
+        action: { label: 'Retry', primary: false, icon: 'refresh', onClick: () => rpLoadFiles(sessionId, { force: true }) },
+      }),
+    );
+    return;
+  }
+
+  const listEl = make('ul', 'rp-file-list');
+  const noteEl = make('p', 'rp-note');
+  noteEl.hidden = true;
+  const paintList = () => {
+    const query = String(rp.filesFilter || '').trim().toLowerCase();
+    const files = entry.files.filter((f) => !query || f.path.toLowerCase().includes(query));
+    listEl.replaceChildren();
+    if (entry.files.length === 0) {
+      listEl.appendChild(make('li', 'rp-note', 'No files to show.'));
+    } else if (files.length === 0) {
+      listEl.appendChild(make('li', 'rp-note', `No files match “${rp.filesFilter}”.`));
+    }
+    for (const f of files) {
+      const li = make('li');
+      const btn = make('button', `rp-file-item${rp.selectedFile === f.path ? ' is-selected' : ''}`);
+      btn.type = 'button';
+      btn.dataset.path = f.path;
+      btn.title = f.path;
+      if (f.changed) {
+        const badge = make('span', `rp-file-change ${diffStatusTone(f.change)}`, rpChangeLetter(f.change));
+        badge.setAttribute('aria-hidden', 'true');
+        btn.appendChild(badge);
+      }
+      btn.appendChild(make('span', 'rp-file-path', f.path));
+      if (f.changed) {
+        const changeLabel = diffStatusLabel(f.change);
+        const sr = make('span', 'sr-only', ` (${changeLabel})`);
+        btn.appendChild(sr);
+      }
+      const sizeText = formatBytes(f.size);
+      if (sizeText) btn.appendChild(make('span', 'rp-file-size', sizeText));
+      btn.addEventListener('click', () => rpOpenFile(f.path));
+      li.appendChild(btn);
+      listEl.appendChild(li);
+    }
+  };
+  filterInput.addEventListener('input', () => {
+    rp.filesFilter = filterInput.value;
+    rpPersist();
+    paintList();
+  });
+  paintList();
+  body.appendChild(listEl);
+  if (entry.truncated) {
+    noteEl.hidden = false;
+    noteEl.textContent = `Showing the first ${Number(entry.limit || 2000).toLocaleString('en-US')} files.`;
+  }
+  body.appendChild(noteEl);
+}
+
+/* ---------- right panel: Diff tab ---------- */
+
+function rpAppendDiffRow(pre, row) {
+  if (row.kind === 'hunk') {
+    pre.appendChild(make('span', 'dl hunk', row.text));
+    return;
+  }
+  const el = make('span', row.className);
+  el.appendChild(make('span', 'dl-num', row.num === null || row.num === undefined ? '' : String(row.num)));
+  el.appendChild(make('span', 'dl-sign', row.sign));
+  el.appendChild(make('span', 'dl-text', row.text === '' ? ' ' : row.text));
+  pre.appendChild(el);
+}
+
+function rpRenderDiffTab(body, session) {
+  const rp = state.rightPanel;
+  const sessionId = session.id;
+  const scope = rp.diffScope || { scope: 'session', runId: null };
+  rpLoadChanges(sessionId, scope);
+  const entry = rp.changes.get(rpChangesKey(sessionId, scope));
+  const data = entry?.data ?? null;
+  const isTurn = scope.scope === 'turn' && Boolean(scope.runId);
+  body.replaceChildren();
+
+  const head = make('div', 'rp-tab-head');
+  head.appendChild(make('h3', 'rp-tab-title', isTurn ? `Changes in Turn ${rpTurnNumber(scope.runId)}` : 'Changes in this session'));
+  if (data) {
+    const count = data.totals?.files ?? data.files?.length ?? 0;
+    head.appendChild(make('span', 'rp-tab-meta', `${count} file${count === 1 ? '' : 's'}`));
+    head.appendChild(makeDiffStatsEl(data.totals?.additions ?? 0, data.totals?.deletions ?? 0, false));
+  }
+  body.appendChild(head);
+
+  const actions = make('div', 'rp-actions');
+  const copyBtn = make('button', 'ghost sm');
+  copyBtn.type = 'button';
+  copyBtn.appendChild(icon('copy'));
+  copyBtn.appendChild(make('span', 'copy-label', 'Copy patch'));
+  copyBtn.title = 'Copy the patch text';
+  copyBtn.disabled = !data || !data.patch;
+  copyBtn.addEventListener('click', async () => {
+    const ok = await copyToClipboard(data?.patch || '');
+    flashCopied(copyBtn, ok, 'Copy patch');
+  });
+  actions.appendChild(copyBtn);
+  const exportBtn = make('button', 'secondary sm');
+  exportBtn.type = 'button';
+  exportBtn.appendChild(icon('download'));
+  exportBtn.appendChild(make('span', 'btn-label', 'Export patch'));
+  exportBtn.title = 'Download the patch file';
+  exportBtn.disabled = !data || !data.patch;
+  exportBtn.addEventListener('click', () => rpExportPatch(exportBtn));
+  actions.appendChild(exportBtn);
+  if (isTurn) {
+    const backBtn = make('button', 'ghost sm', 'Show session changes');
+    backBtn.type = 'button';
+    backBtn.addEventListener('click', () => {
+      rp.diffScope = { scope: 'session', runId: null };
+      rpPersist();
+      rpRenderBody();
+    });
+    actions.appendChild(backBtn);
+  }
+  const refreshBtn = make('button', 'icon-btn sm');
+  refreshBtn.type = 'button';
+  refreshBtn.title = 'Refresh changes';
+  refreshBtn.setAttribute('aria-label', 'Refresh changes');
+  refreshBtn.appendChild(icon('refresh'));
+  refreshBtn.addEventListener('click', () => rpLoadChanges(sessionId, scope, { force: true }));
+  actions.appendChild(refreshBtn);
+  body.appendChild(actions);
+
+  body.appendChild(make('p', 'rp-note', isTurn ? 'Changes recorded in this turn · vs turn start' : 'Changes in this session · vs session start'));
+  if (session.running) body.appendChild(make('p', 'rp-notice', 'Changes appear when the turn ends.'));
+  const statusEl = make('p', 'rp-note');
+  statusEl.id = 'rp-diff-status';
+  statusEl.setAttribute('role', 'status');
+  statusEl.hidden = true;
+  body.appendChild(statusEl);
+
+  if (entry && entry.status === 'error') {
+    body.appendChild(
+      makeStateBlock({
+        kind: 'error',
+        iconName: 'alert-triangle',
+        title: 'Changes unavailable',
+        text: entry.error,
+        action: { label: 'Retry', primary: false, icon: 'refresh', onClick: () => rpLoadChanges(sessionId, scope, { force: true }) },
+      }),
+    );
+    return;
+  }
+  if (!data) {
+    body.appendChild(makeSkeletonBlock(5));
+    return;
+  }
+
+  const outside = Array.isArray(data.outsideChanges) ? data.outsideChanges : [];
+  const outsidePaths = [...new Set(outside.flatMap((o) => (Array.isArray(o?.paths) ? o.paths : [])).map(String))];
+  if (outsidePaths.length > 0) {
+    const box = make('div', 'rp-notice');
+    box.appendChild(make('strong', '', 'Changes outside the project directory are listed as-is.'));
+    const ul = make('ul', 'rp-outside-list');
+    for (const p of outsidePaths) ul.appendChild(make('li', 'mono', p));
+    box.appendChild(ul);
+    body.appendChild(box);
+  }
+  if (data.manifestOnly) body.appendChild(make('p', 'rp-notice', PREVIEW_COPY.manifestNote));
+  if (entry.status === 'loading') body.appendChild(make('p', 'rp-note', 'Refreshing changes…'));
+
+  const files = Array.isArray(data.files) ? data.files : [];
+  if (files.length === 0) {
+    body.appendChild(
+      makeStateBlock({
+        kind: 'empty',
+        iconName: 'git-compare',
+        title: isTurn ? 'No changes in this turn.' : PREVIEW_COPY.noChanges,
+        text: isTurn
+          ? 'This turn did not record any workspace changes.'
+          : 'Files edited during a turn show up here after the turn ends.',
+      }),
+    );
+    return;
+  }
+
+  const list = make('ul', 'rp-diff-list');
+  for (const file of files) {
+    const li = make('li');
+    const details = make('details', 'rp-diff-file');
+    if (rp.diffOpen.has(file.path)) details.open = true;
+    details.addEventListener('toggle', () => {
+      if (details.open) rp.diffOpen.add(file.path);
+      else rp.diffOpen.delete(file.path);
+    });
+    const summary = make('summary');
+    summary.appendChild(icon('chevron-right', 'rp-diff-chevron'));
+    summary.appendChild(make('span', `badge ${diffStatusTone(file.change)}`, diffStatusLabel(file.change)));
+    const pathEl = make('span', 'rp-diff-path mono', file.path);
+    pathEl.title = file.path;
+    summary.appendChild(pathEl);
+    if (file.manifest) summary.appendChild(make('span', 'diff-stats', 'Hash manifest'));
+    else summary.appendChild(makeDiffStatsEl(file.additions ?? 0, file.deletions ?? 0, file.binary === true));
+    summary.appendChild(makeIconCopyButton(() => file.path));
+    details.appendChild(summary);
+
+    const bodyEl = make('div', 'rp-diff-body');
+    const bar = make('div', 'rp-diff-body-bar');
+    const openBtn = make('button', 'ghost sm', 'Open in Preview');
+    openBtn.type = 'button';
+    openBtn.addEventListener('click', (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      rpOpenFile(file.path);
+    });
+    bar.appendChild(openBtn);
+    if (file.turns && file.turns.length > 1) {
+      bar.appendChild(make('span', 'rp-note', `Changed in ${file.turns.length} turns`));
+    }
+    let rawPre = null;
+    if (typeof file.raw === 'string' && file.raw) {
+      const rawBtn = make('button', 'ghost sm', 'Show raw patch');
+      rawBtn.type = 'button';
+      rawPre = make('pre', 'rp-raw-patch', file.raw);
+      rawPre.hidden = !rp.diffRawOpen.has(file.path);
+      if (!rawPre.hidden) rawBtn.textContent = 'Hide raw patch';
+      rawBtn.addEventListener('click', (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        const show = rawPre.hidden;
+        rawPre.hidden = !show;
+        if (show) rp.diffRawOpen.add(file.path);
+        else rp.diffRawOpen.delete(file.path);
+        rawBtn.textContent = show ? 'Hide raw patch' : 'Show raw patch';
+      });
+      bar.appendChild(rawBtn);
+    }
+    bodyEl.appendChild(bar);
+
+    if (file.manifest) {
+      const lines = [
+        `Path: ${file.path}`,
+        `Change: ${diffStatusLabel(file.change)}`,
+        `Before sha256: ${file.sha256Before ?? '(not present)'}`,
+        `After sha256: ${file.sha256After ?? '(not present)'}`,
+      ];
+      bodyEl.appendChild(make('pre', 'rp-raw-patch', lines.join('\n')));
+    } else if (file.binary) {
+      bodyEl.appendChild(make('p', 'diff-binary-note', 'Binary file; no text diff.'));
+    } else if (Array.isArray(file.hunks) && file.hunks.length > 0) {
+      const scroll = make('div', 'rp-diff-scroll');
+      const pre = make('pre', 'diff-pre');
+      for (const row of buildDiffRows(file.hunks)) rpAppendDiffRow(pre, row);
+      scroll.appendChild(pre);
+      bodyEl.appendChild(scroll);
+    } else {
+      bodyEl.appendChild(make('p', 'diff-binary-note', 'No text changes recorded for this file.'));
+    }
+    if (rawPre) bodyEl.appendChild(rawPre);
+    details.appendChild(bodyEl);
+    li.appendChild(details);
+    list.appendChild(li);
+  }
+  body.appendChild(list);
+}
+
+/* ---------- right panel: Preview tab ---------- */
+
+function rpPlaceholderBox(title, text, path) {
+  const box = make('div', 'rp-placeholder');
+  if (title) box.appendChild(make('strong', '', title));
+  if (text) box.appendChild(make('span', '', text));
+  if (path) box.appendChild(make('span', 'rp-placeholder-path', path));
+  return box;
+}
+
+function rpBuildTextLines(content, wrap) {
+  const info = buildLineRows(content);
+  if (info.total === 0) {
+    return { node: rpPlaceholderBox('', '(empty file)', ''), omitted: 0, total: 0 };
+  }
+  const view = make('div', `rp-text-view${wrap ? ' is-wrapped' : ''}`);
+  view.setAttribute('role', 'region');
+  view.setAttribute('aria-label', 'File content');
+  view.tabIndex = 0;
+  const frag = document.createDocumentFragment();
+  for (let i = 0; i < info.lines.length; i += 1) {
+    const row = make('div', 'rp-line');
+    row.appendChild(make('span', 'rp-ln', String(i + 1)));
+    row.appendChild(make('span', 'rp-lc', info.lines[i]));
+    frag.appendChild(row);
+  }
+  view.appendChild(frag);
+  return { node: view, omitted: info.omitted, total: info.total };
+}
+
+function rpRenderPreviewTab(body, session) {
+  const rp = state.rightPanel;
+  const sessionId = session.id;
+  body.replaceChildren();
+  const selected = rp.selectedFile;
+  if (!selected) {
+    body.appendChild(
+      makeStateBlock({
+        kind: 'empty',
+        iconName: 'file-text',
+        title: 'No file selected',
+        text: PREVIEW_COPY.empty,
+        action: { label: 'Open Files', primary: false, icon: 'folder', onClick: () => rpActivateTab('files') },
+      }),
+    );
+    return;
+  }
+  const kind = previewKindForPath(selected);
+  const key = rpFileKey(sessionId, selected);
+  if (kind === 'image') {
+    rp.fileViews.set(key, {
+      status: 'placeholder',
+      kind: 'binary',
+      path: selected,
+      data: null,
+      error: PREVIEW_COPY.binary,
+      statusCode: 0,
+    });
+  } else {
+    rpLoadFile(sessionId, selected);
+  }
+  const entry = rp.fileViews.get(key);
+
+  const head = make('div', 'rp-viewer-head');
+  const titleSpan = make('span', 'rp-file-title', selected);
+  titleSpan.title = selected;
+  head.appendChild(titleSpan);
+  head.appendChild(makeIconCopyButton(() => selected, 'Copy path'));
+  body.appendChild(head);
+
+  if (!entry || entry.status === 'loading') {
+    body.appendChild(makeSkeletonBlock(5));
+    return;
+  }
+  if (entry.status === 'placeholder') {
+    const sizeText = entry.data && typeof entry.data.size === 'number' ? formatBytes(entry.data.size) : '';
+    body.appendChild(
+      rpPlaceholderBox(
+        'Preview not available',
+        `${entry.error || PREVIEW_COPY.binary}${sizeText ? ` (${sizeText})` : ''}`,
+        selected,
+      ),
+    );
+    return;
+  }
+  if (entry.status === 'error') {
+    const retryable = entry.statusCode !== 403 && entry.statusCode !== 404 && entry.statusCode !== 413;
+    body.appendChild(
+      makeStateBlock({
+        kind: 'error',
+        iconName: 'alert-triangle',
+        title: entry.statusCode === 413 ? 'File too large' : 'Preview not available',
+        text: entry.error,
+        action: retryable
+          ? { label: 'Retry', primary: false, icon: 'refresh', onClick: () => rpLoadFile(sessionId, selected, { force: true }) }
+          : null,
+      }),
+    );
+    return;
+  }
+
+  const data = entry.data;
+  const content = typeof data.content === 'string' ? data.content : '';
+  const isMd = kind === 'markdown' || isMarkdownPath(selected);
+  const sourceMode = isMd && rp.mdSource;
+
+  const meta = make('div', 'rp-viewer-meta');
+  const sizeText = formatBytes(data.size);
+  if (sizeText) meta.appendChild(make('span', '', sizeText));
+  meta.appendChild(make('span', '', `${data.lineCount} line${data.lineCount === 1 ? '' : 's'}`));
+  if (data.crlf) meta.appendChild(make('span', '', 'CRLF'));
+  meta.appendChild(make('span', '', 'Read-only'));
+  body.appendChild(meta);
+
+  const controls = make('div', 'rp-actions');
+  if (isMd) {
+    const seg = make('div', 'rp-segmented');
+    seg.setAttribute('role', 'group');
+    seg.setAttribute('aria-label', 'Markdown view mode');
+    const renderedBtn = make('button', '', 'Rendered');
+    renderedBtn.type = 'button';
+    renderedBtn.setAttribute('aria-pressed', String(!rp.mdSource));
+    renderedBtn.addEventListener('click', () => {
+      if (rp.mdSource) {
+        rp.mdSource = false;
+        rpPersist();
+        rpRenderBody();
+      }
+    });
+    const sourceBtn = make('button', '', 'Source');
+    sourceBtn.type = 'button';
+    sourceBtn.setAttribute('aria-pressed', String(rp.mdSource));
+    sourceBtn.addEventListener('click', () => {
+      if (!rp.mdSource) {
+        rp.mdSource = true;
+        rpPersist();
+        rpRenderBody();
+      }
+    });
+    seg.appendChild(renderedBtn);
+    seg.appendChild(sourceBtn);
+    controls.appendChild(seg);
+  }
+  if (!isMd || sourceMode) {
+    const wrapBtn = make('button', 'ghost sm');
+    wrapBtn.type = 'button';
+    wrapBtn.setAttribute('aria-pressed', String(rp.wrapLines));
+    wrapBtn.appendChild(icon('wrap-text'));
+    wrapBtn.appendChild(make('span', 'btn-label', 'Wrap lines'));
+    wrapBtn.title = 'Toggle line wrapping';
+    wrapBtn.addEventListener('click', () => {
+      rp.wrapLines = !rp.wrapLines;
+      rpPersist();
+      rpRenderBody();
+    });
+    controls.appendChild(wrapBtn);
+  }
+  const reloadBtn = make('button', 'icon-btn sm');
+  reloadBtn.type = 'button';
+  reloadBtn.title = 'Reload file';
+  reloadBtn.setAttribute('aria-label', 'Reload file');
+  reloadBtn.appendChild(icon('refresh'));
+  reloadBtn.addEventListener('click', () => rpLoadFile(sessionId, selected, { force: true }));
+  controls.appendChild(reloadBtn);
+  body.appendChild(controls);
+
+  if (isMd && !sourceMode) {
+    const mdEl = make('div', 'rp-md md-body');
+    mdEl.innerHTML = renderMarkdown(markdownForPreview(content));
+    const linkNote = make('p', 'rp-notice');
+    linkNote.hidden = true;
+    mdEl.addEventListener('click', (event) => {
+      const target = event.target instanceof Element ? event.target : null;
+      const anchor = target ? target.closest('a') : null;
+      if (!anchor) return;
+      const href = anchor.getAttribute('href') || '';
+      if (!href || href.startsWith('#')) return;
+      if (/^[a-z][a-z0-9+.-]*:/i.test(href) || href.startsWith('//')) return; // external links open normally
+      event.preventDefault();
+      const resolved = resolveRelativeHref(selected, href);
+      if (resolved.ok) {
+        linkNote.hidden = true;
+        rpOpenFile(resolved.path);
+      } else {
+        linkNote.textContent =
+          resolved.kind === 'outside'
+            ? 'This file is outside the project directory.'
+            : 'This link does not point to a file in the project.';
+        linkNote.hidden = false;
+        mdEl.insertAdjacentElement('afterend', linkNote);
+      }
+    });
+    body.appendChild(mdEl);
+    body.appendChild(linkNote);
+    return;
+  }
+
+  const built = rpBuildTextLines(content, rp.wrapLines);
+  body.appendChild(built.node);
+  if (built.omitted > 0) {
+    body.appendChild(
+      make('p', 'rp-note', `Showing the first ${(built.total - built.omitted).toLocaleString('en-US')} of ${built.total.toLocaleString('en-US')} lines.`),
+    );
+  }
+}
+
+/* ---------- right panel: Transcript tab ---------- */
+
+function rpRenderTranscriptTab(body, session) {
+  const rp = state.rightPanel;
+  const sessionId = session.id;
+  rpLoadTranscript(sessionId);
+  const entry = rp.transcript.get(sessionId);
+  body.replaceChildren();
+
+  const head = make('div', 'rp-tab-head');
+  head.appendChild(make('h3', 'rp-tab-title', 'Transcript preview'));
+  head.appendChild(make('span', 'rp-tab-meta', 'Redaction: best-effort'));
+  body.appendChild(head);
+
+  const actions = make('div', 'rp-actions');
+  const previewBtn = make('button', 'ghost sm');
+  previewBtn.type = 'button';
+  previewBtn.appendChild(icon('file-text'));
+  previewBtn.appendChild(make('span', 'btn-label', 'Preview transcript'));
+  previewBtn.title = 'Open the self-contained HTML preview in a new tab';
+  previewBtn.addEventListener('click', () => openTranscriptPreview());
+  actions.appendChild(previewBtn);
+  const exportBtn = make('button', 'secondary sm');
+  exportBtn.type = 'button';
+  exportBtn.appendChild(icon('download'));
+  exportBtn.appendChild(make('span', 'btn-label', 'Export transcript…'));
+  exportBtn.title = 'Export this session’s recorded events';
+  exportBtn.addEventListener('click', () => openTranscriptDialog(exportBtn));
+  actions.appendChild(exportBtn);
+  const refreshBtn = make('button', 'icon-btn sm');
+  refreshBtn.type = 'button';
+  refreshBtn.title = 'Reload transcript preview';
+  refreshBtn.setAttribute('aria-label', 'Reload transcript preview');
+  refreshBtn.appendChild(icon('refresh'));
+  refreshBtn.addEventListener('click', () => rpLoadTranscript(sessionId, { force: true }));
+  actions.appendChild(refreshBtn);
+  body.appendChild(actions);
+  body.appendChild(make('p', 'rp-transcript-note', PREVIEW_COPY.transcriptNote));
+
+  if (!entry || entry.status === 'loading') {
+    body.appendChild(makeSkeletonBlock(4));
+    return;
+  }
+  if (entry.status === 'error') {
+    body.appendChild(
+      makeStateBlock({
+        kind: 'error',
+        iconName: 'alert-triangle',
+        title: 'Transcript preview unavailable',
+        text: entry.error,
+        action: {
+          label: 'Retry',
+          primary: false,
+          icon: 'refresh',
+          onClick: () => rpLoadTranscript(sessionId, { force: true }),
+        },
+      }),
+    );
+    return;
+  }
+  const frame = make('iframe', 'rp-transcript-frame');
+  frame.title = 'Transcript preview';
+  frame.setAttribute('sandbox', '');
+  frame.setAttribute('referrerpolicy', 'no-referrer');
+  frame.srcdoc = entry.html;
+  body.appendChild(frame);
+  body.appendChild(make('p', 'rp-note', 'Generated locally by LOOM. Nothing was uploaded.'));
+}
+
+/* ---------- timeline file affordances ---------- */
+
+function makeFileLinkButton(path) {
+  const check = normalizeRelativePath(path);
+  if (!check.ok) return make('span', 'tl-text', String(path ?? ''));
+  const btn = make('button', 'file-link', check.path);
+  btn.type = 'button';
+  btn.title = 'Open in right panel';
+  btn.setAttribute('aria-label', `Open ${check.path} in right panel`);
+  btn.addEventListener('click', (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    rpOpenFile(check.path);
+  });
+  return btn;
+}
+
+function timelineFileCandidate(step) {
+  if (!step || typeof step !== 'object') return null;
+  if (typeof step.path === 'string' && step.path.trim() !== '') {
+    const check = normalizeRelativePath(step.path.trim());
+    if (check.ok) return check.path;
+  }
+  const name = String(step.name || '');
+  if (!/^(Read|Write|Edit|MultiEdit|NotebookEdit|View)$/i.test(name)) return null;
+  const summary = typeof step.inputSummary === 'string' ? step.inputSummary.trim() : '';
+  if (!summary) return null;
+  const first = summary.split(/\s+/)[0].replace(/^["']|["']$/g, '');
+  if (!first || first.length > 512) return null;
+  const check = normalizeRelativePath(first);
+  return check.ok ? check.path : null;
 }
 
 /* ---------- wiring ---------- */
@@ -6923,6 +8301,132 @@ function wire() {
     const ok = await copyToClipboard(text);
     flashCopied(btn, ok, 'Copy');
   });
+
+  /* ---------- right tool panel (issue #8 slice 4) ---------- */
+  if (els.sessionPanelToggle) {
+    els.sessionPanelToggle.addEventListener('click', () => rpSetOpen(!state.rightPanel.open));
+  }
+  if (els.rpCloseBtn) els.rpCloseBtn.addEventListener('click', () => rpClosePanel({ returnFocus: true }));
+  if (els.rpAddMenu) els.rpAddMenu.addEventListener('toggle', () => rpRenderAddMenu());
+  if (els.rightPanelScrim) els.rightPanelScrim.addEventListener('click', () => rpClosePanel({ returnFocus: false }));
+  if (els.rightPanelTabs) {
+    els.rightPanelTabs.addEventListener('click', (event) => {
+      const target = event.target instanceof Element ? event.target : null;
+      if (!target) return;
+      const closeBtn = target.closest('[data-close-tab]');
+      if (closeBtn) {
+        event.preventDefault();
+        event.stopPropagation();
+        rpCloseTab(closeBtn.dataset.closeTab);
+        return;
+      }
+      const tabBtn = target.closest('[role="tab"][data-tab-id]');
+      if (tabBtn) rpActivateTab(tabBtn.dataset.tabId);
+    });
+    els.rightPanelTabs.addEventListener('keydown', (event) => {
+      const rp = state.rightPanel;
+      if (!rp.tabs.length) return;
+      const current = rp.tabs.findIndex((t) => t.id === rp.activeId);
+      let next = current;
+      if (event.key === 'ArrowRight') next = (current + 1) % rp.tabs.length;
+      else if (event.key === 'ArrowLeft') next = (current - 1 + rp.tabs.length) % rp.tabs.length;
+      else if (event.key === 'Home') next = 0;
+      else if (event.key === 'End') next = rp.tabs.length - 1;
+      else return;
+      event.preventDefault();
+      const tab = rp.tabs[next];
+      if (tab) rpActivateTab(tab.id, { focusTab: true });
+    });
+  }
+  if (els.rpResize) {
+    els.rpResize.addEventListener('pointerdown', (event) => {
+      const rp = state.rightPanel;
+      if (rp.mode === 'drawer') return;
+      if (event.pointerType === 'mouse' && event.button !== 0) return;
+      event.preventDefault();
+      rp.resize = { pointerId: event.pointerId, startX: event.clientX, startWidth: rpEffectiveWidth() };
+      els.rightPanel?.classList.add('is-resizing');
+      try {
+        els.rpResize.setPointerCapture(event.pointerId);
+      } catch {
+        /* ignore */
+      }
+    });
+    els.rpResize.addEventListener('keydown', (event) => {
+      const rp = state.rightPanel;
+      const current = rpEffectiveWidth();
+      let next;
+      if (event.key === 'ArrowLeft') next = current + 16;
+      else if (event.key === 'ArrowRight') next = current - 16;
+      else if (event.key === 'Home') next = PANEL_MIN_WIDTH;
+      else if (event.key === 'End') next = PANEL_MAX_WIDTH;
+      else return;
+      event.preventDefault();
+      rp.width = clampPanelWidth(next);
+      rpApplyLayout();
+      rpPersist();
+    });
+  }
+  window.addEventListener('pointermove', (event) => {
+    const rp = state.rightPanel;
+    if (!rp.resize) return;
+    const next = clampPanelWidth(rp.resize.startWidth + (rp.resize.startX - event.clientX));
+    if (next !== rp.width) {
+      rp.width = next;
+      const effective = rpEffectiveWidth();
+      if (els.rightPanel) els.rightPanel.style.width = `${effective}px`;
+      if (els.rpResize) els.rpResize.setAttribute('aria-valuenow', String(effective));
+    }
+  });
+  window.addEventListener('pointerup', (event) => {
+    const rp = state.rightPanel;
+    if (!rp.resize) return;
+    const rz = rp.resize;
+    rp.resize = null;
+    els.rightPanel?.classList.remove('is-resizing');
+    try {
+      els.rpResize?.releasePointerCapture?.(rz.pointerId);
+    } catch {
+      /* ignore */
+    }
+    rpPersist();
+  });
+  window.addEventListener('pointercancel', () => {
+    const rp = state.rightPanel;
+    if (!rp.resize) return;
+    rp.resize = null;
+    els.rightPanel?.classList.remove('is-resizing');
+    rpPersist();
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.defaultPrevented) return;
+    const key = String(event.key || '').toLowerCase();
+    if ((event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey && key === 'b') {
+      if (state.view !== 'session' || !state.currentSession) return;
+      if (rpIsEditableTarget(event.target)) return;
+      event.preventDefault();
+      rpSetOpen(!state.rightPanel.open);
+      return;
+    }
+    if (event.key === 'Escape') {
+      if (state.view !== 'session' || !state.rightPanel.open) return;
+      if (els.addProjectDialog?.open || els.settingsDialog?.open || els.transcriptDialog?.open) return;
+      if (modelMenuState) return;
+      if (els.configPanel && !els.configPanel.hidden) return;
+      if (rpIsEditableTarget(event.target)) return;
+      event.preventDefault();
+      rpClosePanel({ returnFocus: true });
+    }
+  });
+  if (typeof window.matchMedia === 'function') {
+    const mq = window.matchMedia('(max-width: 959px)');
+    const onPanelModeChange = () => {
+      rpApplyLayout();
+      if (state.rightPanel.open && state.currentSession) rpRenderBody();
+    };
+    if (typeof mq.addEventListener === 'function') mq.addEventListener('change', onPanelModeChange);
+    else if (typeof mq.addListener === 'function') mq.addListener(onPanelModeChange);
+  }
 }
 
 function renderSampleChips(container, onPick) {

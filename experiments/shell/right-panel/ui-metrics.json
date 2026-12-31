@@ -1,0 +1,1530 @@
+{
+  "capturedAt": "2026-12-31T08:06:02.731Z",
+  "agentBrowser": "C:\\Users\\rose\\AppData\\Roaming\\npm\\node_modules\\agent-browser\\bin\\agent-browser-win32-x64.exe",
+  "note": "Real server + real public assets + synthetic session fixture + temporary project files; no real Claude/Codex calls.",
+  "sessionId": "ses_20261231140000_rpdemo1",
+  "viewports": {
+    "1280x800": {
+      "defaultClosed": {
+        "centerHorizontalOverflowPx": 0,
+        "centerRect": {
+          "bottom": 800,
+          "height": 800,
+          "left": 272,
+          "right": 1280,
+          "top": 0,
+          "width": 1008
+        },
+        "composerOverlappedByPanel": false,
+        "composerRect": {
+          "bottom": 788,
+          "height": 134,
+          "left": 396,
+          "right": 1156,
+          "top": 654,
+          "width": 760
+        },
+        "composerVisible": true,
+        "docHorizontalOverflowPx": 0,
+        "isDrawer": false,
+        "panelHidden": true,
+        "panelHorizontalOverflowPx": null,
+        "panelRect": {
+          "bottom": 0,
+          "height": 0,
+          "left": 0,
+          "right": 0,
+          "top": 0,
+          "width": 0
+        },
+        "panelWidth": 0,
+        "resizeDisplay": "block",
+        "scrimHidden": true,
+        "stored": null,
+        "toggleExpanded": "false",
+        "viewport": {
+          "height": 800,
+          "width": 1280
+        }
+      },
+      "files": {
+        "centerHorizontalOverflowPx": 0,
+        "centerRect": {
+          "bottom": 800,
+          "height": 800,
+          "left": 272,
+          "right": 880,
+          "top": 0,
+          "width": 608
+        },
+        "composerOverlappedByPanel": false,
+        "composerRect": {
+          "bottom": 788,
+          "height": 134,
+          "left": 296,
+          "right": 856,
+          "top": 654,
+          "width": 560
+        },
+        "composerVisible": true,
+        "docHorizontalOverflowPx": 0,
+        "isDrawer": false,
+        "panelHidden": false,
+        "panelHorizontalOverflowPx": 0,
+        "panelRect": {
+          "bottom": 800,
+          "height": 800,
+          "left": 880,
+          "right": 1280,
+          "top": 0,
+          "width": 400
+        },
+        "panelWidth": 400,
+        "resizeDisplay": "block",
+        "scrimHidden": true,
+        "stored": {
+          "activeId": "files",
+          "diffScope": {
+            "runId": null,
+            "scope": "session"
+          },
+          "filesFilter": "",
+          "mdSource": false,
+          "open": true,
+          "selectedFile": null,
+          "tabs": [
+            {
+              "id": "files",
+              "kind": "files"
+            },
+            {
+              "id": "diff",
+              "kind": "diff"
+            },
+            {
+              "id": "preview",
+              "kind": "preview"
+            },
+            {
+              "id": "transcript",
+              "kind": "transcript"
+            }
+          ],
+          "v": 1,
+          "width": 400,
+          "wrapLines": false
+        },
+        "toggleExpanded": "true",
+        "viewport": {
+          "height": 800,
+          "width": 1280
+        }
+      },
+      "filesTab": {
+        "active": "Files",
+        "closeButtons": [
+          "Close Files tab",
+          "Close Diff tab",
+          "Close Preview tab",
+          "Close Transcript tab"
+        ],
+        "tablistRole": "tablist",
+        "tabpanelRole": "tabpanel",
+        "tabs": [
+          "Files",
+          "Diff",
+          "Preview",
+          "Transcript"
+        ],
+        "changed": [
+          {
+            "letter": "A",
+            "path": "assets/arch.png"
+          },
+          {
+            "letter": "A",
+            "path": "docs/new.md"
+          },
+          {
+            "letter": "M",
+            "path": "src/app.js"
+          }
+        ],
+        "hasFilter": true,
+        "hasGit": false,
+        "hasNodeModules": false,
+        "hasOpenPath": true,
+        "itemCount": 7,
+        "paths": [
+          "assets/arch.png",
+          "docs/guide.md",
+          "docs/new.md",
+          "notes.txt",
+          "README.md",
+          "src/app.js",
+          "src/large.txt"
+        ],
+        "title": "Files"
+      },
+      "previewMarkdown": {
+        "centerHorizontalOverflowPx": 0,
+        "centerRect": {
+          "bottom": 800,
+          "height": 800,
+          "left": 272,
+          "right": 880,
+          "top": 0,
+          "width": 608
+        },
+        "composerOverlappedByPanel": false,
+        "composerRect": {
+          "bottom": 788,
+          "height": 134,
+          "left": 296,
+          "right": 856,
+          "top": 654,
+          "width": 560
+        },
+        "composerVisible": true,
+        "docHorizontalOverflowPx": 0,
+        "isDrawer": false,
+        "panelHidden": false,
+        "panelHorizontalOverflowPx": 0,
+        "panelRect": {
+          "bottom": 800,
+          "height": 800,
+          "left": 880,
+          "right": 1280,
+          "top": 0,
+          "width": 400
+        },
+        "panelWidth": 400,
+        "resizeDisplay": "block",
+        "scrimHidden": true,
+        "stored": {
+          "activeId": "preview",
+          "diffScope": {
+            "runId": null,
+            "scope": "session"
+          },
+          "filesFilter": "",
+          "mdSource": false,
+          "open": true,
+          "selectedFile": "README.md",
+          "tabs": [
+            {
+              "id": "files",
+              "kind": "files"
+            },
+            {
+              "id": "diff",
+              "kind": "diff"
+            },
+            {
+              "id": "preview",
+              "kind": "preview"
+            },
+            {
+              "id": "transcript",
+              "kind": "transcript"
+            }
+          ],
+          "v": 1,
+          "width": 400,
+          "wrapLines": false
+        },
+        "toggleExpanded": "true",
+        "viewport": {
+          "height": 800,
+          "width": 1280
+        }
+      },
+      "diff": {
+        "centerHorizontalOverflowPx": 0,
+        "centerRect": {
+          "bottom": 800,
+          "height": 800,
+          "left": 272,
+          "right": 880,
+          "top": 0,
+          "width": 608
+        },
+        "composerOverlappedByPanel": false,
+        "composerRect": {
+          "bottom": 788,
+          "height": 134,
+          "left": 296,
+          "right": 856,
+          "top": 654,
+          "width": 560
+        },
+        "composerVisible": true,
+        "docHorizontalOverflowPx": 0,
+        "isDrawer": false,
+        "panelHidden": false,
+        "panelHorizontalOverflowPx": 0,
+        "panelRect": {
+          "bottom": 800,
+          "height": 800,
+          "left": 880,
+          "right": 1280,
+          "top": 0,
+          "width": 400
+        },
+        "panelWidth": 400,
+        "resizeDisplay": "block",
+        "scrimHidden": true,
+        "stored": {
+          "activeId": "diff",
+          "diffScope": {
+            "runId": null,
+            "scope": "session"
+          },
+          "filesFilter": "",
+          "mdSource": true,
+          "open": true,
+          "selectedFile": "README.md",
+          "tabs": [
+            {
+              "id": "files",
+              "kind": "files"
+            },
+            {
+              "id": "diff",
+              "kind": "diff"
+            },
+            {
+              "id": "preview",
+              "kind": "preview"
+            },
+            {
+              "id": "transcript",
+              "kind": "transcript"
+            }
+          ],
+          "v": 1,
+          "width": 400,
+          "wrapLines": false
+        },
+        "toggleExpanded": "true",
+        "viewport": {
+          "height": 800,
+          "width": 1280
+        }
+      },
+      "transcript": {
+        "centerHorizontalOverflowPx": 0,
+        "centerRect": {
+          "bottom": 800,
+          "height": 800,
+          "left": 272,
+          "right": 880,
+          "top": 0,
+          "width": 608
+        },
+        "composerOverlappedByPanel": false,
+        "composerRect": {
+          "bottom": 788,
+          "height": 134,
+          "left": 296,
+          "right": 856,
+          "top": 654,
+          "width": 560
+        },
+        "composerVisible": true,
+        "docHorizontalOverflowPx": 0,
+        "isDrawer": false,
+        "panelHidden": false,
+        "panelHorizontalOverflowPx": 0,
+        "panelRect": {
+          "bottom": 800,
+          "height": 800,
+          "left": 880,
+          "right": 1280,
+          "top": 0,
+          "width": 400
+        },
+        "panelWidth": 400,
+        "resizeDisplay": "block",
+        "scrimHidden": true,
+        "stored": {
+          "activeId": "transcript",
+          "diffScope": {
+            "runId": null,
+            "scope": "session"
+          },
+          "filesFilter": "",
+          "mdSource": false,
+          "open": true,
+          "selectedFile": "escape-link/secret.txt",
+          "tabs": [
+            {
+              "id": "files",
+              "kind": "files"
+            },
+            {
+              "id": "diff",
+              "kind": "diff"
+            },
+            {
+              "id": "preview",
+              "kind": "preview"
+            },
+            {
+              "id": "transcript",
+              "kind": "transcript"
+            }
+          ],
+          "v": 1,
+          "width": 400,
+          "wrapLines": false
+        },
+        "toggleExpanded": "true",
+        "viewport": {
+          "height": 800,
+          "width": 1280
+        }
+      }
+    },
+    "960x640": {
+      "defaultClosed": {
+        "centerHorizontalOverflowPx": 0,
+        "centerRect": {
+          "bottom": 640,
+          "height": 640,
+          "left": 272,
+          "right": 960,
+          "top": 0,
+          "width": 688
+        },
+        "composerOverlappedByPanel": false,
+        "composerRect": {
+          "bottom": 628,
+          "height": 134,
+          "left": 288,
+          "right": 944,
+          "top": 494,
+          "width": 656
+        },
+        "composerVisible": true,
+        "docHorizontalOverflowPx": 0,
+        "isDrawer": false,
+        "panelHidden": true,
+        "panelHorizontalOverflowPx": null,
+        "panelRect": {
+          "bottom": 0,
+          "height": 0,
+          "left": 0,
+          "right": 0,
+          "top": 0,
+          "width": 0
+        },
+        "panelWidth": 0,
+        "resizeDisplay": "block",
+        "scrimHidden": true,
+        "stored": null,
+        "toggleExpanded": "false",
+        "viewport": {
+          "height": 640,
+          "width": 960
+        }
+      },
+      "files": {
+        "layout": {
+          "centerHorizontalOverflowPx": 0,
+          "centerRect": {
+            "bottom": 640,
+            "height": 640,
+            "left": 272,
+            "right": 600,
+            "top": 0,
+            "width": 328
+          },
+          "composerOverlappedByPanel": false,
+          "composerRect": {
+            "bottom": 628,
+            "height": 168,
+            "left": 288,
+            "right": 584,
+            "top": 460,
+            "width": 296
+          },
+          "composerVisible": true,
+          "docHorizontalOverflowPx": 0,
+          "isDrawer": false,
+          "panelHidden": false,
+          "panelHorizontalOverflowPx": 0,
+          "panelRect": {
+            "bottom": 640,
+            "height": 640,
+            "left": 600,
+            "right": 960,
+            "top": 0,
+            "width": 360
+          },
+          "panelWidth": 360,
+          "resizeDisplay": "block",
+          "scrimHidden": true,
+          "stored": {
+            "activeId": "files",
+            "diffScope": {
+              "runId": null,
+              "scope": "session"
+            },
+            "filesFilter": "",
+            "mdSource": false,
+            "open": true,
+            "selectedFile": null,
+            "tabs": [
+              {
+                "id": "files",
+                "kind": "files"
+              },
+              {
+                "id": "diff",
+                "kind": "diff"
+              },
+              {
+                "id": "preview",
+                "kind": "preview"
+              },
+              {
+                "id": "transcript",
+                "kind": "transcript"
+              }
+            ],
+            "v": 1,
+            "width": 400,
+            "wrapLines": false
+          },
+          "toggleExpanded": "true",
+          "viewport": {
+            "height": 640,
+            "width": 960
+          }
+        },
+        "tab": {
+          "changed": [
+            {
+              "letter": "A",
+              "path": "assets/arch.png"
+            },
+            {
+              "letter": "A",
+              "path": "docs/new.md"
+            },
+            {
+              "letter": "M",
+              "path": "src/app.js"
+            }
+          ],
+          "hasFilter": true,
+          "hasGit": false,
+          "hasNodeModules": false,
+          "hasOpenPath": true,
+          "itemCount": 7,
+          "paths": [
+            "assets/arch.png",
+            "docs/guide.md",
+            "docs/new.md",
+            "notes.txt",
+            "README.md",
+            "src/app.js",
+            "src/large.txt"
+          ],
+          "title": "Files"
+        }
+      },
+      "previewMarkdown": {
+        "layout": {
+          "centerHorizontalOverflowPx": 0,
+          "centerRect": {
+            "bottom": 640,
+            "height": 640,
+            "left": 272,
+            "right": 600,
+            "top": 0,
+            "width": 328
+          },
+          "composerOverlappedByPanel": false,
+          "composerRect": {
+            "bottom": 628,
+            "height": 168,
+            "left": 288,
+            "right": 584,
+            "top": 460,
+            "width": 296
+          },
+          "composerVisible": true,
+          "docHorizontalOverflowPx": 0,
+          "isDrawer": false,
+          "panelHidden": false,
+          "panelHorizontalOverflowPx": 0,
+          "panelRect": {
+            "bottom": 640,
+            "height": 640,
+            "left": 600,
+            "right": 960,
+            "top": 0,
+            "width": 360
+          },
+          "panelWidth": 360,
+          "resizeDisplay": "block",
+          "scrimHidden": true,
+          "stored": {
+            "activeId": "preview",
+            "diffScope": {
+              "runId": null,
+              "scope": "session"
+            },
+            "filesFilter": "",
+            "mdSource": false,
+            "open": true,
+            "selectedFile": "README.md",
+            "tabs": [
+              {
+                "id": "files",
+                "kind": "files"
+              },
+              {
+                "id": "diff",
+                "kind": "diff"
+              },
+              {
+                "id": "preview",
+                "kind": "preview"
+              },
+              {
+                "id": "transcript",
+                "kind": "transcript"
+              }
+            ],
+            "v": 1,
+            "width": 400,
+            "wrapLines": false
+          },
+          "toggleExpanded": "true",
+          "viewport": {
+            "height": 640,
+            "width": 960
+          }
+        },
+        "preview": {
+          "copyPathButton": true,
+          "fileTitle": "README.md",
+          "markdown": {
+            "h1": "Right Panel Demo",
+            "hasCode": true,
+            "hasTable": true,
+            "imagePlaceholder": true,
+            "imgCount": 0,
+            "rawScriptNodes": 0,
+            "scriptEscapedText": true
+          },
+          "meta": "804 B 31 lines Read-only",
+          "placeholder": null,
+          "segmented": [
+            {
+              "label": "Rendered",
+              "pressed": "true"
+            },
+            {
+              "label": "Source",
+              "pressed": "false"
+            }
+          ],
+          "stateBlock": null,
+          "textView": null,
+          "wrapButton": true
+        }
+      },
+      "diff": {
+        "layout": {
+          "centerHorizontalOverflowPx": 0,
+          "centerRect": {
+            "bottom": 640,
+            "height": 640,
+            "left": 272,
+            "right": 600,
+            "top": 0,
+            "width": 328
+          },
+          "composerOverlappedByPanel": false,
+          "composerRect": {
+            "bottom": 628,
+            "height": 168,
+            "left": 288,
+            "right": 584,
+            "top": 460,
+            "width": 296
+          },
+          "composerVisible": true,
+          "docHorizontalOverflowPx": 0,
+          "isDrawer": false,
+          "panelHidden": false,
+          "panelHorizontalOverflowPx": 0,
+          "panelRect": {
+            "bottom": 640,
+            "height": 640,
+            "left": 600,
+            "right": 960,
+            "top": 0,
+            "width": 360
+          },
+          "panelWidth": 360,
+          "resizeDisplay": "block",
+          "scrimHidden": true,
+          "stored": {
+            "activeId": "diff",
+            "diffScope": {
+              "runId": null,
+              "scope": "session"
+            },
+            "filesFilter": "",
+            "mdSource": false,
+            "open": true,
+            "selectedFile": "README.md",
+            "tabs": [
+              {
+                "id": "files",
+                "kind": "files"
+              },
+              {
+                "id": "diff",
+                "kind": "diff"
+              },
+              {
+                "id": "preview",
+                "kind": "preview"
+              },
+              {
+                "id": "transcript",
+                "kind": "transcript"
+              }
+            ],
+            "v": 1,
+            "width": 400,
+            "wrapLines": false
+          },
+          "toggleExpanded": "true",
+          "viewport": {
+            "height": 640,
+            "width": 960
+          }
+        },
+        "diff": {
+          "buttons": [
+            "Copy patch",
+            "Export patch",
+            "Open in Preview",
+            "Show raw patch",
+            "Open in Preview",
+            "Show raw patch",
+            "Open in Preview",
+            "Show raw patch"
+          ],
+          "files": [
+            {
+              "badge": "Added",
+              "open": false,
+              "path": "assets/arch.png",
+              "stats": "Binary"
+            },
+            {
+              "badge": "Added",
+              "open": false,
+              "path": "docs/new.md",
+              "stats": "+5−0"
+            },
+            {
+              "badge": "Modified",
+              "open": true,
+              "path": "src/app.js",
+              "stats": "+3−2"
+            }
+          ],
+          "meta": "3 files",
+          "note": [
+            "Changes in this session · vs session start",
+            ""
+          ],
+          "open": {
+            "addRows": 3,
+            "ctxRows": 4,
+            "delRows": 2,
+            "hasOpenInPreview": true,
+            "hasShowRaw": true,
+            "hunkHeaders": [
+              "@@ -1,6 +1,8 @@ import { demo } from \"./demo.js\";"
+            ],
+            "path": "src/app.js",
+            "rawHidden": true
+          },
+          "stats": null,
+          "title": "Changes in this session"
+        }
+      }
+    },
+    "1440x900": {
+      "layout": {
+        "centerHorizontalOverflowPx": 0,
+        "centerRect": {
+          "bottom": 900,
+          "height": 900,
+          "left": 272,
+          "right": 1080,
+          "top": 0,
+          "width": 808
+        },
+        "composerOverlappedByPanel": false,
+        "composerRect": {
+          "bottom": 888,
+          "height": 134,
+          "left": 296,
+          "right": 1056,
+          "top": 754,
+          "width": 760
+        },
+        "composerVisible": true,
+        "docHorizontalOverflowPx": 0,
+        "isDrawer": false,
+        "panelHidden": false,
+        "panelHorizontalOverflowPx": 0,
+        "panelRect": {
+          "bottom": 900,
+          "height": 900,
+          "left": 1080,
+          "right": 1440,
+          "top": 0,
+          "width": 360
+        },
+        "panelWidth": 360,
+        "resizeDisplay": "block",
+        "scrimHidden": true,
+        "stored": {
+          "activeId": "diff",
+          "diffScope": {
+            "runId": null,
+            "scope": "session"
+          },
+          "filesFilter": "",
+          "mdSource": false,
+          "open": true,
+          "selectedFile": "README.md",
+          "tabs": [
+            {
+              "id": "files",
+              "kind": "files"
+            },
+            {
+              "id": "diff",
+              "kind": "diff"
+            },
+            {
+              "id": "preview",
+              "kind": "preview"
+            },
+            {
+              "id": "transcript",
+              "kind": "transcript"
+            }
+          ],
+          "v": 1,
+          "width": 400,
+          "wrapLines": false
+        },
+        "toggleExpanded": "true",
+        "viewport": {
+          "height": 900,
+          "width": 1440
+        }
+      },
+      "files": {
+        "centerHorizontalOverflowPx": 0,
+        "centerRect": {
+          "bottom": 900,
+          "height": 900,
+          "left": 272,
+          "right": 1080,
+          "top": 0,
+          "width": 808
+        },
+        "composerOverlappedByPanel": false,
+        "composerRect": {
+          "bottom": 888,
+          "height": 134,
+          "left": 296,
+          "right": 1056,
+          "top": 754,
+          "width": 760
+        },
+        "composerVisible": true,
+        "docHorizontalOverflowPx": 0,
+        "isDrawer": false,
+        "panelHidden": false,
+        "panelHorizontalOverflowPx": 0,
+        "panelRect": {
+          "bottom": 900,
+          "height": 900,
+          "left": 1080,
+          "right": 1440,
+          "top": 0,
+          "width": 360
+        },
+        "panelWidth": 360,
+        "resizeDisplay": "block",
+        "scrimHidden": true,
+        "stored": {
+          "activeId": "files",
+          "diffScope": {
+            "runId": null,
+            "scope": "session"
+          },
+          "filesFilter": "",
+          "mdSource": false,
+          "open": true,
+          "selectedFile": "README.md",
+          "tabs": [
+            {
+              "id": "files",
+              "kind": "files"
+            },
+            {
+              "id": "diff",
+              "kind": "diff"
+            },
+            {
+              "id": "preview",
+              "kind": "preview"
+            },
+            {
+              "id": "transcript",
+              "kind": "transcript"
+            }
+          ],
+          "v": 1,
+          "width": 400,
+          "wrapLines": false
+        },
+        "toggleExpanded": "true",
+        "viewport": {
+          "height": 900,
+          "width": 1440
+        }
+      }
+    },
+    "640x427": {
+      "drawer": {
+        "centerHorizontalOverflowPx": 0,
+        "centerRect": {
+          "bottom": 427,
+          "height": 299,
+          "left": 0,
+          "right": 640,
+          "top": 128,
+          "width": 640
+        },
+        "composerOverlappedByPanel": false,
+        "composerRect": {
+          "bottom": 421,
+          "height": 118,
+          "left": 12,
+          "right": 628,
+          "top": 303,
+          "width": 616
+        },
+        "composerVisible": true,
+        "docHorizontalOverflowPx": 0,
+        "isDrawer": true,
+        "panelHidden": false,
+        "panelHorizontalOverflowPx": 0,
+        "panelRect": {
+          "bottom": 427,
+          "height": 427,
+          "left": 220,
+          "right": 640,
+          "top": 0,
+          "width": 420
+        },
+        "panelWidth": 420,
+        "resizeDisplay": "none",
+        "scrimHidden": false,
+        "stored": {
+          "activeId": "files",
+          "diffScope": {
+            "runId": null,
+            "scope": "session"
+          },
+          "filesFilter": "",
+          "mdSource": false,
+          "open": true,
+          "selectedFile": "README.md",
+          "tabs": [
+            {
+              "id": "files",
+              "kind": "files"
+            },
+            {
+              "id": "diff",
+              "kind": "diff"
+            },
+            {
+              "id": "preview",
+              "kind": "preview"
+            },
+            {
+              "id": "transcript",
+              "kind": "transcript"
+            }
+          ],
+          "v": 1,
+          "width": 400,
+          "wrapLines": false
+        },
+        "toggleExpanded": "true",
+        "viewport": {
+          "height": 427,
+          "width": 640
+        }
+      },
+      "tabs": {
+        "active": "Files",
+        "closeButtons": [
+          "Close Files tab",
+          "Close Diff tab",
+          "Close Preview tab",
+          "Close Transcript tab"
+        ],
+        "tablistRole": "tablist",
+        "tabpanelRole": "tabpanel",
+        "tabs": [
+          "Files",
+          "Diff",
+          "Preview",
+          "Transcript"
+        ]
+      }
+    }
+  },
+  "interactions": {
+    "previewMarkdown": {
+      "active": "Preview",
+      "closeButtons": [
+        "Close Files tab",
+        "Close Diff tab",
+        "Close Preview tab",
+        "Close Transcript tab"
+      ],
+      "tablistRole": "tablist",
+      "tabpanelRole": "tabpanel",
+      "tabs": [
+        "Files",
+        "Diff",
+        "Preview",
+        "Transcript"
+      ],
+      "copyPathButton": true,
+      "fileTitle": "README.md",
+      "markdown": {
+        "h1": "Right Panel Demo",
+        "hasCode": true,
+        "hasTable": true,
+        "imagePlaceholder": true,
+        "imgCount": 0,
+        "rawScriptNodes": 0,
+        "scriptEscapedText": true
+      },
+      "meta": "804 B 31 lines Read-only",
+      "placeholder": null,
+      "segmented": [
+        {
+          "label": "Rendered",
+          "pressed": "true"
+        },
+        {
+          "label": "Source",
+          "pressed": "false"
+        }
+      ],
+      "stateBlock": null,
+      "textView": null,
+      "wrapButton": true
+    },
+    "previewSource": {
+      "copyPathButton": true,
+      "fileTitle": "README.md",
+      "markdown": null,
+      "meta": "804 B 31 lines Read-only",
+      "placeholder": null,
+      "segmented": [
+        {
+          "label": "Rendered",
+          "pressed": "false"
+        },
+        {
+          "label": "Source",
+          "pressed": "true"
+        }
+      ],
+      "stateBlock": null,
+      "textView": {
+        "firstLine": "---",
+        "lineCount": 31,
+        "wrapped": false
+      },
+      "wrapButton": true
+    },
+    "diff": {
+      "buttons": [
+        "Copy patch",
+        "Export patch",
+        "Open in Preview",
+        "Show raw patch",
+        "Open in Preview",
+        "Show raw patch",
+        "Open in Preview",
+        "Show raw patch"
+      ],
+      "files": [
+        {
+          "badge": "Added",
+          "open": false,
+          "path": "assets/arch.png",
+          "stats": "Binary"
+        },
+        {
+          "badge": "Added",
+          "open": false,
+          "path": "docs/new.md",
+          "stats": "+5−0"
+        },
+        {
+          "badge": "Modified",
+          "open": true,
+          "path": "src/app.js",
+          "stats": "+3−2"
+        }
+      ],
+      "meta": "3 files",
+      "note": [
+        "Changes in this session · vs session start",
+        ""
+      ],
+      "open": {
+        "addRows": 3,
+        "ctxRows": 4,
+        "delRows": 2,
+        "hasOpenInPreview": true,
+        "hasShowRaw": true,
+        "hunkHeaders": [
+          "@@ -1,6 +1,8 @@ import { demo } from \"./demo.js\";"
+        ],
+        "path": "src/app.js",
+        "rawHidden": true
+      },
+      "stats": null,
+      "title": "Changes in this session"
+    },
+    "binaryPlaceholder": {
+      "copyPathButton": true,
+      "fileTitle": "assets/arch.png",
+      "markdown": null,
+      "meta": null,
+      "placeholder": "Preview not available Binary/image preview is not available in this version. assets/arch.png",
+      "segmented": [],
+      "stateBlock": null,
+      "textView": null,
+      "wrapButton": false
+    },
+    "tooLarge": {
+      "copyPathButton": true,
+      "fileTitle": "src/large.txt",
+      "markdown": null,
+      "meta": null,
+      "placeholder": null,
+      "segmented": [],
+      "stateBlock": "File too large This file is too large to preview (max 1 MB).",
+      "textView": null,
+      "wrapButton": false
+    },
+    "escapeBlocked": {
+      "preview": {
+        "copyPathButton": true,
+        "fileTitle": "escape-link/secret.txt",
+        "markdown": null,
+        "meta": null,
+        "placeholder": null,
+        "segmented": [],
+        "stateBlock": "Preview not available This path points outside the project directory.",
+        "textView": null,
+        "wrapButton": false
+      },
+      "leaksOutsideSecret": false
+    },
+    "transcript": {
+      "buttons": [
+        "Preview transcript",
+        "Export transcript…"
+      ],
+      "hasFrame": true,
+      "meta": "Redaction: best-effort",
+      "note": "Recorded session events only. This is not the model’s full context: system prompt, injected skills/MCP and compaction summaries are not exposed by the agent.",
+      "sandbox": "",
+      "srcdocHasExternal": false,
+      "srcdocHasNotModelContext": true,
+      "srcdocHasScript": false,
+      "srcdocHasSessionTitle": true,
+      "srcdocLength": 13641,
+      "title": "Transcript preview"
+    },
+    "resize": {
+      "keyboardEnd": 480,
+      "keyboardHome": 360,
+      "keyboardArrowLeft": 376,
+      "dragFarLeft": 480,
+      "dragFarRight": 360,
+      "bounds": [
+        360,
+        480
+      ]
+    },
+    "afterResetReload": {
+      "centerHorizontalOverflowPx": 0,
+      "centerRect": {
+        "bottom": 800,
+        "height": 800,
+        "left": 272,
+        "right": 1280,
+        "top": 0,
+        "width": 1008
+      },
+      "composerOverlappedByPanel": false,
+      "composerRect": {
+        "bottom": 788,
+        "height": 134,
+        "left": 396,
+        "right": 1156,
+        "top": 654,
+        "width": 760
+      },
+      "composerVisible": true,
+      "docHorizontalOverflowPx": 0,
+      "isDrawer": false,
+      "panelHidden": true,
+      "panelHorizontalOverflowPx": null,
+      "panelRect": {
+        "bottom": 0,
+        "height": 0,
+        "left": 0,
+        "right": 0,
+        "top": 0,
+        "width": 0
+      },
+      "panelWidth": 0,
+      "resizeDisplay": "block",
+      "scrimHidden": true,
+      "stored": null,
+      "toggleExpanded": "false",
+      "viewport": {
+        "height": 800,
+        "width": 1280
+      }
+    },
+    "timelineOpenFile": {
+      "layout": {
+        "centerHorizontalOverflowPx": 0,
+        "centerRect": {
+          "bottom": 800,
+          "height": 800,
+          "left": 272,
+          "right": 880,
+          "top": 0,
+          "width": 608
+        },
+        "composerOverlappedByPanel": false,
+        "composerRect": {
+          "bottom": 788,
+          "height": 134,
+          "left": 296,
+          "right": 856,
+          "top": 654,
+          "width": 560
+        },
+        "composerVisible": true,
+        "docHorizontalOverflowPx": 0,
+        "isDrawer": false,
+        "panelHidden": false,
+        "panelHorizontalOverflowPx": 0,
+        "panelRect": {
+          "bottom": 800,
+          "height": 800,
+          "left": 880,
+          "right": 1280,
+          "top": 0,
+          "width": 400
+        },
+        "panelWidth": 400,
+        "resizeDisplay": "block",
+        "scrimHidden": true,
+        "stored": {
+          "activeId": "preview",
+          "diffScope": {
+            "runId": null,
+            "scope": "session"
+          },
+          "filesFilter": "",
+          "mdSource": false,
+          "open": true,
+          "selectedFile": "src/app.js",
+          "tabs": [
+            {
+              "id": "files",
+              "kind": "files"
+            },
+            {
+              "id": "diff",
+              "kind": "diff"
+            },
+            {
+              "id": "preview",
+              "kind": "preview"
+            },
+            {
+              "id": "transcript",
+              "kind": "transcript"
+            }
+          ],
+          "v": 1,
+          "width": 400,
+          "wrapLines": false
+        },
+        "toggleExpanded": "true",
+        "viewport": {
+          "height": 800,
+          "width": 1280
+        }
+      },
+      "preview": {
+        "copyPathButton": true,
+        "fileTitle": "src/app.js",
+        "markdown": null,
+        "meta": "236 B 9 lines Read-only",
+        "placeholder": null,
+        "segmented": [],
+        "stateBlock": null,
+        "textView": {
+          "firstLine": "import { demo } from \"./demo.js\";",
+          "lineCount": 9,
+          "wrapped": false
+        },
+        "wrapButton": true
+      }
+    },
+    "turnScopedDiff": {
+      "buttons": [
+        "Copy patch",
+        "Export patch",
+        "Show session changes",
+        "Open in Preview",
+        "Show raw patch",
+        "Open in Preview",
+        "Show raw patch",
+        "Open in Preview",
+        "Show raw patch"
+      ],
+      "files": [
+        {
+          "badge": "Added",
+          "open": false,
+          "path": "assets/arch.png",
+          "stats": "Binary"
+        },
+        {
+          "badge": "Added",
+          "open": false,
+          "path": "docs/new.md",
+          "stats": "+5−0"
+        },
+        {
+          "badge": "Modified",
+          "open": false,
+          "path": "src/app.js",
+          "stats": "+3−2"
+        }
+      ],
+      "meta": "3 files",
+      "note": [
+        "Changes recorded in this turn · vs turn start",
+        ""
+      ],
+      "open": null,
+      "stats": null,
+      "title": "Changes in Turn 1"
+    },
+    "drawerScrimClose": {
+      "centerHorizontalOverflowPx": 0,
+      "centerRect": {
+        "bottom": 427,
+        "height": 299,
+        "left": 0,
+        "right": 640,
+        "top": 128,
+        "width": 640
+      },
+      "composerOverlappedByPanel": false,
+      "composerRect": {
+        "bottom": 421,
+        "height": 118,
+        "left": 12,
+        "right": 628,
+        "top": 303,
+        "width": 616
+      },
+      "composerVisible": true,
+      "docHorizontalOverflowPx": 0,
+      "isDrawer": false,
+      "panelHidden": true,
+      "panelHorizontalOverflowPx": null,
+      "panelRect": {
+        "bottom": 0,
+        "height": 0,
+        "left": 0,
+        "right": 0,
+        "top": 0,
+        "width": 0
+      },
+      "panelWidth": 0,
+      "resizeDisplay": "block",
+      "scrimHidden": true,
+      "stored": {
+        "activeId": "files",
+        "diffScope": {
+          "runId": null,
+          "scope": "session"
+        },
+        "filesFilter": "",
+        "mdSource": false,
+        "open": false,
+        "selectedFile": "README.md",
+        "tabs": [
+          {
+            "id": "files",
+            "kind": "files"
+          },
+          {
+            "id": "diff",
+            "kind": "diff"
+          },
+          {
+            "id": "preview",
+            "kind": "preview"
+          },
+          {
+            "id": "transcript",
+            "kind": "transcript"
+          }
+        ],
+        "v": 1,
+        "width": 400,
+        "wrapLines": false
+      },
+      "toggleExpanded": "false",
+      "viewport": {
+        "height": 427,
+        "width": 640
+      }
+    },
+    "drawerEscClose": {
+      "centerHorizontalOverflowPx": 0,
+      "centerRect": {
+        "bottom": 427,
+        "height": 299,
+        "left": 0,
+        "right": 640,
+        "top": 128,
+        "width": 640
+      },
+      "composerOverlappedByPanel": false,
+      "composerRect": {
+        "bottom": 421,
+        "height": 118,
+        "left": 12,
+        "right": 628,
+        "top": 303,
+        "width": 616
+      },
+      "composerVisible": true,
+      "docHorizontalOverflowPx": 0,
+      "isDrawer": false,
+      "panelHidden": true,
+      "panelHorizontalOverflowPx": null,
+      "panelRect": {
+        "bottom": 0,
+        "height": 0,
+        "left": 0,
+        "right": 0,
+        "top": 0,
+        "width": 0
+      },
+      "panelWidth": 0,
+      "resizeDisplay": "block",
+      "scrimHidden": true,
+      "stored": {
+        "activeId": "files",
+        "diffScope": {
+          "runId": null,
+          "scope": "session"
+        },
+        "filesFilter": "",
+        "mdSource": false,
+        "open": false,
+        "selectedFile": "README.md",
+        "tabs": [
+          {
+            "id": "files",
+            "kind": "files"
+          },
+          {
+            "id": "diff",
+            "kind": "diff"
+          },
+          {
+            "id": "preview",
+            "kind": "preview"
+          },
+          {
+            "id": "transcript",
+            "kind": "transcript"
+          }
+        ],
+        "v": 1,
+        "width": 400,
+        "wrapLines": false
+      },
+      "toggleExpanded": "false",
+      "viewport": {
+        "height": 427,
+        "width": 640
+      }
+    }
+  },
+  "screenshots": [
+    "01-default-closed-1280x800.png",
+    "02-files-1280x800.png",
+    "03-preview-markdown-1280x800.png",
+    "04-preview-source-1280x800.png",
+    "05-diff-highlight-1280x800.png",
+    "06-preview-binary-placeholder-1280x800.png",
+    "07-preview-too-large-1280x800.png",
+    "08-transcript-1280x800.png",
+    "09-timeline-open-file-1280x800.png",
+    "10-default-closed-960x640.png",
+    "11-files-960x640.png",
+    "12-preview-markdown-960x640.png",
+    "13-diff-highlight-960x640.png",
+    "14-files-1440x900.png",
+    "15-drawer-640x427.png"
+  ],
+  "pageErrors": "",
+  "console": ""
+}

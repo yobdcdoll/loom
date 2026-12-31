@@ -809,3 +809,66 @@ test('visibility slice 2: transcript export/preview dialog contract + slice 1 P3
   assert.ok(app.includes("els.runningCount.removeAttribute('title')"), 'hidden branch clears the count tooltip');
   assert.ok(html.includes('id="running-section" class="running-section" aria-label="Running sessions" role="region" hidden'), 'initial hidden markup carries the base aria-label');
 });
+
+test('visibility slice 4: right tool panel contract (Files / Diff / Preview / Transcript)', () => {
+  const html = read('src/web/public/index.html');
+  const app = read('src/web/public/app.js');
+  const css = read('src/web/public/styles.css');
+  const server = read('src/web/server.js');
+  const doc = read('docs/architecture/right-panel.md');
+
+  // Session view: center column + right panel; closed by default.
+  for (const id of [
+    'session-center',
+    'session-panel-toggle',
+    'right-panel',
+    'right-panel-scrim',
+    'right-panel-resize',
+    'right-panel-tabs',
+    'right-panel-body',
+    'rp-close-btn',
+    'rp-add-menu',
+  ]) {
+    assert.ok(html.includes(`id="${id}"`), `index.html should contain id="${id}"`);
+  }
+  assert.ok(/<aside id="right-panel"[^>]*hidden/.test(html), 'right panel starts closed (D12)');
+  assert.ok(/id="right-panel-tabs"[^>]*role="tablist"/.test(html), 'role=tablist');
+  assert.ok(/id="right-panel-body"[^>]*role="tabpanel"/.test(html), 'role=tabpanel');
+  assert.ok(/id="right-panel-resize"[^>]*aria-valuemin="360"/.test(html));
+  assert.ok(/id="right-panel-resize"[^>]*aria-valuemax="480"/.test(html));
+
+  // Tabs and English copy.
+  for (const label of ['Files', 'Diff', 'Preview', 'Transcript']) {
+    assert.ok(app.includes(`'${label}'`) || read('src/web/public/right-panel-model.js').includes(`'${label}'`), `tab label ${label}`);
+  }
+  for (const phrase of [
+    'Changes in this session',
+    'No changes yet in this session.',
+    'Copy patch',
+    'Export patch',
+    'Binary/image preview is not available in this version.',
+    'Transcript preview',
+    'Preview transcript',
+    'Export transcript…',
+  ]) {
+    assert.ok(app.includes(phrase) || read('src/web/public/right-panel-model.js').includes(phrase), `right panel copy ${phrase}`);
+  }
+
+  // Panel behaviour and timeline integration.
+  assert.ok(app.includes("from './right-panel-model.js'"));
+  assert.ok(app.includes('loom.rightPanel.sessions') || read('src/web/public/right-panel-model.js').includes('loom.rightPanel.sessions'));
+  assert.ok(app.includes('rpOpenFile(') && app.includes('rpOpenDiff(') && app.includes('rpExportPatch('));
+  assert.ok(app.includes("rpOpenDiff({ scope: 'turn', runId: view.runId })"), 'View diff from a turn card');
+  assert.ok(app.includes('makeFileLinkButton(step.path)'), 'timeline file paths open the panel');
+  assert.ok(app.includes('format=html&redact=1') && app.includes('srcdoc'), 'Transcript tab embeds slice-2 HTML preview');
+  assert.ok(css.includes('@media (max-width: 959px)') && css.includes('.right-panel.is-drawer'), 'narrow drawer');
+  assert.ok(css.includes('min-width: 360px') && css.includes('max-width: 480px'), 'panel width range');
+
+  // Backend routes + docs.
+  assert.ok(server.includes("sub === 'file' && method === 'GET'"));
+  assert.ok(server.includes("sub === 'files' && method === 'GET'"));
+  assert.ok(server.includes("sub === 'changes' && method === 'GET'"));
+  assert.ok(doc.includes('GET /api/sessions/:id/file?path=<rel>'));
+  assert.ok(doc.includes('OUTSIDE_PROJECT') && doc.includes('FILE_TOO_LARGE') && doc.includes('BINARY_FILE'));
+  assert.ok(read('docs/architecture/boss-trial.md').includes('docs/architecture/right-panel.md'));
+});
