@@ -42,6 +42,8 @@ const NODE_DIR = path.join(DIST_DIR, 'node');
 const PORTABLE_ROOT = path.join(DESKTOP_DIR, 'dist-portable');
 const PORTABLE_DIR = path.join(PORTABLE_ROOT, 'LOOM');
 const TAURI_DIR = path.join(DESKTOP_DIR, 'src-tauri');
+const VERSION_FILE = path.join(REPO_ROOT, 'VERSION');
+const VERSION_RE = /^0\.0\.\d+$/;
 
 const argv = new Set(process.argv.slice(2));
 const SKIP_STAGE = argv.has('--skip-stage');
@@ -93,6 +95,54 @@ function listFilesRel(dir, base = dir, out = []) {
 function fail(msg) {
   process.stderr.write(`[build-desktop] ERROR: ${msg}\n`);
   process.exit(1);
+}
+
+/**
+ * Single version source: root `VERSION` (0.0.N). The author of a feature PR
+ * merged into main bumps the revision by +1 (0.0.1 -> 0.0.2 -> ...); major and
+ * minor are locked at 0.0 and only the repository owner may change them.
+ */
+function readVersion() {
+  if (!fs.existsSync(VERSION_FILE)) fail(`VERSION file not found: ${VERSION_FILE}`);
+  const version = fs.readFileSync(VERSION_FILE, 'utf8').trim();
+  if (!VERSION_RE.test(version)) {
+    fail(`VERSION ${JSON.stringify(version)} must match 0.0.N (major/minor locked at 0.0)`);
+  }
+  return version;
+}
+
+const APP_VERSION = readVersion();
+
+function writeIfChanged(file, next, label) {
+  const prev = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null;
+  if (prev === next) return false;
+  fs.writeFileSync(file, next, 'utf8');
+  log(`synced ${label} version -> ${APP_VERSION}`);
+  return true;
+}
+
+function replaceVersionField(text, re, label) {
+  if (!re.test(text)) fail(`version field not found in ${label}`);
+  return text.replace(re, `$1${APP_VERSION}$2`);
+}
+
+/**
+ * Write APP_VERSION into every version copy (package.json, package-lock.json,
+ * tauri.conf.json, Cargo.toml [package], Cargo.lock loom-desktop entry).
+ * Idempotent: files already at APP_VERSION are left byte-for-byte untouched.
+ */
+function syncVersionCopies() {
+  const sync = (rel, re) => {
+    const file = path.join(REPO_ROOT, rel);
+    const prev = fs.readFileSync(file, 'utf8');
+    writeIfChanged(file, replaceVersionField(prev, re, rel), rel);
+  };
+  sync('package.json', /("version":\s*")[^"]*(")/);
+  sync('package-lock.json', /^( {2}"version": ")[^"]*(")/m);
+  sync('package-lock.json', /^( {6}"version": ")[^"]*(")/m);
+  sync('desktop/src-tauri/tauri.conf.json', /("version":\s*")[^"]*(")/);
+  sync('desktop/src-tauri/Cargo.toml', /(\[package\][\s\S]*?\r?\nversion\s*=\s*")[^"]*(")/);
+  sync('desktop/src-tauri/Cargo.lock', /(\[\[package\]\]\r?\nname = "loom-desktop"\r?\nversion = ")[^"]*(")/);
 }
 
 function dirSizeBytes(dir) {
@@ -304,6 +354,7 @@ function runTauriBuild() {
     path.join(PORTABLE_DIR, 'README.txt'),
     [
       'LOOM portable (Windows x64)',
+      'Version: ' + APP_VERSION,
       '',
       'Start: double-click LOOM.exe. No installation required.',
       'Requirements: Windows 10/11 x64 with the WebView2 Runtime installed (included in Win11; on Win10, install Microsoft Edge WebView2 Runtime if missing).',
@@ -361,6 +412,7 @@ function finalizePortable({ secs, parts, tauriTarget, totalSecs, stage }) {
 
   const readme = [
     'LOOM portable (Windows x64)',
+    'Version: ' + APP_VERSION,
     '',
     'Start: double-click LOOM.exe. No installation required.',
     'Requirements: Windows 10/11 x64 with the WebView2 Runtime installed (included in Win11; on Win10, install Microsoft Edge WebView2 Runtime if missing).',
@@ -410,7 +462,7 @@ function finalizePortable({ secs, parts, tauriTarget, totalSecs, stage }) {
 
   const manifest = {
     productName: conf.productName,
-    version: conf.version,
+    version: APP_VERSION,
     identifier: conf.identifier,
     builtAt: finishedAt.toISOString(),
     buildStartedAt: BUILD_STARTED_AT.toISOString(),
@@ -436,6 +488,8 @@ function finalizePortable({ secs, parts, tauriTarget, totalSecs, stage }) {
 
 async function main() {
   const totalStart = Date.now();
+  log(`version ${APP_VERSION} (from VERSION)`);
+  syncVersionCopies();
   if (CLEAN) {
     log(`cleaning ${DIST_DIR}, ${PORTABLE_ROOT} and ${path.join(TAURI_DIR, 'target')}`);
     fs.rmSync(DIST_DIR, { recursive: true, force: true });
