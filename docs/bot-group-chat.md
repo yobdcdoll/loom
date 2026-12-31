@@ -72,6 +72,50 @@ Sources: Orca README (`D:/workspace/orca/README.md`); Grok Bot announcements / d
 
 ---
 
+### 2.4 Bot memory & self-improvement — Orca research and LOOM product definition (owner request, 2026-12-31; pending confirmation)
+
+Owner: "the bot should have its own self-improving memory for different projects — you can study how Orca does it; what it does may not be good."
+
+#### 2.4.1 How Orca does it (observed 2026-12-31 on this machine: bots `idea`, `lead`, `scout`, `product`)
+
+| Aspect | What Orca actually does |
+| --- | --- |
+| Where memory lives | Per-bot files under `~/.orca/bots/<name>/`: `SOUL.md` (persona / standing rules), `MEMORY.md` (the index — one line per fact, newest first, optional `· from: Feishu/Lark oc_…, 用户…; another agent` provenance), `memory/<topic>.md` (longer notes), `memory/journal/YYYY-MM.md` (item activity journal), `memory/archive.md` (superseded lines struck through with `~~…~~` + `replaced <date>`), `skills/` (per-bot skills). Auto-generated `AGENTS.md` tells the bot how to use it. |
+| What is loaded | `SOUL.md` + the whole `MEMORY.md` index are loaded into every session of that bot (today: `idea` ≈ 5.9 KB, `lead` ≈ 5.5 KB), regardless of which project or task a session belongs to. `memory/<topic>.md` is read on demand. |
+| Who writes | The bot itself, in prose, using ordinary file edits during a conversation ("writing is thinking"). Orca's CLI only exposes `orca bot memory forget --fact '<its words>'` (a line removed any other way is put back — the index is watched/rebuilt). There is **no automatic extractor / summarizer** and no structured schema. |
+| Positive | Human-readable Markdown; continuity across all of the bot's chats; topic files keep long notes out of the index; archive keeps history; `forget` gives a safe remove path. |
+| Weak spots (observed) | 1) **Scoped per bot, not per project** — one flat index mixes unrelated projects: `idea`'s `MEMORY.md` holds Feishu reply rules, Tayama MV review feedback (coffee cup, smoke), T3 dispatch environment, laptop RGB lighting, personal job-search decisions and model-routing workarounds side by side → cross-project bleed. 2) **No automatic induction**: memory only grows when the bot hand-writes a line; lessons are not distilled from corrections or accepted runs; duplicates and stale lines appear (`lead`'s `MEMORY.md` has near-duplicate lines for the same version rule and GitHub-workflow rule). 3) **No lifecycle**: no entry id / scope / status / source session / confidence / expiry; no way to say "this only applies to project X"; revoking means deleting or forgetting a line. 4) **Privacy mix**: owner-private facts sit next to product rules in the same always-loaded file. 5) **Prompt-level enforcement only**: "never store secrets" is an instruction, not a check. |
+
+#### 2.4.2 LOOM product definition — three memory layers per bot (proposal, pending owner confirmation)
+
+All memory belongs to a bot and is visible in **Bot home → Memory**; every entry has text, scope, author (`Agent` / `You`), source session link + date, and status.
+
+| Layer | Scope | What goes in | Who writes | Where visible / editable | Loaded into which sessions |
+| --- | --- | --- | --- | --- | --- |
+| **Project memory** | one bot × one project (the bot's bound project) | Preferences, conventions and pitfalls for **that project**: e.g. `Use npm test`, `The owner prefers small patches`, `Don't touch the migrations folder unless asked` | **Agent may write automatically** at turn end from that session (marked `Auto`); user can add / edit / delete | Bot home → Memory → `This project`; entries show source session link, date, author; Edit / Delete | Bot sessions and room runs **in that project only** |
+| **Lessons (self-improvement)** | same project scope by default; can be promoted by the user | Distilled, actionable **lessons** from explicit corrections and accepted outcomes: "When <situation>, do <action> (because <reason>)" — e.g. `After the owner corrects the scope, re-read the request before editing` | **Agent writes automatically** after a correction or accepted run (marked `Auto`); user can add / edit / **Archive** / Delete; nothing hidden | Bot home → Memory → `Lessons` (this project); id, date, source session, status `Active` / `Archived`; Edit / Archive / Delete / `Pin to general` | Same-project sessions as a short `Lessons for this bot in this project` block |
+| **General (cross-project)** | bot-wide, across all its projects | Bot-level habits and owner preferences that are **not** project-specific: tone, reporting style ("reply in the thread"), tool quirks, "give absolute paths" | **User only.** The agent may *suggest* "Pin to general?" but never auto-writes it; user can edit / revoke | Bot home → Memory → `General` | Every session of this bot, in every project |
+
+Rules (all deterministic, not prose-only):
+
+- **No automatic cross-project bleed**: Project memory and Lessons of project A never load in project B; only General crosses. Promotion is a user action (`Pin to general`, confirm: `Use this in every project? It will be shared across this bot's projects.`); demoting a General entry back to a project is also a user action.
+- **Agent write policy**: auto-writes happen only at the end of a bot session/turn, only into that session's project layers, only from what happened in that session (source = session id + turn); never into General; never edits or deletes user-authored entries. After a write the turn result line shows a quiet note `Memory updated: 2 entries · View` (opens Memory). Everything the agent wrote is visible and editable in Bot home → Memory — **no hidden memory**.
+- **Revocable**: user can Edit, Archive (stops being used, kept in history) or Delete (forgets immediately) any entry. Reset actions: `Clear this project's memory` (project memory + lessons for this project, confirm) and `Reset bot memory` (all three layers, confirm). Archived/deleted entries are never injected again.
+- **Limits (bounded prompt budget)**: General ≤ 100 entries; Project memory ≤ 200 entries per project; Lessons ≤ 100 entries per project; each entry ≤ 300 characters. When a layer is full the agent must archive/replace an old entry instead of appending; the Memory panel shows `183 / 200`. Injected budget stays small (~≤ 2 KB General + ≤ 2 KB project layers per session).
+- **Privacy**: memory is stored locally with the bot/project data and never synced by LOOM; it is sent to the external agent only as prompt text when applied. Secrets are not allowed (agent instructions + a warning when an entry looks like a secret: `This looks like a secret. Remove it?`). The session's `⋯ → Details` lists `Memory used: N items` (click → the entries), and the **transcript header** lists the memory items applied to that session, so exports are auditable.
+- **Empty state (Bot home → Memory)**: `No memory yet. Project memory and lessons appear here after sessions; general memory is added by you.`
+- **Inbox independence**: memory does not depend on the 1:1 / inbox question (§3.8). `Message <bot>` sessions read/write memory exactly like room runs; an inbox, if ever added, would be a message view, not a memory layer.
+
+#### 2.4.3 Copy (English)
+
+`Memory` · `This project` · `Lessons` · `General` · `Auto` · `You` · `Active` · `Archived` · `Edit` · `Archive` · `Delete` · `Pin to general` · `Remove from general` · `Source: session <title>` · `Memory updated: N entries · View` · `Clear this project's memory` · `Reset bot memory` · `Use this in every project? It will be shared across this bot's projects.` · `This looks like a secret. Remove it?` · `183 / 200` · `No memory yet. Project memory and lessons appear here after sessions; general memory is added by you.`
+
+#### 2.4.4 Owner decisions requested for memory
+
+- Confirm the three layers and the write policy: **project memory + lessons auto-written by the agent (visible/editable/revocable); General is user-only** (recommended to prevent cross-project bleed).
+- Confirm limits (100 General / 200 project / 100 lessons, ≤ 300 chars each) or choose other numbers.
+- Confirm `Pin to general` is user-only (the agent may suggest it in its reply text, but there is no automatic promotion).
+
 ## 3. Part B — Group chat (project rooms)
 
 ### 3.1 What a room is
@@ -149,6 +193,7 @@ Sources: Orca README (`D:/workspace/orca/README.md`); Grok Bot announcements / d
 - **Tradeoff**: with no inbox, bots never initiate and everything is human-pulled; if the owner wants bots to report asynchronously later, the inbox (and wake-up policy) becomes a prerequisite.
 
 **Open for owner**: confirm v0 keeps "1:1 = normal session, no inbox" (recommended), or ask for an inbox now with its wake-up policy.
+- **Relation to bot memory (§2.4)**: independent. `Message <bot>` sessions read/write project memory and lessons exactly like room runs; an inbox (if ever added) would be a message view, not a memory layer.
 
 ### 3.9 Success metrics (2-week trial; targets to calibrate)
 
@@ -162,6 +207,9 @@ Sources: Orca README (`D:/workspace/orca/README.md`); Grok Bot announcements / d
 | Group chat | Rooms with ≥ 2 bots invited | ≥ 25% |
 | Group chat | Triggered bot runs that complete (`Completed`) | ≥ 70% |
 | Group chat | Bot runs from rooms that end accepted | ≥ 50% |
+| Bot memory | Bot sessions where memory was applied (`Memory used ≥ 1`) | ≥ 50% of bot sessions in week 2 |
+| Bot memory | Users who open Bot home → Memory at least once | ≥ 30% |
+| Bot memory | Auto-written entries edited / archived / deleted by the user | report (tune extraction; no target) |
 | Guard rail | Autonomous bot-to-bot triggers (no owner @mention) | **0** (hard) |
 | Guard rail | Users who only use 1:1 `Message <bot>` and never create a room, week 2 | If ≥ 80%, drop rooms / keep bot identity only |
 | Guard rail | Queue-full blocks per room | < 10% of triggers (else raise limit or rework flow) |
@@ -178,6 +226,10 @@ Kill / narrow rule: if by week 2 < 20% of trial users use Bot home and < 10% cre
 - [ ] Room runs are serialized; while a run is active new triggers queue (tray, `For <bot>`, FIFO); queue cap 5 blocks with copy; Stop stops the run (≤ 3 s, partial output kept), pauses queue (`Queue paused · N unsent`, `Resume all` / `Clear all`).
 - [ ] Each room bot run appears as a normal session in the bot's project (labelled `From room: <room name>`), on the board (#8), in Running (#8) and has diff / patch / transcript preview + export.
 - [ ] Bot home and room state update live; no auto bot-to-bot triggers in any scenario (hard check).
+- [ ] **Memory surfaces**: Bot home → Memory shows `This project` / `Lessons` / `General`; each entry has text, scope, author (Agent/You), source session link + date, status; Edit / Archive / Delete work; counters show `n / limit`; empty state matches copy.
+- [ ] **Layer isolation**: project A memory/lessons never appear in project B sessions; General applies to every session of the bot; `Pin to general` only via user action (confirm copy) and can be removed from General.
+- [ ] **Agent write policy**: after a bot turn, auto entries appear only in that project's Project memory / Lessons with a source session link and `Auto` badge, never in General; user-authored entries are never modified/deleted by the agent; turn result shows `Memory updated: N entries · View`.
+- [ ] **Revocation & reset**: Archive/Delete stops injection; `Clear this project's memory` / `Reset bot memory` require confirm; Details shows `Memory used: N items`; transcript header lists applied memory items; secret-looking entry shows the warning; nothing is uploaded by LOOM.
 
 ## 4. Handoff from Phase 1 (issue #8) and owner decisions
 
@@ -194,6 +246,7 @@ Kill / narrow rule: if by week 2 < 20% of trial users use Bot home and < 10% cre
 - **Bot count per room**: "no limit — a bot can be in rooms or not, and one bot can be in several different rooms." → §3.1 / §3.3 updated: no hard cap; many-to-many membership; picker lists existing bots; `Remove from room`.
 - **Concurrency caps** (1 running turn per room, 5 queued triggers): kept as written, pending calibration.
 - **1:1 DM / inbox**: owner unsure whether a separate private inbox is needed later and asked for an Orca-informed recommendation → §3.8 (recommendation: v0 no inbox, pending confirmation).
+- **Bot memory (new, 2026-12-31)**: owner asked for per-project self-improving memory and Orca research → research + three-layer proposal in §2.4 (project memory + lessons auto-written/visible/revocable; General user-only; no automatic cross-project bleed); pending owner confirmation of layers, write policy, limits, and user-only promotion.
 - Other §4.2 items remain pending owner confirmation; conservative defaults stay in the spec.
 
 ### 4.2 Owner decisions requested (before build)
@@ -205,6 +258,7 @@ Kill / narrow rule: if by week 2 < 20% of trial users use Bot home and < 10% cre
 5. **`Message <bot>` / inbox**: recommendation = 1:1 is a normal session labelled `Bot`, no separate inbox in v0 (see §3.8 rationale and tradeoff) — **pending owner confirmation**.
 6. **Deleting a room** removes the room's messages and links but keeps the bots' sessions in their projects — confirm.
 7. **Success targets** (§3.9) are starting points to calibrate after the 2-week trial — confirm or adjust.
+8. **Bot memory (§2.4)**: three layers (`Project memory` / `Lessons` / `General`), auto-write scope (project layers by agent; General user-only), caps (100 / 200 / 100 entries, ≤ 300 chars), `Pin to general` user-only — confirm.
 
 ### 4.3 Product risks (recorded)
 
