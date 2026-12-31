@@ -2,12 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { performance } from 'node:perf_hooks';
 
 import { makeTempDir } from './_helpers.js';
 import {
   FIXTURE,
   FIXTURE_SECRETS,
   FIXTURE_SENTINELS,
+  HUGE_FIXTURE,
+  writeHugeTranscriptFixture,
   writeTranscriptFixture,
 } from './_transcript-fixture.js';
 import {
@@ -16,6 +19,7 @@ import {
   serializeTranscriptHtml,
   serializeTranscriptJson,
   redactText,
+  resolveReportedModel,
   normalizeUsage,
   formatTokenCount,
   formatContextEstimate,
@@ -81,6 +85,10 @@ test('transcript: normalized builder — session meta, two turns (succeeded + fa
   assert.equal(s.usage.lastRequestContextEstimate, 500);
   assert.equal(s.nativeLogs.included, false);
   assert.equal(s.nativeLogs.available, false);
+  assert.equal(
+    s.nativeLogs.note,
+    "Native logs aren't available for this agent yet. Raw Claude Code / Codex session log files are not located or attached.",
+  );
   assert.equal(s.note, RECORDED_SESSION_NOTE);
 
   // turns
@@ -525,7 +533,8 @@ test('transcript: self-contained HTML — escaped XSS, no scripts/external resou
   assert.ok(html.includes('may contain secrets or personal data'));
   assert.ok(html.includes('Generated locally by LOOM at 2026-12-31T12:00:00.000Z. Nothing was uploaded.'));
   assert.ok(html.includes('Best-effort only — patterns can miss secrets. Check the file before sharing.'));
-  assert.ok(html.includes('Native agent logs are not available in v0'));
+  assert.ok(html.includes('Native logs aren&#39;t available for this agent yet.'));
+  assert.ok(html.includes('Native logs: not included'));
 
   // Redaction applied in HTML too; no artifacts/patch embedded.
   for (const secret of [
@@ -711,4 +720,147 @@ test('transcript: usage normalization and formatting helpers', () => {
   assert.equal(transcriptStatusLabel('cancelled'), 'Stopped');
   assert.equal(transcriptStatusLabel('incomplete'), 'Incomplete');
   assert.equal(DEFAULT_MAX_EXPORT_BYTES, 20 * 1024 * 1024);
+});
+
+test('transcript: long-token redaction is linear — long letter-only runs stay intact within bounded time', () => {
+  // Warm up the regex engine / JIT so the timing assertions measure the scan.
+  redactText('X'.repeat(4096));
+
+  const timeRedact = (input) => {
+    const t0 = performance.now();
+    const res = redactText(input);
+    return { res, ms: performance.now() - t0 };
+  };
+
+  // Pure-letter runs (no digit) must be left untouched (and used to be O(n²)).
+  const x32 = 'X'.repeat(32768);
+  const r32 = timeRedact(x32);
+  assert.equal(r32.res.text, x32);
+  assert.equal(r32.res.count, 0);
+  assert.ok(r32.ms < 200, `32k letter run should redact in < 200ms (took ${r32.ms.toFixed(1)}ms)`);
+
+  const x64 = 'X'.repeat(65536);
+  const r64 = timeRedact(x64);
+  assert.equal(r64.res.text, x64);
+  assert.equal(r64.res.count, 0);
+  assert.ok(r64.ms < 400, `64k letter run should redact in < 400ms (took ${r64.ms.toFixed(1)}ms)`);
+
+  // Base64-like pure-letter run (no digits).
+  const qujd = 'QUJD'.repeat(8000);
+  const rq = timeRedact(qujd);
+  assert.equal(rq.res.text, qujd);
+  assert.equal(rq.res.count, 0);
+  assert.ok(rq.ms < 200, `32k base64-like run should redact in < 200ms (took ${rq.ms.toFixed(1)}ms)`);
+
+  // Long tokens that DO contain a letter and a digit are still redacted.
+  const token40 = `${'A'.repeat(39)}1`;
+  const token32k = `${'X'.repeat(32767)}1`;
+  for (const tok of [token40, token32k]) {
+    const res = timeRedact(tok);
+    assert.equal(res.res.text, '[REDACTED]');
+    assert.equal(res.res.count, 1);
+    assert.ok(res.ms < 200, `long token redaction should be < 200ms (took ${res.ms.toFixed(1)}ms)`);
+  }
+
+  // Boundary semantics preserved: 39-char core is too short; digits-only or
+  // letters-only runs are not tokens; leading/trailing '-' stay outside.
+  assert.deepEqual(redactText(`${'A'.repeat(38)}1`), { text: `${'A'.repeat(38)}1`, count: 0 });
+  assert.deepEqual(redactText('1'.repeat(40)), { text: '1'.repeat(40), count: 0 });
+  assert.deepEqual(redactText('a'.repeat(40)), { text: 'a'.repeat(40), count: 0 });
+  assert.deepEqual(redactText(`-${'a1'.repeat(20)}-`), { text: '-[REDACTED]-', count: 1 });
+  assert.deepEqual(redactText(`${'a1'.repeat(20)}---`), { text: '[REDACTED]---', count: 1 });
+  // Hyphenated letter runs (no digit) used to be quadratic via word boundaries.
+  const hyphenRun = 'a-b'.repeat(11000); // 33k chars, alternating word/non-word
+  const rh = timeRedact(hyphenRun);
+  assert.equal(rh.res.text, hyphenRun);
+  assert.equal(rh.res.count, 0);
+  assert.ok(rh.ms < 200, `33k hyphenated run should redact in < 200ms (took ${rh.ms.toFixed(1)}ms)`);
+
+  const mixed = `${'A'.repeat(30)} ${'QUJD'.repeat(8000)} normal prose with tokens and secrets`;
+  const rm = timeRedact(mixed);
+  assert.equal(rm.res.text, mixed);
+  assert.equal(rm.res.count, 0);
+
+  const hyphenToken = 'a1-'.repeat(11000);
+  const rht = timeRedact(hyphenToken);
+  assert.equal(rht.res.text, '[REDACTED]-');
+  assert.equal(rht.res.count, 1);
+  assert.ok(rht.ms < 200, `33k hyphenated token should redact in < 200ms (took ${rht.ms.toFixed(1)}ms)`);
+});
+
+test('transcript: budget-first large pure-letter session export is bounded and truncates at 20 MiB', (t) => {
+  const dataDir = makeTempDir(t, 'loom-transcript-huge-');
+  const eventCount = 700;
+  writeHugeTranscriptFixture(dataDir, { eventCount, outputChars: 40 * 1024, withSecret: true });
+
+  const tBuild = performance.now();
+  const transcript = buildSessionTranscript({
+    dataDir,
+    sessionId: HUGE_FIXTURE.sessionId,
+    projectName: HUGE_FIXTURE.projectName,
+    agentDisplayName: 'Claude Code',
+    now: () => Date.parse('2026-12-31T12:00:00.000Z'),
+  });
+  const buildMs = performance.now() - tBuild;
+
+  // 700 records × ~32 KiB kept output exceeds the 20 MiB budget → stop-and-mark.
+  assert.equal(transcript.meta.truncated, true);
+  assert.equal(transcript.meta.truncation.limitBytes, DEFAULT_MAX_EXPORT_BYTES);
+  assert.ok(transcript.meta.truncation.omittedRecords > 0);
+  assert.equal(
+    transcript.meta.truncation.keptRecords + transcript.meta.truncation.omittedRecords,
+    transcript.meta.truncation.totalRecords,
+  );
+
+  const tJsonl = performance.now();
+  const jsonl = serializeTranscriptJsonl(transcript);
+  const jsonlMs = performance.now() - tJsonl;
+  assert.ok(Buffer.byteLength(jsonl, 'utf8') <= DEFAULT_MAX_EXPORT_BYTES, 'JSONL stays within the 20 MiB budget');
+  assert.ok(jsonl.includes('[REDACTED]'), 'kept bearer secrets are still redacted');
+
+  const lines = jsonl.trimEnd().split('\n').map((line) => JSON.parse(line));
+  assert.equal(lines[0].kind, 'meta');
+  assert.equal(lines[0].truncated, true);
+  assert.equal(lines[0].truncation.limitBytes, DEFAULT_MAX_EXPORT_BYTES);
+  const keptCommandEvents = lines.filter((r) => r.kind === 'event' && r.category === 'command').length;
+  assert.ok(keptCommandEvents > 0 && keptCommandEvents < eventCount, 'export stopped before all command events');
+  // Budget-first: only kept records are redacted, so the count equals the kept
+  // command events (each carries one bearer secret), not the full session.
+  assert.equal(transcript.meta.redactions, keptCommandEvents);
+  assert.ok(transcript.meta.redactions < eventCount, 'omitted records are never redacted');
+
+  const tHtml = performance.now();
+  const html = serializeTranscriptHtml(transcript);
+  const htmlMs = performance.now() - tHtml;
+  assert.ok(html.includes('Export truncated: reached the 20971520 byte limit'));
+  assert.ok(!html.includes('Bearer aaaaaaaaaaaaaaaaaaaaaaaa'), 'no raw bearer secret in HTML');
+
+  assert.ok(buildMs < 5000, `buildSessionTranscript should finish in < 5s (took ${buildMs.toFixed(0)}ms)`);
+  assert.ok(jsonlMs < 5000, `JSONL serialization should finish in < 5s (took ${jsonlMs.toFixed(0)}ms)`);
+  assert.ok(htmlMs < 5000, `HTML serialization should finish in < 5s (took ${htmlMs.toFixed(0)}ms)`);
+});
+
+test('transcript: resolveReportedModel mirrors transcript header precedence (meta → agent.session)', (t) => {
+  const dataDir = makeTempDir(t, 'loom-transcript-model-');
+  writeTranscriptFixture(dataDir);
+  const session = { runs: [FIXTURE.run1, FIXTURE.run2] };
+
+  // No summaries: falls back to run meta.json agent.model.
+  assert.equal(resolveReportedModel({ dataDir, session, summaries: [] }), 'claude-sonnet-4-5');
+  // agent.session event model (via replay summary) overrides meta values.
+  assert.equal(
+    resolveReportedModel({ dataDir, session, summaries: [{ agent: { model: 'from-agent-session' } }] }),
+    'from-agent-session',
+  );
+  // Last summary wins.
+  assert.equal(
+    resolveReportedModel({
+      dataDir,
+      session,
+      summaries: [{ agent: { model: 'first' } }, { agent: { model: 'second' } }],
+    }),
+    'second',
+  );
+  // Missing runs / no meta → null (caller falls back to session.model or 'default').
+  assert.equal(resolveReportedModel({ dataDir, session: { runs: ['run_does_not_exist'] }, summaries: [] }), null);
 });

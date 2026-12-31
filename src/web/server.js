@@ -99,6 +99,7 @@ import {
   serializeTranscriptJsonl,
   serializeTranscriptHtml,
   serializeTranscriptJson,
+  resolveReportedModel,
   transcriptFileName,
   transcriptContentType,
   DEFAULT_MAX_EXPORT_BYTES,
@@ -643,8 +644,9 @@ export function createWebServer({
 
   function sessionDetailView(session) {
     const base = sessionSummaryView(session);
+    const summaries = session.runs.map((runId) => summarizeRun(runId));
     const turns = session.runs.map((runId, i) => {
-      const summary = summarizeRun(runId);
+      const summary = summaries[i];
       const hub = runs.get(runId);
       const active = Boolean(hub && !hub.finished);
       const status = active ? 'running' : (summary?.status ?? 'missing');
@@ -669,7 +671,11 @@ export function createWebServer({
         active,
       };
     });
-    return { ...base, turns };
+    // Agent-reported model (run meta / agent.session), same precedence as the
+    // transcript header (`session.model ?? reportedModel`), so the export dialog
+    // can show the real model instead of a generic 'default'.
+    const reportedModel = resolveReportedModel({ dataDir: resolvedDataDir, session, summaries });
+    return { ...base, reportedModel, turns };
   }
 
   function launchRun({
@@ -1002,7 +1008,7 @@ export function createWebServer({
     const nativeRaw = url.searchParams.get('native');
     if (nativeRaw !== null && nativeRaw !== '0') {
       if (nativeRaw === '1') {
-        throw new HttpError(400, 'Native agent logs are not available in v0.', { code: 'NATIVE_LOGS_UNAVAILABLE' });
+        throw new HttpError(400, "Native logs aren't available for this agent yet.", { code: 'NATIVE_LOGS_UNAVAILABLE' });
       }
       throw new HttpError(400, `invalid native "${nativeRaw}" (only 0 is supported in v0)`, { code: 'INVALID_NATIVE' });
     }

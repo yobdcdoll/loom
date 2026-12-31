@@ -4,7 +4,8 @@ Status: implemented in slice 2 (English default UI). Source: `src/transcript.js`
 HTTP route in `src/web/server.js`, dialog in `src/web/public/index.html` /
 `app.js` / `styles.css`. Tests: `test/transcript.test.js`,
 `test/transcript-web.test.js`, `test/ui-static.test.js`. Evidence:
-`experiments/shell/transcript-export/`.
+`experiments/shell/transcript-export/` and `experiments/shell/transcript-fix/`
+(QA F2-01/F2-03/F2-05 fixes, linear redaction + budget-first performance).
 
 This feature exports **one session's recorded events** — every turn (run) in
 order, including appended user messages, agent messages, thinking, tool calls
@@ -28,8 +29,11 @@ Other explicit limits:
 - **Native agent logs are NOT available in v0** (design D13): raw Claude Code /
   Codex session log files are not located or attached. `meta.includesNativeLogs`
   is always `false`, `meta.nativeLogs` lists nothing, and the export dialog shows
-  the option disabled with an honest note:
-  `Native agent logs are not available in v0: LOOM does not locate or attach raw Claude Code / Codex session log files.`
+  the option disabled with the exact D13 sentence:
+  `Native logs aren't available for this agent yet.` The explanation adds:
+  `LOOM does not locate or attach raw Claude Code / Codex session log files; the transcript contains recorded session events only.`
+  The same D13 sentence is used in the exported session record's
+  `nativeLogs.note`, the HTML footer note, and the `native=1` API error.
 - Full patch text (`workspace.patch`) and artifact outputs (`runs/<runId>/artifacts/*`)
   are **never read or embedded**; only the relative artifact name and sha256 are
   referenced (per-turn changed-files summary + the separate `Export patch` flow
@@ -228,7 +232,7 @@ Single self-contained `.html` file:
   User input, thinking, tool/command output and raw payloads are rendered in
   escaped `<pre>` blocks. Everything is HTML-escaped with `escapeHtml`.
 - **Session header**: status badge, redaction badge (`Redaction: best-effort` /
-  `No redaction`), `Native logs: not included (v0)` badge, title, project,
+  `No redaction`), `Native logs: not included` badge, title, project,
   agent (+version), model, permission, session id, agent session id, created /
   updated, turns, elapsed, cumulative tokens (`—` when unreported, never `0`),
   context estimate (`≈ N tokens in context (estimate)`), the "not the model's
@@ -271,7 +275,7 @@ records `meta.redaction = "none"`. The UI shows the badge
 "sanitized" or "safe to share" — the dialog and footer say
 `Best-effort only — patterns can miss secrets. Check the file before sharing.`
 
-Rules (conservative regex replacements, all replaced with `[REDACTED]`):
+Rules (conservative replacements, all replaced with `[REDACTED]`):
 
 | Rule | Examples |
 | --- | --- |
@@ -284,6 +288,28 @@ Rules (conservative regex replacements, all replaced with `[REDACTED]`):
 | Provider key shapes | `sk-…` / `sk-ant-…` / `sk-proj-…`, `sk_live_…`, `ghp_…` / `gho_…` / `ghu_…` / `ghs_…` / `ghr_…`, `github_pat_…`, `AKIA…` (16 uppercase), `xoxb-…`, `glpat-…`, `AIza…` |
 | JWTs | `eyJ….….…` |
 | Long random token strings | `[A-Za-z0-9_-]{40,}` containing both letters and digits |
+
+**Linear redaction (QA F2-01).** Two rules used to be quadratic on long
+single-token runs and are now linear, with identical matching semantics:
+
+- `long-token`: `/[A-Za-z0-9_-]{40,}/g` finds maximal token-character runs in
+  one pass; each run is checked in O(len) by `longTokenCore`. Leading/trailing
+  `-` are kept (they are non-word chars, so the original `\b` boundaries never
+  included them); the run's core is redacted iff it is ≥ 40 chars and contains
+  at least one ASCII letter and one digit. No lookaheads, no backtracking. This
+  also fixes the hyphenated-run case (`a-b` repeated) that was quadratic through
+  word-boundary retries.
+- `url-credentials`: a single `indexOf('://')` scan locates each separator,
+  walks back over scheme chars `[A-Za-z0-9+.-]` to the leftmost letter (case-
+  insensitive), then parses `user:pass@` forward. Output is byte-for-byte the
+  same `$1[REDACTED]@` as the old regex. This was the rule responsible for the
+  QA `redactText('X'.repeat(n))` / `QUJD` timings (the `[a-z][a-z0-9+.-]*`
+  scheme prefix retried at every position of a long letter run).
+
+The regression suite (`test/transcript.test.js`) asserts `redactText` on 32k
+`X`, 32k `QUJD`, 64k `X`, 33k hyphenated runs and 33k hyphenated tokens with
+generous thresholds (< 200 ms for 32k/33k, < 400 ms for 64k) plus unchanged
+output for letter-only runs and `[REDACTED]` for tokens containing a digit.
 
 **No false positives on common non-secrets**: `inputTokens: 1200`,
 `maxTokens: 8192`, `MAX_TOKENS=100`, `TOKEN_COUNT=3`, `tokenCount=7`,
@@ -306,8 +332,9 @@ left untouched (covered by `test/transcript.test.js`).
   and booleans are never rewritten.
 - Redaction does not remove the fact that sensitive material existed or may be
   referenced indirectly (e.g. artifact filenames, sha256).
-- `redactions` in `meta` is the count of regex replacements, not proof of
-  completeness.
+- `redactions` in `meta` is the count of replacements made in the exported
+  (budget-kept) records, not proof of completeness. Records dropped by the
+  size budget are never redacted, so they do not contribute to the count.
 - Previewing with the dialog's `Preview HTML` link uses the current checkbox
   state; a downloaded file records the state used on the server (`meta.redaction`
   and `X-Loom-Transcript-Redaction`).
@@ -321,10 +348,15 @@ left untouched (covered by `test/transcript.test.js`).
   embedded.
 - **Total export cap**: default **20 MiB** (`DEFAULT_MAX_EXPORT_BYTES =
   20 * 1024 * 1024`) of JSONL record bytes, adjustable via `maxBytes` (1024 …
-  20 MiB) for tests/diagnostics. Records are added in order (meta, session,
-  then each turn record and its events); when the next record would exceed the
-  budget, the export **stops adding records** (never splitting a JSON line), the
-  session record is always kept, `meta.truncated` becomes `true`, and
+  20 MiB) for tests/diagnostics. **Budget first, then redaction**: records are
+  added in order (meta, session, then each turn record and its events) and the
+  size budget is evaluated on the raw record before redaction; when the next
+  record would exceed the budget, the export **stops adding records** (never
+  splitting a JSON line) and that record plus everything after it is **never
+  redacted** (no CPU/memory spent on omitted content). Because redaction can
+  change a record's serialized size, the redacted line is re-checked against
+  the budget before it is kept, so the redacted output still fits. The session
+  record is always kept, `meta.truncated` becomes `true`, and
   `meta.truncation` records `{ limitBytes, keptRecords, totalRecords,
   omittedRecords, note }`. JSONL stays valid JSON-per-line; JSON and HTML are
   built from the same bounded records, and HTML shows the banner
@@ -334,6 +366,14 @@ left untouched (covered by `test/transcript.test.js`).
   truncated — later turns/events were omitted from the file.`
   (This slice replaces the earlier 200 MB hard-stop sketch with a 20 MiB
   graceful stop-and-mark budget, per the slice-2 brief.)
+- **Performance evidence** (`experiments/shell/transcript-fix/README.md`):
+  synthetic 700-command-event session with 40 KB pure-letter output each
+  (28 MB events) exports JSONL+HTML in well under a second on this machine
+  and truncates at 20 MiB; before the fix the same shape blocked for minutes
+  (QA baseline: `X` 32k = 420 ms, 64k = 1698 ms; huge session > 180 s).
+  Regression tests: `redactText` thresholds above, and a synthetic large
+  pure-letter session export bounded at < 5 s per stage with truncation and
+  kept-only redaction counts asserted.
 
 ## 7. UI (English default)
 
@@ -348,14 +388,20 @@ left untouched (covered by `test/transcript.test.js`).
     calls, commands, file changes, usage, duration, status, diff summary) and
     the visible note that it does **not** reconstruct the model's real context;
   - session summary line (title · turns · agent · model, or
-    `No turns recorded yet — the export contains session metadata only.`);
+    `No turns recorded yet — the export contains session metadata only.`).
+    The model is the real reported model, matching the transcript header
+    (`session.model`, else the agent-reported model from run meta /
+    `agent.session`, else the latest turn's model; `default` only when nothing
+    was reported — QA F2-03);
   - Format: `JSONL (normalized records, one JSON object per line)` /
     `HTML preview (self-contained single file, opens offline)`;
   - `Redact common secrets (best-effort)` — checked by default — plus the
     best-effort note;
   - sensitive-content warning (always visible);
   - disabled, unchecked `Include raw native agent logs (uncleaned; may contain
-    more) — not available in v0` with the honest D13 explanation;
+    more)` with the exact D13 sentence
+    `Native logs aren't available for this agent yet.` and the honest
+    explanation (QA F2-05);
   - size-limit note (20 MiB, stop + truncated marker);
   - actions: `Close`, `Preview HTML` (new tab), `Download` (selected format;
     file name `loom-<sessionId>-transcript.<ext>`; uses a Blob download; nothing
@@ -389,13 +435,36 @@ in `experiments/shell/transcript-export/`.
   positives, JSONL line order, HTML escaping (including `<script>` and
   `onerror=` injection), no scripts/external resources, collapsed `<details>`,
   size-limit truncation, sessions with no runs, missing run events, usage
-  normalization/formatting.
+  normalization/formatting, linear long-token/url redaction timing bounds,
+  budget-first huge pure-letter session export + 20 MiB truncation, and
+  `resolveReportedModel` precedence.
 - `test/transcript-web.test.js`: API jsonl/html/json, redaction default ON and
   `redact=0`, headers/Content-Disposition/CSP, 404/400/405, `maxBytes`
-  truncation, no-run session, read-only data directory snapshot.
+  truncation, no-run session, read-only data directory snapshot, session
+  detail `reportedModel`.
 - `test/ui-static.test.js`: entry points, dialog markup/copy, disabled native
-  logs option, redaction default, English strings, CSS tokens, server route,
-  docs pointers, and the slice-1 QA P3 fixes.
+  logs option (exact D13 copy), redaction default, English strings, CSS tokens,
+  server route, doc pointers, dialog model helper precedence (`transcriptSessionModel`),
+  and the slice-1 QA P3 fixes.
 - `experiments/shell/transcript-export/`: README with reproduction commands,
   sample JSONL/HTML (redacted/unredacted), UI dialog screenshots at 1280×800
   and 960×640, size-limit record, and the slice-1 P3 layout/ARIA evidence.
+- `experiments/shell/transcript-fix/`: QA slice-2 P2/P3 fix evidence —
+  before/after redaction benchmarks, large pure-letter session export timings,
+  full test output (`README.md`, `benchmark.mjs`, `results.json`).
+
+## 10. Backlog / known limitations (not changed this round)
+
+- **F2-02 (P3, filename format)**: downloads still use
+  `loom-<sessionId>-transcript.{jsonl,html,json}` rather than
+  `loom-transcript-<project-slug>-<session-slug>-<YYYYMMDD-HHmm>.*`. Content,
+  headers and identification are unaffected; aligning the name is deferred.
+- **F2-04 (P3, preview pagination)**: `Preview transcript` still opens the full
+  self-contained HTML (bounded by the 20 MiB export budget) in a new tab; the
+  spec's 20 turns / 100 KB `Show more` pagination is deferred to follow-up work
+  (planned with the slice 4 Transcript tab). Large sessions benefit from the
+  budget-first export; the preview cost is still proportional to the kept HTML.
+- **Native logs (D13)**: checkbox stays disabled with
+  `Native logs aren't available for this agent yet.`; locating per-agent
+  session files requires a verified path-resolution spike and is not
+  implemented.

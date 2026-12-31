@@ -1,14 +1,14 @@
 {
-  "capturedAt": "2026-12-31T07:31:17.830Z",
+  "capturedAt": "2026-12-31T08:10:33.845Z",
   "note": "Synthetic fixture served through GET /api/sessions/:id/transcript (no real Claude/Codex calls).",
   "defaultLimitBytes": 20971520,
   "request": "format=jsonl&redact=1&maxBytes=2048",
-  "fullJsonlBytes": 17724,
+  "fullJsonlBytes": 17730,
   "fullRecordCount": 36,
   "limited": {
     "status": 200,
     "headerTruncated": "1",
-    "responseBytes": 2362,
+    "responseBytes": 2367,
     "recordCount": 2,
     "metaTruncated": true,
     "metaTruncation": {
@@ -24,7 +24,7 @@
     "status": 200,
     "headerTruncated": "1",
     "containsBanner": true,
-    "bytes": 9539
+    "bytes": 9544
   },
   "invalidParams": {
     "?format=xml": {
@@ -40,7 +40,7 @@
     "?native=1": {
       "status": 400,
       "code": "NATIVE_LOGS_UNAVAILABLE",
-      "error": "Native agent logs are not available in v0."
+      "error": "Native logs aren't available for this agent yet."
     },
     "?maxBytes=100": {
       "status": 400,

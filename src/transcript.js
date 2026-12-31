@@ -48,7 +48,7 @@ export const SENSITIVE_WARNING =
   'Heads up: transcripts record prompts, file paths, command output, environment values and anything the agent printed. They may contain secrets or personal data. Review before sharing.';
 export const REDACTION_NOTE = 'Best-effort only — patterns can miss secrets. Check the file before sharing.';
 export const NATIVE_LOGS_NOTE =
-  'Native agent logs are not available in v0: raw Claude Code / Codex session log files are not located or attached.';
+  "Native logs aren't available for this agent yet. Raw Claude Code / Codex session log files are not located or attached.";
 export const TRUNCATION_NOTE = (limitBytes) =>
   `Export truncated: reached the ${limitBytes} byte limit; remaining turns/events were omitted.`;
 
@@ -127,6 +127,103 @@ function strOrNull(value) {
  * Redaction (best-effort heuristics — documented as incomplete)
  * ------------------------------------------------------------------------ */
 
+/**
+ * Linear long-token check. Given a maximal run of `[A-Za-z0-9_-]` characters,
+ * return the `[start, end)` core range to redact, or null when the run is not
+ * a long token.
+ *
+ * The original lookahead regex `\b(?=[...]{40,}\b)(?=[...]*[0-9])(?=[...]*[A-Za-z])[...]{40,}\b`
+ * behaved quadratically on long runs. Its semantics are preserved exactly:
+ * `-` is a non-word character, so `\b` never includes leading/trailing `-`
+ * (they are kept), while every character in the core counts toward length.
+ * The core is redacted iff it is >= 40 chars and contains both a letter and a
+ * digit. One O(len) pass over the core.
+ */
+function longTokenCore(run) {
+  let start = 0;
+  let end = run.length;
+  while (start < end && run[start] === '-') start += 1;
+  while (end > start && run[end - 1] === '-') end -= 1;
+  if (end - start < 40) return null;
+  let hasLetter = false;
+  let hasDigit = false;
+  for (let i = start; i < end; i += 1) {
+    const code = run.charCodeAt(i);
+    if (code >= 48 && code <= 57) hasDigit = true;
+    else if ((code >= 65 && code <= 90) || (code >= 97 && code <= 122)) hasLetter = true;
+    if (hasLetter && hasDigit) return { start, end };
+  }
+  return null;
+}
+
+const URL_USER_STOP = /[\s/:@]/;
+const URL_PASS_STOP = /[\s/@]/;
+
+function isSchemeChar(code) {
+  return (
+    (code >= 65 && code <= 90) || // A-Z
+    (code >= 97 && code <= 122) || // a-z
+    (code >= 48 && code <= 57) || // 0-9
+    code === 43 || // +
+    code === 46 || // .
+    code === 45 // -
+  );
+}
+
+function isAsciiLetter(code) {
+  return (code >= 65 && code <= 90) || (code >= 97 && code <= 122);
+}
+
+/**
+ * Linear equivalent of `/([a-z][a-z0-9+.-]*:\/\/[^\s/:@]+:)([^\s/@]+)(@)/gi`:
+ * find each `://` separator, locate the scheme run before it, then parse
+ * `user:pass@` after it. Keeps the exact groups (`$1` → `$1[REDACTED]@`).
+ */
+function redactUrlCredentials(text) {
+  const parts = [];
+  let count = 0;
+  let searchFrom = 0;
+  let lastCopied = 0;
+  for (;;) {
+    const sep = text.indexOf('://', searchFrom);
+    if (sep === -1) break;
+    let runStart = sep;
+    while (runStart > 0 && isSchemeChar(text.charCodeAt(runStart - 1))) runStart -= 1;
+    let schemeStart = -1;
+    for (let i = runStart; i < sep; i += 1) {
+      if (isAsciiLetter(text.charCodeAt(i))) {
+        schemeStart = i;
+        break;
+      }
+    }
+    let colonAfterUser = -1;
+    let matchEnd = -1;
+    if (schemeStart !== -1) {
+      let p = sep + 3;
+      const userStart = p;
+      while (p < text.length && !URL_USER_STOP.test(text[p])) p += 1;
+      if (p > userStart && text[p] === ':') {
+        colonAfterUser = p;
+        let q = p + 1;
+        const passStart = q;
+        while (q < text.length && !URL_PASS_STOP.test(text[q])) q += 1;
+        if (q > passStart && text[q] === '@') matchEnd = q + 1;
+      }
+    }
+    if (matchEnd !== -1) {
+      parts.push(text.slice(lastCopied, colonAfterUser + 1), '[REDACTED]@');
+      count += 1;
+      lastCopied = matchEnd;
+      searchFrom = matchEnd;
+    } else {
+      searchFrom = sep + 1;
+    }
+  }
+  if (count === 0) return { text, count: 0 };
+  parts.push(text.slice(lastCopied));
+  return { text: parts.join(''), count };
+}
+
 const REDACTION_RULES = [
   {
     name: 'pem-private-key',
@@ -134,9 +231,13 @@ const REDACTION_RULES = [
     replacement: '$1\n[REDACTED]\n$2',
   },
   {
+    // Credentials in URLs: scheme://user:password@host → scheme://user:[REDACTED]@host.
+    // Linear implementation (the regex `[a-z][a-z0-9+.-]*:\/\/` backtracks
+    // quadratically on long letter runs, e.g. 32k base64-like text).
     name: 'url-credentials',
-    re: /([a-z][a-z0-9+.-]*:\/\/[^\s/:@]+:)([^\s/@]+)(@)/gi,
-    replacement: '$1[REDACTED]$3',
+    re: null,
+    replacement: '[REDACTED]',
+    apply: redactUrlCredentials,
   },
   {
     name: 'authorization-header',
@@ -176,9 +277,14 @@ const REDACTION_RULES = [
     // Long random-looking token strings: >= 40 chars of [A-Za-z0-9_-] containing
     // both letters and digits. UUIDs (36 chars) and 64-hex digests in content
     // fields match; short words, paths, URLs and token counters do not.
+    //
+    // Linear scan: `re` finds maximal token-character runs in one pass (no
+    // lookaheads / backtracking); `findCore` checks each run in O(len).
     name: 'long-token',
-    re: /\b(?=[A-Za-z0-9_-]{40,}\b)(?=[A-Za-z0-9_-]*[0-9])(?=[A-Za-z0-9_-]*[A-Za-z])[A-Za-z0-9_-]{40,}\b/g,
+    re: /[A-Za-z0-9_-]{40,}/g,
     replacement: '[REDACTED]',
+    linear: true,
+    findCore: longTokenCore,
   },
 ];
 
@@ -187,6 +293,21 @@ export function redactText(input) {
   let text = String(input ?? '');
   let count = 0;
   for (const rule of REDACTION_RULES) {
+    if (typeof rule.apply === 'function') {
+      const res = rule.apply(text);
+      text = res.text;
+      count += res.count;
+      continue;
+    }
+    if (rule.linear) {
+      text = text.replace(rule.re, (match) => {
+        const core = rule.findCore(match);
+        if (!core) return match;
+        count += 1;
+        return `${match.slice(0, core.start)}${rule.replacement}${match.slice(core.end)}`;
+      });
+      continue;
+    }
     text = text.replace(rule.re, (...args) => {
       count += 1;
       return rule.replacement.replace(/\$(\d)/g, (_, d) => {
@@ -723,6 +844,46 @@ function readActionsSafe(dataDir, runId) {
   }
 }
 
+/**
+ * Resolve the model reported by the agent for a session, using the same
+ * precedence as the transcript session record (`buildSessionTranscript`):
+ *   1. run `meta.json`: last `agent.model`; else first `sessionModel` /
+ *      `agent.requestedModel` (only when no `agent.model` was reported);
+ *   2. `agent.session` event models via replay summaries (`summary.agent.model`,
+ *      last one wins) — these override meta values, matching the transcript.
+ * Session-level explicit `session.model` is NOT applied here; callers use
+ * `session.model ?? resolveReportedModel(...)` (as the transcript header does).
+ * Returns null when nothing was reported.
+ */
+export function resolveReportedModel({ dataDir, session, summaries = null } = {}) {
+  let reportedModel = null;
+  let metaFallback = null;
+  const runIds = Array.isArray(session?.runs) ? session.runs : [];
+  for (const runId of runIds) {
+    let meta = null;
+    try {
+      if (typeof dataDir === 'string' && dataDir && typeof runId === 'string' && runId) {
+        meta = readJsonFile(path.join(runDirFor({ dataDir, runId }), 'meta.json'));
+      }
+    } catch {
+      meta = null;
+    }
+    if (!meta || typeof meta !== 'object') continue;
+    if (typeof meta.agent?.model === 'string' && meta.agent.model) reportedModel = meta.agent.model;
+    if (metaFallback === null && typeof meta.sessionModel === 'string' && meta.sessionModel) metaFallback = meta.sessionModel;
+    if (metaFallback === null && typeof meta.agent?.requestedModel === 'string' && meta.agent.requestedModel) {
+      metaFallback = meta.agent.requestedModel;
+    }
+  }
+  if (reportedModel === null) reportedModel = metaFallback;
+  if (Array.isArray(summaries)) {
+    for (const summary of summaries) {
+      if (typeof summary?.agent?.model === 'string' && summary.agent.model) reportedModel = summary.agent.model;
+    }
+  }
+  return reportedModel;
+}
+
 function sortEventsBySeq(events) {
   return events
     .map((event, index) => ({ event, index }))
@@ -1069,25 +1230,13 @@ export function buildSessionTranscript({
     for (const ev of events) contentRecords.push(ev);
   }
 
-  let records = contentRecords;
-  let redactions = 0;
-  if (redact) {
-    const redactedRecords = [];
-    for (const record of records) {
-      const res = redactTranscriptData(record);
-      redactions += res.count;
-      redactedRecords.push(res.value);
-    }
-    records = redactedRecords;
-  }
-
   const metaBase = {
     kind: 'meta',
     schemaVersion: TRANSCRIPT_SCHEMA_VERSION,
     spec: TRANSCRIPT_SPEC,
     exportedAt,
     redaction: redact ? 'best-effort' : 'none',
-    redactions,
+    redactions: 0,
     includesNativeLogs: false,
     note: RECORDED_SESSION_NOTE,
     warning: SENSITIVE_WARNING,
@@ -1095,7 +1244,11 @@ export function buildSessionTranscript({
     truncation: null,
   };
 
-  // Size budget: the session record is always kept; stop adding records at the limit.
+  // Size budget FIRST, then redaction: the session record is always kept and we
+  // stop adding records at the byte limit; records that do not fit are never
+  // redacted (no CPU/memory spent on omitted content). Because redaction can
+  // change a record's serialized size, the redacted line is re-checked before
+  // it is kept, so the budget still holds on the redacted output.
   const metaLen = byteLen(JSON.stringify(metaBase)) + 1;
   const reserve = 512;
   const contentBudget = Math.max(0, limitBytes - metaLen - 1 - reserve);
@@ -1103,32 +1256,49 @@ export function buildSessionTranscript({
   let used = 0;
   let truncated = false;
   let omittedRecords = 0;
-  for (let i = 0; i < records.length; i += 1) {
-    const lineSize = byteLen(JSON.stringify(records[i])) + 1;
+  let redactions = 0;
+  for (let i = 0; i < contentRecords.length; i += 1) {
+    const record = contentRecords[i];
+    const rawLineSize = byteLen(JSON.stringify(record)) + 1;
+    if (i > 0 && used + rawLineSize > contentBudget) {
+      truncated = true;
+      omittedRecords = contentRecords.length - i;
+      break;
+    }
+    let outRecord = record;
+    let recordRedactions = 0;
+    if (redact) {
+      const res = redactTranscriptData(record);
+      outRecord = res.value;
+      recordRedactions = res.count;
+    }
+    const lineSize = redact ? byteLen(JSON.stringify(outRecord)) + 1 : rawLineSize;
     if (i > 0 && used + lineSize > contentBudget) {
       truncated = true;
-      omittedRecords = records.length - i;
+      omittedRecords = contentRecords.length - i;
       break;
     }
     used += lineSize;
-    kept.push(records[i]);
+    redactions += recordRedactions;
+    kept.push(outRecord);
   }
   const meta = truncated
     ? {
         ...metaBase,
+        redactions,
         truncated: true,
         truncation: {
           limitBytes,
           keptRecords: kept.length,
-          totalRecords: records.length,
+          totalRecords: contentRecords.length,
           omittedRecords,
           note: TRUNCATION_NOTE(limitBytes),
         },
       }
-    : metaBase;
+    : { ...metaBase, redactions };
 
   // Rebuild nested turns from kept records.
-  const keptSession = kept.find((r) => r.kind === 'session') ?? records[0];
+  const keptSession = kept.find((r) => r.kind === 'session') ?? contentRecords[0];
   const keptTurns = [];
   let currentTurn = null;
   for (const record of kept) {
@@ -1653,7 +1823,7 @@ export function serializeTranscriptHtml(transcript) {
 <body>
 <main class="transcript">
 <header class="session-head">
-<div class="badges">${badge(session.statusLabel ?? transcriptStatusLabel(session.status), statusTone(session.status))}${badge(redactionLabel, meta.redaction === 'best-effort' ? 'ok' : 'warn')}${badge('Native logs: not included (v0)', 'muted')}</div>
+<div class="badges">${badge(session.statusLabel ?? transcriptStatusLabel(session.status), statusTone(session.status))}${badge(redactionLabel, meta.redaction === 'best-effort' ? 'ok' : 'warn')}${badge('Native logs: not included', 'muted')}</div>
 <h1>${escapeHtml(title)}</h1>
 <p class="sub">${escapeHtml(session.agent?.displayName ?? session.agent?.id ?? 'agent')} · ${escapeHtml(session.model ?? 'default')} · ${escapeHtml(String(turns.length))} turn${turns.length === 1 ? '' : 's'}</p>
 <dl class="kv">${headerMeta.join('')}</dl>

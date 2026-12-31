@@ -701,8 +701,8 @@ test('visibility slice 2: transcript export/preview dialog contract + slice 1 P3
     'Redact common secrets (best-effort)',
     'Best-effort only — patterns can miss secrets. Check the file before sharing.',
     'Heads up: transcripts record prompts, file paths, command output, environment values and anything the agent printed. They may contain secrets or personal data. Review before sharing.',
-    'Include raw native agent logs (uncleaned; may contain more) — not available in v0',
-    'Native agent logs are not available in v0',
+    'Include raw native agent logs (uncleaned; may contain more)',
+    "Native logs aren't available for this agent yet.",
     'Size limit: large sessions are capped at 20 MiB of transcript records.',
     'Preview HTML',
     'Download',
@@ -745,6 +745,20 @@ test('visibility slice 2: transcript export/preview dialog contract + slice 1 P3
   assert.ok(app.includes('The export reached the 20 MiB limit and is marked as truncated'), 'truncation human message');
   assert.ok(app.includes('No turns recorded yet — the export contains session metadata only.'), 'empty/no-run session copy');
   assert.ok(app.includes('triggerDownload(text, filename, mime)'), 'download reuses triggerDownload with a MIME type');
+
+  // 3b) P3 F2-03: dialog summary shows the real model (session.model → reportedModel → latest turn model → 'default').
+  assert.ok(app.includes('function transcriptSessionModel'), 'app.js defines the dialog model helper');
+  assert.ok(app.includes('const modelTxt = transcriptSessionModel(session);'), 'dialog summary uses the real model, not a generic default');
+  assert.ok(!app.includes("const modelTxt = session.model || 'default';"), 'old session.model || default summary is gone');
+  const modelFn = app.slice(app.indexOf('function transcriptSessionModel'), app.indexOf('function openTranscriptDialog'));
+  assert.ok(modelFn.indexOf('session.model') < modelFn.indexOf('session.reportedModel'), 'explicit session model has priority');
+  assert.ok(modelFn.indexOf('session.reportedModel') < modelFn.indexOf('turns[i]'), 'reported model beats the per-turn agent.session fallback');
+  assert.ok(modelFn.includes("return 'default';"), "falls back to 'default' only when nothing is reported");
+
+  // 3c) P3 F2-05: disabled native logs copy uses the exact D13 sentence and stays disabled.
+  assert.ok(html.includes('title="Native logs aren\'t available for this agent yet."'), 'native logs label title uses D13 copy');
+  assert.ok(html.includes('Native logs aren\'t available for this agent yet. LOOM does not locate or attach'), 'native logs note uses D13 copy');
+  assert.ok(server.includes("Native logs aren't available for this agent yet."), 'API native=1 error uses D13 copy');
 
   // 4) CSS reuses theme tokens.
   for (const token of [
