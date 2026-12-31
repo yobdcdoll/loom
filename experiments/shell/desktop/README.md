@@ -36,7 +36,7 @@ node experiments/shell/desktop/measure.mjs --phase relocate
 
 | 文件 | 内容 |
 |---|---|
-| `evidence/build-timing.txt` / `build-manifest.json` | 冷暖构建耗时与便携目录体积（构建脚本输出） |
+| `evidence/build-timing.txt` | 冷暖构建耗时与便携目录体积（构建脚本输出；manifest 在 `desktop/dist-portable/build-manifest.json`，不入库） |
 | `evidence/01-app-ready.png` | 便携版冷启动后首屏（LOOM UI） |
 | `evidence/02-project-added.png`、`03-new-session-goal.png` | 桌面 app 内添加项目 / 新建会话填写目标 |
 | `evidence/04-real-task-running.png`、`05-real-task-completed.png`、`06-real-task-diff.png` | 真实 Claude Code 小任务运行中 / 完成折叠视图 / 展开 diff |
@@ -49,3 +49,4 @@ node experiments/shell/desktop/measure.mjs --phase relocate
 | `evidence/stale-cleanup.json` | 遗留进程清理 |
 | `evidence/portable-relocation.json` + `08-portable-relocated.png` | 拷贝到含空格/中文路径运行 + 单实例 |
 | `evidence/uninstall-test-install.json` | 早期测试安装的 NSIS 卸载验证（目录/快捷方式/注册表清空） |
+| `evidence/env-and-default-datadir.json` | 默认数据目录 `%USERPROFILE%\.loom` 与 `.env` 注入（仅记录键数量、不泄漏值） |
