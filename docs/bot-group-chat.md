@@ -1,0 +1,141 @@
+# Bot Identity & Group Chat — Product Spec v0 (issue #9)
+
+Status: product spec v0 for GitHub issue #9 (owner decision 2026-12-31: after session visibility #8, add a persistent bot identity and a group chat platform). **Product definitions only — no architecture selection.** Data model, multi-participant event schema (sender / reply-to), concurrency & project locking, persona injection and mention parsing are for an independent architecture review (≥ 2 options) with owner sign-off before any build.
+Depends on: issue #8 (`docs/visibility.md` — Running section, board statuses, transcript preview / export must exist first).
+Language: all copy below is English default. It keeps the existing model: external coding agents only (Claude Code / Codex / DSH), no self-built agent, no step / time budgets, one run = one agent.
+
+---
+
+## 1. Why (and what this is not)
+
+- **Why bot identity**: the owner's pain is discoverability and visibility — a bot is hard to find and its workers are invisible. The fix is a **persistent, always-visible identity per project**: one bot with a name and a one-line persona, bound to the project directory, whose home shows its sessions, active runs and workers in one place.
+- **Why group chat**: let the owner bring bots into a project room and trigger work with an explicit `@mention` — a human-in-the-loop collaboration surface, **not** an autonomous multi-bot chat.
+- **This is not**: a general chat product, a new agent runtime, an automation platform, or an Orca-style full ecosystem (connectors, scheduled bots, bot marketplaces, cross-channel presence). See §3.7.
+
+---
+
+## 2. Part A — Bot identity (one persistent bot per project)
+
+### 2.1 Bot fields
+
+| Field | Definition | Default / rules |
+| --- | --- | --- |
+| **Name** | Display name of the bot | Default `<project> bot`; editable; 1–24 characters; shown in sidebar, bot home, room messages |
+| **One-line persona** | One sentence describing how the bot should behave | Default empty; ≤ 140 characters; shown on bot home header and applied as a standing instruction to the bot's sessions (mechanism is architecture's job) |
+| **Bound directory** | The bot's workspace = the project's local directory | Read-only here; changed only by moving/changing the project directory (not in v0) |
+| **Default agent** | Claude Code / Codex / DSH (if integrated) | Inherits the app default agent; changeable per bot |
+| **Default model** | Default model for that agent | Inherits the app default model for that agent; changeable per bot; changing agent resets to that agent's default |
+| **Avatar** | Auto avatar (initial letter on neutral surface + small agent mark) | No upload in v0 |
+
+- One bot per project in v0 (no second bot in the same project). The bot follows the project lifecycle: removing a project from the list hides its bot; there is no separate "delete bot" in v0.
+- The bot is **not** a new agent runtime: no long-term memory beyond the external agent's own session resume + the persona line; no connectors; no proactive triggers (it runs only when the owner starts a bot session or @mentions it in a room). Persona is one line, **not** a system prompt editor.
+
+### 2.2 Fixed entry & Bot home (aligned with the four-region layout, `docs/visibility.md` §4)
+
+- **Entry**: the **`Bots` icon in the leftmost icon toolbar** (next to `Workspace` and `Board`). Clicking it switches the left sidebar to the **Bots list** — one row per project's bot (20px avatar + bot name + running dot when any of its runs is active) — always available even if the project is collapsed. Click a bot row → **Bot home** in the center main area. (The Workspace view keeps Running + project/session tree as in #8; bots are not duplicated inside project trees.)
+- **Bot home** (main-area page):
+  - **Header**: avatar, bot name, one-line persona, `loom · /path/to/dir` (bound directory, middle-truncated + copy), `Claude Code · Opus 5.5` (default agent · model), `Edit bot` (name / persona / default agent / default model), primary `Message <bot>`.
+  - **Active now** (only when a run is active): the bot's running session(s) with current activity one-liner, live elapsed and a `Stop` button — the same data as the sidebar Running section (#8), scoped to this bot.
+  - **Sessions**: every session run by this bot (bot-started sessions and room runs, room runs labelled `From room: <room name>`), with the #8 state badges (`Running` / `Completed` / `Failed` / `Stopped` / `Incomplete` / `Not started`); click a row → opens the full session page. Workers / subagents remain visible through the existing session nesting + `View process` (#8).
+  - **`Message <bot>`**: opens the new-session composer with the bot's default agent + model preselected (still editable like any session) and the session labelled `Bot` in the project tree; the resulting session appears in Bot home and in the project session list.
+- The `Bots` section and Bot home are the answer to "can't find the bot": one fixed place, one row per project, never hidden by collapsed projects or by a long session list.
+
+### 2.3 Copy (English)
+
+- `Bots` · `Bot` · `Edit bot` · `Message <name>` · `New session with <name>` · `Active now` · `Sessions` · `From room: <room name>`
+- Fields: `Name` · `One-line persona` · `Bound directory` · `Default agent` · `Default model`
+- Persona placeholder: `e.g. Knows this repo's conventions and keeps changes small.`
+- Hint under persona: `Persona is a one-line standing instruction for this bot's sessions. It is not a system prompt editor.`
+- Validation: `Name can't be empty (1–24 characters).` · `Persona can be up to 140 characters.`
+- Save feedback: `Saved` (inline, 1.5 s).
+
+---
+
+## 3. Part B — Group chat (project rooms)
+
+### 3.1 What a room is
+
+- A **group chat / room** is a conversation inside one project: a timeline of messages from the **owner** and invited **bots**. Created from the sidebar `New group chat` (in the project's menu / header); listed under the project's `Group chats` section in the **Workspace** view sidebar (row: room name, running dot, last activity); opening a room shows it in the **center main area**, with the **right tool panel** available (Files / Diff / Preview / Transcript — e.g. a bot run's diff or transcript preview without leaving the room). Layout follows the four-region skeleton in `docs/visibility.md` §4: leftmost toolbar (Workspace / Board / Bots; rooms live under Workspace projects) + left sidebar + center room + right panel.
+- **Members**: owner (always) + **1–4 bots**. The project's own bot is included by default; `Invite bot…` opens a picker of bots from any project — each picker row shows `bot name · <bound directory>`, and an invited bot still works in **its own bound directory**.
+- Room name: default `Group chat`, ≤ 40 characters, renameable. v0 allows deleting a room (confirm: `Delete this room? Messages and links in the room are removed. The bots' sessions stay in their projects.`).
+
+### 3.2 Mentions and trigger rule
+
+- **Only an explicit `@mention` of a bot triggers a bot.** Messages without a mention are owner notes — no bot replies, ever.
+- **One bot per message**: typing `@` opens the room's bot picker; a message may mention at most one bot (composer hint if a second is attempted: `One bot per message. Mention one bot at a time.`).
+- On sending `@bot <message>`:
+  - the message posts to the room immediately;
+  - if the room is idle → that bot starts a run: a new bot session in that bot's bound project, labelled `From room: <room name>`;
+  - if a bot run is active in the room → the trigger enters the room's **queue tray** above the composer (`Waiting to send`, sent after the current run ends, FIFO). **One run at a time per room** (serialized).
+- **Bot-to-bot replies are OFF by default and cannot be turned on in v0**: bot output never triggers another bot; an `@name` inside bot output is plain text; bots cannot queue messages for other bots;
+- **Only the owner triggers bots.** A bot's turn end never starts another turn by itself. To get another bot's input, the owner @mentions it in a new message (hint in the mention picker: `Bot replies don't trigger other bots. Mention another bot yourself when you want its input.`).
+- No auto-router, no "which bot should answer", no moderator bot, no autonomous multi-bot loops or debate.
+
+### 3.3 Per-room limits and manual stop
+
+| Limit | Value | On hit |
+| --- | --- | --- |
+| Running turns per room | 1 (serialized, FIFO) | New triggers queue |
+| Queued triggers per room | 5 | Composer blocks with `Queue is full (5). Wait for the current run to finish or clear the queue.`; existing queued cards can be deleted |
+| Bots per room | 4 (+ owner) | `Invite bot…` disabled + `Up to 4 bots per room.` |
+| Room name | 40 characters | Input max length |
+| Message | Existing composer limits | Existing behavior |
+
+- **Manual stop**: while a bot is running, the running message / status bar shows `Stop` (same semantics as session Stop: terminate within ≤ 3 s, keep partial output and changes; the bot message gets badge `Stopped`). Queued triggers **pause** — tray header `Queue paused · N unsent` + `Resume all` / `Clear all` (same copy as the session queue tray); single card `Edit` / `Delete`.
+- No automatic retries, no budget, no time limit from LOOM (unchanged from the shell model).
+
+### 3.4 Room timeline and what a bot reply shows
+
+- **Owner message**: plain-text bubble with `@bot` rendered as a mention chip; timestamp; no status.
+- **Bot reply** (one per triggered run): bot avatar + bot name + agent · model; state chip (`Running · 0:42` live → `Completed` / `Failed` / `Stopped` / `Incomplete`); **final output** (Markdown); `View process` collapsed (same as a session turn); changed-files summary `N files +x −y · View diff · Export patch`; actions `Open session` (header/message click → full session page) and `Preview transcript`.
+- **Recording**: every bot run in a room is a **normal session/turn** in that bot's bound project — it appears in the project session tree (labelled `From room: <room name>`), in Bot home, in the Running section and on the board (#8), and has its own event log, diff, patch export and transcript export/preview via #8. Nothing is special-cased for rooms.
+- **Room queue tray**: above the composer; each card shows `For <bot>` + state (`Waiting to send` / `Sending…` / `Sent` / `Failed · Retry`) + `Edit` / `Delete`; paused state after Stop as in §3.3.
+- Composer placeholder: `Message the room — @mention a bot to trigger it`. Sending a plain message is allowed (owner notes) and shows no bot activity.
+
+### 3.5 Room archive
+
+- Room history (messages, who triggered which bot, each bot run's session link, status) is stored locally like sessions; room list shows last activity.
+- Each bot run keeps its own transcript (per #8). A room-level transcript export is out of scope in v0 (the individual bot sessions' transcripts cover audit).
+
+### 3.6 Copy (English)
+
+`Group chats` · `New group chat` · `Invite bot…` · `Rename room` · `Delete room` · `Message the room — @mention a bot to trigger it` · `Mention a bot` · `One bot per message. Mention one bot at a time.` · `Queue is full (5). Wait for the current run to finish or clear the queue.` · `Up to 4 bots per room.` · `Bot replies don't trigger other bots. Mention another bot yourself when you want its input.` · `Queue paused · N unsent` · `Resume all` · `Clear all` · `From room: <room name>` · `Open session` · `Preview transcript` · `Delete this room? Messages and links in the room are removed. The bots' sessions stay in their projects.`
+
+### 3.7 Explicitly NOT doing (v0)
+
+- Connectors: Slack / Feishu / GitHub / Linear / email; any external channel.
+- Scheduled / timed tasks, proactive wake-ups, bot-initiated messages, reminders.
+- Auto-routing, router / moderator / manager bots, "pick the best bot", autonomous bot-to-bot loops or debate, multiple bots replying to one message.
+- Bot DMs outside rooms (1:1 with a bot = a normal `Message <bot>` session), cross-machine / remote / mobile rooms.
+- Bot marketplace, templates, multiple personas per bot, avatar uploads, voice, file attachments (beyond existing capabilities), room-level transcript export.
+- Orca-style full ecosystem: bot groups across projects, automations, connectors, guest links, phone presence.
+- **Architecture decisions** (data model for bots/rooms, multi-participant event schema with sender / reply-to, concurrency & project locking, persona injection, mention parsing & queue scheduling) — deferred to independent architecture review (≥ 2 options, owner sign-off).
+
+### 3.8 Success metrics (2-week trial; targets to calibrate)
+
+| Area | Metric | Target |
+| --- | --- | --- |
+| Bot identity | Trial users who open Bot home at least once | ≥ 50% |
+| Bot identity | Bot-started sessions per active user per week | ≥ 1 |
+| Bot identity | Week-2 users who still use a bot home / bot session | ≥ 30% |
+| Bot identity | Bot sessions accepted (same definition as session acceptance) | ≥ 50% |
+| Group chat | Trial users who create a room | ≥ 40% |
+| Group chat | Rooms with ≥ 2 bots invited | ≥ 25% |
+| Group chat | Triggered bot runs that complete (`Completed`) | ≥ 70% |
+| Group chat | Bot runs from rooms that end accepted | ≥ 50% |
+| Guard rail | Autonomous bot-to-bot triggers (no owner @mention) | **0** (hard) |
+| Guard rail | Users who only use 1:1 `Message <bot>` and never create a room, week 2 | If ≥ 80%, drop rooms / keep bot identity only |
+| Guard rail | Queue-full blocks per room | < 10% of triggers (else raise limit or rework flow) |
+
+Kill / narrow rule: if by week 2 < 20% of trial users use Bot home and < 10% create a room → pause the bot direction and revisit with the owner; do not add connectors / scheduling to compensate.
+
+### 3.9 Product acceptance checks (after build; QA)
+
+- [ ] One bot per project exists with name, one-line persona, bound directory, default agent, default model; editable except bound directory; validation copy matches.
+- [ ] `Bots` opens from the leftmost toolbar icon; sidebar switches to the Bots list (one row per project, always visible regardless of collapsed projects); running dot appears while any bot run is active; clicking a row opens Bot home (center main area) with Header / Active now / Sessions.
+- [ ] `Message <bot>` starts a session with the bot's default agent + model preselected, labelled `Bot`, visible in Bot home and the project tree.
+- [ ] Rooms: created per project, listed under `Group chats` in the Workspace sidebar (room name, running dot, last activity), open in the center main area with the right tool panel available (Files / Diff / Preview / Transcript), 1–4 bots invited (picker shows bot · bound directory), rename/delete with confirm copy.
+- [ ] Plain room messages trigger no bot; `@one bot` triggers that bot; a second mention in one message is blocked with the hint; bot output containing `@name` triggers nobody.
+- [ ] Room runs are serialized; while a run is active new triggers queue (tray, `For <bot>`, FIFO); queue cap 5 blocks with copy; Stop stops the run (≤ 3 s, partial output kept), pauses queue (`Queue paused · N unsent`, `Resume all` / `Clear all`).
+- [ ] Each room bot run appears as a normal session in the bot's project (labelled `From room: <room name>`), on the board (#8), in Running (#8) and has diff / patch / transcript preview + export.
+- [ ] Bot home and room state update live; no auto bot-to-bot triggers in any scenario (hard check).
