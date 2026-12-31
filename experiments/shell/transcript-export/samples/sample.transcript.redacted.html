@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="generator" content="LOOM loom-transcript/1">
+<title>Transcript · &lt;b&gt;Fixture&lt;/b&gt; session</title>
+<style>
+:root{color-scheme:light dark;--bg:#ffffff;--panel:#f7f7f8;--panel-2:#f1f1f3;--border:#e2e2e6;--text:#18181b;--text-2:#3f3f46;--muted:#6b7280;--code-bg:#f4f4f5;--accent:#2563eb;--ok:#15803d;--warn:#b45309;--err:#b91c1c;--radius:8px;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#111214;--panel:#181a1d;--panel-2:#1d2024;--border:#2b2f36;--text:#e8eaed;--text-2:#cfd3d8;--muted:#98a0a8;--code-bg:#1b1e22;--accent:#8ab4f8;--ok:#7ee2a8;--warn:#f0b35a;--err:#ff8a8a}}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;line-height:1.55}
+.transcript{max-width:1040px;margin:0 auto;padding:28px 20px 48px}
+h1{font-size:22px;line-height:1.3;margin:6px 0 4px;font-weight:650;overflow-wrap:anywhere}
+h2{font-size:17px;margin:0;font-weight:600}
+h3{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:18px 0 8px;font-weight:600}
+h4{font-size:12.5px;margin:10px 0 6px;color:var(--text-2);font-weight:600}
+.muted{color:var(--muted)}.small{font-size:12px}
+.badges{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px}
+.badge{display:inline-flex;align-items:center;border:1px solid var(--border);border-radius:999px;padding:1px 8px;font-size:11.5px;font-weight:600;line-height:1.6;white-space:nowrap}
+.badge-ok{color:var(--ok);border-color:currentColor}.badge-err{color:var(--err);border-color:currentColor}.badge-warn{color:var(--warn);border-color:currentColor}.badge-active{color:var(--accent);border-color:currentColor}.badge-muted{color:var(--muted)}.badge-neutral{color:var(--text-2)}
+.session-head{border:1px solid var(--border);border-radius:var(--radius);background:var(--panel);padding:16px 18px;margin-bottom:18px}
+.sub{color:var(--muted);margin:0 0 10px;font-size:13px}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:6px 16px;margin:10px 0 0}
+.kv>div{display:flex;gap:8px;align-items:baseline;min-width:0}
+.kv dt{color:var(--muted);font-size:12px;min-width:96px;flex:0 0 auto}
+.kv dd{margin:0;overflow-wrap:anywhere;font-size:12.5px}
+.mono-sm{font-family:var(--mono);font-size:11.5px;overflow-wrap:anywhere}
+.note{border-left:3px solid var(--border);padding:6px 10px;margin:10px 0 0;color:var(--text-2);font-size:12.5px;background:var(--panel-2);border-radius:0 4px 4px 0}
+.note.warning{border-left-color:var(--warn)}
+.note.truncated{border-left-color:var(--err);color:var(--text)}
+.turn{border:1px solid var(--border);border-radius:var(--radius);background:var(--panel);margin:0 0 18px;padding:14px 16px 12px}
+.turn-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-bottom:1px solid var(--border);padding-bottom:5px}
+.turn-meta{margin-top:8px}
+.turn-error{margin:10px 0 0;padding:8px 10px;border:1px solid var(--err);border-radius:6px;color:var(--err);background:var(--panel-2);font-size:12.5px}
+.user-block,.agent-block{margin-top:4px}
+.user-message{margin:0 0 8px;border:1px solid var(--border);border-radius:6px;background:var(--bg);padding:8px 10px}
+.user-message-head{display:flex;align-items:center;gap:6px;margin-bottom:4px;font-size:12px}
+pre{font-family:var(--mono);font-size:12px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0 0}
+pre.user-input{background:var(--code-bg);padding:8px 10px;border-radius:6px;margin:0}
+pre.code{background:var(--code-bg);padding:8px 10px;border-radius:6px;max-height:420px;overflow:auto}
+details.event{border:1px solid var(--border);border-radius:6px;background:var(--bg);padding:6px 10px;margin:6px 0}
+details.event>summary{cursor:pointer;font-size:12.5px;font-weight:600;overflow-wrap:anywhere}
+details.event[open]>summary{margin-bottom:4px}
+details.thinking{background:var(--panel-2)}
+details.subagent{border-left:3px solid var(--accent)}
+.subagent-activity{border-left:2px solid var(--accent)}
+.subagent-children{margin:8px 0 4px 6px;padding-left:8px;border-left:1px dashed var(--border)}
+.md-body{font-size:13.5px;overflow-wrap:anywhere}
+.md-body p{margin:6px 0}.md-body h1,.md-body h2,.md-body h3{text-transform:none;letter-spacing:0;color:var(--text);margin:10px 0 6px}
+.md-body ul,.md-body ol{margin:6px 0;padding-left:22px}
+.md-body code{font-family:var(--mono);font-size:12px;background:var(--code-bg);padding:1px 4px;border-radius:4px}
+.md-body pre{background:var(--code-bg);padding:8px 10px;border-radius:6px;overflow:auto}
+.md-body pre code{background:transparent;padding:0}
+.md-body blockquote{margin:6px 0;padding:2px 10px;border-left:3px solid var(--border);color:var(--muted)}
+.md-body table{border-collapse:collapse;margin:8px 0;font-size:12.5px}
+.md-body th,.md-body td{border:1px solid var(--border);padding:4px 8px;text-align:left}
+.md-code-block{margin:8px 0}.md-code-head{font-size:11px;color:var(--muted);font-family:var(--mono)}
+.md-pre{margin:4px 0 0;background:var(--code-bg);padding:8px 10px;border-radius:6px;overflow:auto}
+.md-body a{color:var(--accent)}
+.event{font-size:12.5px}
+.tool-use,.tool-result,.command{background:var(--bg)}
+.file-edit,.status-row,.approval,.outside-changed,.lifecycle-line{margin:5px 0;overflow-wrap:anywhere}
+.lifecycle-line{font-size:11.5px;color:var(--muted)}
+.lifecycle-line code{font-family:var(--mono)}
+.trunc-note{margin:6px 0 0;font-size:11.5px;color:var(--warn);font-family:var(--mono)}
+.workspace-changed{margin:8px 0;padding:8px 10px;border:1px solid var(--border);border-radius:6px;background:var(--bg)}
+.workspace-changed h4{margin-top:0}
+.file-table{border-collapse:collapse;width:100%;font-size:12px}
+.file-table th,.file-table td{border:1px solid var(--border);padding:4px 6px;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+.final-reply{border:1px solid var(--border);border-radius:6px;background:var(--bg);padding:8px 12px;margin-top:10px}
+.final-reply h3{margin-top:4px}
+.turn-files{margin-top:8px;font-size:12px;overflow-wrap:anywhere}
+.turn-foot{margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font-size:12px;color:var(--muted)}
+.transcript-foot{margin-top:26px;padding-top:12px;border-top:1px solid var(--border);font-size:11.5px;color:var(--muted)}
+.transcript-foot p{margin:4px 0}
+details.raw-payload{margin-top:6px}
+@media (max-width:640px){.transcript{padding:16px 10px 32px}.kv{grid-template-columns:1fr}}
+@media print{body{background:#fff;color:#000}.transcript{max-width:none;padding:0}.turn{break-inside:avoid}details.event{border-color:#ccc}}
+</style>
+</head>
+<body>
+<main class="transcript">
+<header class="session-head">
+<div class="badges"><span class="badge badge-err">Failed</span><span class="badge badge-ok">Redaction: best-effort</span><span class="badge badge-muted">Native logs: not included (v0)</span></div>
+<h1>&lt;b&gt;Fixture&lt;/b&gt; session</h1>
+<p class="sub">Claude Code · sonnet · 2 turns</p>
+<dl class="kv"><div><dt>Project</dt><dd>Demo Project</dd></div><div><dt>Agent</dt><dd>Claude Code <span class="muted">2.1.0</span></dd></div><div><dt>Model</dt><dd>sonnet</dd></div><div><dt>Permission</dt><dd>default</dd></div><div><dt>Session ID</dt><dd class="mono-sm">ses_20261231090000_fixture1</dd></div><div><dt>Agent session ID</dt><dd class="mono-sm">11111111-1111-4111-8111-111111111111</dd></div><div><dt>Created</dt><dd>2026-12-31T09:00:00.000Z</dd></div><div><dt>Updated</dt><dd>2026-12-31T09:01:46.000Z</dd></div><div><dt>Turns</dt><dd>2</dd></div><div><dt>Elapsed</dt><dd>23.0s</dd></div><div><dt>Cumulative tokens</dt><dd title="Cumulative tokens reported by the agent across turns (input + output + cache, as reported). Informational only — not a bill.">2.5k tokens</dd></div><div><dt>Context</dt><dd>≈ 500 tokens in context (estimate)</dd></div></dl>
+<p class="note">Recorded session events only. This is not the model&#39;s full context: system prompt, injected skills/MCP and compaction summaries are not exposed by the agent.</p>
+<p class="note warning">Heads up: transcripts record prompts, file paths, command output, environment values and anything the agent printed. They may contain secrets or personal data. Review before sharing.</p>
+</header>
+<section class="turn" id="turn-1"><header class="turn-head"><h2>Turn 1</h2> <span class="badge badge-ok">Completed</span></header><dl class="kv turn-meta"><div><dt>Status</dt><dd>Completed <span class="muted">(succeeded)</span></dd></div><div><dt>Run</dt><dd class="mono-sm">run_20261231090000_aaaaaaaa</dd></div><div><dt>Started</dt><dd>2026-12-31T09:00:01.000Z</dd></div><div><dt>Ended</dt><dd>2026-12-31T09:00:19.000Z</dd></div><div><dt>Duration</dt><dd>18.0s</dd></div><div><dt>Usage</dt><dd>1.9k tokens <span class="muted">(input 1200, output 300, cache read 400, cache creation 50)</span></dd></div><div><dt>Context (estimate)</dt><dd>≈ 1.6k tokens in context (estimate)</dd></div><div><dt>Exit code</dt><dd>0</dd></div></dl><section class="user-block"><h3>User input</h3><div class="user-message"><div class="user-message-head"><span class="badge badge-neutral">User</span> <span class="muted">direct</span></div><pre class="user-input">Fix slugify so spaces become hyphens. &lt;script&gt;alert(&quot;goal-xss&quot;)&lt;/script&gt; &lt;img src=x onerror=&quot;alert(1)&quot;&gt;</pre></div>
+<div class="user-message appended"><div class="user-message-head"><span class="badge badge-neutral">User</span> <span class="muted">queued → delivered · msg_1</span></div><pre class="user-input">Also add a test for None (delivered). password=[REDACTED]</pre></div></section><section class="agent-block"><h3>Agent activity</h3><div class="lifecycle-line"><code>run.queued</code> <span class="muted">2026-12-31T09:00:00.000Z</span> <span>origin: web · model: sonnet</span></div>
+<div class="lifecycle-line"><code>run.started</code> <span class="muted">2026-12-31T09:00:01.000Z</span></div>
+<div class="lifecycle-line"><code>agent.launched</code> <span class="muted">2026-12-31T09:00:01.000Z</span> <span>claude-code 2.1.0 · permission: default</span></div>
+<div class="lifecycle-line"><code>agent.session</code> <span class="muted">2026-12-31T09:00:02.000Z</span> <span>model: claude-sonnet-4-5</span></div>
+<details class="event thinking"><summary>Thinking</summary><pre class="code">I should inspect slugify.py and run tests. ANTHROPIC_AUTH_TOKEN=[REDACTED]</pre></details>
+<div class="event assistant-message"><div class="md-body"><p>I will update <code class="md-inline-code">slugify.py</code>.</p><p><strong>Plan</strong>: fix spaces and run tests.</p><p>&lt;script&gt;alert(&quot;assistant-xss&quot;)&lt;/script&gt;</p><p>bad link</p></div></div>
+<details class="event tool-use"><summary>Tool call · Bash — npm test</summary><pre class="code">npm test</pre></details>
+<details class="event command"><summary>Command · exit 1 · npm test</summary><pre class="code output">FAIL tests/test_slugify.py
+Bearer [REDACTED]
+&lt;img src=x onerror=&quot;alert(1)&quot;&gt;
+output line</pre><div class="trunc-note">[truncated: 2048 bytes omitted] — full output is stored in the run artifacts (tool_outputs/toolu_1.txt)</div></details>
+<details class="event tool-use"><summary>Tool call · Edit — replace slugify body</summary></details>
+<div class="event file-edit"><span class="badge badge-neutral">File edit</span> <code>src/slugify.py</code> <span class="muted">Edit</span> <span class="muted">· replace slugify body</span></div>
+<details class="event tool-result"><summary>Tool result · Edit · ok</summary><pre class="code output">ok</pre></details>
+<details class="event subagent"><summary>Subagent · inspect tests · 4 events</summary><p class="ev-desc">type: Explore</p><h4>Prompt</h4><pre class="code">Inspect tests/test_slugify.py and report cases. API_KEY=[REDACTED]</pre><div class="subagent-children"><h4>Subagent activity (4)</h4><details class="event thinking subagent-activity"><summary>Subagent thinking</summary><pre class="code">Checking test cases</pre></details>
+<details class="event tool-use subagent-activity"><summary>Subagent tool · Read — tests/test_slugify.py</summary></details>
+<details class="event tool-result subagent-activity"><summary>Tool result · Read · ok</summary><pre class="code output">def test_slugify(): ...</pre></details>
+<details class="event command subagent-activity"><summary>Command · exit 0 · git status</summary><pre class="code output"> M src/slugify.py</pre></details></div></details>
+<div class="event status-row"><span class="badge badge-ok">Status</span> success · 1.9k tokens</div>
+<details class="event raw"><summary>Unknown event · future.event</summary><pre class="code">{&quot;note&quot;:&quot;keep me&quot;,&quot;label&quot;:&quot;unknown event payload&quot;,&quot;count&quot;:3}</pre></details>
+<section class="event workspace-changed"><h4>Workspace changes · 2 files</h4><table class="file-table"><thead><tr><th>File</th><th>Change</th><th>Before SHA-256</th><th>After SHA-256</th></tr></thead><tbody><tr><td><code>src/slugify.py</code></td><td>modified</td><td class="mono-sm">bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb</td><td class="mono-sm">cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc</td></tr><tr><td><code>tests/test_slugify.py</code></td><td>added</td><td class="mono-sm">—</td><td class="mono-sm">dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd</td></tr></tbody></table><dl class="kv"><div><dt>patchSha256</dt><dd class="mono-sm">eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee</dd></div><div><dt>headBefore</dt><dd class="mono-sm">headbefore1</dd></div><div><dt>headAfter</dt><dd class="mono-sm">headafter1</dd></div></dl><p class="muted small">The patch text is not embedded in the transcript; use the session's Export patch flow for the full diff.</p></section>
+<div class="event outside-changed"><span class="badge badge-warn">Outside changed</span> ../sibling.txt</div>
+<div class="lifecycle-line"><code>run.finished</code> <span class="muted">2026-12-31T09:00:19.000Z</span> <span>exit code: 0</span></div></section><section class="final-reply"><h3>Final reply</h3><div class="md-body"><p>Fixed slugify and added tests. &lt;script&gt;alert(&quot;final-xss&quot;)&lt;/script&gt;</p></div></section><div class="turn-files"><span class="badge badge-neutral">Files changed</span> src/slugify.py (modified), tests/test_slugify.py (added)</div><footer class="turn-foot">Final status: Completed · duration 18.0s · 1.9k tokens</footer></section>
+<section class="turn" id="turn-2"><header class="turn-head"><h2>Turn 2</h2> <span class="badge badge-err">Failed</span></header><dl class="kv turn-meta"><div><dt>Status</dt><dd>Failed <span class="muted">(failed)</span></dd></div><div><dt>Run</dt><dd class="mono-sm">run_20261231091000_bbbbbbbb</dd></div><div><dt>Parent run</dt><dd class="mono-sm">run_20261231090000_aaaaaaaa</dd></div><div><dt>Resume of</dt><dd class="mono-sm">11111111-1111-4111-8111-111111111111</dd></div><div><dt>Started</dt><dd>2026-12-31T09:01:41.000Z</dd></div><div><dt>Ended</dt><dd>2026-12-31T09:01:46.000Z</dd></div><div><dt>Duration</dt><dd>5.0s</dd></div><div><dt>Usage</dt><dd>600 tokens <span class="muted">(input 500, output 100, cache read 0, cache creation 0)</span></dd></div><div><dt>Context (estimate)</dt><dd>≈ 500 tokens in context (estimate)</dd></div><div><dt>Exit code</dt><dd>1</dd></div></dl><div class="turn-error" role="note"><span class="badge badge-err">Error</span> tests still failing <span class="muted">(AGENT_ERROR)</span></div><section class="user-block"><h3>User input</h3><div class="user-message"><div class="user-message-head"><span class="badge badge-neutral">User</span> <span class="muted">direct</span></div><pre class="user-input">Second turn: run the tests again</pre></div></section><section class="agent-block"><h3>Agent activity</h3><div class="lifecycle-line"><code>run.queued</code> <span class="muted">2026-12-31T09:01:40.000Z</span> <span>origin: web</span></div>
+<div class="lifecycle-line"><code>run.started</code> <span class="muted">2026-12-31T09:01:41.000Z</span></div>
+<div class="lifecycle-line"><code>agent.launched</code> <span class="muted">2026-12-31T09:01:41.000Z</span> <span>claude-code 2.1.0 · permission: default</span></div>
+<div class="lifecycle-line"><code>agent.session</code> <span class="muted">2026-12-31T09:01:42.000Z</span> <span>model: claude-sonnet-4-5</span></div>
+<div class="event assistant-message"><div class="md-body"><p>Running the tests again now. https://user:[REDACTED]@example.com/repo and token example [REDACTED] and [REDACTED] and [REDACTED] and [REDACTED]</p><p>Notes: maxTokens: 8192 and inputTokens: 1200 and tokenCount=7 stay intact. The password reset flow uses NormalTokenizer.</p></div></div>
+<details class="event command"><summary>Command · exit 1 · npm test</summary><pre class="code output">AssertionError: expected slugify(&quot;a b&quot;) to equal &quot;a-b&quot;</pre></details>
+<div class="event status-row"><span class="badge badge-err">Status</span> error_during_execution · error · 600 tokens</div>
+<section class="event workspace-changed"><h4>Workspace changes · 0 files</h4><p class="muted">No changed files recorded.</p><dl class="kv"><div><dt>patchSha256</dt><dd class="mono-sm">ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff</dd></div><div><dt>headBefore</dt><dd class="mono-sm">headafter1</dd></div><div><dt>headAfter</dt><dd class="mono-sm">headafter1</dd></div></dl><p class="muted small">The patch text is not embedded in the transcript; use the session's Export patch flow for the full diff.</p></section>
+<div class="lifecycle-line"><code>run.failed</code> <span class="muted">2026-12-31T09:01:46.000Z</span> <span>tests still failing</span></div></section><footer class="turn-foot">Final status: Failed · duration 5.0s · 600 tokens</footer></section>
+<footer class="transcript-foot">
+<p>Generated locally by LOOM at 2026-12-31T07:31:17.812Z. Nothing was uploaded.</p>
+<p>Redaction: best-effort — Best-effort only — patterns can miss secrets. Check the file before sharing.</p>
+<p>Native agent logs are not available in v0: raw Claude Code / Codex session log files are not located or attached.</p>
+<p>Recorded session events only. This is not the model&#39;s full context: system prompt, injected skills/MCP and compaction summaries are not exposed by the agent.</p>
+</footer>
+</main>
+</body>
+</html>

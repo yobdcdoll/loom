@@ -1060,6 +1060,7 @@ h6 {
   align-items: center;
   gap: 2px;
   min-width: 0;
+  max-width: 100%;
   overflow: hidden;
   white-space: nowrap;
   font-size: 11.5px;
@@ -1068,18 +1069,21 @@ h6 {
 }
 
 .running-project {
-  flex: 0 0 auto;
-  max-width: 72px;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 56px;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .running-agent {
   flex: 0 1 auto;
-  min-width: 84px;
-  max-width: 120px;
+  min-width: 0;
+  max-width: 82px;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .running-sep {
@@ -1087,10 +1091,11 @@ h6 {
 }
 
 .running-activity {
-  flex: 1 1 auto;
-  min-width: 64px;
+  flex: 1 1 0;
+  min-width: 48px;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .side-head {
@@ -5324,5 +5329,125 @@ dialog.modal::backdrop {
   .skeleton {
     animation: none !important;
     opacity: 1 !important;
+  }
+}
+
+/* ========================================================================
+   Transcript export dialog (issue #8 slice 2)
+   ======================================================================== */
+
+.menu-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0 0 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.menu-actions .menu-item {
+  justify-content: flex-start;
+}
+
+.transcript-dialog {
+  width: 520px;
+}
+
+.transcript-form {
+  gap: 10px;
+}
+
+.transcript-context-note {
+  margin: 0;
+  padding: 8px 10px;
+  border-left: 3px solid var(--border-strong);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  background: var(--bg-surface-2);
+  color: var(--text-2);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+}
+
+.transcript-session-line {
+  margin: 0;
+  font-size: var(--fs-body-sm);
+  line-height: var(--lh-body-sm);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.transcript-fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.transcript-fieldset legend {
+  padding: 0;
+  margin-bottom: 4px;
+}
+
+.transcript-radio,
+.transcript-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: var(--fs-body-sm);
+  line-height: var(--lh-body-sm);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.transcript-radio input,
+.transcript-check input {
+  margin: 3px 0 0;
+  flex: none;
+  accent-color: var(--primary);
+}
+
+.transcript-check.is-disabled {
+  color: var(--text-muted);
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+.transcript-note {
+  margin: 0;
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  color: var(--text-muted);
+}
+
+.transcript-warning {
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--warning-border, var(--border-strong));
+  border-radius: var(--radius-sm);
+  background: var(--warning-bg, var(--bg-surface-2));
+  color: var(--text);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+}
+
+.transcript-actions {
+  flex-wrap: wrap;
+}
+
+.btn-link {
+  text-decoration: none;
+}
+
+.btn-link[aria-disabled='true'] {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+@media (max-width: 560px) {
+  .transcript-dialog {
+    width: calc(100vw - 24px);
   }
 }

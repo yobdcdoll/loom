@@ -1,0 +1,107 @@
+{
+  "capturedAt": "2026-12-31T07:31:17.992Z",
+  "agentBrowser": "C:\\Users\\rose\\AppData\\Roaming\\npm\\node_modules\\agent-browser\\bin\\agent-browser-win32-x64.exe",
+  "note": "Real server + real public assets + synthetic transcript fixture + fake slow adapter for the Running row; no real Claude/Codex calls.",
+  "dialog": {
+    "1280x800": {
+      "bodyHasScript": false,
+      "contextNote": "Recorded session events only. This is not the model's full context: system prompt, injected skills/MCP and compaction summaries are not exposed by the agent.",
+      "dialogClientHeight": 636,
+      "dialogHorizontalOverflow": 0,
+      "dialogScrollHeight": 636,
+      "docHorizontalOverflowPx": 0,
+      "formats": [
+        {
+          "checked": true,
+          "value": "jsonl"
+        },
+        {
+          "checked": false,
+          "value": "html"
+        }
+      ],
+      "nativeChecked": false,
+      "nativeDisabled": true,
+      "nativeLabel": "Include raw native agent logs (uncleaned; may contain more) — not available in v0",
+      "open": true,
+      "previewHref": "/api/sessions/ses_20261231090000_fixture1/transcript?format=html&redact=1",
+      "previewTarget": "_blank",
+      "rect": {
+        "height": 638,
+        "left": 380,
+        "top": 81,
+        "width": 520
+      },
+      "redactChecked": true,
+      "sessionSummary": "<b>Fixture</b> session · 2 turns · Claude Code · sonnet",
+      "title": "Export transcript",
+      "viewport": {
+        "height": 800,
+        "width": 1280
+      },
+      "warning": "Heads up: transcripts record prompts, file paths, command output, environment values and anything the agent printed. They may contain secrets or personal data. Review before sharing."
+    },
+    "960x640": {
+      "bodyHasScript": false,
+      "contextNote": "Recorded session events only. This is not the model's full context: system prompt, injected skills/MCP and compaction summaries are not exposed by the agent.",
+      "dialogClientHeight": 614,
+      "dialogHorizontalOverflow": 0,
+      "dialogScrollHeight": 636,
+      "docHorizontalOverflowPx": 0,
+      "formats": [
+        {
+          "checked": true,
+          "value": "jsonl"
+        },
+        {
+          "checked": false,
+          "value": "html"
+        }
+      ],
+      "nativeChecked": false,
+      "nativeDisabled": true,
+      "nativeLabel": "Include raw native agent logs (uncleaned; may contain more) — not available in v0",
+      "open": true,
+      "previewHref": "/api/sessions/ses_20261231090000_fixture1/transcript?format=html&redact=1",
+      "previewTarget": "_blank",
+      "rect": {
+        "height": 616,
+        "left": 220,
+        "top": 12,
+        "width": 520
+      },
+      "redactChecked": true,
+      "sessionSummary": "<b>Fixture</b> session · 2 turns · Claude Code · sonnet",
+      "title": "Export transcript",
+      "viewport": {
+        "height": 640,
+        "width": 960
+      },
+      "warning": "Heads up: transcripts record prompts, file paths, command output, environment values and anything the agent printed. They may contain secrets or personal data. Review before sharing."
+    }
+  },
+  "interactions": {
+    "previewHrefDefault": "/api/sessions/ses_20261231090000_fixture1/transcript?format=html&redact=1",
+    "previewHrefRedactOff": "/api/sessions/ses_20261231090000_fixture1/transcript?format=html&redact=0",
+    "redactOffUpdatesPreviewLink": true,
+    "afterFormat": {
+      "htmlChecked": true,
+      "link": "/api/sessions/ses_20261231090000_fixture1/transcript?format=html&redact=1"
+    },
+    "escClosesDialog": true,
+    "focusAfterEsc": {
+      "activeId": "",
+      "activeTag": "SUMMARY",
+      "focusOnMenuSummary": true,
+      "open": false
+    },
+    "focusRestoredAfterEsc": true,
+    "backdropClickClosesDialog": true,
+    "closeButtonClosesDialog": true
+  },
+  "htmlPreviewShots": [
+    "ui/html-preview-top-1280x800.png",
+    "ui/html-preview-turn1-1280x800.png",
+    "ui/html-preview-subagent-details-1280x800.png"
+  ]
+}

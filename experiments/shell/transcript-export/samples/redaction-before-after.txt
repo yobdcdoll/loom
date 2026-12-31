@@ -1,0 +1,35 @@
+LOOM transcript redaction excerpt (synthetic fixture; secrets are test values)
+
+--- command event (turn 1, seq 10) BEFORE (redact=0) ---
+{"kind":"event","schemaVersion":1,"turnIndex":1,"runId":"run_20261231090000_aaaaaaaa","seq":10,"ts":"2026-12-31T09:00:08.000Z","type":"agent.activity","category":"command","activityKind":"command","parentToolUseId":null,"toolUseId":"toolu_1","subagent":false,"command":"npm test","exitCode":1,"ok":false,"output":"FAIL tests/test_slugify.py\nBearer AbCdEfGh1234567890ZyXwVuTs\n<img src=x onerror=\"alert(1)\">\noutput line","truncated":{"omittedBytes":2048,"marker":"[truncated: 2048 bytes omitted]"},"artifact":"tool_outputs/toolu_1.txt","sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","description":null}
+
+--- command event (turn 1, seq 10) AFTER (redact=1) ---
+{"kind":"event","schemaVersion":1,"turnIndex":1,"runId":"run_20261231090000_aaaaaaaa","seq":10,"ts":"2026-12-31T09:00:08.000Z","type":"agent.activity","category":"command","activityKind":"command","parentToolUseId":null,"toolUseId":"toolu_1","subagent":false,"command":"npm test","exitCode":1,"ok":false,"output":"FAIL tests/test_slugify.py\nBearer [REDACTED]\n<img src=x onerror=\"alert(1)\">\noutput line","truncated":{"omittedBytes":2048,"marker":"[truncated: 2048 bytes omitted]"},"artifact":"tool_outputs/toolu_1.txt","sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","description":null}
+
+--- assistant message (turn 2, seq 5) BEFORE (redact=0) ---
+{"kind":"event","schemaVersion":1,"turnIndex":2,"runId":"run_20261231091000_bbbbbbbb","seq":5,"ts":"2026-12-31T09:01:43.000Z","type":"agent.activity","category":"assistant_message","activityKind":"message","parentToolUseId":null,"toolUseId":null,"subagent":false,"text":"Running the tests again now. https://user:S3cr3t_Url_Pw@example.com/repo and token example token0123456789abcdefghijklmnopqrstuvwxyz and ghp_abcdefghijklmnopqrstuvwx123456 and github_pat_abCdEfGhIjKlMnOpQrStUvWxYz0123456789 and sk-proj-Zx9YwVt7Sr6Qp5On4Ml3Kj2\n\nNotes: maxTokens: 8192 and inputTokens: 1200 and tokenCount=7 stay intact. The password reset flow uses NormalTokenizer.","summary":"Running tests","truncated":null,"artifact":null,"sha256":null}
+
+--- assistant message (turn 2, seq 5) AFTER (redact=1) ---
+{"kind":"event","schemaVersion":1,"turnIndex":2,"runId":"run_20261231091000_bbbbbbbb","seq":5,"ts":"2026-12-31T09:01:43.000Z","type":"agent.activity","category":"assistant_message","activityKind":"message","parentToolUseId":null,"toolUseId":null,"subagent":false,"text":"Running the tests again now. https://user:[REDACTED]@example.com/repo and token example [REDACTED] and [REDACTED] and [REDACTED] and [REDACTED]\n\nNotes: maxTokens: 8192 and inputTokens: 1200 and tokenCount=7 stay intact. The password reset flow uses NormalTokenizer.","summary":"Running tests","truncated":null,"artifact":null,"sha256":null}
+
+Synthetic samples planted (all present before, absent after):
+  ANTHROPIC_AUTH_TOKEN=sk-ant-api03-QwErTy1234567890asdfghjkl
+  Bearer AbCdEfGh1234567890ZyXwVuTs
+  password=hunter2
+  API_KEY=fixture-api-value-9911
+  https://user:S3cr3t_Url_Pw@example.com/repo
+  long random token token0123456789abcdefghijklmnopqrstuvwxyz
+  ghp_abcdefghijklmnopqrstuvwx123456
+  sk-proj-Zx9YwVt7Sr6Qp5On4Ml3Kj2
+  github_pat_abCdEfGhIjKlMnOpQrStUvWxYz0123456789
+
+Non-secrets kept intact after redaction (no false positives):
+  maxTokens: 8192 · inputTokens: 1200 · tokenCount=7 · "password reset flow" · src/transcript.js
+
+redacted meta: "best-effort" redactions=16
+unredacted meta: "none" redactions=0
+
+redacted HTML contains <script tag: false
+unredacted HTML contains raw bearer sample: true
+redacted HTML contains raw bearer sample: false
+redacted HTML contains escaped goal XSS: true
