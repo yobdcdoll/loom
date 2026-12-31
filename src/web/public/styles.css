@@ -3202,7 +3202,7 @@ details[open] > .advanced-summary::before {
   padding: 4px 0 6px 18px;
 }
 
-/* Subagent call row: collapsed by default, expands nested inner process in place. */
+/* Subagent call row: a button that opens the read-only subagent view (issue #11). */
 .subagent-step {
   border-radius: var(--radius-sm);
   margin: 2px 0;
@@ -3213,11 +3213,16 @@ details[open] > .advanced-summary::before {
   align-items: center;
   flex-wrap: wrap;
   gap: 6px;
-  min-height: 28px;
-  padding: 3px 6px;
+  width: 100%;
+  min-height: 32px;
+  padding: 4px 6px;
+  border: none;
   border-radius: var(--radius-sm);
+  background: transparent;
   cursor: pointer;
   list-style: none;
+  text-align: left;
+  font-family: inherit;
   font-size: var(--fs-body-sm);
   line-height: var(--lh-body-sm);
   color: var(--text-2);
@@ -6919,5 +6924,371 @@ button.diff-path {
 
   .board-search-input {
     width: 100%;
+  }
+}
+
+/* ========================================================================
+   Read-only subagent view + Main <-> subagent breadcrumb (issue #11, slice 5)
+   ======================================================================== */
+
+body[data-session-mode='subagent'] .session-head {
+  display: none;
+}
+
+body[data-session-mode='subagent'] #session-turns {
+  display: none;
+}
+
+body[data-session-mode='subagent'] .session-dock {
+  display: none;
+}
+
+body[data-session-mode='subagent'] #session-stop-btn {
+  display: none;
+}
+
+.session-view-slot {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 0 1 auto;
+}
+
+.subagent-crumb-chain {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.crumb-chevron {
+  flex: none;
+}
+
+.crumb-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  max-width: 100%;
+  padding: 0 8px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text);
+  font-family: inherit;
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.crumb-btn:hover {
+  background: var(--bg-hover);
+}
+
+.crumb-btn[aria-current='page'],
+.subagent-crumb-current {
+  background: var(--bg-selected);
+  color: var(--text);
+  cursor: default;
+}
+
+.subagent-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.subagent-switch-btn {
+  max-width: 240px;
+}
+
+.subagent-switch-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.subagent-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: min(380px, calc(100vw - 24px));
+  max-height: min(440px, 60vh);
+  overflow-y: auto;
+  padding: 6px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+}
+
+.subagent-menu-group {
+  padding: 8px 8px 2px;
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.subagent-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 8px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-2);
+  font-family: inherit;
+  font-size: var(--fs-body-sm);
+  line-height: var(--lh-body-sm);
+  text-align: left;
+  cursor: pointer;
+}
+
+.subagent-menu-item:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.subagent-menu-item.is-selected {
+  background: var(--bg-selected);
+  color: var(--text);
+}
+
+.subagent-menu-item-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.subagent-menu-status,
+.subagent-entry-status,
+.subagent-status-badge {
+  flex: none;
+}
+
+.subagent-menu-duration,
+.subagent-duration {
+  flex: none;
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+.subagent-menu-item .subagent-type {
+  flex: none;
+}
+
+.subagent-spinner {
+  width: 10px;
+  height: 10px;
+  border-width: 1.5px;
+}
+
+.subagent-missing-notice {
+  margin: 8px 0 0;
+  padding: 8px 12px;
+  border: 1px solid var(--warn-border);
+  border-radius: var(--radius-md);
+  background: var(--warn-bg);
+  color: var(--warn-text);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+}
+
+.subagent-view {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-bottom: 24px;
+}
+
+.subagent-view-head {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 0 14px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.subagent-title-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.subagent-view-title {
+  margin: 0;
+  min-width: 0;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.subagent-view-title:focus,
+.subagent-view-title:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+body[data-session-mode='subagent'] .session-col {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+body[data-session-mode='subagent'] .subagent-view {
+  flex: 1 1 auto;
+}
+
+.subagent-meta-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  color: var(--text-muted);
+}
+
+.subagent-origin,
+.subagent-counts {
+  color: var(--text-muted);
+}
+
+.subagent-prompt-box {
+  min-width: 0;
+}
+
+.subagent-prompt {
+  margin: 2px 0 0;
+}
+
+.subagent-prompt > .tl-summary,
+.subagent-result > .tl-summary {
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+}
+
+.subagent-prompt-text {
+  margin: 6px 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.subagent-view-body {
+  margin: 0;
+  padding: 0;
+  border-left: none;
+}
+
+.subagent-view-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.subagent-result-section {
+  border-top: 1px solid var(--border-subtle);
+  padding-top: 12px;
+}
+
+.subagent-result {
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+}
+
+.subagent-result > .tl-summary {
+  cursor: pointer;
+}
+
+.subagent-result-md {
+  margin-top: 8px;
+  min-width: 0;
+}
+
+.subagent-error-note {
+  margin: 6px 0;
+  color: var(--danger-text);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+}
+
+.subagent-result-note {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-body-sm);
+  line-height: var(--lh-body-sm);
+}
+
+.subagent-result-empty {
+  margin: 6px 0 0;
+}
+
+.subagent-notice {
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: auto;
+  padding: 10px 12px;
+  background: var(--bg-app);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.subagent-notice .subagent-note {
+  margin: 0;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.subagent-back-btn {
+  flex: none;
+  min-height: 32px;
+}
+
+@media (max-width: 760px) {
+  .subagent-switch-btn {
+    max-width: 150px;
+  }
+
+  .subagent-menu {
+    position: fixed;
+    top: 54px;
+    left: 56px;
+    right: 12px;
+    width: auto;
+  }
+
+  .subagent-notice {
+    flex-wrap: wrap;
   }
 }

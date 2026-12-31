@@ -345,9 +345,27 @@
                 <span id="session-project-name" class="crumb"></span>
                 <span class="crumb-sep" aria-hidden="true">/</span>
                 <span id="session-crumb-title" class="crumb-current"></span>
+                <span id="session-view-slot" class="session-view-slot" hidden>
+                  <span class="crumb-sep crumb-chevron" aria-hidden="true">›</span>
+                  <span id="subagent-crumb-chain" class="subagent-crumb-chain"></span>
+                  <span class="crumb-sep crumb-chevron" aria-hidden="true">›</span>
+                  <span class="subagent-switch">
+                    <button
+                      id="subagent-switch-btn"
+                      type="button"
+                      class="crumb-btn subagent-switch-btn"
+                      aria-haspopup="listbox"
+                      aria-expanded="false"
+                      aria-controls="subagent-menu"
+                      title="Switch view"
+                    >
+                      <span id="subagent-switch-label" class="subagent-switch-label"></span>
+                      <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron-down"></use></svg>
+                    </button>
+                    <span id="subagent-menu" class="subagent-menu" role="listbox" aria-label="Switch view" hidden></span>
+                  </span>
+                </span>
               </nav>
-              <!-- Reserved slot for the slice-5 subagent view switch (Main › subagent). -->
-              <div id="session-view-slot" class="session-view-slot" data-reserved="slice-5" hidden aria-hidden="true"></div>
               <div class="session-actions">
                 <button
                   id="session-panel-toggle"
@@ -460,9 +478,42 @@
                 </button>
               </div>
 
+              <p id="session-subagent-notice" class="subagent-missing-notice" role="status" hidden></p>
+
               <div id="session-turns" class="session-turns" aria-live="polite">
                 <p id="session-turns-empty" class="sr-only">Loading session…</p>
               </div>
+
+              <!-- Read-only subagent view (issue #11, slice 5): replaces the main timeline while active. -->
+              <section id="subagent-view" class="subagent-view" aria-label="Read-only subagent view" hidden>
+                <header class="subagent-view-head">
+                  <div class="subagent-title-line">
+                    <h2 id="subagent-view-title" class="subagent-view-title" tabindex="-1"></h2>
+                    <span id="subagent-bg-chip" class="subagent-type" hidden>Background</span>
+                  </div>
+                  <div class="subagent-meta-row">
+                    <span id="subagent-status-badge" class="chip subagent-status-badge"></span>
+                    <span id="subagent-duration" class="subagent-duration" hidden></span>
+                    <span id="subagent-origin" class="subagent-origin"></span>
+                    <span id="subagent-counts" class="subagent-counts"></span>
+                  </div>
+                  <div id="subagent-prompt-box" class="subagent-prompt-box"></div>
+                </header>
+                <div class="subagent-body subagent-view-body">
+                  <p id="subagent-empty" class="muted small subagent-empty" hidden></p>
+                  <ol id="subagent-process" class="timeline subagent-timeline"></ol>
+                </div>
+                <section id="subagent-result-section" class="subagent-result-section" aria-label="Subagent result" hidden>
+                  <div id="subagent-result-body"></div>
+                </section>
+                <footer class="subagent-notice" role="note">
+                  <p id="subagent-note" class="subagent-note"></p>
+                  <button id="subagent-back-main" type="button" class="ghost sm subagent-back-btn">
+                    <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-left"></use></svg>
+                    <span class="btn-label">Back to Main</span>
+                  </button>
+                </footer>
+              </section>
             </div>
           </div>
 

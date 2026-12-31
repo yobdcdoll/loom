@@ -68,6 +68,23 @@ import {
   loadUiView,
   saveUiView,
 } from './board-model.js';
+import {
+  SUBAGENT_COPY,
+  SUBAGENT_STATUS_LABELS,
+  SUBAGENT_STATUS_TONES,
+  buildSubagentLabel,
+  collectSubagents,
+  createSubagentNavState,
+  deriveSubagentStatus,
+  findSubagent,
+  formatSubagentDuration,
+  groupSubagentsForMenu,
+  reduceSubagentNav,
+  resolveSubagentNav,
+  subagentDurationMs,
+  subagentsButtonLabel,
+  truncateSubagentLabel,
+} from './subagent-model.js';
 
 /* ---------- element lookup ---------- */
 
@@ -261,6 +278,25 @@ const els = {
   boardStatus: $('board-status'),
   boardConfirmDialog: $('board-confirm-dialog'),
   boardConfirmTitle: $('board-confirm-title'),
+  subagentView: $('subagent-view'),
+  subagentViewTitle: $('subagent-view-title'),
+  subagentBgChip: $('subagent-bg-chip'),
+  subagentStatusBadge: $('subagent-status-badge'),
+  subagentDuration: $('subagent-duration'),
+  subagentOrigin: $('subagent-origin'),
+  subagentCounts: $('subagent-counts'),
+  subagentPromptBox: $('subagent-prompt-box'),
+  subagentProcess: $('subagent-process'),
+  subagentEmpty: $('subagent-empty'),
+  subagentResultSection: $('subagent-result-section'),
+  subagentResultBody: $('subagent-result-body'),
+  subagentNote: $('subagent-note'),
+  subagentBackMain: $('subagent-back-main'),
+  subagentNotice: $('session-subagent-notice'),
+  subagentCrumbChain: $('subagent-crumb-chain'),
+  subagentSwitchBtn: $('subagent-switch-btn'),
+  subagentSwitchLabel: $('subagent-switch-label'),
+  subagentMenu: $('subagent-menu'),
   boardConfirmMessage: $('board-confirm-message'),
   boardConfirmCancel: $('board-confirm-cancel'),
   boardConfirmOk: $('board-confirm-ok'),
@@ -600,6 +636,14 @@ const state = {
   followBottom: true,
   composing: false,
   localCardSeq: 0,
+
+  // read-only subagent view + Main <-> subagent breadcrumb (issue #11, slice 5)
+  subagentView: createSubagentNavState(),
+  subagentOpen: new Map(),
+  subagentMenuOpen: false,
+  subagentMainScrollTop: 0,
+  subagentMainFollow: true,
+  subagentActive: null,
 
   // standalone run view
   currentRunId: null,
@@ -973,6 +1017,7 @@ function setView(name) {
     if (!node) continue;
     node.hidden = key !== name;
   }
+  if (name !== 'session') resetSubagentMode();
   if (name === 'board') {
     startBoardPolling();
     refreshBoard({ force: true }).catch(() => {});
@@ -986,6 +1031,7 @@ function setView(name) {
       /* ignore */
     }
   }
+  if (name === 'session') refreshSubagentUi();
   updateRailState();
   rpApplyLayout();
   try {
@@ -4832,11 +4878,13 @@ function updateActiveTurnDuration() {
   const session = state.currentSession;
   if (!session || !session.running) {
     if (els.sessionRunningText && session && !session.running) els.sessionRunningText.textContent = 'Running';
+    if (inSubagentMode()) updateSubagentLiveDuration();
     return;
   }
   const view = [...state.turnViews.values()].find((v) => v.active);
   if (!view) {
     if (els.sessionRunningText) els.sessionRunningText.textContent = 'Running';
+    if (inSubagentMode()) updateSubagentLiveDuration();
     return;
   }
   let base = view.startedAtMs;
@@ -4850,6 +4898,7 @@ function updateActiveTurnDuration() {
     els.sessionRunningText.textContent = `Running · Turn ${view.turnIndex} · working for ${elapsed}`;
   }
   if (!view.finalized) renderTurnSummaryRow(view);
+  if (inSubagentMode()) updateSubagentLiveDuration();
 }
 
 function ensureSessionElapsedTimer() {
@@ -4872,6 +4921,10 @@ function sessionScroller() {
   return state.view === 'session' && els.sessionScroll ? els.sessionScroll : null;
 }
 
+function inSubagentMode() {
+  return state.view === 'session' && Boolean(state.subagentView?.activeKey);
+}
+
 function nearBottom() {
   const sc = sessionScroller();
   if (sc) return sc.scrollHeight - sc.scrollTop - sc.clientHeight <= 8;
@@ -4880,6 +4933,7 @@ function nearBottom() {
 }
 
 function scrollTurnsToBottom(force = false) {
+  if (inSubagentMode()) return;
   if (!force && !state.followBottom) return;
   const sc = sessionScroller();
   if (sc) {
@@ -4898,6 +4952,10 @@ function scrollTurnsToBottom(force = false) {
 }
 
 function updateJumpLatestButton() {
+  if (inSubagentMode()) {
+    if (els.jumpLatestBtn) els.jumpLatestBtn.hidden = true;
+    return;
+  }
   const sc = sessionScroller();
   if (sc) {
     const detached = state.view === 'session' && !nearBottom() && sc.scrollHeight > sc.clientHeight + 80;
@@ -4907,6 +4965,435 @@ function updateJumpLatestButton() {
   const doc = document.documentElement;
   const detached = state.view === 'session' && !nearBottom() && doc.scrollHeight > window.innerHeight + 80;
   els.jumpLatestBtn.hidden = !detached;
+}
+
+/* ---------- read-only subagent view + Main <-> subagent breadcrumb (issue #11) ---------- */
+
+function collectSessionSubagents() {
+  const turns = [];
+  for (const view of state.turnViews.values()) {
+    turns.push({
+      runId: view.runId,
+      turnIndex: view.turnIndex,
+      active: Boolean(view.active && !view.finalized),
+      finalized: Boolean(view.finalized),
+      summary: view.summary ?? null,
+      status: view.summary?.status ?? null,
+      steps: view.steps,
+    });
+  }
+  return collectSubagents(turns);
+}
+
+function subagentOpenState(key) {
+  if (!(state.subagentOpen instanceof Map)) state.subagentOpen = new Map();
+  let entry = state.subagentOpen.get(key);
+  if (!entry) {
+    entry = { openKeys: new Set(['result']), expandedOutputs: new Set(), promptSeeded: false };
+    state.subagentOpen.set(key, entry);
+  }
+  return entry;
+}
+
+function resetSubagentMode() {
+  state.subagentView = reduceSubagentNav(state.subagentView, { type: 'view-changed' });
+  state.subagentMenuOpen = false;
+  state.subagentActive = null;
+  if (typeof document !== 'undefined' && document.body) document.body.removeAttribute('data-session-mode');
+  if (els.subagentView) els.subagentView.hidden = true;
+  if (els.sessionViewSlot) els.sessionViewSlot.hidden = true;
+  if (els.subagentMenu) els.subagentMenu.hidden = true;
+  if (els.subagentSwitchBtn) els.subagentSwitchBtn.setAttribute('aria-expanded', 'false');
+  if (els.subagentNotice) {
+    els.subagentNotice.hidden = true;
+    els.subagentNotice.textContent = '';
+  }
+}
+
+function renderSubagentNotice() {
+  if (!els.subagentNotice) return;
+  const notice = state.subagentView?.notice || '';
+  els.subagentNotice.textContent = notice;
+  els.subagentNotice.hidden = !notice || inSubagentMode();
+}
+
+function renderSubagentNavigation(subagents, resolved) {
+  const slot = els.sessionViewSlot;
+  if (!slot) return;
+  const has = subagents.length > 0 && state.view === 'session' && Boolean(state.currentSession);
+  slot.hidden = !has;
+  if (!has) {
+    if (state.subagentMenuOpen) closeSubagentMenu(false);
+    return;
+  }
+  const active = resolved?.active ?? null;
+  const chainEl = els.subagentCrumbChain;
+  if (chainEl) {
+    chainEl.replaceChildren();
+    if (!active) {
+      const cur = make('span', 'crumb-btn subagent-crumb-current', SUBAGENT_COPY.mainCrumb);
+      cur.setAttribute('aria-current', 'page');
+      chainEl.appendChild(cur);
+    } else {
+      const mainBtn = make('button', 'crumb-btn subagent-crumb-main', SUBAGENT_COPY.mainCrumb);
+      mainBtn.type = 'button';
+      mainBtn.title = 'Back to Main';
+      mainBtn.setAttribute('aria-label', 'Back to Main');
+      mainBtn.addEventListener('click', () => leaveSubagentView());
+      chainEl.appendChild(mainBtn);
+      const ancestors = (resolved?.chain || []).slice(0, -1);
+      for (const anc of ancestors) {
+        chainEl.appendChild(make('span', 'crumb-sep crumb-chevron', '›'));
+        const btn = make('button', 'crumb-btn subagent-crumb-ancestor', truncateSubagentLabel(anc.label, 28));
+        btn.type = 'button';
+        btn.title = anc.label;
+        btn.setAttribute('aria-label', `Go to parent subagent: ${anc.label}`);
+        btn.dataset.subagentKey = anc.key;
+        btn.addEventListener('click', () => enterSubagentView(anc.key));
+        chainEl.appendChild(btn);
+      }
+    }
+  }
+  if (els.subagentSwitchLabel) {
+    if (!active) {
+      els.subagentSwitchLabel.textContent = subagentsButtonLabel(subagents.length);
+    } else {
+      els.subagentSwitchLabel.textContent = active.shortLabel;
+    }
+  }
+  if (els.subagentSwitchBtn) {
+    if (!active) {
+      els.subagentSwitchBtn.setAttribute('aria-label', `${subagentsButtonLabel(subagents.length)}. ${SUBAGENT_COPY.switchView}`);
+      els.subagentSwitchBtn.title = `Switch view: Main or ${subagents.length} subagent${subagents.length === 1 ? '' : 's'}`;
+      els.subagentSwitchBtn.removeAttribute('aria-current');
+    } else {
+      els.subagentSwitchBtn.setAttribute('aria-label', `Subagent: ${active.label}. ${SUBAGENT_COPY.switchView}`);
+      els.subagentSwitchBtn.title = active.label;
+      els.subagentSwitchBtn.setAttribute('aria-current', 'page');
+    }
+  }
+  if (state.subagentMenuOpen) {
+    renderSubagentMenu(subagents, active ? active.key : null);
+  } else if (els.subagentMenu) {
+    els.subagentMenu.hidden = true;
+    if (els.subagentSwitchBtn) els.subagentSwitchBtn.setAttribute('aria-expanded', 'false');
+  }
+}
+
+function renderSubagentMenu(subagents, activeKey) {
+  const menu = els.subagentMenu;
+  if (!menu) return;
+  menu.replaceChildren();
+  const makeOption = (label, className) => {
+    const btn = make('button', className);
+    btn.type = 'button';
+    btn.setAttribute('role', 'option');
+    return btn;
+  };
+  const mainOpt = makeOption(SUBAGENT_COPY.mainSessionOption, `subagent-menu-item${activeKey == null ? ' is-selected' : ''}`);
+  mainOpt.setAttribute('aria-selected', String(activeKey == null));
+  mainOpt.appendChild(make('span', 'subagent-menu-item-label', SUBAGENT_COPY.mainSessionOption));
+  mainOpt.addEventListener('click', () => {
+    closeSubagentMenu(false);
+    leaveSubagentView();
+  });
+  menu.appendChild(mainOpt);
+  const groups = groupSubagentsForMenu(subagents, activeKey, { now: Date.now() });
+  for (const group of groups) {
+    const head = make('div', 'subagent-menu-group', `Turn ${group.turnIndex}`);
+    head.setAttribute('role', 'presentation');
+    menu.appendChild(head);
+    for (const item of group.items) {
+      const btn = makeOption(
+        item.label,
+        `subagent-menu-item${item.selected ? ' is-selected' : ''}${item.depth > 0 ? ' is-nested' : ''}`,
+      );
+      btn.setAttribute('aria-selected', String(item.selected));
+      btn.dataset.subagentKey = item.key;
+      btn.title = item.label;
+      if (item.depth > 0) btn.style.paddingLeft = `${8 + item.depth * 14}px`;
+      btn.appendChild(make('span', 'subagent-menu-item-label', item.shortLabel));
+      if (item.background) btn.appendChild(make('span', 'subagent-type', SUBAGENT_COPY.background));
+      const badge = make('span', `chip ${item.statusTone} subagent-menu-status`);
+      if (item.status === 'running') badge.appendChild(make('span', 'spinner subagent-spinner'));
+      badge.appendChild(make('span', '', item.statusLabel));
+      btn.appendChild(badge);
+      if (item.durationText) btn.appendChild(make('span', 'subagent-menu-duration', item.durationText));
+      btn.addEventListener('click', () => {
+        closeSubagentMenu(false);
+        enterSubagentView(item.key);
+      });
+      menu.appendChild(btn);
+    }
+  }
+  menu.hidden = false;
+}
+
+function openSubagentMenu() {
+  if (!state.currentSession) return;
+  const subagents = collectSessionSubagents();
+  if (!subagents.length) return;
+  state.subagentMenuOpen = true;
+  const activeKey = state.subagentView?.activeKey ?? null;
+  renderSubagentMenu(subagents, activeKey);
+  if (els.subagentSwitchBtn) els.subagentSwitchBtn.setAttribute('aria-expanded', 'true');
+  const target = els.subagentMenu?.querySelector('[aria-selected="true"]') || els.subagentMenu?.querySelector('[role="option"]');
+  if (target) {
+    try {
+      target.focus();
+    } catch {
+      /* ignore */
+    }
+  }
+}
+
+function closeSubagentMenu(returnFocus = false) {
+  state.subagentMenuOpen = false;
+  if (els.subagentMenu) els.subagentMenu.hidden = true;
+  if (els.subagentSwitchBtn) {
+    els.subagentSwitchBtn.setAttribute('aria-expanded', 'false');
+    if (returnFocus) {
+      try {
+        els.subagentSwitchBtn.focus();
+      } catch {
+        /* ignore */
+      }
+    }
+  }
+}
+
+function renderSubagentResult(active, subView) {
+  const section = els.subagentResultSection;
+  const body = els.subagentResultBody;
+  if (!section || !body) return;
+  body.replaceChildren();
+  if (active.result) {
+    section.hidden = false;
+    const details = make('details', 'tl-details subagent-result');
+    bindDetailsOpen(subView, details, 'result');
+    details.appendChild(make('summary', 'tl-summary', SUBAGENT_COPY.resultTitle));
+    const failed = active.status === 'failed' || active.result.ok === false;
+    if (failed) details.appendChild(make('p', 'subagent-error-note', SUBAGENT_COPY.errorNote));
+    const output = typeof active.resultOutput === 'string' ? active.resultOutput : '';
+    if (output.trim() !== '') {
+      const md = make('div', 'md-body subagent-result-md');
+      setMarkdown(md, output);
+      details.appendChild(md);
+    } else if (!failed) {
+      details.appendChild(make('p', 'muted small subagent-result-empty', 'The subagent returned a result with no text.'));
+    }
+    const truncated = active.result.truncated;
+    if (truncated && typeof truncated.omittedBytes === 'number' && truncated.omittedBytes > 0) {
+      details.appendChild(make('p', 'trunc-note', truncNoteFromOmitted(truncated.omittedBytes)));
+    }
+    body.appendChild(details);
+    return;
+  }
+  if (active.status === 'failed') {
+    section.hidden = false;
+    body.appendChild(make('p', 'subagent-error-note', SUBAGENT_COPY.errorNote));
+    return;
+  }
+  if (active.status === 'incomplete' || active.status === 'stopped') {
+    section.hidden = false;
+    body.appendChild(
+      make(
+        'p',
+        'subagent-result-note',
+        active.status === 'stopped' ? SUBAGENT_COPY.stoppedNote : SUBAGENT_COPY.incompleteNote,
+      ),
+    );
+    return;
+  }
+  section.hidden = true;
+}
+
+function renderSubagentView(active, chain) {
+  if (!els.subagentView) return;
+  const sc = els.sessionScroll;
+  const stick = sc ? sc.scrollHeight - sc.scrollTop - sc.clientHeight <= 8 : false;
+  const prevTop = sc ? sc.scrollTop : 0;
+  const turnView = state.turnViews.get(active.runId) || null;
+  const subState = subagentOpenState(active.key);
+  const session = state.currentSession;
+
+  if (els.subagentViewTitle) {
+    els.subagentViewTitle.textContent = active.label;
+    els.subagentViewTitle.title = active.label;
+  }
+  if (els.subagentBgChip) els.subagentBgChip.hidden = !active.runInBackground;
+
+  const badge = els.subagentStatusBadge;
+  if (badge) {
+    badge.className = `chip ${active.statusTone} subagent-status-badge`;
+    badge.replaceChildren();
+    if (active.status === 'running') badge.appendChild(make('span', 'spinner subagent-spinner'));
+    badge.appendChild(make('span', '', active.statusLabel));
+  }
+  const durationMs = subagentDurationMs(active, { now: Date.now() });
+  const durationText = formatSubagentDuration(durationMs, { running: active.status === 'running' });
+  if (els.subagentDuration) {
+    els.subagentDuration.textContent = durationText;
+    els.subagentDuration.hidden = !durationText;
+  }
+  if (els.subagentOrigin) {
+    els.subagentOrigin.textContent = `Turn ${active.turnIndex} · ${agentName(session?.agent)}`;
+  }
+  if (els.subagentCounts) {
+    const parts = [`${active.stepCount} step${active.stepCount === 1 ? '' : 's'}`];
+    if (active.commandCount > 0) parts.push(`${active.commandCount} command${active.commandCount === 1 ? '' : 's'}`);
+    els.subagentCounts.textContent = parts.join(' · ');
+  }
+
+  const promptBox = els.subagentPromptBox;
+  if (promptBox) {
+    promptBox.replaceChildren();
+    if (active.prompt && active.prompt.trim() !== '') {
+      if (!subState.promptSeeded) {
+        subState.promptSeeded = true;
+        if (active.prompt.split(/\r?\n/).length <= 4) subState.openKeys.add('prompt');
+      }
+      const promptView = { openKeys: subState.openKeys };
+      const details = make('details', 'tl-details subagent-prompt');
+      bindDetailsOpen(promptView, details, 'prompt');
+      details.appendChild(make('summary', 'tl-summary', SUBAGENT_COPY.promptTitle));
+      details.appendChild(make('pre', 'tl-pre subagent-prompt-text', active.prompt));
+      promptBox.appendChild(details);
+    }
+  }
+
+  const subView = {
+    runId: `${active.runId}:${active.toolUseId || active.key}`,
+    finalized: Boolean(turnView?.finalized),
+    active: Boolean(turnView?.active && !turnView?.finalized),
+    summary: turnView?.summary ?? null,
+    openKeys: subState.openKeys,
+    expandedOutputs: subState.expandedOutputs,
+    timeline: els.subagentProcess,
+    timelineEmpty: els.subagentEmpty,
+    processPanel: els.subagentView || els.sessionScroll,
+    steps: Array.isArray(active.step?.steps) ? active.step.steps : [],
+    emptyCopy: active.status === 'running' ? SUBAGENT_COPY.waiting : SUBAGENT_COPY.noProcess,
+  };
+  renderProcess(subView);
+  renderSubagentResult(active, subView);
+
+  if (sc) {
+    try {
+      if (stick) sc.scrollTop = sc.scrollHeight;
+      else sc.scrollTop = prevTop;
+    } catch {
+      /* ignore */
+    }
+  }
+}
+
+function applySubagentMode(resolved) {
+  const active = resolved?.active ?? null;
+  state.subagentActive = active;
+  if (active) {
+    document.body.setAttribute('data-session-mode', 'subagent');
+    if (els.subagentView) els.subagentView.hidden = false;
+    renderSubagentView(active, resolved.chain || []);
+  } else {
+    document.body.removeAttribute('data-session-mode');
+    if (els.subagentView) els.subagentView.hidden = true;
+  }
+}
+
+function refreshSubagentUi() {
+  if (state.view !== 'session' || !state.currentSession) {
+    if (typeof document !== 'undefined' && document.body) document.body.removeAttribute('data-session-mode');
+    if (els.subagentView) els.subagentView.hidden = true;
+    if (els.sessionViewSlot) els.sessionViewSlot.hidden = true;
+    return;
+  }
+  const subagents = collectSessionSubagents();
+  let resolved = resolveSubagentNav(state.subagentView, subagents);
+  if (resolved.missing) {
+    state.subagentView = reduceSubagentNav(state.subagentView, { type: 'target-missing' });
+    state.subagentMenuOpen = false;
+    resolved = resolveSubagentNav(state.subagentView, subagents);
+  }
+  renderSubagentNavigation(subagents, resolved);
+  renderSubagentNotice();
+  applySubagentMode(resolved);
+}
+
+function enterSubagentView(key) {
+  if (!state.currentSession) return;
+  const subagents = collectSessionSubagents();
+  const target = findSubagent(subagents, key);
+  if (!target) {
+    state.subagentView = reduceSubagentNav(state.subagentView, { type: 'target-missing' });
+    closeSubagentMenu(false);
+    refreshSubagentUi();
+    return;
+  }
+  if (!state.subagentView?.activeKey) {
+    state.subagentMainScrollTop = els.sessionScroll?.scrollTop ?? 0;
+    state.subagentMainFollow = Boolean(state.followBottom);
+  }
+  state.subagentView = reduceSubagentNav(state.subagentView, { type: 'open', key });
+  closeSubagentMenu(false);
+  refreshSubagentUi();
+  try {
+    if (els.sessionScroll) els.sessionScroll.scrollTop = 0;
+  } catch {
+    /* ignore */
+  }
+  try {
+    els.subagentViewTitle?.focus?.();
+  } catch {
+    /* ignore */
+  }
+}
+
+function leaveSubagentView() {
+  if (!state.currentSession) return;
+  state.subagentView = reduceSubagentNav(state.subagentView, { type: 'main' });
+  closeSubagentMenu(false);
+  refreshSubagentUi();
+  const sc = els.sessionScroll;
+  if (sc) {
+    try {
+      if (state.subagentMainFollow) {
+        state.followBottom = true;
+        scrollTurnsToBottom(true);
+      } else {
+        sc.scrollTop = state.subagentMainScrollTop;
+      }
+      state.subagentMainScrollTop = sc.scrollTop;
+    } catch {
+      /* ignore */
+    }
+  }
+  try {
+    if (els.subagentSwitchBtn && !els.sessionViewSlot?.hidden) els.subagentSwitchBtn.focus();
+    else els.sessionTitleText?.focus?.();
+  } catch {
+    /* ignore */
+  }
+}
+
+function openSubagentForStep(step) {
+  if (!step) return;
+  const subagents = collectSessionSubagents();
+  const found =
+    subagents.find((d) => d.step === step) ||
+    (step.toolUseId ? subagents.find((d) => d.toolUseId === step.toolUseId) : null);
+  if (found) enterSubagentView(found.key);
+}
+
+function updateSubagentLiveDuration() {
+  const active = state.subagentActive;
+  if (!active || active.status !== 'running' || !state.subagentView?.activeKey) return;
+  const ms = subagentDurationMs(active, { now: Date.now() });
+  const text = formatSubagentDuration(ms, { running: true });
+  if (els.subagentDuration) {
+    els.subagentDuration.textContent = text;
+    els.subagentDuration.hidden = !text;
+  }
 }
 
 function loadExpandedTurns(sessionId) {
@@ -5756,23 +6243,28 @@ function findSubagentOwner(container, toolUseId) {
   return null;
 }
 
-function ensureSubagentStep(view, toolUseId) {
+function ensureSubagentStep(view, toolUseId, ts = null) {
   if (!(view.subagentByToolUseId instanceof Map)) view.subagentByToolUseId = new Map();
   const found = findSubagentStep(view, toolUseId);
   if (found) return found;
-  return addActivityStep(view, {
-    kind: 'subagent',
-    summary: 'Subagent',
-    detail: { toolUseId, description: '', prompt: '' },
-  });
+  return addActivityStep(
+    view,
+    {
+      kind: 'subagent',
+      summary: 'Subagent',
+      detail: { toolUseId, description: '', prompt: '' },
+    },
+    ts,
+  );
 }
 
-function addActivityStep(target, p) {
+function addActivityStep(target, p, ts = null) {
   const owner = target.idOwner || target;
   const kind = typeof p.kind === 'string' && p.kind ? p.kind : 'unknown';
   const d = p.detail && typeof p.detail === 'object' && !Array.isArray(p.detail) ? p.detail : {};
   const detailText = typeof d.text === 'string' ? d.text : '';
   const truncNote = truncNoteFromOmitted(d.truncated?.omittedBytes);
+  const eventTs = typeof ts === 'string' && ts ? ts : null;
   const base = {
     id: `s${owner.nextStepId++}`,
     kind,
@@ -5797,6 +6289,13 @@ function addActivityStep(target, p) {
       if (typeof d.subagentType === 'string' && d.subagentType) existing.subagentType = d.subagentType;
       if (d.runInBackground === true) existing.runInBackground = true;
       if (typeof p.summary === 'string' && p.summary) existing.summary = p.summary;
+      if (eventTs) {
+        const prev = existing.startedAt ? Date.parse(existing.startedAt) : NaN;
+        const next = Date.parse(eventTs);
+        if (!existing.startedAt || (Number.isFinite(next) && (!Number.isFinite(prev) || next < prev))) {
+          existing.startedAt = eventTs;
+        }
+      }
       return existing;
     }
     const step = {
@@ -5810,6 +6309,8 @@ function addActivityStep(target, p) {
       summary: typeof p.summary === 'string' ? p.summary : '',
       status: 'pending',
       result: null,
+      startedAt: eventTs,
+      endedAt: null,
       steps: [],
       toolStepByUseId: new Map(),
       subagentByToolUseId: new Map(),
@@ -5873,6 +6374,7 @@ function addActivityStep(target, p) {
     if (targetStep) {
       targetStep.result = result;
       targetStep.status = result.ok ? 'ok' : 'error';
+      if (eventTs) targetStep.endedAt = eventTs;
       return targetStep;
     }
     const step = {
@@ -5906,6 +6408,7 @@ function addActivityStep(target, p) {
     };
     if (targetStep) {
       Object.assign(targetStep, fields);
+      if (eventTs) targetStep.endedAt = eventTs;
       return targetStep;
     }
     const step = { ...base, type: 'command', toolUseId, name: 'Bash', summary: typeof p.summary === 'string' ? p.summary : '', inputSummary: '', ...fields };
@@ -6021,55 +6524,43 @@ function buildStepContent(view, step, tag = 'div') {
     return node;
   }
   if (step.type === 'subagent') {
-    const node = make(tag, 'tl-item subagent');
+    // Read-only subagent entry: clicking opens the subagent's own view in the
+    // center main area (issue #11); the old inline expansion is replaced.
+    const node = make(tag, 'tl-item subagent subagent-step');
     const content = make('div', 'tl-content');
-    const details = make('details', 'subagent-step');
-    bindDetailsOpen(view, details, `subagent:${step.id}`);
+    const label = buildSubagentLabel(step);
+    const status = deriveSubagentStatus({
+      result: step.result ?? null,
+      status: step.status ?? 'pending',
+      turnActive: Boolean(view.active && !view.finalized),
+      turnFinalized: Boolean(view.finalized),
+      turnStatus: view.summary?.status ?? null,
+    });
+    const statusLabel = SUBAGENT_STATUS_LABELS[status] ?? status;
+    const statusTone = SUBAGENT_STATUS_TONES[status] ?? '';
     const childSteps = Array.isArray(step.steps) ? step.steps : [];
     const cmdCount = childSteps.filter((s) => s.type === 'command' || s.toolClass === 'command').length;
-    const summaryEl = make('summary', 'subagent-summary');
-    summaryEl.appendChild(icon('chevron-right', 'subagent-chevron'));
-    summaryEl.appendChild(make('span', 'subagent-label', 'Subagent'));
-    const desc = step.description || step.summary || '';
-    if (desc) summaryEl.appendChild(make('span', 'subagent-desc', clip(desc, 120)));
-    if (step.subagentType) summaryEl.appendChild(make('span', 'subagent-type', step.subagentType));
+    const btn = make('button', 'subagent-summary subagent-entry');
+    btn.type = 'button';
+    btn.title = label;
+    btn.setAttribute('aria-label', `${SUBAGENT_COPY.openEntry}: ${label} · ${statusLabel}`);
+    btn.appendChild(icon('chevron-right', 'subagent-chevron'));
+    btn.appendChild(make('span', 'subagent-label', label));
+    if (step.runInBackground) btn.appendChild(make('span', 'subagent-type', SUBAGENT_COPY.background));
     const countParts = [`${childSteps.length} step${childSteps.length === 1 ? '' : 's'}`];
     if (cmdCount > 0) countParts.push(`${cmdCount} command${cmdCount === 1 ? '' : 's'}`);
-    summaryEl.appendChild(make('span', 'subagent-counts', `· ${countParts.join(' · ')}`));
-    if (step.status === 'error' || (step.result && step.result.ok === false)) {
-      summaryEl.appendChild(make('span', 'chip err', 'Error'));
-    } else if (step.result) {
-      summaryEl.appendChild(make('span', 'chip ok', 'Done'));
-    } else if (!view.finalized) {
-      summaryEl.appendChild(make('span', 'chip', 'In progress'));
-    }
-    details.appendChild(summaryEl);
-    const body = make('div', 'subagent-body');
-    body.appendChild(
-      make(
-        'p',
-        'subagent-note',
-        'Subagents are one-shot tasks: you cannot message a subagent directly or resume it on its own; continue the current session and let the main agent dispatch again.',
-      ),
+    btn.appendChild(make('span', 'subagent-counts', `· ${countParts.join(' · ')}`));
+    const badge = make('span', `chip ${statusTone} subagent-entry-status`);
+    if (status === 'running') badge.appendChild(make('span', 'spinner subagent-spinner'));
+    badge.appendChild(make('span', '', statusLabel));
+    btn.appendChild(badge);
+    const durationText = formatSubagentDuration(
+      subagentDurationMs({ startedAt: step.startedAt, endedAt: step.endedAt, status }, { now: Date.now() }),
+      { running: status === 'running' },
     );
-    if (childSteps.length) {
-      const list = make('ol', 'subagent-timeline timeline');
-      renderProcessSteps(view, childSteps, list);
-      body.appendChild(list);
-    } else {
-      body.appendChild(
-        make('p', 'muted small subagent-empty', view.finalized ? 'No internal process was recorded for this subagent.' : 'Waiting for subagent output…'),
-      );
-    }
-    if (step.result && typeof step.result.output === 'string' && step.result.output.trim() !== '') {
-      const resDetails = make('details', 'tl-details subagent-result');
-      bindDetailsOpen(view, resDetails, `subagent-result:${step.id}`);
-      resDetails.appendChild(make('summary', 'tl-summary', 'Subagent result'));
-      resDetails.appendChild(make('pre', 'tl-pre', step.result.output));
-      body.appendChild(resDetails);
-    }
-    details.appendChild(body);
-    content.appendChild(details);
+    if (durationText) btn.appendChild(make('span', 'subagent-counts subagent-entry-duration', `· ${durationText}`));
+    btn.addEventListener('click', () => openSubagentForStep(step));
+    content.appendChild(btn);
     node.appendChild(content);
     return node;
   }
@@ -6279,7 +6770,8 @@ function renderProcess(view) {
   view.timeline.hidden = !hasSteps;
   view.timelineEmpty.hidden = hasSteps;
   if (!hasSteps) {
-    view.timelineEmpty.textContent = view.finalized ? 'No process recorded for this turn.' : 'Waiting for agent output…';
+    view.timelineEmpty.textContent =
+      view.emptyCopy || (view.finalized ? 'No process recorded for this turn.' : 'Waiting for agent output…');
   }
   view.processPanel.scrollTop = prevScroll;
 }
@@ -6319,18 +6811,20 @@ function applyTurnEvent(view, ev, { live = false } = {}) {
     const p = ev.payload && typeof ev.payload === 'object' ? ev.payload : {};
     const kind = typeof p.kind === 'string' ? p.kind : 'unknown';
     if (kind === 'status') return;
+    const eventTs = typeof ev.ts === 'string' && ev.ts ? ev.ts : null;
     const parentToolUseId =
       typeof p.parentToolUseId === 'string' && p.parentToolUseId ? p.parentToolUseId : null;
+    let added;
     if (parentToolUseId) {
       // Subagent internal activity: nested under its Agent call, never counted
       // as a main-thread step / command.
       const owner = findSubagentOwner(view, parentToolUseId) || view;
-      const target = ensureSubagentStep(owner, parentToolUseId);
-      addActivityStep(target, p);
+      const target = ensureSubagentStep(owner, parentToolUseId, eventTs);
+      added = addActivityStep(target, p, eventTs);
     } else {
       view.stats.steps += 1;
       if (kind === 'command') view.stats.commands += 1;
-      addActivityStep(view, p);
+      added = addActivityStep(view, p, eventTs);
     }
     view.stats.files = view.workspaceChanged
       ? Array.isArray(view.workspaceChanged.files)
@@ -6339,6 +6833,9 @@ function applyTurnEvent(view, ev, { live = false } = {}) {
       : view.filePaths.size;
     renderProcess(view);
     renderTurnSummaryRow(view);
+    if (kind === 'subagent' || parentToolUseId || (added && added.type === 'subagent') || state.subagentView?.activeKey) {
+      refreshSubagentUi();
+    }
     if (live && state.followBottom) scrollTurnsToBottom();
   }
 }
@@ -6552,6 +7049,7 @@ function finalizeTurnView(view, summary, { live = false } = {}) {
     renderTurnSummaryRow(view);
     updateJumpLatestButton();
   }
+  refreshSubagentUi();
 }
 
 
@@ -6669,6 +7167,7 @@ async function loadTurnReplay(view, token) {
   } else if (!view.finalized) {
     view.timelineEmpty.hidden = true;
   }
+  refreshSubagentUi();
 }
 
 function connectTurnSse(view, token) {
@@ -6724,6 +7223,13 @@ async function openSession(sessionId, { liveRunId = null } = {}) {
   state.sendingTurn = false;
   state.turnViews = new Map();
   state.sessionPatches = new Map();
+  state.subagentView = reduceSubagentNav(state.subagentView, { type: 'session-changed' });
+  state.subagentOpen = new Map();
+  state.subagentMenuOpen = false;
+  state.subagentMainScrollTop = 0;
+  state.subagentMainFollow = true;
+  state.subagentActive = null;
+  resetSubagentMode();
   state.selectedSessionId = sessionId;
   state.unassignedActive = false;
   saveSession(sessionId);
@@ -6841,6 +7347,7 @@ async function openSession(sessionId, { liveRunId = null } = {}) {
   els.jumpLatestBtn.hidden = true;
   updateSessionComposerState();
   updateActiveTurnDuration();
+  refreshSubagentUi();
   refreshAfterSessionOpen(sessionId);
 }
 
@@ -6863,6 +7370,11 @@ function backFromSession() {
   state.sessionRunning = false;
   state.editingTitle = false;
   state.followBottom = true;
+  state.subagentView = reduceSubagentNav(state.subagentView, { type: 'session-changed' });
+  state.subagentOpen = new Map();
+  state.subagentMenuOpen = false;
+  state.subagentActive = null;
+  resetSubagentMode();
   saveSession(null);
   els.jumpLatestBtn.hidden = true;
   els.queueTray.hidden = true;
@@ -7142,6 +7654,7 @@ async function startNewTurnForSession(session, goal, { resumePaused = true } = {
 
 async function submitTurn(event) {
   event.preventDefault();
+  if (inSubagentMode()) return;
   if (state.sendingTurn) return;
   const session = state.currentSession;
   if (!session) return;
@@ -8961,6 +9474,51 @@ function wire() {
   els.backFromRun.addEventListener('click', backFromRun);
   els.backFromSession.addEventListener('click', backFromSession);
 
+  /* read-only subagent view + breadcrumb (issue #11) */
+  if (els.subagentNote) els.subagentNote.textContent = SUBAGENT_COPY.notice;
+  if (els.subagentBackMain) els.subagentBackMain.addEventListener('click', () => leaveSubagentView());
+  if (els.subagentSwitchBtn) {
+    els.subagentSwitchBtn.addEventListener('click', () => {
+      if (state.subagentMenuOpen) closeSubagentMenu(false);
+      else openSubagentMenu();
+    });
+    els.subagentSwitchBtn.addEventListener('keydown', (event) => {
+      if (event.key === 'ArrowDown' && !state.subagentMenuOpen) {
+        event.preventDefault();
+        openSubagentMenu();
+      } else if (event.key === 'Escape' && state.subagentMenuOpen) {
+        event.preventDefault();
+        event.stopPropagation();
+        closeSubagentMenu(true);
+      }
+    });
+  }
+  if (els.subagentMenu) {
+    els.subagentMenu.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        closeSubagentMenu(true);
+        return;
+      }
+      if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp' && event.key !== 'Home' && event.key !== 'End') return;
+      const options = [...els.subagentMenu.querySelectorAll('[role="option"]')];
+      if (!options.length) return;
+      event.preventDefault();
+      const idx = options.indexOf(document.activeElement);
+      let next = idx;
+      if (event.key === 'ArrowDown') next = idx < 0 ? 0 : (idx + 1) % options.length;
+      else if (event.key === 'ArrowUp') next = idx < 0 ? options.length - 1 : (idx - 1 + options.length) % options.length;
+      else if (event.key === 'Home') next = 0;
+      else next = options.length - 1;
+      try {
+        options[next].focus();
+      } catch {
+        /* ignore */
+      }
+    });
+  }
+
   els.runForm.addEventListener('submit', submitRun);
   els.stopBtn.addEventListener('click', stopRun);
 
@@ -9107,6 +9665,12 @@ function wire() {
   document.addEventListener('click', (event) => {
     const target = event.target instanceof Element ? event.target : null;
     if (!target) return;
+    // close the subagent switch dropdown on outside click
+    if (state.subagentMenuOpen && els.subagentMenu && !els.subagentMenu.hidden) {
+      const path = typeof event.composedPath === 'function' ? event.composedPath() : [];
+      const inMenu = path.includes(els.subagentMenu) || (els.subagentSwitchBtn && path.includes(els.subagentSwitchBtn));
+      if (!inMenu) closeSubagentMenu(false);
+    }
     // close the shared model menu on outside click
     if (modelMenuState && els.modelMenu && !els.modelMenu.hidden) {
       const insideMenu = els.modelMenu.contains(target);
@@ -9174,6 +9738,10 @@ function wire() {
 
   const onSessionScroll = () => {
     if (state.view !== 'session') return;
+    if (inSubagentMode()) {
+      if (els.sessionTopbar) els.sessionTopbar.classList.toggle('is-scrolled', Boolean(els.sessionScroll && els.sessionScroll.scrollTop > 2));
+      return;
+    }
     state.followBottom = nearBottom();
     updateJumpLatestButton();
     if (els.sessionTopbar) els.sessionTopbar.classList.toggle('is-scrolled', Boolean(els.sessionScroll && els.sessionScroll.scrollTop > 2));
@@ -9183,6 +9751,7 @@ function wire() {
     'scroll',
     () => {
       if (state.view !== 'session') return;
+      if (inSubagentMode()) return;
       state.followBottom = nearBottom();
       updateJumpLatestButton();
     },
@@ -9377,11 +9946,22 @@ function wire() {
       return;
     }
     if (event.key === 'Escape') {
-      if (state.view !== 'session' || !state.rightPanel.open) return;
-      if (els.addProjectDialog?.open || els.settingsDialog?.open || els.transcriptDialog?.open) return;
+      if (state.view !== 'session') return;
+      if (els.addProjectDialog?.open || els.settingsDialog?.open || els.transcriptDialog?.open || els.boardConfirmDialog?.open) return;
       if (modelMenuState) return;
       if (els.configPanel && !els.configPanel.hidden) return;
       if (rpIsEditableTarget(event.target)) return;
+      if (inSubagentMode()) {
+        if (state.rightPanel.open && els.rightPanel?.contains(document.activeElement)) {
+          event.preventDefault();
+          rpClosePanel({ returnFocus: true });
+          return;
+        }
+        event.preventDefault();
+        leaveSubagentView();
+        return;
+      }
+      if (!state.rightPanel.open) return;
       event.preventDefault();
       rpClosePanel({ returnFocus: true });
     }

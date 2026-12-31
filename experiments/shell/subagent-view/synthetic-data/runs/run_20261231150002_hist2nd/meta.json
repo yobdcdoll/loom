@@ -1,0 +1,24 @@
+{
+  "runId": "run_20261231150002_hist2nd",
+  "goal": "Also check the CLI entry point and changelog",
+  "projectId": "prj_subagent_demo",
+  "sessionId": "ses_20261231150000_subdemo1",
+  "turnIndex": 2,
+  "claudeSessionId": "33333333-3333-4333-8333-333333333333",
+  "agent": {
+    "id": "claude-code",
+    "version": "2.1.0",
+    "permission": "default",
+    "sessionId": "33333333-3333-4333-8333-333333333333",
+    "model": "claude-sonnet-4-5",
+    "requestedModel": null
+  },
+  "workspace": {
+    "dir": "__PROJECT_DIR__"
+  },
+  "startedAt": "2026-12-31T15:00:31.000Z",
+  "endedAt": "2026-12-31T15:00:40.000Z",
+  "durationMs": 9000,
+  "exitCode": 0,
+  "status": "succeeded"
+}

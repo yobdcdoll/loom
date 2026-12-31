@@ -39,7 +39,7 @@
  *   GET  /api/sessions/:id/file?path=<rel>             -> read-only UTF-8 text file preview (1 MiB cap, realpath confined)
  *   GET  /api/sessions/:id/files                       -> bounded project file list (changed annotated)
  *   GET  /api/sessions/:id/changes?scope=session|turn&runId=<id> -> parsed archived workspace changes / diff hunks
- *   GET  /                                             -> static UI (index.html / app.js / styles.css / markdown.js / path-utils.js / right-panel-model.js / board-model.js)
+ *   GET  /                                             -> static UI (index.html / app.js / styles.css / markdown.js / path-utils.js / right-panel-model.js / board-model.js / subagent-model.js)
  *
  * Sessions (S6): a project can hold many sessions; a session holds turns
  * (each turn is one run in `runs`, ordered). Turn 1 records the agent session
@@ -1983,6 +1983,7 @@ export function createWebServer({
         pathname === '/path-utils.js' ||
         pathname === '/right-panel-model.js' ||
         pathname === '/board-model.js' ||
+        pathname === '/subagent-model.js' ||
         pathname === '/geist-latin-wght-normal.woff2' ||
         pathname === '/geist-mono-latin-wght-normal.woff2' ||
         pathname === '/OFL.txt')

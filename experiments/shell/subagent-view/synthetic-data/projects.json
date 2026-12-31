@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "projects": [
+    {
+      "id": "prj_subagent_demo",
+      "name": "Subagent Demo",
+      "dir": "__PROJECT_DIR__",
+      "defaultAgent": "claude-code",
+      "createdAt": "2026-12-31T15:00:00.000Z",
+      "updatedAt": "2026-12-31T15:00:42.000Z"
+    },
+    {
+      "id": "prj_codex_demo",
+      "name": "Codex Demo",
+      "dir": "__CODEX_PROJECT_DIR__",
+      "defaultAgent": "codex",
+      "createdAt": "2026-12-31T15:00:00.000Z",
+      "updatedAt": "2026-12-31T15:00:06.000Z"
+    }
+  ]
+}

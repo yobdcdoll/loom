@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "sessions": [
+    {
+      "id": "ses_20261231150000_subdemo1",
+      "projectId": "prj_subagent_demo",
+      "title": "Fix slugify edge cases",
+      "agent": "claude-code",
+      "permission": "default",
+      "model": null,
+      "claudeSessionId": "33333333-3333-4333-8333-333333333333",
+      "createdAt": "2026-12-31T15:00:00.000Z",
+      "updatedAt": "2026-12-31T15:00:42.000Z",
+      "turnCount": 2,
+      "lastStatus": "succeeded",
+      "runs": [
+        "run_20261231150001_hist0001",
+        "run_20261231150002_hist2nd"
+      ]
+    },
+    {
+      "id": "ses_20261231150001_codexdemo",
+      "projectId": "prj_codex_demo",
+      "title": "Codex session without subagents",
+      "agent": "codex",
+      "permission": "default",
+      "model": null,
+      "claudeSessionId": "thread_demo_1",
+      "createdAt": "2026-12-31T15:00:00.000Z",
+      "updatedAt": "2026-12-31T15:00:06.000Z",
+      "turnCount": 1,
+      "lastStatus": "succeeded",
+      "runs": [
+        "run_20261231150003_codex001"
+      ]
+    }
+  ]
+}
