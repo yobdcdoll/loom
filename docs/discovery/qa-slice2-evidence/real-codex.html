@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="generator" content="LOOM loom-transcript/1">
+<title>Transcript · Create a file named codex-transcript.txt in the current directory containing ex…</title>
+<style>
+:root{color-scheme:light dark;--bg:#ffffff;--panel:#f7f7f8;--panel-2:#f1f1f3;--border:#e2e2e6;--text:#18181b;--text-2:#3f3f46;--muted:#6b7280;--code-bg:#f4f4f5;--accent:#2563eb;--ok:#15803d;--warn:#b45309;--err:#b91c1c;--radius:8px;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#111214;--panel:#181a1d;--panel-2:#1d2024;--border:#2b2f36;--text:#e8eaed;--text-2:#cfd3d8;--muted:#98a0a8;--code-bg:#1b1e22;--accent:#8ab4f8;--ok:#7ee2a8;--warn:#f0b35a;--err:#ff8a8a}}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;line-height:1.55}
+.transcript{max-width:1040px;margin:0 auto;padding:28px 20px 48px}
+h1{font-size:22px;line-height:1.3;margin:6px 0 4px;font-weight:650;overflow-wrap:anywhere}
+h2{font-size:17px;margin:0;font-weight:600}
+h3{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:18px 0 8px;font-weight:600}
+h4{font-size:12.5px;margin:10px 0 6px;color:var(--text-2);font-weight:600}
+.muted{color:var(--muted)}.small{font-size:12px}
+.badges{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px}
+.badge{display:inline-flex;align-items:center;border:1px solid var(--border);border-radius:999px;padding:1px 8px;font-size:11.5px;font-weight:600;line-height:1.6;white-space:nowrap}
+.badge-ok{color:var(--ok);border-color:currentColor}.badge-err{color:var(--err);border-color:currentColor}.badge-warn{color:var(--warn);border-color:currentColor}.badge-active{color:var(--accent);border-color:currentColor}.badge-muted{color:var(--muted)}.badge-neutral{color:var(--text-2)}
+.session-head{border:1px solid var(--border);border-radius:var(--radius);background:var(--panel);padding:16px 18px;margin-bottom:18px}
+.sub{color:var(--muted);margin:0 0 10px;font-size:13px}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:6px 16px;margin:10px 0 0}
+.kv>div{display:flex;gap:8px;align-items:baseline;min-width:0}
+.kv dt{color:var(--muted);font-size:12px;min-width:96px;flex:0 0 auto}
+.kv dd{margin:0;overflow-wrap:anywhere;font-size:12.5px}
+.mono-sm{font-family:var(--mono);font-size:11.5px;overflow-wrap:anywhere}
+.note{border-left:3px solid var(--border);padding:6px 10px;margin:10px 0 0;color:var(--text-2);font-size:12.5px;background:var(--panel-2);border-radius:0 4px 4px 0}
+.note.warning{border-left-color:var(--warn)}
+.note.truncated{border-left-color:var(--err);color:var(--text)}
+.turn{border:1px solid var(--border);border-radius:var(--radius);background:var(--panel);margin:0 0 18px;padding:14px 16px 12px}
+.turn-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-bottom:1px solid var(--border);padding-bottom:5px}
+.turn-meta{margin-top:8px}
+.turn-error{margin:10px 0 0;padding:8px 10px;border:1px solid var(--err);border-radius:6px;color:var(--err);background:var(--panel-2);font-size:12.5px}
+.user-block,.agent-block{margin-top:4px}
+.user-message{margin:0 0 8px;border:1px solid var(--border);border-radius:6px;background:var(--bg);padding:8px 10px}
+.user-message-head{display:flex;align-items:center;gap:6px;margin-bottom:4px;font-size:12px}
+pre{font-family:var(--mono);font-size:12px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0 0}
+pre.user-input{background:var(--code-bg);padding:8px 10px;border-radius:6px;margin:0}
+pre.code{background:var(--code-bg);padding:8px 10px;border-radius:6px;max-height:420px;overflow:auto}
+details.event{border:1px solid var(--border);border-radius:6px;background:var(--bg);padding:6px 10px;margin:6px 0}
+details.event>summary{cursor:pointer;font-size:12.5px;font-weight:600;overflow-wrap:anywhere}
+details.event[open]>summary{margin-bottom:4px}
+details.thinking{background:var(--panel-2)}
+details.subagent{border-left:3px solid var(--accent)}
+.subagent-activity{border-left:2px solid var(--accent)}
+.subagent-children{margin:8px 0 4px 6px;padding-left:8px;border-left:1px dashed var(--border)}
+.md-body{font-size:13.5px;overflow-wrap:anywhere}
+.md-body p{margin:6px 0}.md-body h1,.md-body h2,.md-body h3{text-transform:none;letter-spacing:0;color:var(--text);margin:10px 0 6px}
+.md-body ul,.md-body ol{margin:6px 0;padding-left:22px}
+.md-body code{font-family:var(--mono);font-size:12px;background:var(--code-bg);padding:1px 4px;border-radius:4px}
+.md-body pre{background:var(--code-bg);padding:8px 10px;border-radius:6px;overflow:auto}
+.md-body pre code{background:transparent;padding:0}
+.md-body blockquote{margin:6px 0;padding:2px 10px;border-left:3px solid var(--border);color:var(--muted)}
+.md-body table{border-collapse:collapse;margin:8px 0;font-size:12.5px}
+.md-body th,.md-body td{border:1px solid var(--border);padding:4px 8px;text-align:left}
+.md-code-block{margin:8px 0}.md-code-head{font-size:11px;color:var(--muted);font-family:var(--mono)}
+.md-pre{margin:4px 0 0;background:var(--code-bg);padding:8px 10px;border-radius:6px;overflow:auto}
+.md-body a{color:var(--accent)}
+.event{font-size:12.5px}
+.tool-use,.tool-result,.command{background:var(--bg)}
+.file-edit,.status-row,.approval,.outside-changed,.lifecycle-line{margin:5px 0;overflow-wrap:anywhere}
+.lifecycle-line{font-size:11.5px;color:var(--muted)}
+.lifecycle-line code{font-family:var(--mono)}
+.trunc-note{margin:6px 0 0;font-size:11.5px;color:var(--warn);font-family:var(--mono)}
+.workspace-changed{margin:8px 0;padding:8px 10px;border:1px solid var(--border);border-radius:6px;background:var(--bg)}
+.workspace-changed h4{margin-top:0}
+.file-table{border-collapse:collapse;width:100%;font-size:12px}
+.file-table th,.file-table td{border:1px solid var(--border);padding:4px 6px;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+.final-reply{border:1px solid var(--border);border-radius:6px;background:var(--bg);padding:8px 12px;margin-top:10px}
+.final-reply h3{margin-top:4px}
+.turn-files{margin-top:8px;font-size:12px;overflow-wrap:anywhere}
+.turn-foot{margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font-size:12px;color:var(--muted)}
+.transcript-foot{margin-top:26px;padding-top:12px;border-top:1px solid var(--border);font-size:11.5px;color:var(--muted)}
+.transcript-foot p{margin:4px 0}
+details.raw-payload{margin-top:6px}
+@media (max-width:640px){.transcript{padding:16px 10px 32px}.kv{grid-template-columns:1fr}}
+@media print{body{background:#fff;color:#000}.transcript{max-width:none;padding:0}.turn{break-inside:avoid}details.event{border-color:#ccc}}
+</style>
+</head>
+<body>
+<main class="transcript">
+<header class="session-head">
+<div class="badges"><span class="badge badge-ok">Completed</span><span class="badge badge-ok">Redaction: best-effort</span><span class="badge badge-muted">Native logs: not included (v0)</span></div>
+<h1>Create a file named codex-transcript.txt in the current directory containing ex…</h1>
+<p class="sub">Codex · default · 1 turn</p>
+<dl class="kv"><div><dt>Project</dt><dd>S2 Codex Project</dd></div><div><dt>Agent</dt><dd>Codex <span class="muted">0.179.0</span></dd></div><div><dt>Model</dt><dd>default</dd></div><div><dt>Permission</dt><dd>default</dd></div><div><dt>Session ID</dt><dd class="mono-sm">ses_20261231073906_432462e6</dd></div><div><dt>Agent session ID</dt><dd class="mono-sm">01a2cb09-cc48-7dd1-b946-998323470e3f</dd></div><div><dt>Created</dt><dd>2026-12-31T07:39:06.432Z</dd></div><div><dt>Updated</dt><dd>2026-12-31T07:39:34.463Z</dd></div><div><dt>Turns</dt><dd>1</dd></div><div><dt>Elapsed</dt><dd>27.9s</dd></div><div><dt>Cumulative tokens</dt><dd title="Cumulative tokens reported by the agent across turns (input + output + cache, as reported). Informational only — not a bill.">83.2k tokens</dd></div><div><dt>Context</dt><dd>≈ 82.3k tokens in context (estimate)</dd></div></dl>
+<p class="note">Recorded session events only. This is not the model&#39;s full context: system prompt, injected skills/MCP and compaction summaries are not exposed by the agent.</p>
+<p class="note warning">Heads up: transcripts record prompts, file paths, command output, environment values and anything the agent printed. They may contain secrets or personal data. Review before sharing.</p>
+</header>
+<section class="turn" id="turn-1"><header class="turn-head"><h2>Turn 1</h2> <span class="badge badge-ok">Completed</span></header><dl class="kv turn-meta"><div><dt>Status</dt><dd>Completed <span class="muted">(succeeded)</span></dd></div><div><dt>Run</dt><dd class="mono-sm">run_20261231073906_845a3def</dd></div><div><dt>Started</dt><dd>2026-12-31T07:39:06.564Z</dd></div><div><dt>Ended</dt><dd>2026-12-31T07:39:34.462Z</dd></div><div><dt>Duration</dt><dd>27.9s</dd></div><div><dt>Usage</dt><dd>83.2k tokens <span class="muted">(input 82252, output 982, cache read 66816, cache creation 0)</span></dd></div><div><dt>Context (estimate)</dt><dd>≈ 82.3k tokens in context (estimate)</dd></div><div><dt>Exit code</dt><dd>0</dd></div></dl><section class="user-block"><h3>User input</h3><div class="user-message"><div class="user-message-head"><span class="badge badge-neutral">User</span> <span class="muted">direct</span></div><pre class="user-input">Create a file named codex-transcript.txt in the current directory containing exactly CODEX_TRANSCRIPT_OK. Do not modify any other file.</pre></div></section><section class="agent-block"><h3>Agent activity</h3><div class="lifecycle-line"><code>run.queued</code> <span class="muted">2026-12-31T07:39:06.491Z</span> <span>origin: web</span></div>
+<div class="lifecycle-line"><code>run.started</code> <span class="muted">2026-12-31T07:39:06.564Z</span></div>
+<div class="lifecycle-line"><code>agent.launched</code> <span class="muted">2026-12-31T07:39:06.565Z</span> <span>codex 0.179.0 · permission: default</span></div>
+<div class="lifecycle-line"><code>agent.session</code> <span class="muted">2026-12-31T07:39:06.824Z</span></div>
+<details class="event thinking"><summary>Thinking</summary><pre class="code">The user wants me to create a file named codex-transcript.txt in the current directory containing exactly &quot;CODEX_TRANSCRIPT_OK&quot;. Let me check the directory first.</pre></details>
+<details class="event tool-use"><summary>Tool call · command_execution — &quot;C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe&quot; -Command &#39;Get-ChildItem -Force | Select-Object Name, Length&#39;</summary><pre class="code">&quot;C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe&quot; -Command &#39;Get-ChildItem -Force | Select-Object Name, Length&#39;</pre></details>
+<details class="event command"><summary>Command · exit 0 · &quot;C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe&quot; -Command &#39;Get-ChildItem -Force | Select-Object Name, Length&#39;</summary><pre class="code output">
+Name                      Length     
+----                      ------     
+$Recycle.Bin                         
+AMD                                  
+Documents and Settings               
+inetpub                              
+PerfLogs                             
+Program Files                        
+Program Files (x86)                  
+ProgramData                          
+Recovery                             
+System Volume Information            
+Users                                
+WIMAPPLY                             
+Windows                              
+devlist.txt               16468      
+DumpStack.log             12288      
+DumpStack.log.tmp         12288      
+Finish.log                9          
+hiberfil.sys              13385211904
+pagefile.sys              34359738368
+swapfile.sys              16777216   
+
+
+</pre></details>
+<details class="event thinking"><summary>Thinking</summary><pre class="code">The working directory appears to have resolved to something weird — it&#39;s listing C:\ contents, not the node-cart directory. It seems the workdir path doesn&#39;t exist, so PowerShell defaulted somewhere? Actually it listed C:\ root contents. Let me check the current directory and whether the target path exists.
+
+Let me get the actual location.</pre></details>
+<div class="event assistant-message"><div class="md-body"><p>The <code class="md-inline-code">workdir</code> appears to have fallen back to <code class="md-inline-code">C:\</code>. Let me verify the actual path.</p></div></div>
+<details class="event tool-use"><summary>Tool call · command_execution — &quot;C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe&quot; -Command &#39;Write-Host &quot;PWD: $(Get-Location)&quot;; Write-Host &quot;Exists: $(Test-Path -LiteralPath &#39;&quot;&#39;C:\\Users\\rose\\AppData\\Roaming\\orca\\chat-scratch\\458e5d4c7f732ce914a08062db…</summary><pre class="code">&quot;C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe&quot; -Command &#39;Write-Host &quot;PWD: $(Get-Location)&quot;; Write-Host &quot;Exists: $(Test-Path -LiteralPath &#39;&quot;&#39;C:\\Users\\rose\\AppData\\Roaming\\orca\\chat-scratch\\458e5d4c7f732ce914a08062dbb057d2\\qa-loom-slice2-data\\trial\\node-cart&#39;)\&quot;; Get-ChildItem -LiteralPath &#39;C:\\Users\\rose\\AppData\\Roaming\\orca\\chat-scratch\\458e5d4c7f732ce914a08062dbb057d2\\qa-loom-slice2-data\\trial\\node-cart&#39; -Force -ErrorAction SilentlyContinue | Select-Object Name, Length&quot;</pre></details>
+<details class="event command"><summary>Command · exit 0 · &quot;C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe&quot; -Command &#39;Write-Host &quot;PWD: $(Get-Location)&quot;; Write-Host &quot;Exists: $(Test-Path -LiteralPath &#39;&quot;&#39;C:\\Users\\rose\\AppData\\Roaming\\orca\\chat-scratch\\458e5d4c7f732ce914a08062dbb057d2\\qa-loom-slice2-data\\trial\\node-cart&#39;)\&quot;; Get-ChildItem -LiteralPath &#39;C:\\Users\\rose\\AppData\\Roaming\\orca\\chat-scratch\\458e5d4c7f732ce914a08062dbb057d2\\qa-loom-slice2-data\\trial\\node-cart&#39; -Force -ErrorAction SilentlyContinue | Select-Object Name, Length&quot;</summary><pre class="code output">PWD: C:\
+Exists: True
+
+Name         Length
+----         ------
+.git               
+test               
+cart.js      266   
+package.json 225   
+README.md    1059  
+
+
+</pre></details>
+<details class="event thinking"><summary>Thinking</summary><pre class="code">The directory exists. The workdir param didn&#39;t apply it seems. I&#39;ll use the full path in the command.
+
+Create the file with exactly CODEX_TRANSCRIPT_OK — no trailing newline (exactly). Use [System.IO.File]::WriteAllText with UTF8 no BOM.
+
+Let me check if codex-transcript.txt already exists.</pre></details>
+<div class="event assistant-message"><div class="md-body"><p>Path exists — <code class="md-inline-code">workdir</code> just didn&#39;t apply. Now creating the file with exact contents.</p></div></div>
+<details class="event tool-use"><summary>Tool call · command_execution — &quot;C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe&quot; -Command &#39;$dir = &#39;&quot;&#39;C:\\Users\\rose\\AppData\\Roaming\\orca\\chat-scratch\\458e5d4c7f732ce914a08062dbb057d2\\qa-loom-slice2-data\\trial\\node-cart&#39;; &quot;&#39;$file = Join-Path $dir …</summary><pre class="code">&quot;C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe&quot; -Command &#39;$dir = &#39;&quot;&#39;C:\\Users\\rose\\AppData\\Roaming\\orca\\chat-scratch\\458e5d4c7f732ce914a08062dbb057d2\\qa-loom-slice2-data\\trial\\node-cart&#39;; &quot;&#39;$file = Join-Path $dir &#39;&quot;&#39;codex-transcript.txt&#39;; Write-Host \&quot;Pre-exists: &quot;&#39;$(Test-Path -LiteralPath $file)&quot;; [System.IO.File]::WriteAllText($file, &#39;&quot;&#39;CODEX_TRANSCRIPT_OK&#39;, (New-Object System.Text.UTF8Encoding(&quot;&#39;$false))); Get-Item -LiteralPath $file | Select-Object Name, Length; $bytes = [System.IO.File]::ReadAllBytes($file); Write-Host &quot;Bytes: $($bytes.Length)&quot;; Write-Host &quot;Content: $([System.IO.File]::ReadAllText($file))&quot;&#39;</pre></details>
+<details class="event command"><summary>Command · exit 0 · &quot;C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe&quot; -Command &#39;$dir = &#39;&quot;&#39;C:\\Users\\rose\\AppData\\Roaming\\orca\\chat-scratch\\458e5d4c7f732ce914a08062dbb057d2\\qa-loom-slice2-data\\trial\\node-cart&#39;; &quot;&#39;$file = Join-Path $dir &#39;&quot;&#39;codex-transcript.txt&#39;; Write-Host \&quot;Pre-exists: &quot;&#39;$(Test-Path -LiteralPath $file)&quot;; [System.IO.File]::WriteAllText($file, &#39;&quot;&#39;CODEX_TRANSCRIPT_OK&#39;, (New-Object System.Text.UTF8Encoding(&quot;&#39;$false))); Get-Item -LiteralPath $file | Select-Object Name, Length; $bytes = [System.IO.File]::ReadAllBytes($file); Write-Host &quot;Bytes: $($bytes.Length)&quot;; Write-Host &quot;Content: $([System.IO.File]::ReadAllText($file))&quot;&#39;</summary><pre class="code output">Pre-exists: False
+
+Bytes: 19
+Content: CODEX_TRANSCRIPT_OK
+Name                 Length
+----                 ------
+codex-transcript.txt     19
+
+
+</pre></details>
+<details class="event thinking"><summary>Thinking</summary><pre class="code">Verified: 19 bytes, exactly &quot;CODEX_TRANSCRIPT_OK&quot; with no trailing newline. Only that file created. Let me verify no other file was modified — I only ran read-only commands plus WriteAllText on the new file. Good.
+
+Quick check of git status to confirm nothing else changed.</pre></details>
+<details class="event tool-use"><summary>Tool call · command_execution — &quot;C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe&quot; -Command &quot;git -C &#39;C:\\Users\\rose\\AppData\\Roaming\\orca\\chat-scratch\\458e5d4c7f732ce914a08062dbb057d2\\qa-loom-slice2-data\\trial\\node-cart&#39; status --porcelain&quot;</summary><pre class="code">&quot;C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe&quot; -Command &quot;git -C &#39;C:\\Users\\rose\\AppData\\Roaming\\orca\\chat-scratch\\458e5d4c7f732ce914a08062dbb057d2\\qa-loom-slice2-data\\trial\\node-cart&#39; status --porcelain&quot;</pre></details>
+<details class="event command"><summary>Command · exit 0 · &quot;C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe&quot; -Command &quot;git -C &#39;C:\\Users\\rose\\AppData\\Roaming\\orca\\chat-scratch\\458e5d4c7f732ce914a08062dbb057d2\\qa-loom-slice2-data\\trial\\node-cart&#39; status --porcelain&quot;</summary><pre class="code output">warning: unable to access &#39;C:\Users\rose/.config/git/ignore&#39;: Permission denied
+warning: unable to access &#39;C:\Users\rose/.config/git/ignore&#39;: Permission denied
+?? codex-transcript.txt
+</pre></details>
+<div class="event assistant-message"><div class="md-body"><p>Created <code class="md-inline-code">codex-transcript.txt</code> in the project directory.</p><ul class="md-list"><li>Contents: exactly <code class="md-inline-code">CODEX_TRANSCRIPT_OK</code> (19 bytes, UTF-8 without BOM, no trailing newline).</li><li><code class="md-inline-code">git status</code> shows only <code class="md-inline-code">?? codex-transcript.txt</code> — nothing else touched.</li></ul></div></div>
+<div class="event status-row"><span class="badge badge-ok">Status</span> success · 83.2k tokens</div>
+<section class="event workspace-changed"><h4>Workspace changes · 1 file</h4><table class="file-table"><thead><tr><th>File</th><th>Change</th><th>Before SHA-256</th><th>After SHA-256</th></tr></thead><tbody><tr><td><code>codex-transcript.txt</code></td><td>added</td><td class="mono-sm">—</td><td class="mono-sm">f92f4be9fdda46eda100d299ee45dda71ecd5eafe5a9d3905e5399e81e57747d</td></tr></tbody></table><dl class="kv"><div><dt>patchSha256</dt><dd class="mono-sm">5391dc88bd78891b217b2bc3c0f69f7d616270f943604908d1e52059a55ffcc0</dd></div><div><dt>headBefore</dt><dd class="mono-sm">623c9dae80d32b69b2ef8009876675e620aa1bd5</dd></div><div><dt>headAfter</dt><dd class="mono-sm">623c9dae80d32b69b2ef8009876675e620aa1bd5</dd></div></dl><p class="muted small">The patch text is not embedded in the transcript; use the session's Export patch flow for the full diff.</p></section>
+<div class="event outside-changed"><span class="badge badge-warn">Outside changed</span> py-slugify/claude-transcript.txt</div>
+<div class="lifecycle-line"><code>run.finished</code> <span class="muted">2026-12-31T07:39:34.462Z</span> <span>exit code: 0</span></div></section><div class="turn-files"><span class="badge badge-neutral">Files changed</span> codex-transcript.txt (added)</div><footer class="turn-foot">Final status: Completed · duration 27.9s · 83.2k tokens</footer></section>
+<footer class="transcript-foot">
+<p>Generated locally by LOOM at 2026-12-31T07:44:12.675Z. Nothing was uploaded.</p>
+<p>Redaction: best-effort — Best-effort only — patterns can miss secrets. Check the file before sharing.</p>
+<p>Native agent logs are not available in v0: raw Claude Code / Codex session log files are not located or attached.</p>
+<p>Recorded session events only. This is not the model&#39;s full context: system prompt, injected skills/MCP and compaction summaries are not exposed by the agent.</p>
+</footer>
+</main>
+</body>
+</html>

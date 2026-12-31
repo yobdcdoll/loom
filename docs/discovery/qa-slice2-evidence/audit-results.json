@@ -1,0 +1,787 @@
+{
+  "summary": {
+    "format jsonl": "PASS",
+    "format json": "PASS",
+    "format html": "PASS",
+    "html headers CSP": "PASS",
+    "jsonl valid utf8 no BOM/CR": "PASS",
+    "jsonl meta line": "PASS",
+    "jsonl session line": "PASS",
+    "jsonl turn records": "PASS",
+    "jsonl turn2 resume chain": "PASS",
+    "jsonl events have seq + turnIndex": "PASS",
+    "session cumulative/context usage": "PASS",
+    "turn1 usage": "PASS",
+    "turn1 userMessages queued+delivered": "PASS",
+    "turn1 event categories present": "PASS",
+    "subagent nested events": "PASS",
+    "command exit/output/truncation": "PASS",
+    "command output UTF-8 boundary intact": "PASS",
+    "file edits tracked": "PASS",
+    "workspace changed summary": "PASS",
+    "turn2 status/finalText": "PASS",
+    "turn1 error null/succeeded": "PASS",
+    "assets/patch not embedded": "PASS",
+    "redaction default on removes all planted patterns": "PASS",
+    "redact=0 keeps raw & records none": "PASS",
+    "redact=0 vs redact=1 structure same": "PASS",
+    "html self-contained no script/link/img/iframe": "PASS",
+    "html no external fetch/attrs": "PASS",
+    "html CSP meta present": "PASS",
+    "html escapes XSS content": "PASS",
+    "html details collapsed": "PASS",
+    "html notes and badges": "PASS",
+    "html footer declarations": "PASS",
+    "html context estimate text": "PASS",
+    "html title escaped": "PASS",
+    "html unredacted badge": "PASS",
+    "maxBytes truncation": "PASS",
+    "maxBytes HTML banner": "PASS",
+    "default cap is 20 MiB": "PASS",
+    "edge ses_s2_empty": "PASS",
+    "empty jsonl 2 lines": "PASS",
+    "edge ses_s2_failed": "PASS",
+    "edge ses_s2_cancel": "PASS",
+    "edge ses_s2_incomplete": "PASS",
+    "edge ses_s2_legacy": "PASS",
+    "http ?format=xml": "PASS",
+    "http ?redact=2": "PASS",
+    "http ?native=1": "PASS",
+    "http ?native=yes": "PASS",
+    "http ?maxBytes=abc": "PASS",
+    "http ?maxBytes=512": "PASS",
+    "http ?maxBytes=20971521": "PASS",
+    "http ?native=0": "PASS",
+    "http 404 unknown session": "PASS",
+    "http 405 POST": "PASS",
+    "read-only dataDir unchanged": "PASS",
+    "real claude transcript": "PASS",
+    "real claude jsonl valid & meta": "PASS",
+    "real claude html self-contained": "PASS",
+    "real claude 2 turns + resume chain": "PASS",
+    "real claude content": "PASS",
+    "real codex transcript": "PASS",
+    "real codex jsonl valid & meta": "PASS",
+    "real codex html self-contained": "PASS",
+    "real codex content": "PASS"
+  },
+  "failed": [],
+  "results": {
+    "format jsonl": [
+      {
+        "pass": true,
+        "detail": {
+          "status": 200,
+          "ct": "application/x-ndjson; charset=utf-8",
+          "cd": "attachment; filename=\"loom-ses_s2_synth-transcript.jsonl\""
+        }
+      }
+    ],
+    "format json": [
+      {
+        "pass": true,
+        "detail": {
+          "status": 200,
+          "ct": "application/json; charset=utf-8"
+        }
+      }
+    ],
+    "format html": [
+      {
+        "pass": true,
+        "detail": {
+          "status": 200,
+          "ct": "text/html; charset=utf-8"
+        }
+      }
+    ],
+    "html headers CSP": [
+      {
+        "pass": true,
+        "detail": {
+          "csp": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
+        }
+      }
+    ],
+    "jsonl valid utf8 no BOM/CR": [
+      {
+        "pass": true,
+        "detail": {
+          "lines": 34
+        }
+      }
+    ],
+    "jsonl meta line": [
+      {
+        "pass": true,
+        "detail": {
+          "kind": "meta",
+          "schemaVersion": 1,
+          "spec": "loom-transcript/1",
+          "exportedAt": "2026-12-31T07:44:10.453Z",
+          "redaction": "best-effort",
+          "redactions": 10,
+          "includesNativeLogs": false,
+          "note": "Recorded session events only. This is not the model's full context: system prompt, injected skills/MCP and compaction summaries are not exposed by the agent.",
+          "warning": "Heads up: transcripts record prompts, file paths, command output, environment values and anything the agent printed. They may contain secrets or personal data. Review before sharing.",
+          "truncated": false,
+          "truncation": null
+        }
+      }
+    ],
+    "jsonl session line": [
+      {
+        "pass": true,
+        "detail": {
+          "title": "<b>Synth</b> Session",
+          "status": "succeeded",
+          "agent": {
+            "id": "claude-code",
+            "displayName": "Claude Code",
+            "version": "2.1.357"
+          },
+          "model": "sonnet"
+        }
+      }
+    ],
+    "jsonl turn records": [
+      {
+        "pass": true,
+        "detail": {
+          "turns": [
+            {
+              "i": 1,
+              "status": "succeeded",
+              "eventsCount": 22,
+              "goal": "Fix login <script>alert(\"goal-xss\")</scr"
+            },
+            {
+              "i": 2,
+              "status": "succeeded",
+              "eventsCount": 8,
+              "goal": "Follow-up: reply FOLLOWUP_SYNTH_OK"
+            }
+          ]
+        }
+      }
+    ],
+    "jsonl turn2 resume chain": [
+      {
+        "pass": true,
+        "detail": {
+          "parentRunId": "run_s2_turn1",
+          "resumeOf": {
+            "sessionId": "11111111-1111-4111-8111-111111111111",
+            "parentRunId": "run_s2_turn1"
+          }
+        }
+      }
+    ],
+    "jsonl events have seq + turnIndex": [
+      {
+        "pass": true,
+        "detail": {
+          "count": 30
+        }
+      }
+    ],
+    "session cumulative/context usage": [
+      {
+        "pass": true,
+        "detail": {
+          "cumulativeTokens": 3050,
+          "lastRequestContextEstimate": 900,
+          "turnsWithUsage": 2,
+          "turnsWithoutUsage": 0,
+          "cumulativeLabel": "Cumulative tokens reported by the agent across turns (input + output + cache, as reported). Informational only — not a bill.",
+          "estimateLabel": "Estimate from the last request's reported input tokens. The agent decides what actually fits in its window; system prompt, skills and MCP may add more. No exact percentage is available."
+        }
+      }
+    ],
+    "turn1 usage": [
+      {
+        "pass": true,
+        "detail": {
+          "inputTokens": 1200,
+          "outputTokens": 300,
+          "cacheReadInputTokens": 400,
+          "cacheCreationInputTokens": 50,
+          "totalTokens": 1950,
+          "contextEstimateTokens": 1650
+        }
+      }
+    ],
+    "turn1 userMessages queued+delivered": [
+      {
+        "pass": true,
+        "detail": {
+          "userMessages": [
+            {
+              "status": "queued",
+              "textPrefix": "queued follow-up sho"
+            },
+            {
+              "status": "delivered",
+              "textPrefix": "Also cover None. pas"
+            }
+          ]
+        }
+      }
+    ],
+    "turn1 event categories present": [
+      {
+        "pass": true,
+        "detail": {
+          "kinds": [
+            "run_queued/event",
+            "run_started/event",
+            "agent_launched/event",
+            "agent_session/event",
+            "thinking/event",
+            "assistant_message/event",
+            "tool_use/event",
+            "user_message/event",
+            "command/event",
+            "file_edit/event",
+            "tool_result/event",
+            "subagent/event",
+            "status/event",
+            "workspace_changed/event",
+            "run_finished/event"
+          ]
+        }
+      }
+    ],
+    "subagent nested events": [
+      {
+        "pass": true,
+        "detail": {
+          "subagent": {
+            "toolUseId": "toolu_agent_sub",
+            "kids": 3,
+            "cats": [
+              "thinking",
+              "command",
+              "assistant_message"
+            ]
+          }
+        }
+      }
+    ],
+    "command exit/output/truncation": [
+      {
+        "pass": true,
+        "detail": {
+          "exit": 1,
+          "bytes": 32768,
+          "omitted": 39462,
+          "artifact": "tool_outputs/toolu_1.txt"
+        }
+      }
+    ],
+    "command output UTF-8 boundary intact": [
+      {
+        "pass": true,
+        "detail": {
+          "hasReplacement": false
+        }
+      }
+    ],
+    "file edits tracked": [
+      {
+        "pass": true,
+        "detail": {
+          "filesChanged": [
+            {
+              "path": "src/slugify.py",
+              "change": "modified",
+              "sha256Before": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sha256After": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+            },
+            {
+              "path": "out.txt",
+              "change": "added",
+              "sha256Before": null,
+              "sha256After": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+            }
+          ],
+          "wcFiles": [
+            {
+              "path": "src/slugify.py",
+              "change": "modified",
+              "sha256Before": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sha256After": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+            },
+            {
+              "path": "out.txt",
+              "change": "added",
+              "sha256Before": null,
+              "sha256After": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+            }
+          ]
+        }
+      }
+    ],
+    "workspace changed summary": [
+      {
+        "pass": true,
+        "detail": {
+          "wc": {
+            "files": [
+              {
+                "path": "src/slugify.py",
+                "change": "modified",
+                "sha256Before": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "sha256After": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+              },
+              {
+                "path": "out.txt",
+                "change": "added",
+                "sha256Before": null,
+                "sha256After": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+              }
+            ],
+            "patchSha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "headBefore": "headbefore",
+            "headAfter": "headbefore"
+          }
+        }
+      }
+    ],
+    "turn2 status/finalText": [
+      {
+        "pass": true,
+        "detail": {
+          "status": "succeeded",
+          "finalText": "FOLLOWUP_SYNTH_OK",
+          "goal": "Follow-up: reply FOLLOWUP_SYNTH_OK"
+        }
+      }
+    ],
+    "turn1 error null/succeeded": [
+      {
+        "pass": true,
+        "detail": {
+          "status": "succeeded",
+          "label": "Completed",
+          "error": null
+        }
+      }
+    ],
+    "assets/patch not embedded": [
+      {
+        "pass": true,
+        "detail": {}
+      }
+    ],
+    "redaction default on removes all planted patterns": [
+      {
+        "pass": true,
+        "detail": {
+          "rawPatternMatches": 11,
+          "redactedPatternMatches": 0,
+          "htmlRedactedMatches": 0,
+          "htmlRawMatches": 7,
+          "redactions": 10,
+          "hasRedactedToken": true
+        }
+      }
+    ],
+    "redact=0 keeps raw & records none": [
+      {
+        "pass": true,
+        "detail": {
+          "rawMatches": 11,
+          "rawMeta": {
+            "redaction": "none",
+            "redactions": 0
+          }
+        }
+      }
+    ],
+    "redact=0 vs redact=1 structure same": [
+      {
+        "pass": true,
+        "detail": {}
+      }
+    ],
+    "html self-contained no script/link/img/iframe": [
+      {
+        "pass": true,
+        "detail": {}
+      }
+    ],
+    "html no external fetch/attrs": [
+      {
+        "pass": true,
+        "detail": {}
+      }
+    ],
+    "html CSP meta present": [
+      {
+        "pass": true,
+        "detail": {}
+      }
+    ],
+    "html escapes XSS content": [
+      {
+        "pass": true,
+        "detail": {}
+      }
+    ],
+    "html details collapsed": [
+      {
+        "pass": true,
+        "detail": {}
+      }
+    ],
+    "html notes and badges": [
+      {
+        "pass": true,
+        "detail": {
+          "hasNote": true
+        }
+      }
+    ],
+    "html footer declarations": [
+      {
+        "pass": true,
+        "detail": {}
+      }
+    ],
+    "html context estimate text": [
+      {
+        "pass": true,
+        "detail": {
+          "hasEst": true
+        }
+      }
+    ],
+    "html title escaped": [
+      {
+        "pass": true,
+        "detail": {}
+      }
+    ],
+    "html unredacted badge": [
+      {
+        "pass": true,
+        "detail": {}
+      }
+    ],
+    "maxBytes truncation": [
+      {
+        "pass": true,
+        "detail": {
+          "bytes": 5633,
+          "truncated": true,
+          "kept": 7,
+          "total": 33
+        }
+      }
+    ],
+    "maxBytes HTML banner": [
+      {
+        "pass": true,
+        "detail": {}
+      }
+    ],
+    "default cap is 20 MiB": [
+      {
+        "pass": true,
+        "detail": {}
+      }
+    ],
+    "edge ses_s2_empty": [
+      {
+        "pass": true,
+        "detail": {
+          "http": 200,
+          "sessionStatus": "idle",
+          "sessionLabel": "Not started",
+          "turns": 0,
+          "htmlOk": true,
+          "extra": true
+        }
+      }
+    ],
+    "empty jsonl 2 lines": [
+      {
+        "pass": true,
+        "detail": {
+          "lines": 2
+        }
+      }
+    ],
+    "edge ses_s2_failed": [
+      {
+        "pass": true,
+        "detail": {
+          "http": 200,
+          "sessionStatus": "failed",
+          "sessionLabel": "Failed",
+          "turns": 1,
+          "firstTurnStatus": "failed",
+          "firstTurnLabel": "Failed",
+          "htmlOk": true,
+          "extra": true
+        }
+      }
+    ],
+    "edge ses_s2_cancel": [
+      {
+        "pass": true,
+        "detail": {
+          "http": 200,
+          "sessionStatus": "cancelled",
+          "sessionLabel": "Stopped",
+          "turns": 1,
+          "firstTurnStatus": "cancelled",
+          "firstTurnLabel": "Stopped",
+          "htmlOk": true,
+          "extra": true
+        }
+      }
+    ],
+    "edge ses_s2_incomplete": [
+      {
+        "pass": true,
+        "detail": {
+          "http": 200,
+          "sessionStatus": "incomplete",
+          "sessionLabel": "Incomplete",
+          "turns": 1,
+          "firstTurnStatus": "incomplete",
+          "firstTurnLabel": "Incomplete",
+          "htmlOk": true,
+          "extra": true
+        }
+      }
+    ],
+    "edge ses_s2_legacy": [
+      {
+        "pass": true,
+        "detail": {
+          "http": 200,
+          "sessionStatus": "succeeded",
+          "sessionLabel": "Completed",
+          "turns": 1,
+          "firstTurnStatus": "succeeded",
+          "firstTurnLabel": "Completed",
+          "htmlOk": true,
+          "extra": true
+        }
+      }
+    ],
+    "http ?format=xml": [
+      {
+        "pass": true,
+        "detail": {
+          "status": 400,
+          "code": "INVALID_FORMAT"
+        }
+      }
+    ],
+    "http ?redact=2": [
+      {
+        "pass": true,
+        "detail": {
+          "status": 400,
+          "code": "INVALID_REDACT"
+        }
+      }
+    ],
+    "http ?native=1": [
+      {
+        "pass": true,
+        "detail": {
+          "status": 400,
+          "code": "NATIVE_LOGS_UNAVAILABLE"
+        }
+      }
+    ],
+    "http ?native=yes": [
+      {
+        "pass": true,
+        "detail": {
+          "status": 400,
+          "code": "INVALID_NATIVE"
+        }
+      }
+    ],
+    "http ?maxBytes=abc": [
+      {
+        "pass": true,
+        "detail": {
+          "status": 400,
+          "code": "INVALID_MAX_BYTES"
+        }
+      }
+    ],
+    "http ?maxBytes=512": [
+      {
+        "pass": true,
+        "detail": {
+          "status": 400,
+          "code": "INVALID_MAX_BYTES"
+        }
+      }
+    ],
+    "http ?maxBytes=20971521": [
+      {
+        "pass": true,
+        "detail": {
+          "status": 400,
+          "code": "INVALID_MAX_BYTES"
+        }
+      }
+    ],
+    "http ?native=0": [
+      {
+        "pass": true,
+        "detail": {
+          "status": 200
+        }
+      }
+    ],
+    "http 404 unknown session": [
+      {
+        "pass": true,
+        "detail": {
+          "status": 404
+        }
+      }
+    ],
+    "http 405 POST": [
+      {
+        "pass": true,
+        "detail": {
+          "status": 405
+        }
+      }
+    ],
+    "read-only dataDir unchanged": [
+      {
+        "pass": true,
+        "detail": {
+          "before": "eae1a53b8097",
+          "after": "eae1a53b8097"
+        }
+      }
+    ],
+    "real claude transcript": [
+      {
+        "pass": true,
+        "detail": {
+          "turns": 2,
+          "sessionStatus": "succeeded",
+          "agent": {
+            "id": "claude-code",
+            "displayName": "Claude Code",
+            "version": "2.1.357"
+          },
+          "model": "opencode-go/deepseek-v4.1-flash[1m]",
+          "usage": {
+            "cumulativeTokens": 65449,
+            "lastRequestContextEstimate": 22070,
+            "turnsWithUsage": 2,
+            "turnsWithoutUsage": 0,
+            "cumulativeLabel": "Cumulative tokens reported by the agent across turns (input + output + cache, as reported). Informational only — not a bill.",
+            "estimateLabel": "Estimate from the last request's reported input tokens. The agent decides what actually fits in its window; system prompt, skills and MCP may add more. No exact percentage is available."
+          }
+        }
+      }
+    ],
+    "real claude jsonl valid & meta": [
+      {
+        "pass": true,
+        "detail": {
+          "lines": 24
+        }
+      }
+    ],
+    "real claude html self-contained": [
+      {
+        "pass": true,
+        "detail": {
+          "len": 17482
+        }
+      }
+    ],
+    "real claude 2 turns + resume chain": [
+      {
+        "pass": true,
+        "detail": {
+          "t1": "run_20261231073906_f3e13491",
+          "t2parent": "run_20261231073906_f3e13491",
+          "resume": {
+            "sessionId": "5c33c418-8198-443c-b95a-0d93267cf721",
+            "parentRunId": "run_20261231073906_f3e13491"
+          }
+        }
+      }
+    ],
+    "real claude content": [
+      {
+        "pass": true,
+        "detail": {
+          "final1": "Created `claude-transcript.txt` in the current directory containing exactly `CLA",
+          "final2": "FOLLOWUP_OK",
+          "files": [
+            "claude-transcript.txt"
+          ]
+        }
+      }
+    ],
+    "real codex transcript": [
+      {
+        "pass": true,
+        "detail": {
+          "turns": 1,
+          "sessionStatus": "succeeded",
+          "agent": {
+            "id": "codex",
+            "displayName": "Codex",
+            "version": "0.179.0"
+          },
+          "model": null,
+          "usage": {
+            "cumulativeTokens": 83234,
+            "lastRequestContextEstimate": 82252,
+            "turnsWithUsage": 1,
+            "turnsWithoutUsage": 0,
+            "cumulativeLabel": "Cumulative tokens reported by the agent across turns (input + output + cache, as reported). Informational only — not a bill.",
+            "estimateLabel": "Estimate from the last request's reported input tokens. The agent decides what actually fits in its window; system prompt, skills and MCP may add more. No exact percentage is available."
+          }
+        }
+      }
+    ],
+    "real codex jsonl valid & meta": [
+      {
+        "pass": true,
+        "detail": {
+          "lines": 26
+        }
+      }
+    ],
+    "real codex html self-contained": [
+      {
+        "pass": true,
+        "detail": {
+          "len": 21547
+        }
+      }
+    ],
+    "real codex content": [
+      {
+        "pass": true,
+        "detail": {
+          "final": "Created `codex-transcript.txt` in the project directory.\n\n- Contents: exactly `CODEX_TRANSCRIPT_OK` ",
+          "files": [
+            "codex-transcript.txt"
+          ]
+        }
+      }
+    ]
+  }
+}
