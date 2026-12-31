@@ -33,7 +33,10 @@
  *   POST /api/sessions/:id/turns         { goal, model? } -> 201 { runId, turnIndex, sessionId, model } (resume, 409 SESSION_NOT_RESUMABLE)
  *   GET  /api/sessions/:id/transcript?format=jsonl|html|json&redact=1|0&maxBytes=N
  *                                        -> normalized transcript (jsonl attachment / html inline / json inline)
- *   GET  /                               -> static UI (index.html / app.js / styles.css / markdown.js)
+ *   GET  /api/sessions/:id/file?path=<rel>             -> read-only UTF-8 text file preview (1 MiB cap, realpath confined)
+ *   GET  /api/sessions/:id/files                       -> bounded project file list (changed annotated)
+ *   GET  /api/sessions/:id/changes?scope=session|turn&runId=<id> -> parsed archived workspace changes / diff hunks
+ *   GET  /                                             -> static UI (index.html / app.js / styles.css / markdown.js / path-utils.js / right-panel-model.js)
  *
  * Sessions (S6): a project can hold many sessions; a session holds turns
  * (each turn is one run in `runs`, ordered). Turn 1 records the agent session
@@ -102,6 +105,9 @@ import {
   DEFAULT_MAX_EXPORT_BYTES,
   MIN_MAX_BYTES,
 } from '../transcript.js';
+import { readProjectFile, listProjectFiles, FileAccessError, MAX_LIST_FILES } from '../files.js';
+import { buildSessionChanges, ChangesError } from '../changes.js';
+import { PathSecurityError } from '../paths.js';
 
 const PUBLIC_DIR = path.join(import.meta.dirname, 'public');
 const MAX_BODY_BYTES = 1024 * 1024;
@@ -1095,6 +1101,111 @@ export function createWebServer({
     res.end(body);
   }
 
+  function mapRightPanelError(err) {
+    if (err instanceof FileAccessError || err instanceof PathSecurityError || err instanceof ChangesError) {
+      return new HttpError(err.status, err.message, { code: err.code, ...(err.extra ?? {}) });
+    }
+    return err;
+  }
+
+  function requireSessionRecord(sessionId) {
+    let session;
+    try {
+      session = getSession(resolvedDataDir, sessionId);
+    } catch (err) {
+      throw mapSessionStoreError(err);
+    }
+    if (!session) throw new HttpError(404, `session not found: ${sessionId}`, { code: 'SESSION_NOT_FOUND' });
+    return session;
+  }
+
+  function requireSessionProject(session) {
+    let project;
+    try {
+      project = getProject(resolvedDataDir, session.projectId);
+    } catch (err) {
+      throw new HttpError(500, err?.message ?? 'failed to read projects store');
+    }
+    if (!project) throw new HttpError(404, `project not found: ${session.projectId}`, { code: 'PROJECT_NOT_FOUND' });
+    return project;
+  }
+
+  /**
+   * GET /api/sessions/:id/file?path=<rel>
+   * Read-only text preview. The path is validated and realpath-confined to the
+   * session's project directory, capped at 1 MiB, UTF-8 text only.
+   */
+  function handleSessionFile(res, url, sessionId) {
+    const session = requireSessionRecord(sessionId);
+    const project = requireSessionProject(session);
+    const rawPath = url.searchParams.get('path');
+    let result;
+    try {
+      result = readProjectFile({ projectDir: project.dir, relPath: rawPath });
+    } catch (err) {
+      throw mapRightPanelError(err);
+    }
+    sendJson(res, 200, result);
+  }
+
+  /**
+   * GET /api/sessions/:id/files
+   * Bounded flat listing of the project directory (<= 2000 files, depth 12,
+   * ignored dirs and symlinks skipped), annotated with changed files from the
+   * session's archived workspace.changed data.
+   */
+  function handleSessionFiles(res, sessionId) {
+    const session = requireSessionRecord(sessionId);
+    const project = requireSessionProject(session);
+    let changed = new Map();
+    try {
+      const changes = buildSessionChanges({
+        dataDir: resolvedDataDir,
+        session,
+        runSummaryFor: (rid) => summarizeRun(rid),
+      });
+      changed = new Map(changes.files.map((f) => [f.path, f.change]));
+    } catch {
+      changed = new Map();
+    }
+    let listing;
+    try {
+      listing = listProjectFiles({ projectDir: project.dir, limit: MAX_LIST_FILES, changed });
+    } catch (err) {
+      throw mapRightPanelError(err);
+    }
+    sendJson(res, 200, {
+      sessionId,
+      projectId: project.id,
+      ...listing,
+      changed: [...changed.entries()].map(([p, change]) => ({ path: p, change })),
+    });
+  }
+
+  /**
+   * GET /api/sessions/:id/changes?scope=session|turn&runId=<id>
+   * Parsed archived changes: per-file status, +/-, hunks (unified diff) and
+   * raw patch text. Non-git workspaces fall back to the hash manifest.
+   */
+  function handleSessionChanges(res, url, sessionId) {
+    const session = requireSessionRecord(sessionId);
+    const scope = url.searchParams.get('scope') ?? 'session';
+    const runId = url.searchParams.get('runId');
+    let result;
+    try {
+      result = buildSessionChanges({
+        dataDir: resolvedDataDir,
+        session,
+        runSummaryFor: (rid) => summarizeRun(rid),
+        scope,
+        runId,
+      });
+    } catch (err) {
+      throw mapRightPanelError(err);
+    }
+    sendJson(res, 200, result);
+  }
+
   async function handlePatchSession(req, res, sessionId) {
     const body = await readJsonBody(req);
     const hasTitle = body.title !== undefined;
@@ -1528,7 +1639,7 @@ export function createWebServer({
       throw new HttpError(405, 'method not allowed');
     }
 
-    const sessionMatch = /^\/api\/sessions\/([^/]+)(?:\/(turns|transcript))?$/.exec(pathname);
+    const sessionMatch = /^\/api\/sessions\/([^/]+)(?:\/(turns|transcript|file|files|changes))?$/.exec(pathname);
     if (sessionMatch) {
       const sessionId = decodeURIComponent(sessionMatch[1]);
       const sub = sessionMatch[2] ?? null;
@@ -1548,6 +1659,21 @@ export function createWebServer({
       if (sub === 'transcript' && method === 'GET') {
         handleSessionTranscript(res, url, sessionId);
         return;
+      }
+      if (sub === 'file' && method === 'GET') {
+        handleSessionFile(res, url, sessionId);
+        return;
+      }
+      if (sub === 'files' && method === 'GET') {
+        handleSessionFiles(res, sessionId);
+        return;
+      }
+      if (sub === 'changes' && method === 'GET') {
+        handleSessionChanges(res, url, sessionId);
+        return;
+      }
+      if (sub === 'file' || sub === 'files' || sub === 'changes') {
+        throw new HttpError(405, 'method not allowed', { code: 'METHOD_NOT_ALLOWED' });
       }
       throw new HttpError(405, 'method not allowed');
     }
@@ -1654,6 +1780,8 @@ export function createWebServer({
         pathname === '/app.js' ||
         pathname === '/styles.css' ||
         pathname === '/markdown.js' ||
+        pathname === '/path-utils.js' ||
+        pathname === '/right-panel-model.js' ||
         pathname === '/geist-latin-wght-normal.woff2' ||
         pathname === '/geist-mono-latin-wght-normal.woff2' ||
         pathname === '/OFL.txt')
