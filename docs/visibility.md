@@ -66,7 +66,7 @@ LOOM uses a four-region skeleton (Orca reference screenshot; visual tokens stay 
 | --- | --- | --- |
 | **1. Leftmost icon toolbar** (56px) | Top: brand mark; primary destinations: **Workspace** (project/session tree view — default), **Board** (session board view); bottom: **Settings** gear. Reserved slots (hidden until issue #9): Bots, Group chats. | 20px line icons, active = `--bg-selected` rounded fill + left 2px accent tick; tooltips on hover; keyboard reachable. The toolbar is the single top-level view switcher. |
 | **2. Left sidebar** (272px, resizable, collapsible) | `Running` section pinned at top (#8 §3), then `Projects` tree: project row → sessions (expand/collapse persisted). No brand row here (brand lives in the toolbar). | In Workspace view. In Board view it stays visible (Running + project tree; clicking a project row filters the board when the filter is synced — see §4). |
-| **3. Main area** (center, flexible) | Switches between **Session view** (a session page: header, timeline, composer) and **Board view** (session board, §5). Breadcrumb/title at top. | One primary button per screen unchanged. The main area is the only place that changes between Session and Board. |
+| **3. Main area** (center, flexible) | Switches between **Session view** (a session page: header, timeline, composer), **Board view** (session board, §5) and — inside Session view — a **read-only Subagent view** that replaces the main-agent view (issue #11, `docs/experience.md` Subagent section; breadcrumb `Main › <subagent>` switches back). Breadcrumb/title at top. | One primary button per screen unchanged. The main area is the only place that changes between Session and Board. |
 | **4. Right tool panel** (360–480px, resizable, collapsible) | Tabs: **Files** · **Diff** · **Preview** · **Transcript** (§8). Opens from the session header panel button, from a file path / "View diff" / "Preview" affordance in the timeline, or from a board card menu (`View diff`). | Belongs to the Session view; the Board view is full-width in the main area and does not show the right panel by default. Width drag + open/closed + last tab remembered. On narrow viewports (< 960px) the panel becomes a right overlay drawer. |
 
 **Supersedes earlier placement notes in this spec**: the Board entry is the **leftmost toolbar `Board` icon** (not a sidebar header button); the brand row moves from the sidebar to the top of the leftmost toolbar; the Running section stays at the top of the left sidebar.
@@ -180,3 +180,14 @@ Owner: "the right toolbar can view file contents, view diffs, preview Markdown, 
 - Manual reordering / drag between board columns, search, multi-select, custom columns.
 - Exact context percentage or window denominator; cost / billing computation.
 - Auto-close / auto-archive of sessions; team sharing of transcripts (export is a local file the user chooses to share).
+
+## 11. Owner decisions requested (stage 1, before / during build)
+
+Defaults below are already written into this spec; these are the points where the owner should confirm or override (reply in issue #8):
+
+1. **Board column order**: `Active → Idle → Done → Closed` (Active leftmost). Issue #8's original text listed `Idle / Active / Done / Closed`; the layout message listed Active first. Default taken: **Active first**.
+2. **Right panel tabs**: one T3-style tabbed panel for `Files · Diff · Preview · Transcript` (Transcript preview as a tab too, instead of only in the export dialog). Confirm or move Transcript out of the panel.
+3. **Closing a running session**: closes via `Stop and close` — stops the current turn, keeps partial output / changes, then moves to Closed; Reopen lands in `Done · Stopped`. Confirm (alternative: block Close while Active until the user stops first).
+4. **Context estimate display**: text only — `≈ 42k tokens in context (estimate)` in Details / transcript header; **no progress bar and no percentage at all**. Confirm text-only is enough (owner previously said no exact percentage).
+5. **Transcript formats**: normalized JSONL + self-contained HTML preview (no Markdown export in v0). Confirm.
+6. **Running section scope**: sessions only in v0; rooms / bots (issue #9) join later through the same Active predicate. Confirm.
