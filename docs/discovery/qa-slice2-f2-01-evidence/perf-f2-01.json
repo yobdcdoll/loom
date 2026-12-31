@@ -1,0 +1,31 @@
+{
+  "generatedAt": "2026-12-31T08:42:23.693Z",
+  "redactionBench": {
+    "8000": 0,
+    "16000": 0,
+    "32000": 0,
+    "64000": 1,
+    "131072": 1
+  },
+  "hugePureLetters": {
+    "sessionId": "ses_s2_huge",
+    "eventsFileBytes": 28164717,
+    "http": 200,
+    "timeSeconds": 0.2558,
+    "responseBytes": 20945454,
+    "truncatedHeader": "1",
+    "limitBytes": 20971520,
+    "keptRecords": 636,
+    "totalRecords": 706,
+    "omittedRecords": 70
+  },
+  "hugeNormalOutput": {
+    "sessionId": "ses_s2_huge2",
+    "eventsFileBytes": 28226349,
+    "http": 200,
+    "timeSeconds": 0.3633,
+    "responseBytes": 20970607,
+    "truncatedHeader": "1"
+  },
+  "note": "measured against clean export 9a45d79; old code same pure-letter session >180s no response"
+}

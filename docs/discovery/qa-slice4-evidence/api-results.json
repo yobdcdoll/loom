@@ -1,0 +1,308 @@
+[
+  {
+    "name": "file valid file",
+    "pass": true,
+    "detail": {
+      "got": 200,
+      "exp": 200
+    }
+  },
+  {
+    "name": "file nested file",
+    "pass": true,
+    "detail": {
+      "got": 200,
+      "exp": 200
+    }
+  },
+  {
+    "name": "file traversal ..",
+    "pass": true,
+    "detail": {
+      "got": 400,
+      "exp": 400,
+      "code": "INVALID_PATH",
+      "err": "This path must stay inside the project directory."
+    }
+  },
+  {
+    "name": "file traversal backslash",
+    "pass": true,
+    "detail": {
+      "got": 400,
+      "exp": 400,
+      "code": "INVALID_PATH",
+      "err": "This path must stay inside the project directory."
+    }
+  },
+  {
+    "name": "file traversal raw ..",
+    "pass": true,
+    "detail": {
+      "got": 400,
+      "exp": 400,
+      "code": "INVALID_PATH",
+      "err": "This path must stay inside the project directory."
+    }
+  },
+  {
+    "name": "file encoded %2e%2e",
+    "pass": true,
+    "detail": {
+      "got": 400,
+      "exp": 400,
+      "code": "INVALID_PATH",
+      "err": "This path must stay inside the project directory."
+    }
+  },
+  {
+    "name": "file encoded %2e%2e file",
+    "pass": true,
+    "detail": {
+      "got": 400,
+      "exp": 400,
+      "code": "INVALID_PATH",
+      "err": "This path must stay inside the project directory."
+    }
+  },
+  {
+    "name": "file double encoded",
+    "pass": true,
+    "detail": {
+      "got": 400,
+      "exp": 400,
+      "code": "INVALID_PATH",
+      "err": "This path contains encoded path segments."
+    }
+  },
+  {
+    "name": "file absolute C:",
+    "pass": true,
+    "detail": {
+      "got": 400,
+      "exp": 400,
+      "code": "INVALID_PATH",
+      "err": "Drive paths are not allowed."
+    }
+  },
+  {
+    "name": "file absolute C:/",
+    "pass": true,
+    "detail": {
+      "got": 400,
+      "exp": 400,
+      "code": "INVALID_PATH",
+      "err": "Drive paths are not allowed."
+    }
+  },
+  {
+    "name": "file absolute slash",
+    "pass": true,
+    "detail": {
+      "got": 400,
+      "exp": 400,
+      "code": "INVALID_PATH",
+      "err": "Absolute paths are not allowed."
+    }
+  },
+  {
+    "name": "file UNC",
+    "pass": true,
+    "detail": {
+      "got": 400,
+      "exp": 400,
+      "code": "INVALID_PATH",
+      "err": "Absolute paths are not allowed."
+    }
+  },
+  {
+    "name": "file missing path",
+    "pass": true,
+    "detail": {
+      "got": 400,
+      "exp": 400,
+      "code": "INVALID_PATH",
+      "err": "A file path is required."
+    }
+  },
+  {
+    "name": "file empty path",
+    "pass": true,
+    "detail": {
+      "got": 400,
+      "exp": 400,
+      "code": "INVALID_PATH",
+      "err": "A file path is required."
+    }
+  },
+  {
+    "name": "file null byte",
+    "pass": true,
+    "detail": {
+      "got": 400,
+      "exp": 400,
+      "code": "INVALID_PATH",
+      "err": "This path contains invalid characters."
+    }
+  },
+  {
+    "name": "file directory",
+    "pass": true,
+    "detail": {
+      "got": 400,
+      "exp": 400,
+      "code": "IS_DIRECTORY",
+      "err": "This path is a directory, not a file."
+    }
+  },
+  {
+    "name": "file missing file",
+    "pass": true,
+    "detail": {
+      "got": 404,
+      "exp": 404,
+      "code": "PATH_NOT_FOUND",
+      "err": "This file isn’t available. It may have been moved or deleted."
+    }
+  },
+  {
+    "name": "file big over 1MiB",
+    "pass": true,
+    "detail": {
+      "got": 413,
+      "exp": 413,
+      "code": "FILE_TOO_LARGE",
+      "err": "This file is too large to preview (max 1 MB)."
+    }
+  },
+  {
+    "name": "file exact 1MiB",
+    "pass": true,
+    "detail": {
+      "got": 200,
+      "exp": 200
+    }
+  },
+  {
+    "name": "file binary NUL",
+    "pass": true,
+    "detail": {
+      "got": 415,
+      "exp": 415,
+      "code": "BINARY_FILE",
+      "err": "Binary file — preview not available."
+    }
+  },
+  {
+    "name": "file invalid UTF8",
+    "pass": true,
+    "detail": {
+      "got": 415,
+      "exp": 415,
+      "code": "BINARY_FILE",
+      "err": "Binary file — preview not available."
+    }
+  },
+  {
+    "name": "file link-out escape",
+    "pass": true,
+    "detail": {
+      "got": 403,
+      "exp": 403,
+      "code": "OUTSIDE_PROJECT",
+      "err": "This path points outside the project directory."
+    }
+  },
+  {
+    "name": "CRLF/BOM normalized",
+    "pass": true,
+    "detail": {
+      "content": "line1\nline2\n",
+      "crlf": true,
+      "lineCount": 2
+    }
+  },
+  {
+    "name": "exact 1MiB size",
+    "pass": true,
+    "detail": {
+      "size": 1048576
+    }
+  },
+  {
+    "name": "files listing",
+    "pass": true,
+    "detail": {
+      "count": 12,
+      "changed": [
+        {
+          "path": "claude-transcript.txt",
+          "change": "added"
+        }
+      ],
+      "hasLink": false
+    }
+  },
+  {
+    "name": "changes session",
+    "pass": true,
+    "detail": {
+      "files": [
+        {
+          "p": "claude-transcript.txt",
+          "a": 1,
+          "d": 0,
+          "h": 1
+        }
+      ]
+    }
+  },
+  {
+    "name": "changes invalid scope 400",
+    "pass": true,
+    "detail": {
+      "s": 400,
+      "code": "INVALID_SCOPE",
+      "err": "invalid scope \"bad\" (allowed: session, turn)"
+    }
+  },
+  {
+    "name": "changes turn missing runId 400",
+    "pass": true,
+    "detail": {
+      "s": 400,
+      "code": "INVALID_RUN_ID"
+    }
+  },
+  {
+    "name": "changes unknown run 404/400",
+    "pass": true,
+    "detail": {
+      "s": 404,
+      "code": "RUN_NOT_FOUND"
+    }
+  },
+  {
+    "name": "unknown session file 404",
+    "pass": true,
+    "detail": {
+      "s": 404,
+      "code": "SESSION_NOT_FOUND"
+    }
+  },
+  {
+    "name": "unknown session files 404",
+    "pass": true,
+    "detail": {
+      "s": 404,
+      "code": "SESSION_NOT_FOUND"
+    }
+  },
+  {
+    "name": "POST file 405",
+    "pass": true,
+    "detail": {
+      "s": 405
+    }
+  }
+]
