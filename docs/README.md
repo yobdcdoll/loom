@@ -14,7 +14,8 @@ This directory is the sole entry point for LOOM documentation. A given conclusio
 | `docs/prd.md` | Product requirements (current sole authoritative PRD, revised 2026-12-30 · local desktop shell) | product |
 | `docs/ui-craft.md` | UI craft spec (round two, priority): dark near-monochrome direction, typography, color tokens, per-screen checklist and acceptance | product |
 | `docs/ui-polish.md` | UI polish spec (round one, P0): visual direction / palette / sizing superseded by `ui-craft.md`, with ui-craft winning on conflicts; copy and debug-residue removal requirements remain in effect | product |
-
+| `docs/visibility.md` | Session visibility product spec (issue #8): Running section, session board statuses, transcript preview / export, context usage display; English default | product |
+| `docs/bot-group-chat.md` | Bot identity & group chat product spec v0 (issue #9): one persistent bot per project, project rooms, @mention trigger, limits/stop, archive, not-doing, metrics; product only — architecture pending review | product |
 Current state of definition: on 2026-12-30 the four living documents were changed to "local desktop shell — one session = one external agent (one of Claude Code / Codex / DSH); the shell only wraps / displays / archives; all verification is left to the agent's own testing and the shell only displays it", mutually consistent in their links and with no conflict with `docs/prd.md`. **Status note 2026-12-31: the runtime now supports Claude Code + Codex (DSH pending integration); see `docs/architecture/boss-trial.md` §14 and `experiments/shell/codex/` for details.** `docs/discovery/product-prd-v0.md` is a snapshot of the inception discussion, read-only archive.
 
 ## 2. Engineering documents `docs/architecture/`
@@ -78,7 +79,7 @@ Current state of definition: on 2026-12-30 the four living documents were change
 
 ## Ownership
 
-- product: the six living documents (`problem.md` / `experience.md` / `metrics.md` / `prd.md` / `ui-craft.md` / `ui-polish.md`).
+- product: the eight living documents (`problem.md` / `experience.md` / `metrics.md` / `prd.md` / `ui-craft.md` / `ui-polish.md` / `visibility.md` / `bot-group-chat.md`).
 - builder: `docs/architecture/adr-agent-shell.md`, `boss-trial.md`.
 - curator: this file (document map and ownership rules), `docs/architecture/shell-v0-status.md`, structural notes, deletion and merge proposals.
 - qa / scout / research: each report is read-only once archived in `docs/discovery/`; revised conclusions are written into living documents.

@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="860" viewBox="0 0 1440 860" font-family="Geist, 'Segoe UI', Arial, sans-serif" role="img" aria-label="LOOM Board view wireframe: four columns Active, Idle, Done, Closed with session cards">
+  <style>
+    .bg{fill:#0B0C0E}.side{fill:#101113}.surf{fill:#15161A}.surf2{fill:#1B1D21}.sel{fill:#1E2024}
+    .bd{stroke:#222429;fill:none}.bd2{stroke:#2E3137;fill:none}
+    .t{fill:#ECEDEF;font-size:13px}.t2{fill:#A9ACB3;font-size:13px}.tm{fill:#7C8088;font-size:11px}
+    .h{font-size:11px;fill:#7C8088;letter-spacing:.06em;font-weight:600}.note{fill:#5E626A;font-size:10px}
+    .amber{fill:#D08A4B}.ok{fill:#5FB98A}.err{fill:#E0705F}.warn{fill:#D4A049}
+    .pill{fill:#1B1D21;stroke:#2E3137}.mono{font-family:'Geist Mono',Consolas,monospace}
+  </style>
+  <rect class="bg" width="1440" height="860"/>
+
+  <!-- rail (48) -->
+  <rect class="side" x="0" y="0" width="48" height="860"/><line class="bd" x1="48" y1="0" x2="48" y2="860"/>
+  <rect class="amber" x="14" y="14" width="20" height="20" rx="5"/>
+  <rect x="19" y="19" width="2" height="10" rx="1" fill="#fff"/><rect x="27" y="19" width="2" height="10" rx="1" fill="#fff"/>
+  <g transform="translate(16,70)">
+    <rect class="bd2" x="0" y="1" width="4" height="12" rx="1"/><rect class="bd2" x="6" y="1" width="4" height="12" rx="1"/><rect class="bd2" x="12" y="1" width="4" height="12" rx="1"/>
+  </g>
+  <g transform="translate(16,118)">
+    <rect x="0" y="1" width="4" height="12" rx="1" class="amber"/><rect x="6" y="1" width="4" height="12" rx="1" class="amber"/><rect x="12" y="1" width="4" height="12" rx="1" class="amber"/>
+  </g>
+  <rect class="sel" x="10" y="140" width="28" height="24" rx="6"/>
+  <circle cx="18" cy="152" r="4" class="bd2"/><text x="26" y="156" class="tm" text-anchor="middle" fill="#D08A4B">2</text>
+  <text x="24" y="208" class="note" text-anchor="middle">#9</text>
+  <text x="24" y="222" class="note" text-anchor="middle">Bots</text>
+  <circle cx="24" cy="822" r="6" class="bd2"/><circle cx="24" cy="822" r="2" class="bd2"/>
+
+  <!-- sidebar (272) -->
+  <rect class="side" x="48" y="0" width="272" height="860"/><line class="bd" x1="320" y1="0" x2="320" y2="860"/>
+  <rect class="surf" x="56" y="38" width="256" height="32" rx="8" stroke="#222429"/>
+  <circle cx="74" cy="54" r="4.5" class="bd2"/><text x="90" y="58" class="tm">Search projects &amp; sessions</text>
+  <text x="62" y="94" class="h">RUNNING</text>
+  <rect class="surf" x="56" y="102" width="256" height="40" rx="6"/>
+  <circle cx="70" cy="118" r="4" fill="none" stroke="#D08A4B" stroke-width="1.5" stroke-dasharray="14 8"/>
+  <text x="82" y="118" class="t">Fix slugify edge cases</text><text x="82" y="133" class="tm">loom · Claude Code · 0:42 · Running tests</text>
+  <line class="bd" x1="56" y1="156" x2="312" y2="156"/>
+  <text x="62" y="180" class="h">PROJECTS</text>
+  <text x="62" y="204" class="tm">▾</text><rect x="76" y="191" width="14" height="11" rx="2" class="bd2"/><text x="96" y="203" class="t2">loom</text>
+  <rect class="sel" x="56" y="212" width="256" height="40" rx="6"/>
+  <circle cx="74" cy="232" r="3" class="ok"/><text x="84" y="236" class="t">Fix slugify edge cases</text><text x="84" y="250" class="tm">4 turns · 0:42</text>
+  <circle cx="74" cy="272" r="3" class="ok"/><text x="84" y="276" class="t2">Merge CSV by date</text><text x="84" y="290" class="tm">2 turns · 2h ago</text>
+  <text x="62" y="322" class="tm">▸</text><rect x="76" y="309" width="14" height="11" rx="2" class="bd2"/><text x="96" y="321" class="t2">site</text>
+  <text x="62" y="350" class="note">Sidebar stays visible on Board; clicking a project can sync filter.</text>
+
+  <!-- main: board -->
+  <rect class="bg" x="320" y="0" width="1120" height="860"/>
+  <rect class="surf" x="320" y="0" width="1120" height="56"/><line class="bd" x1="320" y1="56" x2="1440" y2="56"/>
+  <text x="344" y="34" class="t" font-weight="600" font-size="15">Board</text>
+  <rect class="pill" x="404" y="14" width="132" height="28" rx="8"/><text x="420" y="32" class="tm">All projects ▾</text>
+  <rect class="pill" x="548" y="14" width="188" height="28" rx="8"/><circle cx="564" cy="28" r="4" class="bd2"/><text x="576" y="32" class="tm">Filter title…</text>
+  <rect class="pill" x="1040" y="14" width="128" height="28" rx="8"/><text x="1056" y="32" class="tm">Sort: Last activity ▾</text>
+  <text x="1400" y="32" class="note" text-anchor="end">Live · no manual refresh</text>
+
+  <!-- columns: Active / Idle / Done / Closed -->
+  <g>
+    <!-- Active -->
+    <rect x="340" y="78" width="266" height="750" rx="8" fill="#0F1013" stroke="#1A1C20"/>
+    <text x="356" y="102" class="h">ACTIVE</text><rect x="560" y="88" width="24" height="18" rx="4" class="surf"/><text x="572" y="101" class="tm" text-anchor="middle">1</text>
+    <!-- Active card -->
+    <rect class="surf" x="352" y="116" width="242" height="168" rx="8" stroke="#222429"/>
+    <rect class="amber" x="352" y="128" width="2" height="144" rx="1"/>
+    <text x="366" y="138" class="t" font-weight="500">Fix slugify edge cases</text>
+    <rect class="pill" x="366" y="146" width="72" height="20" rx="4"/><circle cx="378" cy="156" r="3" fill="none" stroke="#D08A4B" stroke-width="1.5"/><text x="386" y="160" class="tm" fill="#E3A567">Running</text>
+    <text x="366" y="186" class="tm">loom · Claude Code · Opus 5.5</text>
+    <text x="366" y="206" class="tm">2m ago · elapsed 0:42 · 18.2k tokens</text>
+    <line class="bd" x1="366" y1="218" x2="580" y2="218"/>
+    <text x="366" y="238" class="tm">Running tests · npm test</text>
+    <text x="366" y="258" class="tm">Context: ≈ 42k tokens in context (estimate)</text>
+    <text x="366" y="274" class="note">Cumulative: 18.2k tokens (reported)</text>
+    <text x="590" y="274" class="note" text-anchor="end">⋯</text>
+
+    <!-- Idle -->
+    <rect x="626" y="78" width="266" height="750" rx="8" fill="#0F1013" stroke="#1A1C20"/>
+    <text x="642" y="102" class="h">IDLE</text><rect x="846" y="88" width="24" height="18" rx="4" class="surf"/><text x="858" y="101" class="tm" text-anchor="middle">1</text>
+    <rect class="surf" x="638" y="116" width="242" height="96" rx="8" stroke="#222429"/>
+    <text x="652" y="138" class="t" font-weight="500">Draft release notes</text>
+    <rect class="pill" x="652" y="146" width="86" height="20" rx="4"/><text x="658" y="160" class="tm">Not started</text>
+    <text x="652" y="186" class="tm">loom · Codex · Default</text>
+    <text x="652" y="202" class="tm">just now · — tokens</text>
+
+    <!-- Done -->
+    <rect x="912" y="78" width="266" height="750" rx="8" fill="#0F1013" stroke="#1A1C20"/>
+    <text x="928" y="102" class="h">DONE</text><rect x="1140" y="88" width="24" height="18" rx="4" class="surf"/><text x="1152" y="101" class="tm" text-anchor="middle">3</text>
+    <rect class="surf" x="924" y="116" width="242" height="110" rx="8" stroke="#222429"/>
+    <text x="938" y="138" class="t" font-weight="500">Merge CSV by date</text>
+    <rect class="pill" x="938" y="146" width="82" height="20" rx="4"/><circle cx="950" cy="156" r="3" class="ok"/><text x="958" y="160" class="tm" fill="#7ECDA3">Completed</text>
+    <text x="938" y="186" class="tm">loom · Claude Code · Opus 5.5</text>
+    <text x="938" y="202" class="tm">2h ago · 1m 12s · 31.4k tokens</text>
+    <text x="938" y="218" class="note">Elapsed = sum of finished turn durations</text>
+    <rect class="surf" x="924" y="238" width="242" height="110" rx="8" stroke="#222429"/>
+    <rect class="err" x="924" y="250" width="2" height="86" rx="1"/>
+    <text x="938" y="260" class="t" font-weight="500">Add export to tool</text>
+    <rect class="pill" x="938" y="268" width="60" height="20" rx="4"/><circle cx="950" cy="278" r="3" class="err"/><text x="958" y="282" class="tm" fill="#EC8B7D">Failed</text>
+    <text x="938" y="308" class="tm">loom · Codex · Default</text>
+    <text x="938" y="324" class="tm">yesterday · 35s · — tokens</text>
+    <rect class="surf" x="924" y="360" width="242" height="110" rx="8" stroke="#222429"/>
+    <rect x="924" y="372" width="2" height="86" rx="1" fill="#8A8E96"/>
+    <text x="938" y="382" class="t" font-weight="500">Refactor picker</text>
+    <rect class="pill" x="938" y="390" width="64" height="20" rx="4"/><circle cx="950" cy="400" r="3" fill="#8A8E96"/><text x="958" y="404" class="tm">Stopped</text>
+    <text x="938" y="430" class="tm">loom · Claude Code · Opus 5.5</text>
+    <text x="938" y="446" class="tm">yesterday · 40s · 4.1k tokens</text>
+    <text x="938" y="462" class="note">Failed / Stopped / Incomplete stay in Done with a badge</text>
+
+    <!-- Closed -->
+    <rect x="1198" y="78" width="212" height="750" rx="8" fill="#0F1013" stroke="#1A1C20"/>
+    <text x="1214" y="102" class="h">CLOSED</text><rect x="1380" y="88" width="20" height="18" rx="4" class="surf"/><text x="1390" y="101" class="tm" text-anchor="middle">1</text>
+    <rect class="surf" x="1210" y="116" width="188" height="104" rx="8" stroke="#222429"/>
+    <text x="1224" y="138" class="t2" font-weight="500">Clean old fixtures</text>
+    <rect class="pill" x="1224" y="146" width="54" height="20" rx="4"/><text x="1230" y="160" class="tm">Closed</text>
+    <text x="1224" y="186" class="tm">site · Codex · Default</text>
+    <text x="1224" y="202" class="tm">3d ago · 20s · — tokens</text>
+    <text x="1224" y="220" class="note">Menu: Open · Reopen · Preview transcript</text>
+
+    <text x="1240" y="820" class="note">Columns are derived, not drag-and-drop.</text>
+    <text x="840" y="820" class="note" text-anchor="middle">Column order: Active → Idle → Done → Closed (left to right) · below 960px the columns scroll horizontally</text>
+  </g>
+</svg>

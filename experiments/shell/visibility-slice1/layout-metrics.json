@@ -1,0 +1,759 @@
+{
+  "capturedAt": "2026-12-31T06:45:53.443Z",
+  "agentBrowser": "C:\\Users\\rose\\AppData\\Roaming\\npm\\node_modules\\agent-browser\\bin\\agent-browser-win32-x64.exe",
+  "note": "Generated with demo-server.mjs (real server + real public assets + fake in-process slow adapter; no real Claude/Codex calls).",
+  "before": {
+    "1280x800": {
+      "activeRunsText": [],
+      "bodyScrollWidth": 1280,
+      "docScrollWidth": 1280,
+      "horizontalOverflowPx": 0,
+      "running": {
+        "count": "",
+        "hidden": null,
+        "listClientHeight": 0,
+        "listScrollHeight": 0,
+        "present": false,
+        "rowCount": 0,
+        "rowRects": [],
+        "rowsWithinSidebar": true,
+        "scrollable": false,
+        "sectionHeight": 0,
+        "visibleRows": 0
+      },
+      "runningText": "",
+      "sidebar": {
+        "clientWidth": 271,
+        "height": 800,
+        "horizontalOverflow": false,
+        "scrollWidth": 271,
+        "width": 272
+      },
+      "theme": "dark",
+      "viewport": {
+        "height": 800,
+        "width": 1280
+      },
+      "activeRunCountOnServer": 2
+    },
+    "960x640": {
+      "activeRunsText": [],
+      "bodyScrollWidth": 960,
+      "docScrollWidth": 960,
+      "horizontalOverflowPx": 0,
+      "running": {
+        "count": "",
+        "hidden": null,
+        "listClientHeight": 0,
+        "listScrollHeight": 0,
+        "present": false,
+        "rowCount": 0,
+        "rowRects": [],
+        "rowsWithinSidebar": true,
+        "scrollable": false,
+        "sectionHeight": 0,
+        "visibleRows": 0
+      },
+      "runningText": "",
+      "sidebar": {
+        "clientWidth": 271,
+        "height": 640,
+        "horizontalOverflow": false,
+        "scrollWidth": 271,
+        "width": 272
+      },
+      "theme": "dark",
+      "viewport": {
+        "height": 640,
+        "width": 960
+      },
+      "activeRunCountOnServer": 2
+    }
+  },
+  "after": {
+    "empty-1280x800": {
+      "activeRunsText": [],
+      "bodyScrollWidth": 1280,
+      "docScrollWidth": 1280,
+      "horizontalOverflowPx": 0,
+      "running": {
+        "count": "",
+        "hidden": true,
+        "listClientHeight": 0,
+        "listScrollHeight": 0,
+        "present": true,
+        "rowCount": 0,
+        "rowRects": [],
+        "rowsWithinSidebar": true,
+        "scrollable": false,
+        "sectionHeight": 0,
+        "visibleRows": 0
+      },
+      "runningText": "",
+      "sidebar": {
+        "clientWidth": 271,
+        "height": 800,
+        "horizontalOverflow": false,
+        "scrollWidth": 271,
+        "width": 272
+      },
+      "theme": "dark",
+      "viewport": {
+        "height": 800,
+        "width": 1280
+      }
+    },
+    "empty-960x640": {
+      "activeRunsText": [],
+      "bodyScrollWidth": 960,
+      "docScrollWidth": 960,
+      "horizontalOverflowPx": 0,
+      "running": {
+        "count": "",
+        "hidden": true,
+        "listClientHeight": 0,
+        "listScrollHeight": 0,
+        "present": true,
+        "rowCount": 0,
+        "rowRects": [],
+        "rowsWithinSidebar": true,
+        "scrollable": false,
+        "sectionHeight": 0,
+        "visibleRows": 0
+      },
+      "runningText": "",
+      "sidebar": {
+        "clientWidth": 271,
+        "height": 640,
+        "horizontalOverflow": false,
+        "scrollWidth": 271,
+        "width": 272
+      },
+      "theme": "dark",
+      "viewport": {
+        "height": 640,
+        "width": 960
+      }
+    },
+    "empty-640x427": {
+      "activeRunsText": [],
+      "bodyScrollWidth": 640,
+      "docScrollWidth": 640,
+      "horizontalOverflowPx": 0,
+      "running": {
+        "count": "",
+        "hidden": true,
+        "listClientHeight": 0,
+        "listScrollHeight": 0,
+        "present": true,
+        "rowCount": 0,
+        "rowRects": [],
+        "rowsWithinSidebar": true,
+        "scrollable": false,
+        "sectionHeight": 0,
+        "visibleRows": 0
+      },
+      "runningText": "",
+      "sidebar": {
+        "clientWidth": 640,
+        "height": 128,
+        "horizontalOverflow": false,
+        "scrollWidth": 640,
+        "width": 640
+      },
+      "theme": "dark",
+      "viewport": {
+        "height": 427,
+        "width": 640
+      }
+    },
+    "empty-1440x900": {
+      "activeRunsText": [],
+      "bodyScrollWidth": 1440,
+      "docScrollWidth": 1440,
+      "horizontalOverflowPx": 0,
+      "running": {
+        "count": "",
+        "hidden": true,
+        "listClientHeight": 0,
+        "listScrollHeight": 0,
+        "present": true,
+        "rowCount": 0,
+        "rowRects": [],
+        "rowsWithinSidebar": true,
+        "scrollable": false,
+        "sectionHeight": 0,
+        "visibleRows": 0
+      },
+      "runningText": "",
+      "sidebar": {
+        "clientWidth": 271,
+        "height": 900,
+        "horizontalOverflow": false,
+        "scrollWidth": 271,
+        "width": 272
+      },
+      "theme": "dark",
+      "viewport": {
+        "height": 900,
+        "width": 1440
+      }
+    },
+    "running-1280x800": {
+      "activeRunsText": [
+        "Fix the failing test 0:00 loom-demo · Claude Code · Sonnet 4.5 · Running command…",
+        "Refactor the auth middleware 0:00 api-server · Codex · Default · Updating the auth middleware"
+      ],
+      "bodyScrollWidth": 1280,
+      "docScrollWidth": 1280,
+      "horizontalOverflowPx": 0,
+      "running": {
+        "count": "2",
+        "hidden": false,
+        "listClientHeight": 80,
+        "listScrollHeight": 80,
+        "present": true,
+        "rowCount": 2,
+        "rowRects": [
+          {
+            "bottom": 118,
+            "height": 40,
+            "left": 10,
+            "right": 261,
+            "top": 78,
+            "width": 251
+          },
+          {
+            "bottom": 158,
+            "height": 40,
+            "left": 10,
+            "right": 261,
+            "top": 118,
+            "width": 251
+          }
+        ],
+        "rowsWithinSidebar": true,
+        "scrollable": false,
+        "sectionHeight": 111,
+        "visibleRows": 2
+      },
+      "runningText": "Running 2 Fix the failing test 0:00 loom-demo · Claude Code · Sonnet 4.5 · Running command… Refactor the auth middleware 0:00 api-server · Codex · Default · Updating the auth middleware",
+      "sidebar": {
+        "clientWidth": 271,
+        "height": 800,
+        "horizontalOverflow": false,
+        "scrollWidth": 271,
+        "width": 272
+      },
+      "theme": "dark",
+      "viewport": {
+        "height": 800,
+        "width": 1280
+      }
+    },
+    "running-960x640": {
+      "activeRunsText": [
+        "Fix the failing test 0:01 loom-demo · Claude Code · Sonnet 4.5 · Running command…",
+        "Refactor the auth middleware 0:01 api-server · Codex · Default · Updating the auth middleware"
+      ],
+      "bodyScrollWidth": 960,
+      "docScrollWidth": 960,
+      "horizontalOverflowPx": 0,
+      "running": {
+        "count": "2",
+        "hidden": false,
+        "listClientHeight": 80,
+        "listScrollHeight": 80,
+        "present": true,
+        "rowCount": 2,
+        "rowRects": [
+          {
+            "bottom": 118,
+            "height": 40,
+            "left": 10,
+            "right": 261,
+            "top": 78,
+            "width": 251
+          },
+          {
+            "bottom": 158,
+            "height": 40,
+            "left": 10,
+            "right": 261,
+            "top": 118,
+            "width": 251
+          }
+        ],
+        "rowsWithinSidebar": true,
+        "scrollable": false,
+        "sectionHeight": 111,
+        "visibleRows": 2
+      },
+      "runningText": "Running 2 Fix the failing test 0:01 loom-demo · Claude Code · Sonnet 4.5 · Running command… Refactor the auth middleware 0:01 api-server · Codex · Default · Updating the auth middleware",
+      "sidebar": {
+        "clientWidth": 271,
+        "height": 640,
+        "horizontalOverflow": false,
+        "scrollWidth": 271,
+        "width": 272
+      },
+      "theme": "dark",
+      "viewport": {
+        "height": 640,
+        "width": 960
+      }
+    },
+    "running-640x427": {
+      "activeRunsText": [
+        "Fix the failing test 0:02 loom-demo · Claude Code · Sonnet 4.5 · Running command…",
+        "Refactor the auth middleware 0:02 api-server · Codex · Default · Updating the auth middleware"
+      ],
+      "bodyScrollWidth": 640,
+      "docScrollWidth": 640,
+      "horizontalOverflowPx": 0,
+      "running": {
+        "count": "2",
+        "hidden": false,
+        "listClientHeight": 72,
+        "listScrollHeight": 80,
+        "present": true,
+        "rowCount": 2,
+        "rowRects": [
+          {
+            "bottom": 108,
+            "height": 40,
+            "left": 10,
+            "right": 630,
+            "top": 68,
+            "width": 620
+          },
+          {
+            "bottom": 148,
+            "height": 40,
+            "left": 10,
+            "right": 630,
+            "top": 108,
+            "width": 620
+          }
+        ],
+        "rowsWithinSidebar": true,
+        "scrollable": true,
+        "sectionHeight": 103,
+        "visibleRows": 2
+      },
+      "runningText": "Running 2 Fix the failing test 0:02 loom-demo · Claude Code · Sonnet 4.5 · Running command… Refactor the auth middleware 0:02 api-server · Codex · Default · Updating the auth middleware",
+      "sidebar": {
+        "clientWidth": 640,
+        "height": 128,
+        "horizontalOverflow": false,
+        "scrollWidth": 640,
+        "width": 640
+      },
+      "theme": "dark",
+      "viewport": {
+        "height": 427,
+        "width": 640
+      }
+    },
+    "running-1440x900": {
+      "activeRunsText": [
+        "Fix the failing test 0:03 loom-demo · Claude Code · Sonnet 4.5 · Running command…",
+        "Refactor the auth middleware 0:03 api-server · Codex · Default · Updating the auth middleware"
+      ],
+      "bodyScrollWidth": 1440,
+      "docScrollWidth": 1440,
+      "horizontalOverflowPx": 0,
+      "running": {
+        "count": "2",
+        "hidden": false,
+        "listClientHeight": 80,
+        "listScrollHeight": 80,
+        "present": true,
+        "rowCount": 2,
+        "rowRects": [
+          {
+            "bottom": 118,
+            "height": 40,
+            "left": 10,
+            "right": 261,
+            "top": 78,
+            "width": 251
+          },
+          {
+            "bottom": 158,
+            "height": 40,
+            "left": 10,
+            "right": 261,
+            "top": 118,
+            "width": 251
+          }
+        ],
+        "rowsWithinSidebar": true,
+        "scrollable": false,
+        "sectionHeight": 111,
+        "visibleRows": 2
+      },
+      "runningText": "Running 2 Fix the failing test 0:03 loom-demo · Claude Code · Sonnet 4.5 · Running command… Refactor the auth middleware 0:03 api-server · Codex · Default · Updating the auth middleware",
+      "sidebar": {
+        "clientWidth": 271,
+        "height": 900,
+        "horizontalOverflow": false,
+        "scrollWidth": 271,
+        "width": 272
+      },
+      "theme": "dark",
+      "viewport": {
+        "height": 900,
+        "width": 1440
+      }
+    },
+    "running-light-1280x800": {
+      "activeRunsText": [
+        "Fix the failing test 0:03 loom-demo · Claude Code · Sonnet 4.5 · Running command…",
+        "Refactor the auth middleware 0:03 api-server · Codex · Default · Updating the auth middleware"
+      ],
+      "bodyScrollWidth": 1280,
+      "docScrollWidth": 1280,
+      "horizontalOverflowPx": 0,
+      "running": {
+        "count": "2",
+        "hidden": false,
+        "listClientHeight": 80,
+        "listScrollHeight": 80,
+        "present": true,
+        "rowCount": 2,
+        "rowRects": [
+          {
+            "bottom": 118,
+            "height": 40,
+            "left": 10,
+            "right": 261,
+            "top": 78,
+            "width": 251
+          },
+          {
+            "bottom": 158,
+            "height": 40,
+            "left": 10,
+            "right": 261,
+            "top": 118,
+            "width": 251
+          }
+        ],
+        "rowsWithinSidebar": true,
+        "scrollable": false,
+        "sectionHeight": 111,
+        "visibleRows": 2
+      },
+      "runningText": "Running 2 Fix the failing test 0:03 loom-demo · Claude Code · Sonnet 4.5 · Running command… Refactor the auth middleware 0:03 api-server · Codex · Default · Updating the auth middleware",
+      "sidebar": {
+        "clientWidth": 271,
+        "height": 800,
+        "horizontalOverflow": false,
+        "scrollWidth": 271,
+        "width": 272
+      },
+      "theme": "light",
+      "viewport": {
+        "height": 800,
+        "width": 1280
+      }
+    },
+    "many-1280x800": {
+      "activeRunsText": [
+        "Fix the failing test 0:00 loom-demo · Claude Code · Sonnet 4.5 · Running command…",
+        "Refactor the auth middleware 0:00 api-server · Codex · Default · Updating the auth middleware",
+        "Add the Getting started guide 0:00 docs-site · Claude Code · Default · Writing file…",
+        "Debug the nightly import job 0:00 data-pipeline · Claude Code · Sonnet 4.5 · Thinking…"
+      ],
+      "bodyScrollWidth": 1280,
+      "docScrollWidth": 1280,
+      "horizontalOverflowPx": 0,
+      "running": {
+        "count": "4",
+        "hidden": false,
+        "listClientHeight": 140,
+        "listScrollHeight": 160,
+        "present": true,
+        "rowCount": 4,
+        "rowRects": [
+          {
+            "bottom": 118,
+            "height": 40,
+            "left": 10,
+            "right": 261,
+            "top": 78,
+            "width": 251
+          },
+          {
+            "bottom": 158,
+            "height": 40,
+            "left": 10,
+            "right": 261,
+            "top": 118,
+            "width": 251
+          },
+          {
+            "bottom": 198,
+            "height": 40,
+            "left": 10,
+            "right": 261,
+            "top": 158,
+            "width": 251
+          },
+          {
+            "bottom": 238,
+            "height": 40,
+            "left": 10,
+            "right": 261,
+            "top": 198,
+            "width": 251
+          }
+        ],
+        "rowsWithinSidebar": true,
+        "scrollable": true,
+        "sectionHeight": 171,
+        "visibleRows": 4
+      },
+      "runningText": "Running 4 Fix the failing test 0:00 loom-demo · Claude Code · Sonnet 4.5 · Running command… Refactor the auth middleware 0:00 api-server · Codex · Default · Updating the auth middleware Add the Getting started guide 0:00 docs-site · Claude Code · Default · Writing file… Debug the nightly import job 0:00 data-pipeline · Claude Code · Sonnet 4.5 · Thinking…",
+      "sidebar": {
+        "clientWidth": 271,
+        "height": 800,
+        "horizontalOverflow": false,
+        "scrollWidth": 271,
+        "width": 272
+      },
+      "theme": "dark",
+      "viewport": {
+        "height": 800,
+        "width": 1280
+      }
+    },
+    "many-960x640": {
+      "activeRunsText": [
+        "Fix the failing test 0:01 loom-demo · Claude Code · Sonnet 4.5 · Running command…",
+        "Refactor the auth middleware 0:01 api-server · Codex · Default · Updating the auth middleware",
+        "Add the Getting started guide 0:01 docs-site · Claude Code · Default · Writing file…",
+        "Debug the nightly import job 0:01 data-pipeline · Claude Code · Sonnet 4.5 · Thinking…"
+      ],
+      "bodyScrollWidth": 960,
+      "docScrollWidth": 960,
+      "horizontalOverflowPx": 0,
+      "running": {
+        "count": "4",
+        "hidden": false,
+        "listClientHeight": 140,
+        "listScrollHeight": 160,
+        "present": true,
+        "rowCount": 4,
+        "rowRects": [
+          {
+            "bottom": 118,
+            "height": 40,
+            "left": 10,
+            "right": 261,
+            "top": 78,
+            "width": 251
+          },
+          {
+            "bottom": 158,
+            "height": 40,
+            "left": 10,
+            "right": 261,
+            "top": 118,
+            "width": 251
+          },
+          {
+            "bottom": 198,
+            "height": 40,
+            "left": 10,
+            "right": 261,
+            "top": 158,
+            "width": 251
+          },
+          {
+            "bottom": 238,
+            "height": 40,
+            "left": 10,
+            "right": 261,
+            "top": 198,
+            "width": 251
+          }
+        ],
+        "rowsWithinSidebar": true,
+        "scrollable": true,
+        "sectionHeight": 171,
+        "visibleRows": 4
+      },
+      "runningText": "Running 4 Fix the failing test 0:01 loom-demo · Claude Code · Sonnet 4.5 · Running command… Refactor the auth middleware 0:01 api-server · Codex · Default · Updating the auth middleware Add the Getting started guide 0:01 docs-site · Claude Code · Default · Writing file… Debug the nightly import job 0:01 data-pipeline · Claude Code · Sonnet 4.5 · Thinking…",
+      "sidebar": {
+        "clientWidth": 271,
+        "height": 640,
+        "horizontalOverflow": false,
+        "scrollWidth": 271,
+        "width": 272
+      },
+      "theme": "dark",
+      "viewport": {
+        "height": 640,
+        "width": 960
+      }
+    },
+    "many-640x427": {
+      "activeRunsText": [
+        "Fix the failing test 0:02 loom-demo · Claude Code · Sonnet 4.5 · Running command…",
+        "Refactor the auth middleware 0:02 api-server · Codex · Default · Updating the auth middleware",
+        "Add the Getting started guide 0:02 docs-site · Claude Code · Default · Writing file…",
+        "Debug the nightly import job 0:02 data-pipeline · Claude Code · Sonnet 4.5 · Thinking…"
+      ],
+      "bodyScrollWidth": 640,
+      "docScrollWidth": 640,
+      "horizontalOverflowPx": 0,
+      "running": {
+        "count": "4",
+        "hidden": false,
+        "listClientHeight": 72,
+        "listScrollHeight": 160,
+        "present": true,
+        "rowCount": 4,
+        "rowRects": [
+          {
+            "bottom": 108,
+            "height": 40,
+            "left": 10,
+            "right": 630,
+            "top": 68,
+            "width": 620
+          },
+          {
+            "bottom": 148,
+            "height": 40,
+            "left": 10,
+            "right": 630,
+            "top": 108,
+            "width": 620
+          },
+          {
+            "bottom": 188,
+            "height": 40,
+            "left": 10,
+            "right": 630,
+            "top": 148,
+            "width": 620
+          },
+          {
+            "bottom": 228,
+            "height": 40,
+            "left": 10,
+            "right": 630,
+            "top": 188,
+            "width": 620
+          }
+        ],
+        "rowsWithinSidebar": true,
+        "scrollable": true,
+        "sectionHeight": 103,
+        "visibleRows": 4
+      },
+      "runningText": "Running 4 Fix the failing test 0:02 loom-demo · Claude Code · Sonnet 4.5 · Running command… Refactor the auth middleware 0:02 api-server · Codex · Default · Updating the auth middleware Add the Getting started guide 0:02 docs-site · Claude Code · Default · Writing file… Debug the nightly import job 0:02 data-pipeline · Claude Code · Sonnet 4.5 · Thinking…",
+      "sidebar": {
+        "clientWidth": 640,
+        "height": 128,
+        "horizontalOverflow": false,
+        "scrollWidth": 640,
+        "width": 640
+      },
+      "theme": "dark",
+      "viewport": {
+        "height": 427,
+        "width": 640
+      }
+    },
+    "many-1440x900": {
+      "activeRunsText": [
+        "Fix the failing test 0:03 loom-demo · Claude Code · Sonnet 4.5 · Running command…",
+        "Refactor the auth middleware 0:03 api-server · Codex · Default · Updating the auth middleware",
+        "Add the Getting started guide 0:03 docs-site · Claude Code · Default · Writing file…",
+        "Debug the nightly import job 0:03 data-pipeline · Claude Code · Sonnet 4.5 · Thinking…"
+      ],
+      "bodyScrollWidth": 1440,
+      "docScrollWidth": 1440,
+      "horizontalOverflowPx": 0,
+      "running": {
+        "count": "4",
+        "hidden": false,
+        "listClientHeight": 140,
+        "listScrollHeight": 160,
+        "present": true,
+        "rowCount": 4,
+        "rowRects": [
+          {
+            "bottom": 118,
+            "height": 40,
+            "left": 10,
+            "right": 261,
+            "top": 78,
+            "width": 251
+          },
+          {
+            "bottom": 158,
+            "height": 40,
+            "left": 10,
+            "right": 261,
+            "top": 118,
+            "width": 251
+          },
+          {
+            "bottom": 198,
+            "height": 40,
+            "left": 10,
+            "right": 261,
+            "top": 158,
+            "width": 251
+          },
+          {
+            "bottom": 238,
+            "height": 40,
+            "left": 10,
+            "right": 261,
+            "top": 198,
+            "width": 251
+          }
+        ],
+        "rowsWithinSidebar": true,
+        "scrollable": true,
+        "sectionHeight": 171,
+        "visibleRows": 4
+      },
+      "runningText": "Running 4 Fix the failing test 0:03 loom-demo · Claude Code · Sonnet 4.5 · Running command… Refactor the auth middleware 0:03 api-server · Codex · Default · Updating the auth middleware Add the Getting started guide 0:03 docs-site · Claude Code · Default · Writing file… Debug the nightly import job 0:03 data-pipeline · Claude Code · Sonnet 4.5 · Thinking…",
+      "sidebar": {
+        "clientWidth": 271,
+        "height": 900,
+        "horizontalOverflow": false,
+        "scrollWidth": 271,
+        "width": 272
+      },
+      "theme": "dark",
+      "viewport": {
+        "height": 900,
+        "width": 1440
+      }
+    }
+  },
+  "interactions": {
+    "arrowDown": {
+      "focusedClass": "running-row",
+      "index": 1
+    },
+    "arrowUp": {
+      "index": 0
+    },
+    "enterOpensSession": {
+      "hash": "#session/ses_20261231064600_7dbcabb3",
+      "runningRows": 2,
+      "sessionTitle": "Fix the failing test",
+      "sessionViewVisible": true
+    },
+    "expectedFirstSessionId": "ses_20261231064600_7dbcabb3"
+  }
+}

@@ -546,3 +546,109 @@ test('folder picker UI + QA round-4 fixes (R4-02 theme migration, R4-03 subagent
   assert.ok(/\.final-time::before\s*\{[^}]*color:\s*var\(--text-muted\)/.test(css), 'final-time dot separator uses --text-muted');
   assert.ok(!/\.(crumb-sep|dot-sep|turn-summary-sep)\s*\{[^}]*--text-disabled/.test(css), 'no separator falls back to --text-disabled');
 });
+
+test('visibility slice 1: sidebar Running section contract (HTML/CSS/JS/docs, English default)', () => {
+  const html = read('src/web/public/index.html');
+  const app = read('src/web/public/app.js');
+  const css = read('src/web/public/styles.css');
+  const server = read('src/web/server.js');
+  const doc = read('docs/architecture/boss-trial.md');
+
+  // 1) HTML: pinned section under the brand row and above the project tree; hidden by default.
+  for (const id of ['running-section', 'running-heading', 'running-count', 'running-list']) {
+    assert.ok(html.includes(`id="${id}"`), `index.html should contain id="${id}"`);
+  }
+  const brandPos = html.indexOf('class="brand"');
+  const runningPos = html.indexOf('id="running-section"');
+  const projectsPos = html.indexOf('id="project-list"');
+  assert.ok(brandPos > 0 && runningPos > brandPos, 'Running section sits below the brand row');
+  assert.ok(runningPos < projectsPos, 'Running section sits above the project tree');
+  const runningTag = html.slice(html.lastIndexOf('<section', runningPos), html.indexOf('>', runningPos) + 1);
+  assert.ok(/\bhidden\b/.test(runningTag), 'Running section starts hidden when no run is active');
+  assert.ok(html.includes('>Running</h2>'), 'English header label "Running"');
+  assert.ok(/id="running-heading"[^>]*>Running/.test(html), 'Running heading id is wired');
+  assert.ok(!/rail/.test(html.slice(html.indexOf('<aside'), html.indexOf('</aside>'))), 'no left icon rail added in slice 1');
+
+  // 2) JS: SSE snapshot + 2s polling fallback, render, click-to-open, live elapsed, keyboard, hide on empty.
+  for (const fn of [
+    'renderRunningSection',
+    'openActiveRun',
+    'runningActivityText',
+    'runningModelLabel',
+    'runningAgentModelLabel',
+    'runningElapsedText',
+    'updateRunningElapsed',
+    'ensureRunningElapsedTimer',
+    'stopRunningElapsedTimer',
+    'applyActiveRuns',
+    'sortActiveRuns',
+    'fetchActiveRuns',
+    'startActiveRunsStream',
+    'startActiveRunsPolling',
+    'stopActiveRunsPolling',
+    'wireRunningListKeyboard',
+  ]) {
+    assert.ok(app.includes(`function ${fn}`), `app.js should define ${fn}`);
+  }
+  assert.ok(app.includes("new EventSource('/api/active-runs/events')"), 'Running section subscribes to the active-runs SSE stream');
+  assert.ok(app.includes("fetchActiveRuns") && app.includes("'/api/active-runs'"), 'Running section reads the snapshot endpoint');
+  assert.ok(app.includes("addEventListener('snapshot'"), 'SSE snapshot events are handled');
+  assert.ok(app.includes('2000'), 'polling fallback uses a 2s interval');
+  assert.ok(app.includes('openSession(run.sessionId)'), 'clicking a running session reuses openSession');
+  assert.ok(app.includes('selectProject(run.projectId'), 'clicking a non-session run falls back to selectProject');
+  assert.ok(app.includes('els.runningSection.hidden = true'), 'section is hidden when the list is empty');
+  assert.ok(app.includes('els.runningSection.hidden = false'), 'section is shown when runs exist');
+  assert.ok(app.includes('els.runningCount.textContent = String(count)'), 'count badge updates');
+  assert.ok(app.includes('`Running, ${count} ${count === 1 ? \'session\' : \'sessions\'}`'), 'screen-reader label groups header + count');
+  assert.ok(app.includes("event.key !== 'ArrowDown' && event.key !== 'ArrowUp'"), 'arrow keys move between running rows');
+  assert.ok(app.includes(".focus()"), 'keyboard navigation focuses rows');
+  assert.ok(app.includes("'Untitled session'") && app.includes("'Default'") && app.includes("'Unassigned'"), 'English fallbacks');
+  assert.ok(app.includes('setInterval(updateRunningElapsed, 1000)'), 'elapsed time ticks live');
+  assert.ok(app.includes('text-overflow: ellipsis') || css.includes('text-overflow: ellipsis'), 'truncation handled in CSS');
+
+  // 3) CSS: 272px sidebar with independent column layout, height cap + internal scroll, animation + reduced motion.
+  for (const token of [
+    '.running-section',
+    '.running-head',
+    '.running-count',
+    '.running-list',
+    '.running-item',
+    '.running-row',
+    '.running-spinner',
+    '.running-body',
+    '.running-top',
+    '.running-title',
+    '.running-meta',
+    '.running-project',
+    '.running-agent',
+    '.running-elapsed',
+    '.running-activity',
+    '@keyframes loom-running-pulse',
+  ]) {
+    assert.ok(css.includes(token), `styles.css should contain ${token}`);
+  }
+  assert.ok(css.includes('--sidebar-w: 272px'), 'sidebar stays 272px');
+  assert.ok(/\.running-section\s*\{[^}]*max-height:\s*184px/.test(css), 'Running section height is capped at ~184px');
+  assert.ok(/\.running-list\s*\{[^}]*overflow-y:\s*auto/.test(css), 'Running list scrolls internally');
+  assert.ok(/\.running-list\s*\{[^}]*overflow-x:\s*hidden/.test(css), 'Running list never scrolls horizontally');
+  assert.ok(/\.running-row\s*\{[^}]*height:\s*40px/.test(css), 'each Running row is 40px tall');
+  assert.ok(/\.running-spinner\s*\{[^}]*width:\s*6px/.test(css), 'status dot is 6px');
+  assert.ok(/\.running-row:focus-visible/.test(css), 'rows expose a visible focus ring');
+  const runningBlock = /\.running-section\s*\{[^}]*\}/.exec(css)?.[0] ?? '';
+  assert.ok(!/position:\s*(fixed|absolute)/.test(runningBlock), 'Running section stays in the sidebar column flow (no viewport-fixed offsets)');
+  assert.ok(!/\bleft:\s*\d/.test(runningBlock), 'no hard-coded left offset on the Running section');
+  const reduced = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'));
+  assert.ok(reduced.includes('.running-spinner'), 'reduced-motion disables the Running pulse animation');
+  assert.ok(css.includes(':root[data-theme="light"]') && css.includes('var(--text-muted)'), 'Running styles use shared dark/light tokens');
+
+  // 4) Server: snapshot + SSE endpoints exist with snapshot event framing.
+  assert.ok(server.includes("pathname === '/api/active-runs'"), 'server exposes GET /api/active-runs');
+  assert.ok(server.includes("pathname === '/api/active-runs/events'"), 'server exposes GET /api/active-runs/events');
+  assert.ok(server.includes('event: snapshot'), 'SSE pushes named snapshot events');
+  assert.ok(server.includes("req.on('close', cleanup)"), 'SSE listeners are cleaned up on disconnect');
+
+  // 5) Docs: English section describing the Running slice.
+  for (const phrase of ['Running section', '/api/active-runs', '/api/active-runs/events', 'lastActivity', 'startedAt']) {
+    assert.ok(doc.includes(phrase), `boss-trial.md should mention "${phrase}"`);
+  }
+});
