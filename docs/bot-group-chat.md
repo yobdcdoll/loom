@@ -204,7 +204,7 @@ Kill / narrow rule: if by week 2 < 20% of trial users use Bot home and < 10% cre
 4. **Limits**: 1 running turn per room, 5 queued triggers — **still pending owner calibration** (deliberately conservative for the first trial). **Bot count per room: resolved by owner 2026-12-31 — no upper limit; membership is many-to-many (a bot may be in zero, one, or several rooms).**
 5. **`Message <bot>` / inbox**: recommendation = 1:1 is a normal session labelled `Bot`, no separate inbox in v0 (see §3.8 rationale and tradeoff) — **pending owner confirmation**.
 6. **Deleting a room** removes the room's messages and links but keeps the bots' sessions in their projects — confirm.
-7. **Success targets** (§3.8) are starting points to calibrate after the 2-week trial — confirm or adjust.
+7. **Success targets** (§3.9) are starting points to calibrate after the 2-week trial — confirm or adjust.
 
 ### 4.3 Product risks (recorded)
 
