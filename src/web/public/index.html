@@ -320,6 +320,16 @@
                         <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"></use></svg>
                       </button>
                     </div>
+                    <div class="menu-actions">
+                      <button id="session-preview-transcript-btn" type="button" class="ghost sm menu-item" title="Open a self-contained HTML preview in a new tab">
+                        <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-file-text"></use></svg>
+                        <span>Preview transcript</span>
+                      </button>
+                      <button id="session-export-transcript-btn" type="button" class="ghost sm menu-item" aria-haspopup="dialog" aria-controls="transcript-dialog" title="Export this session's recorded events">
+                        <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-download"></use></svg>
+                        <span>Export transcript…</span>
+                      </button>
+                    </div>
                     <dl class="menu-list">
                       <div>
                         <dt>Directory</dt>
@@ -678,6 +688,53 @@
         </section>
 
         <p id="settings-error" class="error" role="alert" hidden></p>
+      </div>
+    </dialog>
+
+    <dialog id="transcript-dialog" class="modal transcript-dialog" role="dialog" aria-modal="true" aria-labelledby="transcript-title">
+      <div class="modal-form transcript-form">
+        <div class="modal-head">
+          <h2 id="transcript-title" class="modal-title">Export transcript</h2>
+          <button id="transcript-close" type="button" class="icon-btn sm" aria-label="Close" title="Close">
+            <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"></use></svg>
+          </button>
+        </div>
+        <p class="modal-sub">Save this session's recorded events as a transcript: each turn's user messages, agent output, thinking, tool calls, commands, file changes, usage, duration, status and diff summary.</p>
+        <p id="transcript-context-note" class="transcript-context-note">Recorded session events only. This is not the model's full context: system prompt, injected skills/MCP and compaction summaries are not exposed by the agent.</p>
+        <p id="transcript-session-summary" class="transcript-session-line"></p>
+        <fieldset class="transcript-fieldset">
+          <legend class="settings-heading">Format</legend>
+          <label class="transcript-radio">
+            <input type="radio" name="transcript-format" value="jsonl" checked />
+            <span>JSONL (normalized records, one JSON object per line)</span>
+          </label>
+          <label class="transcript-radio">
+            <input type="radio" name="transcript-format" value="html" />
+            <span>HTML preview (self-contained single file, opens offline)</span>
+          </label>
+        </fieldset>
+        <label class="transcript-check">
+          <input id="transcript-redact" type="checkbox" checked />
+          <span>Redact common secrets (best-effort)</span>
+        </label>
+        <p class="transcript-note">Best-effort only — patterns can miss secrets. Check the file before sharing.</p>
+        <p id="transcript-warning" class="transcript-warning">Heads up: transcripts record prompts, file paths, command output, environment values and anything the agent printed. They may contain secrets or personal data. Review before sharing.</p>
+        <label class="transcript-check is-disabled" title="Native agent logs are not available in v0">
+          <input id="transcript-native-logs" type="checkbox" disabled />
+          <span>Include raw native agent logs (uncleaned; may contain more) — not available in v0</span>
+        </label>
+        <p class="transcript-note">Native agent logs are not available in v0: LOOM does not locate or attach raw Claude Code / Codex session log files. The transcript contains recorded session events only.</p>
+        <p class="transcript-note">Size limit: large sessions are capped at 20 MiB of transcript records. If the cap is reached, the export stops adding content and is marked as truncated.</p>
+        <p id="transcript-error" class="error modal-error" role="alert" hidden></p>
+        <p id="transcript-status" class="transcript-note" role="status" hidden></p>
+        <div class="modal-actions transcript-actions">
+          <button id="transcript-cancel" type="button" class="secondary">Close</button>
+          <a id="transcript-preview-link" class="secondary btn-link" href="#" target="_blank" rel="noopener">Preview HTML</a>
+          <button id="transcript-download" type="button" class="primary">
+            <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-download"></use></svg>
+            <span class="btn-label">Download</span>
+          </button>
+        </div>
       </div>
     </dialog>
 

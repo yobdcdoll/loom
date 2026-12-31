@@ -31,6 +31,8 @@
  *   GET  /api/active-runs/events         -> text/event-stream (`event: snapshot` initially + on every change)
  *   PATCH /api/sessions/:id              { title?, model? } -> updated session detail
  *   POST /api/sessions/:id/turns         { goal, model? } -> 201 { runId, turnIndex, sessionId, model } (resume, 409 SESSION_NOT_RESUMABLE)
+ *   GET  /api/sessions/:id/transcript?format=jsonl|html|json&redact=1|0&maxBytes=N
+ *                                        -> normalized transcript (jsonl attachment / html inline / json inline)
  *   GET  /                               -> static UI (index.html / app.js / styles.css / markdown.js)
  *
  * Sessions (S6): a project can hold many sessions; a session holds turns
@@ -89,6 +91,16 @@ import {
   createDirectoryPicker,
   PickDirectoryError,
 } from './pick-directory.js';
+import {
+  buildSessionTranscript,
+  serializeTranscriptJsonl,
+  serializeTranscriptHtml,
+  serializeTranscriptJson,
+  transcriptFileName,
+  transcriptContentType,
+  DEFAULT_MAX_EXPORT_BYTES,
+  MIN_MAX_BYTES,
+} from '../transcript.js';
 
 const PUBLIC_DIR = path.join(import.meta.dirname, 'public');
 const MAX_BODY_BYTES = 1024 * 1024;
@@ -964,6 +976,119 @@ export function createWebServer({
     sendJson(res, 200, sessionDetailView(session));
   }
 
+  /**
+   * GET /api/sessions/:id/transcript?format=jsonl|html|json&redact=1|0&maxBytes=N
+   * Read-only export/preview of one session's recorded events. Only the
+   * session's own runs (from sessions.json) are read; nothing is written.
+   */
+  function handleSessionTranscript(res, url, sessionId) {
+    const format = url.searchParams.get('format') ?? 'jsonl';
+    if (!['jsonl', 'html', 'json'].includes(format)) {
+      throw new HttpError(400, `invalid format "${format}" (allowed: jsonl, html, json)`, { code: 'INVALID_FORMAT' });
+    }
+    const redactRaw = url.searchParams.get('redact');
+    let redact = true; // visibility.md §6: best-effort redaction is ON by default
+    if (redactRaw !== null) {
+      if (redactRaw === '1') redact = true;
+      else if (redactRaw === '0') redact = false;
+      else throw new HttpError(400, `invalid redact "${redactRaw}" (allowed: 1, 0)`, { code: 'INVALID_REDACT' });
+    }
+    const nativeRaw = url.searchParams.get('native');
+    if (nativeRaw !== null && nativeRaw !== '0') {
+      if (nativeRaw === '1') {
+        throw new HttpError(400, 'Native agent logs are not available in v0.', { code: 'NATIVE_LOGS_UNAVAILABLE' });
+      }
+      throw new HttpError(400, `invalid native "${nativeRaw}" (only 0 is supported in v0)`, { code: 'INVALID_NATIVE' });
+    }
+    let maxBytes = DEFAULT_MAX_EXPORT_BYTES;
+    const maxBytesRaw = url.searchParams.get('maxBytes');
+    if (maxBytesRaw !== null) {
+      if (!/^\d+$/.test(maxBytesRaw)) {
+        throw new HttpError(400, `invalid maxBytes "${maxBytesRaw}" (integer between ${MIN_MAX_BYTES} and ${DEFAULT_MAX_EXPORT_BYTES})`, {
+          code: 'INVALID_MAX_BYTES',
+        });
+      }
+      const parsed = Number(maxBytesRaw);
+      if (!Number.isSafeInteger(parsed) || parsed < MIN_MAX_BYTES || parsed > DEFAULT_MAX_EXPORT_BYTES) {
+        throw new HttpError(400, `invalid maxBytes "${maxBytesRaw}" (integer between ${MIN_MAX_BYTES} and ${DEFAULT_MAX_EXPORT_BYTES})`, {
+          code: 'INVALID_MAX_BYTES',
+        });
+      }
+      maxBytes = parsed;
+    }
+
+    let session;
+    try {
+      session = getSession(resolvedDataDir, sessionId);
+    } catch (err) {
+      throw mapSessionStoreError(err);
+    }
+    if (!session) throw new HttpError(404, `session not found: ${sessionId}`, { code: 'SESSION_NOT_FOUND' });
+
+    let projectName = null;
+    try {
+      const project = getProject(resolvedDataDir, session.projectId);
+      if (project && typeof project.name === 'string') projectName = project.name;
+    } catch {
+      projectName = null;
+    }
+    let agentDisplayName = session.agent;
+    try {
+      const adapter = registry.getAgent(session.agent);
+      if (adapter && typeof adapter.displayName === 'string' && adapter.displayName) agentDisplayName = adapter.displayName;
+    } catch {
+      /* keep the agent id as the display name */
+    }
+
+    let transcript;
+    try {
+      transcript = buildSessionTranscript({
+        dataDir: resolvedDataDir,
+        sessionId,
+        projectName,
+        agentDisplayName,
+        isRunActive: (runId) => {
+          const hub = runs.get(runId);
+          return Boolean(hub && !hub.finished);
+        },
+        redact,
+        maxBytes,
+      });
+    } catch (err) {
+      if (err && err.code === 'SESSION_NOT_FOUND') {
+        throw new HttpError(404, `session not found: ${sessionId}`, { code: 'SESSION_NOT_FOUND' });
+      }
+      if (err instanceof SessionStoreError) throw mapSessionStoreError(err);
+      throw err;
+    }
+
+    const body =
+      format === 'html'
+        ? serializeTranscriptHtml(transcript)
+        : format === 'json'
+          ? serializeTranscriptJson(transcript)
+          : serializeTranscriptJsonl(transcript);
+    const filename = transcriptFileName(sessionId, format);
+    const disposition = format === 'jsonl' ? 'attachment' : 'inline';
+    const headers = {
+      'content-type': transcriptContentType(format),
+      'content-length': Buffer.byteLength(body, 'utf8'),
+      'cache-control': 'no-store',
+      'content-disposition': `${disposition}; filename="${filename}"`,
+      'x-content-type-options': 'nosniff',
+      'referrer-policy': 'no-referrer',
+      'x-loom-transcript-spec': transcript.meta.spec,
+      'x-loom-transcript-redaction': transcript.meta.redaction,
+      'x-loom-transcript-truncated': transcript.meta.truncated ? '1' : '0',
+    };
+    if (format === 'html') {
+      headers['content-security-policy'] =
+        "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'";
+    }
+    res.writeHead(200, headers);
+    res.end(body);
+  }
+
   async function handlePatchSession(req, res, sessionId) {
     const body = await readJsonBody(req);
     const hasTitle = body.title !== undefined;
@@ -1397,7 +1522,7 @@ export function createWebServer({
       throw new HttpError(405, 'method not allowed');
     }
 
-    const sessionMatch = /^\/api\/sessions\/([^/]+)(?:\/(turns))?$/.exec(pathname);
+    const sessionMatch = /^\/api\/sessions\/([^/]+)(?:\/(turns|transcript))?$/.exec(pathname);
     if (sessionMatch) {
       const sessionId = decodeURIComponent(sessionMatch[1]);
       const sub = sessionMatch[2] ?? null;
@@ -1412,6 +1537,10 @@ export function createWebServer({
       }
       if (sub === 'turns' && method === 'POST') {
         await handleCreateSessionTurn(req, res, sessionId);
+        return;
+      }
+      if (sub === 'transcript' && method === 'GET') {
+        handleSessionTranscript(res, url, sessionId);
         return;
       }
       throw new HttpError(405, 'method not allowed');

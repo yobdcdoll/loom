@@ -281,6 +281,18 @@ const els = {
   sessionUpdated: $('session-updated'),
   sessionExportBtn: $('session-export-btn'),
   sessionMore: $('session-more'),
+  sessionPreviewTranscriptBtn: $('session-preview-transcript-btn'),
+  sessionExportTranscriptBtn: $('session-export-transcript-btn'),
+  transcriptDialog: $('transcript-dialog'),
+  transcriptClose: $('transcript-close'),
+  transcriptCancel: $('transcript-cancel'),
+  transcriptDownload: $('transcript-download'),
+  transcriptPreviewLink: $('transcript-preview-link'),
+  transcriptRedact: $('transcript-redact'),
+  transcriptNativeLogs: $('transcript-native-logs'),
+  transcriptError: $('transcript-error'),
+  transcriptStatus: $('transcript-status'),
+  transcriptSessionSummary: $('transcript-session-summary'),
   sessionRunningBar: $('session-running-bar'),
   sessionRunningText: $('session-running-text'),
   sessionQueueCount: $('session-queue-count'),
@@ -522,6 +534,10 @@ const state = {
   addProjectTrigger: null,
   addProjectDir: '',
   pickInFlight: false,
+
+  // transcript export dialog (issue #8 slice 2)
+  transcriptTrigger: null,
+  transcriptDownloading: false,
 };
 
 /* ---------- small helpers ---------- */
@@ -1159,12 +1175,27 @@ function runningModelLabel(agentId, model) {
   if (!raw) return 'Default';
   const agent = agentById(agentId);
   const match = agentModels(agent).find((m) => m && m.value === raw);
-  return clip((match && match.displayName) || raw, 40);
+  // Keep the second meta line within the 272px sidebar: shorten the model
+  // name (full text stays in the row/agent tooltips).
+  return clip((match && match.displayName) || raw, 18);
+}
+
+function runningModelFullLabel(agentId, model) {
+  const raw = normalizeModelValue(model);
+  if (!raw) return 'Default';
+  const agent = agentById(agentId);
+  const match = agentModels(agent).find((m) => m && m.value === raw);
+  return clip((match && match.displayName) || raw, 80);
 }
 
 function runningAgentModelLabel(run) {
   const agentLabel = (run && run.agentDisplayName) || agentName(run && run.agentId) || (run && run.agentId) || 'Agent';
   return `${agentLabel} · ${runningModelLabel(run && run.agentId, run && run.model)}`;
+}
+
+function runningAgentModelTooltip(run) {
+  const agentLabel = (run && run.agentDisplayName) || agentName(run && run.agentId) || (run && run.agentId) || 'Agent';
+  return `${agentLabel} · ${runningModelFullLabel(run && run.agentId, run && run.model)}`;
 }
 
 function runningProjectLabel(run) {
@@ -1205,14 +1236,29 @@ function renderRunningSection() {
   if (!runs.length) {
     els.runningSection.hidden = true;
     els.runningList.replaceChildren();
-    if (els.runningCount) els.runningCount.textContent = '';
+    // Reset ARIA/title state so a hidden section never keeps the previous
+    // "Running, N sessions" label for screen readers or tooltips.
+    els.runningSection.setAttribute('aria-label', 'Running sessions');
+    els.runningList.removeAttribute('aria-label');
+    if (els.runningHeading) {
+      els.runningHeading.removeAttribute('title');
+      els.runningHeading.removeAttribute('aria-label');
+    }
+    if (els.runningCount) {
+      els.runningCount.textContent = '';
+      els.runningCount.setAttribute('aria-label', 'Running sessions');
+      els.runningCount.removeAttribute('title');
+    }
     stopRunningElapsedTimer();
     return;
   }
   els.runningSection.hidden = false;
   const count = runs.length;
-  if (els.runningCount) els.runningCount.textContent = String(count);
   const label = `Running, ${count} ${count === 1 ? 'session' : 'sessions'}`;
+  if (els.runningCount) {
+    els.runningCount.textContent = String(count);
+    els.runningCount.setAttribute('aria-label', label);
+  }
   els.runningSection.setAttribute('aria-label', label);
   if (els.runningHeading) els.runningHeading.title = label;
 
@@ -1243,11 +1289,12 @@ function renderRunningSection() {
     const meta = make('span', 'running-meta');
     const projectText = runningProjectLabel(run);
     const agentText = runningAgentModelLabel(run);
+    const agentTooltip = runningAgentModelTooltip(run);
     const activityText = runningActivityText(run);
     const project = make('span', 'running-project', projectText);
     project.title = projectText;
     const agent = make('span', 'running-agent', agentText);
-    agent.title = agentText;
+    agent.title = agentTooltip;
     const activity = make('span', 'running-activity', activityText);
     activity.title = activityText;
     const sep = () => make('span', 'running-sep', '·');
@@ -1255,7 +1302,7 @@ function renderRunningSection() {
     body.appendChild(meta);
     row.appendChild(body);
 
-    row.title = `${titleText} — ${runningProjectLabel(run)} · ${runningAgentModelLabel(run)} · ${runningActivityText(run)}`;
+    row.title = `${titleText} — ${runningProjectLabel(run)} · ${agentTooltip} · ${runningActivityText(run)}`;
     row.addEventListener('click', () => openActiveRun(run));
     li.appendChild(row);
     fragment.appendChild(li);
@@ -3516,9 +3563,9 @@ async function getPatchText(runId, { force = false } = {}) {
   return result;
 }
 
-function triggerDownload(text, filename) {
+function triggerDownload(text, filename, mimeType = 'text/plain;charset=utf-8') {
   try {
-    const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+    const blob = new Blob([text], { type: mimeType });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -6346,6 +6393,196 @@ function flashIconButton(btn, ok) {
   }, 1500);
 }
 
+/* ---------- transcript export / preview (issue #8 slice 2) ---------- */
+
+function transcriptFormat() {
+  const checked = els.transcriptDialog?.querySelector('input[name="transcript-format"]:checked');
+  return checked && checked.value === 'html' ? 'html' : 'jsonl';
+}
+
+function transcriptRedactEnabled() {
+  return Boolean(els.transcriptRedact && els.transcriptRedact.checked);
+}
+
+function transcriptUrl(sessionId, { format = 'jsonl', redact = true } = {}) {
+  return `/api/sessions/${encodeURIComponent(sessionId)}/transcript?format=${encodeURIComponent(format)}&redact=${
+    redact ? '1' : '0'
+  }`;
+}
+
+function transcriptPreviewUrl() {
+  const session = state.currentSession;
+  if (!session) return null;
+  return transcriptUrl(session.id, { format: 'html', redact: transcriptRedactEnabled() });
+}
+
+function updateTranscriptPreviewLink() {
+  if (!els.transcriptPreviewLink) return;
+  const url = transcriptPreviewUrl();
+  if (url) {
+    els.transcriptPreviewLink.href = url;
+    els.transcriptPreviewLink.removeAttribute('aria-disabled');
+  } else {
+    els.transcriptPreviewLink.href = '#';
+    els.transcriptPreviewLink.setAttribute('aria-disabled', 'true');
+  }
+}
+
+function setTranscriptError(text) {
+  if (!els.transcriptError) return;
+  els.transcriptError.textContent = text || '';
+  els.transcriptError.hidden = !text;
+}
+
+function setTranscriptStatus(text) {
+  if (!els.transcriptStatus) return;
+  els.transcriptStatus.textContent = text || '';
+  els.transcriptStatus.hidden = !text;
+}
+
+function openTranscriptDialog(trigger = null) {
+  const session = state.currentSession;
+  if (!els.transcriptDialog || !session) return;
+  state.transcriptTrigger = trigger || document.activeElement;
+  setTranscriptError('');
+  setTranscriptStatus('');
+  if (els.sessionMore) els.sessionMore.open = false;
+  // Defaults per visibility.md §6: JSONL default, best-effort redaction ON, native logs OFF (disabled in v0).
+  const jsonlRadio = els.transcriptDialog.querySelector('input[name="transcript-format"][value="jsonl"]');
+  if (jsonlRadio) jsonlRadio.checked = true;
+  if (els.transcriptRedact) els.transcriptRedact.checked = true;
+  if (els.transcriptNativeLogs) els.transcriptNativeLogs.checked = false;
+  const turns = session.turnCount ?? session.turns?.length ?? 0;
+  if (els.transcriptSessionSummary) {
+    const title = session.title || 'Untitled session';
+    const agentTxt = agentName(session.agent);
+    const modelTxt = session.model || 'default';
+    els.transcriptSessionSummary.textContent =
+      turns > 0
+        ? `${title} · ${turns} turn${turns === 1 ? '' : 's'} · ${agentTxt} · ${modelTxt}`
+        : `${title} · No turns recorded yet — the export contains session metadata only.`;
+  }
+  updateTranscriptPreviewLink();
+  if (!els.transcriptDialog.open) {
+    if (typeof els.transcriptDialog.showModal === 'function') els.transcriptDialog.showModal();
+    else els.transcriptDialog.setAttribute('open', '');
+  }
+  try {
+    (els.transcriptRedact || els.transcriptClose)?.focus();
+  } catch {
+    /* ignore */
+  }
+}
+
+function closeTranscriptDialog() {
+  if (!els.transcriptDialog) return;
+  if (els.transcriptDialog.open) els.transcriptDialog.close();
+}
+
+function onTranscriptClosed() {
+  setTranscriptError('');
+  setTranscriptStatus('');
+  let t = state.transcriptTrigger;
+  state.transcriptTrigger = null;
+  // The trigger lives inside the (now closed) ⋯ menu; fall back to the menu
+  // summary so keyboard focus still returns to a visible control.
+  if (t && els.sessionMore && els.sessionMore.contains(t) && !els.sessionMore.open) {
+    t = els.sessionMore.querySelector('summary');
+  } else if (t && typeof t.getClientRects === 'function' && t.getClientRects().length === 0) {
+    t = els.sessionMore ? els.sessionMore.querySelector('summary') : null;
+  }
+  if (t && t !== document.body && typeof t.focus === 'function' && document.contains(t)) {
+    // Defer one tick so focus lands after the native <dialog> closes/restores.
+    setTimeout(() => {
+      if (!document.contains(t)) return;
+      try {
+        t.focus();
+      } catch {
+        /* ignore */
+      }
+    }, 30);
+  }
+}
+
+function openTranscriptPreview() {
+  const session = state.currentSession;
+  if (!session) return;
+  if (els.sessionMore) els.sessionMore.open = false;
+  const url = transcriptPreviewUrl();
+  if (!url) return;
+  try {
+    const a = document.createElement('a');
+    a.href = url;
+    a.target = '_blank';
+    a.rel = 'noopener';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  } catch {
+    window.open(url, '_blank', 'noopener');
+  }
+}
+
+function transcriptFetchErrorMessage(status, data) {
+  if (status === 404) return 'This session no longer exists (it may have been removed from the local data directory).';
+  if (status === 400) return `Invalid export request: ${data?.error || 'bad parameters'}`;
+  return data?.error || `Export failed (HTTP ${status}).`;
+}
+
+async function downloadTranscript() {
+  const session = state.currentSession;
+  if (!session || state.transcriptDownloading) return;
+  const format = transcriptFormat();
+  const redact = transcriptRedactEnabled();
+  const url = transcriptUrl(session.id, { format, redact });
+  state.transcriptDownloading = true;
+  setTranscriptError('');
+  setTranscriptStatus('Preparing export…');
+  if (els.transcriptDownload) els.transcriptDownload.disabled = true;
+  const label = els.transcriptDownload?.querySelector('.btn-label');
+  if (label) label.textContent = 'Preparing…';
+  try {
+    let res;
+    try {
+      res = await fetch(url, { cache: 'no-store' });
+    } catch {
+      throw new Error('Could not reach the local LOOM service. Is it still running?');
+    }
+    const text = await res.text();
+    if (!res.ok) {
+      let data = null;
+      try {
+        data = JSON.parse(text);
+      } catch {
+        data = null;
+      }
+      throw new Error(transcriptFetchErrorMessage(res.status, data));
+    }
+    const truncated = res.headers.get('x-loom-transcript-truncated') === '1';
+    const redaction = res.headers.get('x-loom-transcript-redaction') || (redact ? 'best-effort' : 'none');
+    const mime =
+      format === 'html' ? 'text/html;charset=utf-8' : format === 'json' ? 'application/json;charset=utf-8' : 'application/x-ndjson;charset=utf-8';
+    const filename = `loom-${session.id}-transcript.${format === 'html' ? 'html' : format === 'json' ? 'json' : 'jsonl'}`;
+    const ok = triggerDownload(text, filename, mime);
+    if (!ok) throw new Error('The browser could not start the download.');
+    const redactionText = redaction === 'best-effort' ? 'best-effort redaction applied' : 'no redaction';
+    if (truncated) {
+      setTranscriptStatus(
+        `Downloaded ${filename} (${redactionText}). The export reached the 20 MiB limit and is marked as truncated — later turns/events were omitted from the file.`,
+      );
+    } else {
+      setTranscriptStatus(`Downloaded ${filename} (${redactionText}). Nothing was uploaded.`);
+    }
+  } catch (err) {
+    setTranscriptStatus('');
+    setTranscriptError(err?.message || 'Export failed.');
+  } finally {
+    state.transcriptDownloading = false;
+    if (els.transcriptDownload) els.transcriptDownload.disabled = false;
+    if (label) label.textContent = 'Download';
+  }
+}
+
 /* ---------- wiring ---------- */
 
 function wire() {
@@ -6363,6 +6600,7 @@ function wire() {
   document.addEventListener('keydown', (event) => {
     if (els.addProjectDialog?.open) trapDialogFocus(els.addProjectDialog, event);
     else if (els.settingsDialog?.open) trapDialogFocus(els.settingsDialog, event);
+    else if (els.transcriptDialog?.open) trapDialogFocus(els.transcriptDialog, event);
   });
   els.unassignedBtn.addEventListener('click', showUnassigned);
 
@@ -6512,6 +6750,29 @@ function wire() {
     });
   }
   if (els.sessionExportBtn) els.sessionExportBtn.addEventListener('click', exportSessionPatch);
+  if (els.sessionPreviewTranscriptBtn) {
+    els.sessionPreviewTranscriptBtn.addEventListener('click', openTranscriptPreview);
+  }
+  if (els.sessionExportTranscriptBtn) {
+    els.sessionExportTranscriptBtn.addEventListener('click', () => openTranscriptDialog(els.sessionExportTranscriptBtn));
+  }
+  if (els.transcriptClose) els.transcriptClose.addEventListener('click', closeTranscriptDialog);
+  if (els.transcriptCancel) els.transcriptCancel.addEventListener('click', closeTranscriptDialog);
+  if (els.transcriptDownload) els.transcriptDownload.addEventListener('click', downloadTranscript);
+  if (els.transcriptPreviewLink) {
+    els.transcriptPreviewLink.addEventListener('click', (event) => {
+      if (!state.currentSession || els.transcriptPreviewLink.getAttribute('aria-disabled') === 'true') {
+        event.preventDefault();
+      }
+    });
+  }
+  if (els.transcriptRedact) els.transcriptRedact.addEventListener('change', updateTranscriptPreviewLink);
+  if (els.transcriptDialog) {
+    els.transcriptDialog.addEventListener('click', (event) => {
+      if (event.target === els.transcriptDialog) closeTranscriptDialog();
+    });
+    els.transcriptDialog.addEventListener('close', onTranscriptClosed);
+  }
   if (els.projectPathCopy) {
     els.projectPathCopy.addEventListener('click', async () => {
       const project = currentProject();

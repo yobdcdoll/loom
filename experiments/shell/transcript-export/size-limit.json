@@ -1,0 +1,58 @@
+{
+  "capturedAt": "2026-12-31T07:31:17.830Z",
+  "note": "Synthetic fixture served through GET /api/sessions/:id/transcript (no real Claude/Codex calls).",
+  "defaultLimitBytes": 20971520,
+  "request": "format=jsonl&redact=1&maxBytes=2048",
+  "fullJsonlBytes": 17724,
+  "fullRecordCount": 36,
+  "limited": {
+    "status": 200,
+    "headerTruncated": "1",
+    "responseBytes": 2362,
+    "recordCount": 2,
+    "metaTruncated": true,
+    "metaTruncation": {
+      "limitBytes": 2048,
+      "keptRecords": 1,
+      "totalRecords": 35,
+      "omittedRecords": 34,
+      "note": "Export truncated: reached the 2048 byte limit; remaining turns/events were omitted."
+    },
+    "allLinesValidJson": true
+  },
+  "htmlLimited": {
+    "status": 200,
+    "headerTruncated": "1",
+    "containsBanner": true,
+    "bytes": 9539
+  },
+  "invalidParams": {
+    "?format=xml": {
+      "status": 400,
+      "code": "INVALID_FORMAT",
+      "error": "invalid format \"xml\" (allowed: jsonl, html, json)"
+    },
+    "?redact=yes": {
+      "status": 400,
+      "code": "INVALID_REDACT",
+      "error": "invalid redact \"yes\" (allowed: 1, 0)"
+    },
+    "?native=1": {
+      "status": 400,
+      "code": "NATIVE_LOGS_UNAVAILABLE",
+      "error": "Native agent logs are not available in v0."
+    },
+    "?maxBytes=100": {
+      "status": 400,
+      "code": "INVALID_MAX_BYTES",
+      "error": "invalid maxBytes \"100\" (integer between 1024 and 20971520)"
+    }
+  },
+  "missingSession": {
+    "status": 404,
+    "body": {
+      "error": "session not found: ses_20260101000000_deadbeef",
+      "code": "SESSION_NOT_FOUND"
+    }
+  }
+}

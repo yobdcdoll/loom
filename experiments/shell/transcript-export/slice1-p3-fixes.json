@@ -1,0 +1,198 @@
+{
+  "capturedAt": "2026-12-31T07:31:17.992Z",
+  "modelValue": "claude-sonnet-4-5-20250929-extended-context-preview",
+  "modelDisplay": "Claude Sonnet 4.5 Extended Context Preview (experimental)",
+  "layout": {
+    "1280x800": {
+      "activityText": "Fixing the login redirect bug",
+      "activityWidth": 74.375,
+      "agentTitle": "Claude Code · Claude Sonnet 4.5 Extended Context Preview (experimental)",
+      "children": [
+        {
+          "className": "running-project",
+          "clientWidth": 56,
+          "overflowPx": 46,
+          "right": 86,
+          "scrollWidth": 102,
+          "text": "Long Model Project",
+          "title": "Long Model Project",
+          "width": 56,
+          "withinMeta": true
+        },
+        {
+          "className": "running-sep",
+          "clientWidth": 2,
+          "overflowPx": 0,
+          "right": 90,
+          "scrollWidth": 2,
+          "text": "·",
+          "title": null,
+          "width": 2,
+          "withinMeta": true
+        },
+        {
+          "className": "running-agent",
+          "clientWidth": 82,
+          "overflowPx": 99,
+          "right": 174,
+          "scrollWidth": 181,
+          "text": "Claude Code · Claude Sonnet 4.5 …",
+          "title": "Claude Code · Claude Sonnet 4.5 Extended Context Preview (experimental)",
+          "width": 82,
+          "withinMeta": true
+        },
+        {
+          "className": "running-sep",
+          "clientWidth": 2,
+          "overflowPx": 0,
+          "right": 179,
+          "scrollWidth": 2,
+          "text": "·",
+          "title": null,
+          "width": 2,
+          "withinMeta": true
+        },
+        {
+          "className": "running-activity",
+          "clientWidth": 74,
+          "overflowPx": 72,
+          "right": 255,
+          "scrollWidth": 146,
+          "text": "Fixing the login redirect bug",
+          "title": "Fixing the login redirect bug",
+          "width": 74,
+          "withinMeta": true
+        }
+      ],
+      "docHorizontalOverflowPx": 0,
+      "metaClientWidth": 225,
+      "metaOverflowPx": 0,
+      "metaScrollWidth": 225,
+      "metaWidth": 225,
+      "rowOverflowPx": 0,
+      "rowScrollWidth": 251,
+      "rowText": "Fix the login redirect loop 0:01 Long Model Project · Claude Code · Claude Sonnet 4.5 … · Fixing the login redirect bug",
+      "rowTitle": "Fix the login redirect loop — Long Model Project · Claude Code · Claude Sonnet 4.5 Extended Context Preview (experimental) · Fixing the login redirect bug",
+      "rowWidth": 251,
+      "sectionHidden": false,
+      "sidebarWidth": 272,
+      "viewport": {
+        "height": 800,
+        "width": 1280
+      }
+    },
+    "960x640": {
+      "activityText": "Fixing the login redirect bug",
+      "activityWidth": 74.375,
+      "agentTitle": "Claude Code · Claude Sonnet 4.5 Extended Context Preview (experimental)",
+      "children": [
+        {
+          "className": "running-project",
+          "clientWidth": 56,
+          "overflowPx": 46,
+          "right": 86,
+          "scrollWidth": 102,
+          "text": "Long Model Project",
+          "title": "Long Model Project",
+          "width": 56,
+          "withinMeta": true
+        },
+        {
+          "className": "running-sep",
+          "clientWidth": 2,
+          "overflowPx": 0,
+          "right": 90,
+          "scrollWidth": 2,
+          "text": "·",
+          "title": null,
+          "width": 2,
+          "withinMeta": true
+        },
+        {
+          "className": "running-agent",
+          "clientWidth": 82,
+          "overflowPx": 99,
+          "right": 174,
+          "scrollWidth": 181,
+          "text": "Claude Code · Claude Sonnet 4.5 …",
+          "title": "Claude Code · Claude Sonnet 4.5 Extended Context Preview (experimental)",
+          "width": 82,
+          "withinMeta": true
+        },
+        {
+          "className": "running-sep",
+          "clientWidth": 2,
+          "overflowPx": 0,
+          "right": 179,
+          "scrollWidth": 2,
+          "text": "·",
+          "title": null,
+          "width": 2,
+          "withinMeta": true
+        },
+        {
+          "className": "running-activity",
+          "clientWidth": 74,
+          "overflowPx": 72,
+          "right": 255,
+          "scrollWidth": 146,
+          "text": "Fixing the login redirect bug",
+          "title": "Fixing the login redirect bug",
+          "width": 74,
+          "withinMeta": true
+        }
+      ],
+      "docHorizontalOverflowPx": 0,
+      "metaClientWidth": 225,
+      "metaOverflowPx": 0,
+      "metaScrollWidth": 225,
+      "metaWidth": 225,
+      "rowOverflowPx": 0,
+      "rowScrollWidth": 251,
+      "rowText": "Fix the login redirect loop 0:02 Long Model Project · Claude Code · Claude Sonnet 4.5 … · Fixing the login redirect bug",
+      "rowTitle": "Fix the login redirect loop — Long Model Project · Claude Code · Claude Sonnet 4.5 Extended Context Preview (experimental) · Fixing the login redirect bug",
+      "rowWidth": 251,
+      "sectionHidden": false,
+      "sidebarWidth": 272,
+      "viewport": {
+        "height": 640,
+        "width": 960
+      }
+    }
+  },
+  "aria": {
+    "afterHide": {
+      "countAriaLabel": "Running sessions",
+      "countText": "",
+      "countTitle": null,
+      "headingAriaLabel": null,
+      "headingTitle": null,
+      "hidden": true,
+      "listHasAriaLabel": false,
+      "rowCount": 0,
+      "sectionAriaLabel": "Running sessions"
+    },
+    "afterReappear": {
+      "countAriaLabel": "Running, 1 session",
+      "countText": "1",
+      "countTitle": null,
+      "headingAriaLabel": null,
+      "headingTitle": "Running, 1 session",
+      "hidden": false,
+      "listHasAriaLabel": false,
+      "rowCount": 1,
+      "sectionAriaLabel": "Running, 1 session"
+    },
+    "afterHideAgain": {
+      "countAriaLabel": "Running sessions",
+      "countText": "",
+      "countTitle": null,
+      "headingAriaLabel": null,
+      "headingTitle": null,
+      "hidden": true,
+      "listHasAriaLabel": false,
+      "rowCount": 0,
+      "sectionAriaLabel": "Running sessions"
+    }
+  }
+}

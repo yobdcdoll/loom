@@ -652,3 +652,160 @@ test('visibility slice 1: sidebar Running section contract (HTML/CSS/JS/docs, En
     assert.ok(doc.includes(phrase), `boss-trial.md should mention "${phrase}"`);
   }
 });
+
+test('visibility slice 2: transcript export/preview dialog contract + slice 1 P3 fixes (English default)', () => {
+  const html = read('src/web/public/index.html');
+  const app = read('src/web/public/app.js');
+  const css = read('src/web/public/styles.css');
+  const server = read('src/web/server.js');
+  const doc = read('docs/architecture/transcript-export.md');
+  const trial = read('docs/architecture/boss-trial.md');
+
+  // 1) Entry points in the session ⋯ menu: Preview transcript + Export transcript….
+  for (const id of [
+    'session-preview-transcript-btn',
+    'session-export-transcript-btn',
+    'transcript-dialog',
+    'transcript-title',
+    'transcript-close',
+    'transcript-cancel',
+    'transcript-download',
+    'transcript-preview-link',
+    'transcript-redact',
+    'transcript-native-logs',
+    'transcript-error',
+    'transcript-status',
+    'transcript-session-summary',
+    'transcript-context-note',
+    'transcript-warning',
+  ]) {
+    assert.ok(html.includes(`id="${id}"`), `index.html should contain id="${id}"`);
+  }
+  const menuPos = html.indexOf('id="session-more"');
+  const exportPos = html.indexOf('id="session-export-transcript-btn"');
+  const detailPos = html.indexOf('id="session-detail-dir"');
+  assert.ok(menuPos > 0 && exportPos > menuPos && exportPos < detailPos, 'Export transcript entry lives in the session ⋯ menu');
+  assert.ok(html.includes('>Preview transcript</span>'), 'Preview transcript entry copy');
+  assert.ok(html.includes('>Export transcript…</span>'), 'Export transcript… entry copy');
+
+  // 2) Dialog is a native modal with English copy, redaction default ON, disabled native logs, warnings.
+  const dialogTag = html.slice(html.indexOf('<dialog id="transcript-dialog"'), html.indexOf('>', html.indexOf('<dialog id="transcript-dialog"')) + 1);
+  assert.ok(/class="modal transcript-dialog"/.test(dialogTag), 'transcript dialog reuses the shared modal style');
+  assert.ok(/role="dialog"/.test(dialogTag) && /aria-modal="true"/.test(dialogTag), 'transcript dialog is modal and labelled');
+  assert.ok(/aria-labelledby="transcript-title"/.test(dialogTag), 'transcript dialog labels its title');
+  assert.ok(/Export transcript<\/h2>/.test(html), 'English dialog title');
+  for (const phrase of [
+    "Recorded session events only. This is not the model's full context",
+    'JSONL (normalized records, one JSON object per line)',
+    'HTML preview (self-contained single file, opens offline)',
+    'Redact common secrets (best-effort)',
+    'Best-effort only — patterns can miss secrets. Check the file before sharing.',
+    'Heads up: transcripts record prompts, file paths, command output, environment values and anything the agent printed. They may contain secrets or personal data. Review before sharing.',
+    'Include raw native agent logs (uncleaned; may contain more) — not available in v0',
+    'Native agent logs are not available in v0',
+    'Size limit: large sessions are capped at 20 MiB of transcript records.',
+    'Preview HTML',
+    'Download',
+  ]) {
+    assert.ok(html.includes(phrase), `index.html transcript dialog should include "${phrase.slice(0, 60)}"`);
+  }
+  const contextNote = html.slice(html.indexOf('id="transcript-context-note"'), html.indexOf('</p>', html.indexOf('id="transcript-context-note"')));
+  assert.ok(contextNote.includes("Recorded session events only. This is not the model's full context"), 'not-model-context note is visible in the dialog');
+  assert.ok(/id="transcript-redact"[^>]*checked/.test(html), 'best-effort redaction is ON by default');
+  assert.ok(/id="transcript-native-logs"[^>]*disabled/.test(html), 'native agent logs option is disabled (v0, D13)');
+  assert.ok(!/id="transcript-native-logs"[^>]*checked/.test(html), 'native logs stay unchecked');
+  assert.ok(/id="transcript-preview-link"[^>]*target="_blank"/.test(html), 'Preview HTML opens in a new tab');
+
+  // 3) JS wiring: dialog open/close/focus, preview url, download with errors/size/redaction status.
+  for (const fn of [
+    'transcriptFormat',
+    'transcriptRedactEnabled',
+    'transcriptUrl',
+    'transcriptPreviewUrl',
+    'updateTranscriptPreviewLink',
+    'openTranscriptDialog',
+    'closeTranscriptDialog',
+    'onTranscriptClosed',
+    'openTranscriptPreview',
+    'transcriptFetchErrorMessage',
+    'downloadTranscript',
+  ]) {
+    assert.ok(app.includes(`function ${fn}`), `app.js should define ${fn}`);
+  }
+  assert.ok(app.includes('/transcript?format='), 'app.js calls the transcript API');
+  assert.ok(app.includes('format=html') || app.includes("format: 'html'"), 'preview requests the HTML format');
+  assert.ok(app.includes("x-loom-transcript-truncated"), 'download reports truncation from the API response');
+  assert.ok(app.includes("x-loom-transcript-redaction"), 'download reports redaction from the API response');
+  assert.ok(app.includes('trapDialogFocus(els.transcriptDialog, event)'), 'transcript dialog traps Tab focus');
+  assert.ok(app.includes("els.transcriptDialog.addEventListener('close', onTranscriptClosed)"), 'closing restores focus');
+  assert.ok(app.includes('if (event.target === els.transcriptDialog) closeTranscriptDialog()'), 'backdrop click closes the dialog');
+  assert.ok(app.includes('event.key === \'Escape\'') || html.includes('<dialog'), 'Esc closes via native dialog');
+  assert.ok(app.includes("els.transcriptDialog.showModal()"), 'uses native showModal for Esc/backdrop/focus');
+  assert.ok(app.includes('This session no longer exists'), '404 friendly copy');
+  assert.ok(app.includes('The export reached the 20 MiB limit and is marked as truncated'), 'truncation human message');
+  assert.ok(app.includes('No turns recorded yet — the export contains session metadata only.'), 'empty/no-run session copy');
+  assert.ok(app.includes('triggerDownload(text, filename, mime)'), 'download reuses triggerDownload with a MIME type');
+
+  // 4) CSS reuses theme tokens.
+  for (const token of [
+    '.transcript-dialog',
+    '.transcript-form',
+    '.transcript-context-note',
+    '.transcript-warning',
+    '.transcript-check.is-disabled',
+    '.transcript-actions',
+    '.btn-link',
+    '.menu-actions',
+  ]) {
+    assert.ok(css.includes(token), `styles.css should contain ${token}`);
+  }
+  const dialogCss = /\.transcript-dialog\s*\{[^}]*\}/.exec(css)?.[0] ?? '';
+  assert.ok(dialogCss.includes('width: 520px'), 'transcript dialog width matches modal style');
+
+  // 5) Server route + docs pointers.
+  assert.ok(server.includes("sub === 'transcript' && method === 'GET'"), 'server exposes GET /api/sessions/:id/transcript');
+  assert.ok(server.includes("'x-loom-transcript-truncated'"), 'server sets the truncation header');
+  assert.ok(server.includes("x-loom-transcript-redaction"), 'server sets the redaction header');
+
+  for (const phrase of [
+    'loom-transcript/1',
+    'schemaVersion',
+    '/api/sessions/:id/transcript',
+    'redact=1|0',
+    '[REDACTED]',
+    '20 MiB',
+    'not the model\'s full context',
+    'Native agent logs',
+    'Content-Disposition',
+    'parentToolUseId',
+    'Best-effort',
+    'maxBytes',
+  ]) {
+    assert.ok(doc.toLowerCase().includes(phrase.toLowerCase()), `transcript-export.md should mention "${phrase}"`);
+  }
+  assert.ok(trial.includes('Export transcript') || trial.includes('/api/sessions/:id/transcript'), 'boss-trial.md should mention the transcript export entry');
+  assert.ok(trial.includes('/api/sessions/:id/transcript'), 'boss-trial.md should mention the transcript API');
+
+  // 6) Slice 1 QA P3-①: Running meta line stays inside the 272px sidebar; model is shortened, activity gets space, tooltips keep full text.
+  assert.ok(app.includes('function runningModelFullLabel'), 'full model label helper exists for tooltips');
+  assert.ok(app.includes("return clip((match && match.displayName) || raw, 18);"), 'running model label is shortened for the meta line');
+  assert.ok(app.includes('agent.title = agentTooltip'), 'agent span keeps the full model in its tooltip');
+  assert.ok(app.includes('row.title = `${titleText} — ${runningProjectLabel(run)} · ${agentTooltip}'), 'row tooltip keeps the full model text');
+  const runningMetaBlock = /\.running-meta\s*\{[^}]*\}/.exec(css)?.[0] ?? '';
+  assert.ok(/max-width:\s*100%/.test(runningMetaBlock) && /overflow:\s*hidden/.test(runningMetaBlock), 'running meta clips within its row');
+  const runningAgentBlock = /\.running-agent\s*\{[^}]*\}/.exec(css)?.[0] ?? '';
+  assert.ok(/min-width:\s*0/.test(runningAgentBlock), 'running agent segment can shrink (no forced 84px min-width)');
+  assert.ok(/max-width:\s*\d+px/.test(runningAgentBlock), 'running agent segment is bounded');
+  assert.ok(!/min-width:\s*84px/.test(runningAgentBlock), 'old fixed min-width that caused 8px overflow is gone');
+  const runningActivityBlock = /\.running-activity\s*\{[^}]*\}/.exec(css)?.[0] ?? '';
+  assert.ok(/flex:\s*1 1 0/.test(runningActivityBlock), 'running activity takes the remaining space first');
+  assert.ok(/text-overflow:\s*ellipsis/.test(runningActivityBlock), 'activity truncates with ellipsis');
+
+  // 7) Slice 1 QA P3-②: hidden branch resets ARIA/title state; shown branch updates it.
+  assert.ok(app.includes("els.runningSection.setAttribute('aria-label', 'Running sessions');"), 'hidden branch resets the section aria-label');
+  assert.ok(app.includes("els.runningHeading.removeAttribute('title')"), 'hidden branch resets the heading tooltip');
+  assert.ok(app.includes("els.runningCount.setAttribute('aria-label', 'Running sessions')"), 'hidden branch resets the count aria-label');
+  assert.ok(app.includes("els.runningCount.setAttribute('aria-label', label)"), 'shown branch updates the count aria-label');
+  assert.ok(app.includes("els.runningCount.removeAttribute('title')"), 'hidden branch clears the count tooltip');
+  assert.ok(html.includes('id="running-section" class="running-section" aria-label="Running sessions" role="region" hidden'), 'initial hidden markup carries the base aria-label');
+});
