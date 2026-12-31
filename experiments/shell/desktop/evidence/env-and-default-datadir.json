@@ -1,0 +1,30 @@
+{
+  "measuredAt": "2026-12-31T03:50:08.997Z",
+  "defaultDataDir": {
+    "expectedDir": "C:\\Users\\rose\\.loom",
+    "readyDataDir": "C:\\Users\\rose\\.loom",
+    "matches": true,
+    "logExists": true,
+    "logHasStartup": true,
+    "logTail": [
+      "data dir:     C:\\Users\\rose\\.loom",
+      "agent:        claude-code",
+      "Press Ctrl+C to stop.",
+      "[loom-desktop 1798689007271] sidecar healthy in 296 ms"
+    ]
+  },
+  "dotenv": {
+    "file": "D:\\workspace\\loom\\experiments\\shell\\desktop\\work\\env-data\\.env",
+    "logLine": "[loom-desktop 1798689008030] loaded 2 key(s) from D:\\workspace\\loom\\experiments\\shell\\desktop\\work\\env-data\\.env (values hidden)",
+    "loadedCount": 2,
+    "secretLeakedIntoLog": false,
+    "close": {
+      "graceful": true,
+      "forced": false,
+      "exitCode": 0,
+      "exitMs": 246,
+      "sidecarAliveAfter": false,
+      "pidFileExistsAfter": false
+    }
+  }
+}

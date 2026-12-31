@@ -1,0 +1,23 @@
+{
+  "measuredAt": "2026-12-31T03:50:06.214Z",
+  "oldExePid": 27596,
+  "oldSidecarPid": 31444,
+  "afterCrash": {
+    "pidFileExists": true,
+    "oldExeAlive": false,
+    "oldSidecarAlive": true
+  },
+  "newExePid": 24652,
+  "newSidecarPid": 32716,
+  "oldSidecarAliveAfterRelaunch": false,
+  "newSidecarAlive": true,
+  "staleCleaned": true,
+  "close": {
+    "graceful": true,
+    "forced": false,
+    "exitCode": 0,
+    "exitMs": 241,
+    "sidecarAliveAfter": false,
+    "pidFileExistsAfter": false
+  }
+}

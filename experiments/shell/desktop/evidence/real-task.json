@@ -1,0 +1,151 @@
+{
+  "measuredAt": "2026-12-31T03:49:22.179Z",
+  "exe": "D:\\workspace\\loom\\desktop\\dist-portable\\LOOM\\LOOM.exe",
+  "goal": "实现 slugify.py 里的 slugify(text)，让 tests/ 里的测试全部通过。只改 slugify.py，不要修改测试，不要提交。",
+  "fixtureDir": "C:\\Users\\rose\\AppData\\Local\\Temp\\loom-desktop-e2e\\py-slugify",
+  "runId": "run_20261231034856_f299e243",
+  "status": "succeeded",
+  "runElapsedMs": 18521,
+  "runElapsedSec": 18.5,
+  "patch": {
+    "bytes": 504,
+    "changed": true,
+    "savedAt": "experiments\\shell\\desktop\\evidence\\real-task.patch",
+    "containsSlugifyFile": true,
+    "exportButton": {
+      "visible": true
+    },
+    "newDownloads": [
+      "loom-run_20261231034856_f299e243.patch"
+    ],
+    "exportedDownload": "loom-run_20261231034856_f299e243.patch",
+    "downloadedPatchSaved": "experiments\\shell\\desktop\\evidence\\real-task-downloaded.patch",
+    "actions": [
+      {
+        "v": 1,
+        "seq": 1,
+        "ts": "2026-12-31T03:49:17.570Z",
+        "runId": "run_20261231034856_f299e243",
+        "type": "export_patch",
+        "actor": "user",
+        "payload": {
+          "patchFile": "workspace.patch",
+          "patchSha256": "7dbe6ef8b665227eaf98a40c24b89a69cfb623f24570ae6df19aa0a2b33dae6f",
+          "files": [
+            {
+              "path": "slugify.py",
+              "change": "modified"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "screenshots": [
+    "02-project-added.png",
+    "03-new-session-goal.png",
+    "04-real-task-running.png",
+    "05-real-task-completed.png",
+    "06-real-task-diff.png"
+  ],
+  "sessionTurns": [
+    {
+      "runId": "run_20261231034856_f299e243",
+      "status": "succeeded",
+      "goal": "实现 slugify.py 里的 slugify(text)，让 tests/ 里的测试全部通过。只改 slugify.py，不要修改测试，不要提交。"
+    }
+  ],
+  "memory": {
+    "samples": 37,
+    "peakUi": {
+      "wsPrivateMB": 163.6,
+      "privateCommitMB": 316,
+      "relMs": 7567,
+      "breakdown": [
+        {
+          "name": "msedgewebview2.exe",
+          "count": 6,
+          "wsPrivate": 124690432,
+          "privateCommit": 268165120,
+          "wsPrivateMB": 118.9,
+          "privateCommitMB": 255.7
+        },
+        {
+          "name": "node.exe",
+          "count": 1,
+          "wsPrivate": 42455040,
+          "privateCommit": 57438208,
+          "wsPrivateMB": 40.5,
+          "privateCommitMB": 54.8
+        },
+        {
+          "name": "LOOM.exe",
+          "count": 1,
+          "wsPrivate": 3457024,
+          "privateCommit": 4456448,
+          "wsPrivateMB": 3.3,
+          "privateCommitMB": 4.3
+        },
+        {
+          "name": "conhost.exe",
+          "count": 1,
+          "wsPrivate": 905216,
+          "privateCommit": 1290240,
+          "wsPrivateMB": 0.9,
+          "privateCommitMB": 1.2
+        }
+      ]
+    },
+    "peakAgent": {
+      "wsPrivateMB": 70,
+      "privateCommitMB": 291.9,
+      "relMs": 431,
+      "agentNames": [
+        "claude.exex1",
+        "magpie.exex1",
+        "conhost.exex1"
+      ]
+    },
+    "peakFull": {
+      "wsPrivateMB": 226.6,
+      "privateCommitMB": 580.8,
+      "relMs": 7567
+    },
+    "budgetUiPrivateWorkingSetMB": 800,
+    "passUiPeak": true
+  },
+  "cleanup": {
+    "checkedAt": "2026-12-31T03:49:22.178Z",
+    "trackedPids": [
+      {
+        "pid": 13932,
+        "image": null,
+        "alive": false
+      },
+      {
+        "pid": 24656,
+        "image": null,
+        "alive": false
+      },
+      {
+        "pid": 27176,
+        "image": null,
+        "alive": false
+      }
+    ],
+    "sidecarAliveAfter": false,
+    "pidFileExistsAfter": false,
+    "scopedFilter": "tracked pids + node.exe cmdline contains loom.js serve and this run dataDir/fixtureDir (claude pids tracked from sampler)",
+    "scopedLeftovers": [],
+    "tasklistAfter": "��Ϣ: û�����е�����ƥ��ָ����׼��\n��Ϣ: û�����е�����ƥ��ָ����׼��\n��Ϣ: û�����е�����ƥ��ָ����׼��"
+  },
+  "cleanupOk": true,
+  "close": {
+    "graceful": true,
+    "forced": false,
+    "exitCode": 0,
+    "exitMs": 251,
+    "sidecarAliveAfter": false,
+    "pidFileExistsAfter": false
+  }
+}

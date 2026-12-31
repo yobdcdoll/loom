@@ -197,6 +197,24 @@ export async function listModels({ deps = {}, timeoutMs = 15_000, force = false 
   if (modelsCachePromise && !force) return modelsCachePromise;
   modelsCachePromise = (async () => {
     const queryFn = typeof deps.query === 'function' ? deps.query : sdkQuery;
+    const spawnFn = typeof deps.spawnClaude === 'function' ? deps.spawnClaude : spawnClaude;
+    const killTreeFn = typeof deps.killTree === 'function' ? deps.killTree : killProcessTree;
+    // The SDK's supportedModels() starts the CLI itself; without an explicit
+    // entry it looks for the optional bundled binary (absent in trimmed
+    // installs). Resolve the local Claude Code entry and plug in our spawn
+    // layer the same way runSession() does, so the model list works with
+    // `--omit=optional` too.
+    let entry = deps.entry ?? null;
+    if (!entry && typeof deps.query !== 'function') {
+      const env = { ...process.env, ...(deps.env && typeof deps.env === 'object' ? deps.env : {}) };
+      entry = resolveClaudeEntry({ env });
+    }
+    const spawned = [];
+    const spawnWithEntry = (spawnOptions = {}) => {
+      const child = spawnFn({ ...spawnOptions }, { entry });
+      if (child) spawned.push(child);
+      return child;
+    };
     let q = null;
     let ac = null;
     let timer = null;
@@ -205,15 +223,17 @@ export async function listModels({ deps = {}, timeoutMs = 15_000, force = false 
       async function* emptyPrompt() {
         /* supportedModels() only needs the initialize handshake, no prompt. */
       }
-      q = queryFn({
-        prompt: emptyPrompt(),
-        options: {
-          cwd: typeof deps.cwd === 'string' && deps.cwd ? deps.cwd : process.cwd(),
-          abortController: ac,
-          permissionMode: 'default',
-          ...(deps.options && typeof deps.options === 'object' ? deps.options : {}),
-        },
-      });
+      const options = {
+        cwd: typeof deps.cwd === 'string' && deps.cwd ? deps.cwd : process.cwd(),
+        abortController: ac,
+        permissionMode: 'default',
+      };
+      if (entry) {
+        options.pathToClaudeCodeExecutable = entry.kind === 'node-bin' ? entry.prefixArgs[0] : entry.command;
+        options.spawnClaudeCodeProcess = spawnWithEntry;
+      }
+      Object.assign(options, deps.options && typeof deps.options === 'object' ? deps.options : {});
+      q = queryFn({ prompt: emptyPrompt(), options });
       if (!q || typeof q.supportedModels !== 'function') {
         throw new Error('SDK query object does not expose supportedModels()');
       }
@@ -244,6 +264,15 @@ export async function listModels({ deps = {}, timeoutMs = 15_000, force = false 
         ac?.abort();
       } catch {
         /* best effort */
+      }
+      for (const child of spawned) {
+        if (child && typeof child.pid === 'number' && child.exitCode === null) {
+          try {
+            killTreeFn(child.pid);
+          } catch {
+            /* best effort */
+          }
+        }
       }
     }
   })();
