@@ -25,6 +25,7 @@ const PROJECT_ID = 'prj_20261231120000_rp1';
 const MANIFEST_PROJECT_ID = 'prj_20261231120000_rp2';
 const FALLBACK_PROJECT_ID = 'prj_20261231120000_rp3';
 const OUTSIDE_SENTINEL = 'OUTSIDE_SECRET_SENTINEL_9f3a';
+const IGNORED_SENTINEL = 'IGNORED_SECRET_SENTINEL_5c2e';
 
 const PATCH_TEXT = [
   'diff --git a/src/app.js b/src/app.js',
@@ -138,6 +139,29 @@ function buildFixture(t) {
   fs.writeFileSync(path.join(projectDir, '.git', 'config'), '[core]\n', 'utf8');
   fs.writeFileSync(path.join(projectDir, 'node_modules', 'pkg', 'index.js'), 'module.exports = 1;\n', 'utf8');
   fs.writeFileSync(path.join(projectDir, 'assets', 'arch.png'), Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a]));
+
+  // F4-02: .gitignore fixture (root + nested) with ignored sensitive files.
+  fs.writeFileSync(
+    path.join(projectDir, '.gitignore'),
+    ['# ignore rules for the right panel fixture', 'ignored-secret.env', '*.log', '!keep.log', 'secret/', '/rootonly', '**/tmp/**', ''].join('\n'),
+    'utf8',
+  );
+  fs.writeFileSync(path.join(projectDir, 'ignored-secret.env'), `${IGNORED_SENTINEL}=1\n`, 'utf8');
+  fs.writeFileSync(path.join(projectDir, 'app.log'), 'log line\n', 'utf8');
+  fs.writeFileSync(path.join(projectDir, 'keep.log'), 'keep line\n', 'utf8');
+  fs.mkdirSync(path.join(projectDir, 'secret'), { recursive: true });
+  fs.writeFileSync(path.join(projectDir, 'secret', 'token.txt'), 'secret token\n', 'utf8');
+  fs.writeFileSync(path.join(projectDir, 'secret', 'big.txt'), 'a'.repeat(MAX_PREVIEW_BYTES + 1), 'utf8');
+  fs.writeFileSync(path.join(projectDir, 'secret', 'blob.bin'), Buffer.from([0x61, 0x00, 0x62]));
+  fs.writeFileSync(path.join(projectDir, 'rootonly'), 'root only\n', 'utf8');
+  fs.mkdirSync(path.join(projectDir, 'sub', 'tmp'), { recursive: true });
+  fs.writeFileSync(path.join(projectDir, 'sub', 'rootonly'), 'not root\n', 'utf8');
+  fs.writeFileSync(path.join(projectDir, 'sub', 'tmp', 'cache.txt'), 'cache\n', 'utf8');
+  fs.writeFileSync(path.join(projectDir, 'docs', '.gitignore'), 'draft.md\n', 'utf8');
+  fs.writeFileSync(path.join(projectDir, 'docs', 'draft.md'), '# Draft\n', 'utf8');
+  fs.writeFileSync(path.join(projectDir, 'docs', 'keep.md'), '# Keep\n', 'utf8');
+  const insideIgnoredLink = path.join(projectDir, 'link-to-ignored.env');
+  const linkedIgnored = tryLinkFile(path.join(projectDir, 'ignored-secret.env'), insideIgnoredLink);
 
   const escapeLink = path.join(projectDir, 'escape-link');
   const linkedDir = tryLinkDir(outsideDir, escapeLink);
@@ -262,6 +286,7 @@ function buildFixture(t) {
     escapeLink: linkedDir ? escapeLink : null,
     outsideFileLink: linkedFile ? outsideFileLink : null,
     insideLink: linkedInside ? insideLink : null,
+    insideIgnoredLink: linkedIgnored ? insideIgnoredLink : null,
     dataDir,
   };
 }
@@ -688,6 +713,145 @@ test('right panel changes parser: deletions, renames, binary, multi-hunk, multi-
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test('right panel .gitignore: default listing hides ignored files, ignored=1 marks them, /file denies unless ignored=1', async (t) => {
+  const fx = buildFixture(t);
+  const { base } = await startServer(t, fx.dataDir);
+
+  // Default listing: ignored files and ignored directories are absent (root + nested .gitignore).
+  const def = await api(base, `/api/sessions/${SESSION_ID}/files`);
+  assert.equal(def.status, 200);
+  const defPaths = new Set(def.body.files.map((f) => f.path));
+  for (const hidden of [
+    'ignored-secret.env',
+    'app.log',
+    'secret/token.txt',
+    'secret/big.txt',
+    'rootonly',
+    'sub/tmp/cache.txt',
+    'docs/draft.md',
+    'link-to-ignored.env',
+  ]) {
+    assert.ok(!defPaths.has(hidden), `${hidden} must be hidden by default`);
+  }
+  for (const shown of ['.gitignore', 'keep.log', 'sub/rootonly', 'docs/keep.md', 'docs/.gitignore', 'README.md']) {
+    assert.ok(defPaths.has(shown), `${shown} must still be listed`);
+  }
+  assert.ok(!def.body.files.some((f) => f.ignored === true), 'default listing never marks ignored');
+  assert.ok(!defPaths.has('.git/config'), '.git stays skipped even with .gitignore support');
+  assert.ok(!defPaths.has('node_modules/pkg/index.js'), 'node_modules stays skipped');
+
+  // ignored=1 includes .gitignore-ignored entries, marked ignored:true; default ignored dirs still skipped.
+  const all = await api(base, `/api/sessions/${SESSION_ID}/files?ignored=1`);
+  assert.equal(all.status, 200);
+  const byPath = new Map(all.body.files.map((f) => [f.path, f]));
+  for (const marked of [
+    'ignored-secret.env',
+    'app.log',
+    'secret/token.txt',
+    'secret/big.txt',
+    'rootonly',
+    'sub/tmp/cache.txt',
+    'docs/draft.md',
+  ]) {
+    assert.equal(byPath.get(marked)?.ignored, true, `${marked} should be marked ignored`);
+  }
+  assert.notEqual(byPath.get('keep.log')?.ignored, true, 'negated keep.log is not ignored');
+  assert.notEqual(byPath.get('README.md')?.ignored, true);
+  assert.notEqual(byPath.get('docs/keep.md')?.ignored, true);
+  assert.equal(byPath.get('keep.log')?.changed, false);
+  assert.ok(!byPath.has('.git/config'), '.git is still excluded with ignored=1');
+  assert.ok(!byPath.has('node_modules/pkg/index.js'), 'node_modules is still excluded with ignored=1');
+
+  // Module-level: changed annotation still works; ignored+changed stays hidden by default and is flagged when included.
+  const changedMap = new Map([['ignored-secret.env', 'added']]);
+  const changedHidden = listProjectFiles({ projectDir: fx.projectDir, changed: changedMap });
+  assert.ok(!changedHidden.files.some((f) => f.path === 'ignored-secret.env'));
+  const changedShown = listProjectFiles({ projectDir: fx.projectDir, changed: changedMap, includeIgnored: true });
+  const ignoredChanged = changedShown.files.find((f) => f.path === 'ignored-secret.env');
+  assert.equal(ignoredChanged.changed, true);
+  assert.equal(ignoredChanged.change, 'added');
+  assert.equal(ignoredChanged.ignored, true);
+
+  // /file refuses ignored paths by default with 403 IGNORED_FILE and never returns content.
+  for (const p of [
+    'ignored-secret.env',
+    'app.log',
+    'secret/token.txt',
+    'rootonly',
+    'sub/tmp/cache.txt',
+    'docs/draft.md',
+    'secret/big.txt',
+    'secret/blob.bin',
+  ]) {
+    const res = await api(base, `/api/sessions/${SESSION_ID}/file?path=${encodeURIComponent(p)}`);
+    assert.equal(res.status, 403, `${p} should be 403 by default`);
+    assert.equal(res.body.code, 'IGNORED_FILE', `${p} error code`);
+    assert.equal(res.body.path, p);
+    assert.equal(res.body.content, undefined);
+    assert.ok(!res.text.includes(IGNORED_SENTINEL), `${p} must not leak content`);
+  }
+
+  // ignored=1 allows reading ignored text files; existing size/binary/realpath checks still apply.
+  const secret = await api(base, `/api/sessions/${SESSION_ID}/file?path=ignored-secret.env&ignored=1`);
+  assert.equal(secret.status, 200);
+  assert.ok(secret.body.content.includes(IGNORED_SENTINEL));
+  const token = await api(base, `/api/sessions/${SESSION_ID}/file?path=secret/token.txt&ignored=1`);
+  assert.equal(token.status, 200);
+  assert.equal(token.body.content, 'secret token\n');
+  const big = await api(base, `/api/sessions/${SESSION_ID}/file?path=secret/big.txt&ignored=1`);
+  assert.equal(big.status, 413);
+  assert.equal(big.body.code, 'FILE_TOO_LARGE');
+  assert.equal(big.body.size, MAX_PREVIEW_BYTES + 1);
+  assert.equal(big.body.content, undefined);
+  const blob = await api(base, `/api/sessions/${SESSION_ID}/file?path=secret/blob.bin&ignored=1`);
+  assert.equal(blob.status, 415);
+  assert.equal(blob.body.code, 'BINARY_FILE');
+  assert.equal(blob.body.content, undefined);
+  // ignored=0 is the default (deny ignored, allow normal files); ignored=1 does not change normal reads.
+  const off = await api(base, `/api/sessions/${SESSION_ID}/file?path=ignored-secret.env&ignored=0`);
+  assert.equal(off.status, 403);
+  assert.equal(off.body.code, 'IGNORED_FILE');
+  const normal = await api(base, `/api/sessions/${SESSION_ID}/file?path=README.md&ignored=1`);
+  assert.equal(normal.status, 200);
+  assert.ok(normal.body.content.includes('# Demo'));
+
+  // Path traversal / outside escapes remain rejected with ignored=1.
+  for (const query of [
+    `path=${encodeURIComponent('../outside/secret.txt')}&ignored=1`,
+    'path=%2e%2e%2foutside%2fsecret.txt&ignored=1',
+    'path=%252e%252e%252foutside%252fsecret.txt&ignored=1',
+    `path=${encodeURIComponent('secret/../../outside/secret.txt')}&ignored=1`,
+  ]) {
+    const res = await api(base, `/api/sessions/${SESSION_ID}/file?${query}`);
+    assert.ok([400, 403].includes(res.status), `${query}: got ${res.status}`);
+    assert.ok(!res.text.includes(OUTSIDE_SENTINEL), `${query}: must not leak outside content`);
+  }
+
+  // An in-project symlink pointing at an ignored file is refused too (real target is checked).
+  if (fx.insideIgnoredLink) {
+    const viaLink = await api(base, `/api/sessions/${SESSION_ID}/file?path=link-to-ignored.env`);
+    assert.equal(viaLink.status, 403);
+    assert.equal(viaLink.body.code, 'IGNORED_FILE');
+    assert.ok(!viaLink.text.includes(IGNORED_SENTINEL));
+    const viaLinkAllowed = await api(base, `/api/sessions/${SESSION_ID}/file?path=link-to-ignored.env&ignored=1`);
+    assert.equal(viaLinkAllowed.status, 200);
+    assert.ok(viaLinkAllowed.body.content.includes(IGNORED_SENTINEL));
+  }
+
+  // `ignored` query validation on both routes (only absent, 0 or 1).
+  for (const bad of ['ignored=yes', 'ignored=2', 'ignored=true', 'ignored=']) {
+    const filesRes = await api(base, `/api/sessions/${SESSION_ID}/files?${bad}`);
+    assert.equal(filesRes.status, 400, `/files?${bad}`);
+    assert.equal(filesRes.body.code, 'INVALID_IGNORED');
+    const fileRes = await api(base, `/api/sessions/${SESSION_ID}/file?path=README.md&${bad}`);
+    assert.equal(fileRes.status, 400, `/file?${bad}`);
+    assert.equal(fileRes.body.code, 'INVALID_IGNORED');
+  }
+  const zero = await api(base, `/api/sessions/${SESSION_ID}/files?ignored=0`);
+  assert.equal(zero.status, 200);
+  assert.ok(!zero.body.files.some((f) => f.path === 'ignored-secret.env'));
 });
 
 test('right panel file module: readProjectFile errors and listProjectFiles project root check', (t) => {

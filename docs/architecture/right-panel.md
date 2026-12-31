@@ -29,6 +29,12 @@ remounts `#session-turns` and never reconnects SSE.
   tight 960–1279 px range the inline width is additionally capped so the center
   keeps about 360 px (the 360 px panel minimum wins when both cannot fit), while
   the preferred width stays remembered and is re-applied when space allows.
+  **Live resize (P3 / F4-03)**: the `resize` listener re-runs `rpApplyLayout()`
+  immediately, so the inline panel is re-clamped to the current viewport (360
+  minimum, 480 maximum, and the center-min cap) and the drawer mode/scrim switch
+  together when the window crosses 960 px — without a reload. The remembered
+  width is only the user preference; the applied width is always
+  `effectiveInlineWidth(preferred, maxInline)`.
 - **Narrow viewports (< 960 px, i.e. `max-width: 959px`)**: the panel becomes an
   **overlay drawer** (`position: fixed; right: 0; width: min(420px, 92vw)`) with
   a scrim (`rgba(0, 0, 0, 0.55)`) over the center. It does not squeeze the
@@ -72,6 +78,15 @@ remounts `#session-turns` and never reconnects SSE.
   a client-side `Filter files` box, an `Open file by path…` input (project-
   relative, Enter or `Open`; the same path validation as the API), and a
   refresh button.
+- **Show ignored (.gitignore) switch (F4-02)**: a checkbox `Show ignored
+  (.gitignore)` (`#rp-show-ignored`, default **off**, remembered per session)
+  sits under the filter box. Off (default): `.gitignore`-ignored files and
+  ignored directories are hidden (ignored directories are not traversed). On:
+  the list is fetched with `?ignored=1`, ignored entries appear with an
+  `IGNORED` badge (`rp-file-ignored`, muted italic row style) and clicking
+  them opens Preview with `ignored=1`; toggling also clears the cached file
+  views so Preview re-evaluates the ignore decision. `.git` / `node_modules`
+  and the rest of the default skip list stay hidden even with the switch on.
 - Each row is a mono relative path with a size and, for files reported by the
   session's archived `workspace.changed` data, a change letter badge
   (`A` added / `M` modified / `D` deleted / `R` renamed). Clicking a row opens
@@ -84,6 +99,21 @@ remounts `#session-turns` and never reconnects SSE.
   `build`, `target`, `coverage`, `.venv`, `venv`, `.hg`, `.svn`, skips
   symlinks entirely (never followed), caps at 2000 files and depth 12, and is
   sorted deterministically.
+- **`.gitignore` support (F4-02)**: the project root `.gitignore` and nested
+  `.gitignore` files (outermost first, deeper files override their parent) are
+  parsed by the zero-dependency `src/gitignore.js` (shared with `/file`):
+  blank lines/`#` comments, `!` negation, trailing `/` directory-only (matches
+  the directory and everything below it), leading `/` or any inner `/`
+  anchored to the `.gitignore`'s directory, otherwise basename matching at any
+  depth, `*` (within a segment), `?` (one non-`/` char), `**/` (zero or more
+  dirs) and trailing `/**` (everything inside). A file cannot be re-included
+  when a parent directory is ignored (git semantics, e.g. `secret/` +
+  `!secret/keep.txt` stays ignored). Ignored files still get their `changed`
+  annotation when listed with `ignored=1`. Documented limits: no `[abc]`
+  character classes, no `\` escapes/`\#`/`\!`, no `.git/info/exclude` or
+  global `core.excludesFile`, and no tracked-file exceptions (a tracked file
+  matching a rule is still treated as ignored). Symlinked `.gitignore` files
+  are not read.
 
 ## 3. Diff tab
 
@@ -141,10 +171,28 @@ remounts `#session-turns` and never reconnects SSE.
 - **Images / SVG / binary are never rendered (D15)**: image extensions
   (`png, jpg, jpeg, gif, webp, bmp, ico, svg, tif, tiff, avif, heic, pdf`) are
   classified client-side and skip the request; other files rejected by the
-  API with `BINARY_FILE` also show the placeholder
-  `Binary/image preview is not available in this version.` plus the path.
-  Markdown image references become the muted text `Image not shown in preview:
-  <path>` (external images are never loaded).
+  API with `BINARY_FILE` (415 — NUL bytes, binary magic or invalid UTF-8,
+  regardless of extension) show the placeholder
+  `Binary/image preview is not available in this version.` plus the size and
+  path. Markdown image references become the muted text `Image not shown in
+  preview: <path>` (external images are never loaded).
+- **Cache / no request loop (F4-01)**: file views are cached per
+  `(session, ignore mode, path)` with statuses `loading | ready | placeholder |
+  error`. Every settled status — including `placeholder` and `error` — is a
+  terminal cache entry; rendering or the loader's `.finally()` re-render never
+  issues a new `/file` request. An in-flight `loading` entry is never
+  duplicated, so a 415/403/404/413 file is fetched exactly once and the
+  placeholder/error state stays stable. Only an explicit **Reload file**
+  (icon) or **Retry** action passes `force: true` and re-fetches once; a
+  Show-ignored toggle changes the cache key/mode. The pure guard is
+  `shouldFetchFileView(existing, { force })` in `right-panel-model.js`.
+- **Ignored files (F4-02)**: opening a `.gitignore`-ignored path while the
+  Show ignored switch is off gets `403 IGNORED_FILE`; Preview shows the error
+  block titled `Ignored file` with the copy `This file is ignored by
+  .gitignore. Turn on "Show ignored (.gitignore)" in Files to preview it.`
+  and a `Show ignored and reload` action (which turns the switch on, clears
+  the ignore-mode caches and reloads once). With the switch on, the request
+  carries `ignored=1` and the file is shown normally.
 - **Markdown links**: external links open as usual (`target="_blank"
   rel="noopener"`); relative links resolve against the current file's directory
   (`resolveRelativeHref`) and open inside Preview when they stay inside the
@@ -152,9 +200,10 @@ remounts `#session-turns` and never reconnects SSE.
   is shown.
 - **Error copy**: 1 MiB cap → `This file is too large to preview (max 1 MB).`;
   missing → `This file isn’t available. It may have been moved or deleted.`;
-  outside project → `This path points outside the project directory.`; invalid
-  path → the server message / `This path is not valid.`; binary → placeholder
-  above; network error → Retry.
+  outside project → `This path points outside the project directory.`;
+  ignored by `.gitignore` → the `IGNORED_FILE` copy above (`Ignored file`);
+  invalid path → the server message / `This path is not valid.`; binary →
+  placeholder above; network error → Retry.
 
 ## 5. Transcript tab
 
@@ -183,16 +232,24 @@ No CORS headers are added (`Access-Control-Allow-Origin` is absent). Sessions
 are looked up from `sessions.json`; the project directory is taken from
 `projects.json` for that session's `projectId`, never from the query.
 
-### 6.1 `GET /api/sessions/:id/file?path=<rel>`
+### 6.1 `GET /api/sessions/:id/file?path=<rel>[&ignored=1]`
 
-Read one UTF-8 text file inside the project directory.
+Read one UTF-8 text file inside the project directory. The optional `ignored`
+flag must be absent, `0` (default) or `1`; any other value is
+`400 INVALID_IGNORED` (`The "ignored" parameter must be 0 or 1.`). By default
+a path ignored by `.gitignore` (the requested path or its realpath target) is
+refused with `403 IGNORED_FILE`; `ignored=1` explicitly allows reading it.
+The path/realpath checks run first, and the 1 MiB / binary / UTF-8 checks still
+apply to ignored paths allowed via `ignored=1`.
 
 | Status | `code` | When |
 | --- | --- | --- |
 | 200 | — | `{ path, size, content, truncated: false, lineCount, encoding: "utf-8", binary: false, crlf }` |
 | 400 | `INVALID_PATH` | missing/blank path, NUL/control characters, absolute (`/x`, `C:\x`, `C:/x`), drive-relative (`C:x`), UNC (`\\server\share`, `//server/share`), `..`/`.`/empty segments, `:` anywhere, encoded separators/dots (`%2e`, `%2f`, `%5c` — including double-encoded), path too long |
-| 400 | `IS_DIRECTORY` | the path resolves to a directory |
+| 400 | `INVALID_IGNORED` | the `ignored` query parameter is present and not `0` or `1` |
+| 400 | `IS_DIRECTORY` | the path resolves to a directory (not ignored) |
 | 403 | `OUTSIDE_PROJECT` | lexical escape or symlink/junction pointing outside the project root (after `realpath`) |
+| 403 | `IGNORED_FILE` | the path (or the realpath target) is ignored by `.gitignore` and `ignored=1` was not given; body adds `{ path }`; never includes content |
 | 404 | `PATH_NOT_FOUND` | file does not exist / is not a regular file |
 | 404 | `SESSION_NOT_FOUND` | session id does not exist |
 | 404 | `PROJECT_NOT_FOUND` / `PROJECT_DIR_MISSING` | the session's project record/directory is missing |
@@ -206,7 +263,7 @@ LF for display (`crlf: true` reports that normalization happened).
 413 rather than partially returned. A file of exactly 1,048,576 bytes is
 allowed.
 
-### 6.2 `GET /api/sessions/:id/files`
+### 6.2 `GET /api/sessions/:id/files[?ignored=1]`
 
 Bounded flat listing of the project directory:
 
@@ -223,11 +280,18 @@ Bounded flat listing of the project directory:
 }
 ```
 
-Ignores the default skip list above, never follows symlinks, sorts by name,
-caps at 2,000 files (2000 entries; `truncated: true` when more exist) and depth
-12. `changed`/`change` come from the session's aggregated archived changes.
+By default the listing hides `.gitignore`-ignored files and does not descend
+into ignored directories. With `?ignored=1` ignored entries are included and
+carry `"ignored": true` (non-ignored entries omit the field); `.git`,
+`node_modules` and the rest of the default skip list stay excluded. The
+`ignored` parameter is validated like `/file`: only absent, `0` or `1`;
+anything else → `400 INVALID_IGNORED`. Ignores the default skip list above,
+never follows symlinks, sorts by name, caps at 2,000 files (2000 entries;
+`truncated: true` when more exist) and depth 12. `changed`/`change` come from
+the session's aggregated archived changes and still work for ignored entries
+included via `ignored=1` (an ignored-but-changed file stays hidden by default).
 Errors: 404 `SESSION_NOT_FOUND` / `PROJECT_NOT_FOUND` / `PROJECT_DIR_MISSING`,
-405.
+400 `INVALID_IGNORED`, 405.
 
 ### 6.3 `GET /api/sessions/:id/changes?scope=session|turn&runId=<id>`
 
@@ -313,11 +377,19 @@ never reads project files. `scope` defaults to `session`; `scope=turn` requires
 4. **Size / encoding / binary**: max 1 MiB; UTF-8 only (fatal decode); NUL and
    binary magic rejected; no execute, no writes, no directory recursion beyond
    the bounded listing.
-5. **Diff data**: only server-owned archived run artifacts are read; paths
+5. **`.gitignore` (F4-02)**: `/file` and `/files` share the same matcher
+   (`src/gitignore.js`): ignored paths are denied (`403 IGNORED_FILE`) and
+   hidden from the listing by default; only an explicit `ignored=1` opt-in
+   (the UI's Show ignored switch) exposes them. Ignored files are never read
+   before the deny decision, and the deny decision checks both the requested
+   path and its realpath target so an in-project symlink cannot reach an
+   ignored file. The lexical/realpath confinement, 1 MiB cap, binary/UTF-8
+   checks run in the same order and remain in force for `ignored=1` reads.
+6. **Diff data**: only server-owned archived run artifacts are read; paths
    inside patches are display data only.
-6. **No leak**: errors never include file content or paths outside the project;
+7. **No leak**: errors never include file content or paths outside the project;
    outside-changed paths are listed as recorded facts, not read.
-7. **Local trust model unchanged**: `127.0.0.1`, no auth, no CORS headers, GET
+8. **Local trust model unchanged**: `127.0.0.1`, no auth, no CORS headers, GET
    only. The viewer shows files as requested and does not redact them
    (transcript redaction is separate).
 
@@ -331,8 +403,7 @@ still on disk; the API cap is 1 MiB).
 
 ## 8. Out of scope (v0 / D15)
 
-No file editing or saving, no terminal, no inline review comments, no syntax highlighting, no image/SVG/PDF rendering, no live git calls, no tree
-`.gitignore` dimming, no drag-reorder of tabs, no full-text search in diffs. The
+No file editing or saving, no terminal, no inline review comments, no syntax highlighting, no image/SVG/PDF rendering, no live git calls, no tree view or gitignore-dimming outside the Show ignored toggle (only the flat Files listing hides ignored entries), no drag-reorder of tabs, no full-text search in diffs. The
 left rail / board / subagent view (slices 3 and 5) are not part of this slice;
 the data model, event vocabulary and persistence are unchanged (panel memory is
 browser `localStorage` only).
@@ -344,19 +415,32 @@ browser `localStorage` only).
   matrix (`../`, `..\`, encoded `%2e%2e`, double-encoded, absolute POSIX/Windows,
   UNC, drive-relative, NUL, colon, dot segments), symlink/junction escape → 403,
   in-project symlink allowed, files listing bounds/ignored dirs/changed
-  annotations, changes session/turn scope, unified diff parsing (multi-hunk,
+  annotations, `.gitignore` default hide + `ignored=1` marking + `403
+  IGNORED_FILE` / allowed-with-flag / traversal-still-rejected / 1 MiB+binary
+  checks on ignored paths / symlink-to-ignored / `INVALID_IGNORED` matrix
+  (F4-02), changes session/turn scope, unified diff parsing (multi-hunk,
   rename, delete, binary, manifest, fallback, multi-turn aggregation).
+- `test/gitignore.test.js`: parser/matcher unit tests (comments, `!` negation,
+  directory-only, leading/inner anchoring, `*`/`?`/`**`, parent-excluded
+  non-re-inclusion, nested `.gitignore` scoping and override).
 - `test/right-panel-model.test.js`: width clamp 360–480, default closed,
-  viewport mode boundary at 960/959, state normalization, per-session storage
+  viewport mode boundary at 960/959, live-resize `effectiveInlineWidth`, F4-01
+  `shouldFetchFileView` cache state machine (placeholder/error never auto-refetch,
+  explicit force retries once, loading in-flight guard), `showIgnored` default/
+  normalization/persistence (F4-02), state normalization, per-session storage
   (open/width/tab/file/diff scope), tab operations, diff row and line row
   builders, path matrix, Markdown frontmatter/image placeholder/escaping/link
   routing, copy strings.
 - `test/right-panel-ui.test.js` + `test/ui-static.test.js`: markup, ARIA,
-  copy, CSS tokens/drawer, JS wiring, timeline file links, transcript tab
-  reuse, API/server routes, docs pointers.
+  copy (incl. Show ignored toggle, ignored badge, IGNORED_FILE copy), CSS
+  tokens/drawer/ignored row styles, JS wiring (cache guard, `ignored=1`,
+  resize → `rpApplyLayout`), timeline file links, transcript tab reuse,
+  API/server routes, docs pointers.
 - `experiments/shell/right-panel/`: reproducible demo server (synthetic
   session + temp project, no real Claude/Codex calls), screenshots at 1280×800
   and 960×640 (plus 1440×900 and 640×427 spot checks) for default-closed,
-  Files, Diff (line-level highlight), Preview (Markdown rendered + Source),
-  Transcript, narrow drawer, binary/too-large placeholders, and layout metrics
+  Files (default vs Show ignored), Diff (line-level highlight), Preview
+  (Markdown rendered + Source), Transcript, narrow drawer, binary/too-large
+  placeholders, stable non-image binary placeholder with `/file` request count
+  (F4-01), ignored-file deny/allow (F4-02), and live resize clamp/metrics
   (panel width 360–480, no horizontal overflow, composer not obscured).

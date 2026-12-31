@@ -8,13 +8,17 @@
  * - A UTF-8 BOM is stripped; CRLF / CR line endings are normalized to LF for
  *   display; `crlf` reports whether normalization happened.
  * - File listing is bounded (MAX_LIST_FILES = 2000, max depth 12), skips
- *   ignored directories (.git, node_modules, ...) and never follows symlinks.
+ *   ignored directories (.git, node_modules, ...), honours `.gitignore`
+ *   (root + nested, see src/gitignore.js) and never follows symlinks.
+ * - `/file` refuses `.gitignore`-ignored paths with 403 IGNORED_FILE unless
+ *   `allowIgnored` is explicitly set (the API's `ignored=1` switch).
  * - Every path goes through src/paths.js (realpath confinement).
  */
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { resolveProjectPath, resolveProjectRoot, PathSecurityError } from './paths.js';
+import { createGitignoreMatcher, evaluateRules } from './gitignore.js';
 
 export const MAX_PREVIEW_BYTES = 1024 * 1024; // 1 MiB
 export const MAX_LIST_FILES = 2000;
@@ -80,20 +84,33 @@ function mapPathError(err) {
   return err;
 }
 
+export const IGNORED_FILE_MESSAGE =
+  'This file is ignored by .gitignore. Turn on "Show ignored (.gitignore)" in Files to preview it.';
+
 /**
  * Read one UTF-8 text file inside the project directory (read-only).
  *
  * @returns {{ path: string, size: number, content: string, truncated: false, lineCount: number, encoding: 'utf-8', crlf: boolean }}
  * @throws {FileAccessError}
  */
-export function readProjectFile({ projectDir, relPath, maxBytes = MAX_PREVIEW_BYTES } = {}) {
+export function readProjectFile({ projectDir, relPath, maxBytes = MAX_PREVIEW_BYTES, allowIgnored = false } = {}) {
   let resolved;
   try {
     resolved = resolveProjectPath(projectDir, relPath);
   } catch (err) {
     throw mapPathError(err);
   }
-  const { targetReal, relPath: cleanPath, stat } = resolved;
+  const { rootReal, targetReal, relPath: cleanPath, stat } = resolved;
+  if (!allowIgnored) {
+    const matcher = createGitignoreMatcher(rootReal);
+    const realRel = path.relative(rootReal, targetReal).split(path.sep).join('/');
+    // Check both the requested path and the realpath target so an in-project
+    // symlink cannot be used to reach an ignored file.
+    const ignored = matcher.isIgnored(cleanPath) || (realRel && realRel !== cleanPath && matcher.isIgnored(realRel));
+    if (ignored) {
+      throw new FileAccessError(403, 'IGNORED_FILE', IGNORED_FILE_MESSAGE, { path: cleanPath });
+    }
+  }
   if (stat.isDirectory()) {
     throw new FileAccessError(400, 'IS_DIRECTORY', 'This path is a directory, not a file.', { path: cleanPath });
   }
@@ -149,7 +166,8 @@ export function readProjectFile({ projectDir, relPath, maxBytes = MAX_PREVIEW_BY
  * @param {number} [options.maxDepth]
  * @param {string[]} [options.ignoredDirs]
  * @param {Map<string,string>|Record<string,string>|Array<{path:string,change?:string}>} [options.changed]
- * @returns {{ files: Array<{path:string,type:'file',size:number,changed:boolean,change:string|null}>, truncated: boolean, count: number, limit: number, maxDepth: number }}
+ * @param {boolean} [options.includeIgnored] include `.gitignore`-ignored entries (marked `ignored: true`)
+ * @returns {{ files: Array<{path:string,type:'file',size:number,changed:boolean,change:string|null,ignored?:boolean}>, truncated: boolean, count: number, limit: number, maxDepth: number }}
  */
 export function listProjectFiles({
   projectDir,
@@ -157,6 +175,7 @@ export function listProjectFiles({
   maxDepth = MAX_LIST_DEPTH,
   ignoredDirs = DEFAULT_IGNORED_DIRS,
   changed = null,
+  includeIgnored = false,
 } = {}) {
   let rootReal;
   try {
@@ -180,8 +199,9 @@ export function listProjectFiles({
 
   const files = [];
   let truncated = false;
+  const gitignore = createGitignoreMatcher(rootReal);
 
-  const walk = (dirAbs, relDir, depth) => {
+  const walk = (dirAbs, relDir, depth, rules, inheritedIgnored) => {
     if (truncated) return;
     let entries;
     try {
@@ -197,10 +217,16 @@ export function listProjectFiles({
       const full = path.join(dirAbs, entry.name);
       if (entry.isDirectory()) {
         if (ignored.has(entry.name)) continue;
-        if (depth < depthCap) walk(full, rel, depth + 1);
+        const dirIgnored = inheritedIgnored || evaluateRules(rules, rel, true);
+        if (dirIgnored && !includeIgnored) continue; // do not descend into ignored directories by default
+        if (depth < depthCap) {
+          walk(full, rel, depth + 1, [...rules, ...gitignore.ownRulesAt(rel)], dirIgnored);
+        }
         continue;
       }
       if (!entry.isFile()) continue;
+      const fileIgnored = inheritedIgnored || evaluateRules(rules, rel, false);
+      if (fileIgnored && !includeIgnored) continue;
       if (files.length >= cap) {
         truncated = true;
         return;
@@ -212,15 +238,17 @@ export function listProjectFiles({
         size = null;
       }
       const change = changedMap.has(rel) ? changedMap.get(rel) : null;
-      files.push({
+      const item = {
         path: rel,
         type: 'file',
         size,
         changed: changedMap.has(rel),
         change,
-      });
+      };
+      if (fileIgnored) item.ignored = true;
+      files.push(item);
     }
   };
-  walk(rootReal, '', 0);
+  walk(rootReal, '', 0, [...gitignore.ownRulesAt('')], false);
   return { files, truncated, count: files.length, limit: cap, maxDepth: depthCap };
 }

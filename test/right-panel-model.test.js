@@ -9,7 +9,10 @@ import {
   TAB_KINDS,
   TAB_LABELS,
   PREVIEW_COPY,
+  FILE_VIEW_STATUSES,
   clampPanelWidth,
+  effectiveInlineWidth,
+  shouldFetchFileView,
   defaultPanelState,
   normalizePanelState,
   loadPanelState,
@@ -75,6 +78,65 @@ test('right panel model: width clamp, defaults (closed by default D12), viewport
   assert.equal(modeForViewport(640), 'drawer');
   assert.equal(modeForViewport(427), 'drawer');
   assert.equal(modeForViewport(NaN), 'inline');
+});
+
+test('right panel model: F4-01 preview cache guard, F4-02 showIgnored state, P3 inline width clamp', () => {
+  // F4-01: every settled file-view status is cached; only force refetches a settled entry.
+  assert.deepEqual(FILE_VIEW_STATUSES, ['loading', 'ready', 'placeholder', 'error']);
+  assert.equal(shouldFetchFileView(null), true, 'no cache entry -> fetch');
+  assert.equal(shouldFetchFileView(undefined), true);
+  assert.equal(shouldFetchFileView({ status: 'bogus' }), true, 'unknown status is not trusted');
+  for (const status of ['ready', 'placeholder', 'error']) {
+    assert.equal(shouldFetchFileView({ status }), false, `${status} must not auto-refetch`);
+    assert.equal(shouldFetchFileView({ status }, { force: true }), true, `force allows one explicit retry from ${status}`);
+  }
+  assert.equal(shouldFetchFileView({ status: 'loading' }), false, 'in-flight guard');
+  assert.equal(shouldFetchFileView({ status: 'loading' }, { force: true }), false, 'in-flight guard wins even with force');
+  // Simulated F4-01 loop: 415 sets placeholder, the next render's guard stops the request.
+  let entry = null;
+  let requests = 0;
+  for (let render = 0; render < 100; render += 1) {
+    if (shouldFetchFileView(entry)) {
+      requests += 1;
+      entry = { status: 'placeholder' };
+    }
+  }
+  assert.equal(requests, 1);
+  // Explicit retry from placeholder fetches again once.
+  if (shouldFetchFileView(entry, { force: true })) requests += 1;
+  assert.equal(requests, 2);
+
+  // F4-02: Show ignored (.gitignore) defaults off, normalizes strictly and persists per session.
+  const def = defaultPanelState();
+  assert.equal(def.showIgnored, false);
+  assert.equal(normalizePanelState(null).showIgnored, false);
+  assert.equal(normalizePanelState({ showIgnored: 'yes' }).showIgnored, false);
+  assert.equal(normalizePanelState({ showIgnored: true }).showIgnored, true);
+  const storage = memoryStorage();
+  const on = defaultPanelState();
+  on.open = true;
+  on.showIgnored = true;
+  on.selectedFile = 'ignored-secret.env';
+  savePanelState(storage, 'ses_ignored', on);
+  const loaded = loadPanelState(storage, 'ses_ignored');
+  assert.equal(loaded.showIgnored, true);
+  assert.equal(loaded.selectedFile, 'ignored-secret.env');
+  assert.equal(loadPanelState(storage, 'ses_other').showIgnored, false);
+  // Legacy stored state without the field falls back to off.
+  const legacy = memoryStorage(JSON.stringify({ ses_old: { v: 1, open: true, width: 400 } }));
+  assert.equal(loadPanelState(legacy, 'ses_old').showIgnored, false);
+  assert.ok(PREVIEW_COPY.ignored.includes('ignored by .gitignore'));
+  assert.ok(PREVIEW_COPY.ignored.includes('Show ignored (.gitignore)'));
+
+  // P3: live resize clamp — preferred width capped to available inline width within 360–480.
+  assert.equal(effectiveInlineWidth(462, 480), 462, 'wide viewport keeps remembered width');
+  assert.equal(effectiveInlineWidth(462, 360), 360, '960px viewport clamps to the 360 minimum');
+  assert.equal(effectiveInlineWidth(400, 420), 400);
+  assert.equal(effectiveInlineWidth(1000, 600), 480, 'never above 480');
+  assert.equal(effectiveInlineWidth(100, 600), 360, 'never below 360');
+  assert.equal(effectiveInlineWidth(420, 300), 360, 'min wins over center-min rule');
+  assert.equal(effectiveInlineWidth(NaN, 480), 400);
+  assert.equal(effectiveInlineWidth(440, NaN), 400, 'invalid cap falls back to the default width');
 });
 
 test('right panel model: state normalization rejects bad values', () => {
