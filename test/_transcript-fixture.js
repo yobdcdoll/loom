@@ -409,6 +409,132 @@ function writeRun(dataDir, runId, { events, meta, actions = [], patch = null, ar
   }
 }
 
+export const HUGE_FIXTURE = Object.freeze({
+  sessionId: 'ses_20261231120000_huge1',
+  runId: 'run_20261231120000_huge1',
+  projectId: 'prj_20261231000000_fixture1',
+  projectName: 'Demo Project',
+});
+
+/**
+ * Synthetic huge session for budget-first / performance tests: one turn with
+ * `eventCount` command events whose output is a long pure-letter run (the shape
+ * that used to trigger quadratic redaction), optionally followed by a bearer
+ * secret line. No Claude/Codex calls.
+ */
+export function writeHugeTranscriptFixture(dataDir, { eventCount = 700, outputChars = 40 * 1024, withSecret = true } = {}) {
+  const root = path.resolve(dataDir);
+  fs.mkdirSync(root, { recursive: true });
+  const { sessionId, runId, projectId, projectName } = HUGE_FIXTURE;
+  const projects = {
+    version: 1,
+    projects: [
+      {
+        id: projectId,
+        name: projectName,
+        dir: '/tmp/loom-huge-project',
+        defaultAgent: 'claude-code',
+        createdAt: at(0),
+        updatedAt: at(0),
+      },
+    ],
+  };
+  fs.writeFileSync(path.join(root, 'projects.json'), `${JSON.stringify(projects, null, 2)}\n`, 'utf8');
+  const sessions = {
+    version: 1,
+    sessions: [
+      {
+        id: sessionId,
+        projectId,
+        title: 'Huge pure-letter session',
+        agent: 'claude-code',
+        permission: 'default',
+        model: null,
+        claudeSessionId: '22222222-2222-4222-8222-222222222222',
+        createdAt: at(0),
+        updatedAt: at(eventCount + 10),
+        turnCount: 1,
+        lastStatus: 'succeeded',
+        runs: [runId],
+      },
+    ],
+  };
+  fs.writeFileSync(path.join(root, 'sessions.json'), `${JSON.stringify(sessions, null, 2)}\n`, 'utf8');
+
+  const output = (withSecret ? `Bearer ${'a'.repeat(24)}\n` : '') + 'Q'.repeat(outputChars);
+  const events = [
+    envelope(
+      runId,
+      1,
+      'run.queued',
+      {
+        task: { goal: 'huge pure-letter output', agent: { id: 'claude-code' }, permission: 'default' },
+        workspace: { dir: '/tmp/loom-huge-project', baselineHead: 'head0' },
+        origin: 'web',
+        projectId,
+        sessionId,
+        turnIndex: 1,
+      },
+      0,
+    ),
+    envelope(runId, 2, 'run.started', {}, 1),
+    envelope(runId, 3, 'agent.launched', { agent: { id: 'claude-code', version: '2.1.0' }, permission: 'default' }, 1),
+    envelope(
+      runId,
+      4,
+      'agent.session',
+      { sessionId: '22222222-2222-4222-8222-222222222222', model: 'claude-sonnet-4-5' },
+      2,
+    ),
+  ];
+  for (let i = 0; i < eventCount; i += 1) {
+    events.push(
+      envelope(
+        runId,
+        5 + i,
+        'agent.activity',
+        {
+          kind: 'command',
+          summary: `cmd ${i}`,
+          detail: { command: `cmd ${i}`, exitCode: 0, ok: true, output, toolUseId: `toolu_${i}` },
+          parentToolUseId: null,
+          toolUseId: `toolu_${i}`,
+        },
+        3 + i,
+      ),
+    );
+  }
+  events.push(envelope(runId, 5 + eventCount, 'run.finished', { finalText: 'done', exitCode: 0 }, 4 + eventCount));
+  const runDir = path.join(root, 'runs', runId);
+  writeJsonl(path.join(runDir, 'events.jsonl'), events);
+  fs.writeFileSync(
+    path.join(runDir, 'meta.json'),
+    `${JSON.stringify(
+      {
+        runId,
+        goal: 'huge pure-letter output',
+        projectId,
+        sessionId,
+        turnIndex: 1,
+        sessionModel: 'sonnet',
+        agent: {
+          id: 'claude-code',
+          version: '2.1.0',
+          permission: 'default',
+          sessionId: '22222222-2222-4222-8222-222222222222',
+          model: 'claude-sonnet-4-5',
+          requestedModel: 'sonnet',
+        },
+        status: 'succeeded',
+      },
+      null,
+      2,
+    )}\n`,
+    'utf8',
+  );
+  return { dataDir: root, sessionId, runId, projectId, projectName };
+}
+
 /**
  * Write a rich two-turn session (succeeded then failed, with subagent,
  * appended user message, workspace changes, unknown event, planted secrets,

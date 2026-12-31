@@ -6440,6 +6440,24 @@ function setTranscriptStatus(text) {
   els.transcriptStatus.hidden = !text;
 }
 
+/**
+ * Model shown in the export dialog summary line. Mirrors the transcript header
+ * precedence: explicit session model, else the agent-reported model
+ * (`reportedModel` from run meta / agent.session), else the latest turn's model,
+ * else the generic 'default'.
+ */
+function transcriptSessionModel(session) {
+  if (!session || typeof session !== 'object') return 'default';
+  if (typeof session.model === 'string' && session.model.trim() !== '') return session.model;
+  if (typeof session.reportedModel === 'string' && session.reportedModel.trim() !== '') return session.reportedModel;
+  const turns = Array.isArray(session.turns) ? session.turns : [];
+  for (let i = turns.length - 1; i >= 0; i -= 1) {
+    const model = turns[i] && turns[i].model;
+    if (typeof model === 'string' && model.trim() !== '') return model;
+  }
+  return 'default';
+}
+
 function openTranscriptDialog(trigger = null) {
   const session = state.currentSession;
   if (!els.transcriptDialog || !session) return;
@@ -6456,7 +6474,7 @@ function openTranscriptDialog(trigger = null) {
   if (els.transcriptSessionSummary) {
     const title = session.title || 'Untitled session';
     const agentTxt = agentName(session.agent);
-    const modelTxt = session.model || 'default';
+    const modelTxt = transcriptSessionModel(session);
     els.transcriptSessionSummary.textContent =
       turns > 0
         ? `${title} · ${turns} turn${turns === 1 ? '' : 's'} · ${agentTxt} · ${modelTxt}`

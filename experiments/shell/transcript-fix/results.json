@@ -1,0 +1,117 @@
+{
+  "capturedAt": "2026-12-31T08:12:30.274Z",
+  "node": "v24.22.3",
+  "platform": "win32 x64",
+  "note": "Synthetic data only; no Claude/Codex calls. legacyMs reproduces the pre-fix lookahead/scheme regexes; fixedMs uses redactText from src/transcript.js.",
+  "redaction": [
+    {
+      "case": "X * 32768 (pure letters)",
+      "chars": 32768,
+      "legacyMs": 448.81,
+      "fixedMs": 0.74,
+      "legacyCount": 0,
+      "fixedCount": 0,
+      "sameCount": true,
+      "fixedTextSample": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX…(32768 chars)"
+    },
+    {
+      "case": "X * 65536 (pure letters)",
+      "chars": 65536,
+      "legacyMs": 1771.24,
+      "fixedMs": 0.33,
+      "legacyCount": 0,
+      "fixedCount": 0,
+      "sameCount": true,
+      "fixedTextSample": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX…(65536 chars)"
+    },
+    {
+      "case": "QUJD * 8000 (base64-like)",
+      "chars": 32000,
+      "legacyMs": 421.39,
+      "fixedMs": 0.18,
+      "legacyCount": 0,
+      "fixedCount": 0,
+      "sameCount": true,
+      "fixedTextSample": "QUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJD…(32000 chars)"
+    },
+    {
+      "case": "a-b * 11000 (hyphenated)",
+      "chars": 33000,
+      "legacyMs": 883.66,
+      "fixedMs": 0.6,
+      "legacyCount": 0,
+      "fixedCount": 0,
+      "sameCount": true,
+      "fixedTextSample": "a-ba-ba-ba-ba-ba-ba-ba-ba-ba-ba-ba-ba-ba…(33000 chars)"
+    },
+    {
+      "case": "A*39 + '1' (long token with digit)",
+      "chars": 40,
+      "legacyMs": 0.06,
+      "fixedMs": 0.03,
+      "legacyCount": 1,
+      "fixedCount": 1,
+      "sameCount": true,
+      "fixedTextSample": "[REDACTED]"
+    },
+    {
+      "case": "X*32767 + '1' (32k token with digit)",
+      "chars": 32768,
+      "legacyMs": 449.66,
+      "fixedMs": 0.19,
+      "legacyCount": 1,
+      "fixedCount": 1,
+      "sameCount": true,
+      "fixedTextSample": "[REDACTED]"
+    },
+    {
+      "case": "Normal prose with spaces",
+      "chars": 18000,
+      "legacyMs": 0.14,
+      "fixedMs": 0.15,
+      "legacyCount": 0,
+      "fixedCount": 0,
+      "sameCount": true,
+      "fixedTextSample": "The quick brown fox jumps over the lazy …(18000 chars)"
+    }
+  ],
+  "hugeSession": {
+    "eventCount": 700,
+    "outputChars": 40960,
+    "eventsBytes": 28902101,
+    "fixtureWriteMs": 47.21,
+    "buildMs": 219.62,
+    "jsonlMs": 15.03,
+    "jsonlBytes": 20950173,
+    "htmlMs": 9.41,
+    "htmlBytes": 20792872,
+    "truncated": true,
+    "truncation": {
+      "limitBytes": 20971520,
+      "keptRecords": 637,
+      "totalRecords": 707,
+      "omittedRecords": 70,
+      "note": "Export truncated: reached the 20971520 byte limit; remaining turns/events were omitted."
+    },
+    "totalCommandEvents": 700,
+    "keptCommandEvents": 631,
+    "redactions": 631,
+    "defaultLimitBytes": 20971520,
+    "api": {
+      "jsonl": {
+        "status": 200,
+        "ms": 295.92,
+        "bytes": 20950173,
+        "truncatedHeader": "1",
+        "redactionHeader": "best-effort"
+      },
+      "html": {
+        "status": 200,
+        "ms": 277.32,
+        "bytes": 20792872,
+        "truncatedHeader": "1",
+        "containsBanner": true
+      }
+    }
+  }
+}

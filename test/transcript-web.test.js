@@ -106,7 +106,8 @@ test('transcript API: GET /api/sessions/:id/transcript — jsonl/html/json, reda
   assert.ok(htmlText.includes('Redaction: best-effort'));
   assert.ok(htmlText.includes('Nothing was uploaded.'));
   assert.ok(htmlText.includes('This is not the model&#39;s full context'));
-  assert.ok(htmlText.includes('Native agent logs are not available in v0'));
+  assert.ok(htmlText.includes('Native logs aren&#39;t available for this agent yet.'));
+  assert.ok(htmlText.includes('Native logs: not included'));
   assert.ok(!htmlText.includes(FIXTURE_SECRETS.bearer));
   assert.ok(!htmlText.includes(FIXTURE_SECRETS.apiKeyValue));
 
@@ -138,6 +139,13 @@ test('transcript API: GET /api/sessions/:id/transcript — jsonl/html/json, reda
   const emptyLines = (await emptyJsonlRes.text()).trimEnd().split('\n').map((l) => JSON.parse(l));
   assert.equal(emptyLines.length, 2);
   assert.equal(emptyLines[1].turnCount, 0);
+
+  // Session detail exposes the agent-reported model (dialog summary matches transcript header).
+  const detailRes = await fetch(`${base}/api/sessions/${FIXTURE.sessionId}`);
+  assert.equal(detailRes.status, 200);
+  const detail = await detailRes.json();
+  assert.equal(detail.model, 'sonnet', 'explicit session model is preserved');
+  assert.equal(detail.reportedModel, 'claude-sonnet-4-5', 'agent.session model is reported for the dialog');
 
   // Nothing in the data directory was modified or created (read-only).
   const after = snapshotTree(dataDir);

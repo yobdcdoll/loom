@@ -115,7 +115,8 @@ omittedRecords: 34 }`), every line valid JSON; HTML shows the banner
   horizontal overflow.
 - Defaults: JSONL radio checked, `Redact common secrets (best-effort)` checked,
   native-logs disabled + unchecked with label
-  `Include raw native agent logs (uncleaned; may contain more) — not available in v0`.
+  `Include raw native agent logs (uncleaned; may contain more)` and the D13 note
+  `Native logs aren't available for this agent yet.`
 - Context note, sensitive-content warning, best-effort note, native v0 note and
   20 MiB size note are all rendered; no script in the dialog.
 - Interactions: unchecking redaction updates the Preview HTML link
