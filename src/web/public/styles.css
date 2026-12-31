@@ -5975,6 +5975,42 @@ dialog.modal::backdrop {
   box-shadow: var(--focus-ring);
 }
 
+.rp-file-item.is-ignored {
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+.rp-file-ignored {
+  flex: none;
+  padding: 0 4px;
+  border-radius: 3px;
+  background: var(--bg-active);
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 500;
+  line-height: 16px;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.rp-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--text-2);
+  cursor: pointer;
+  user-select: none;
+}
+
+.rp-check input {
+  margin: 0;
+  accent-color: var(--accent);
+}
+
 .rp-file-path {
   flex: 1;
   min-width: 0;

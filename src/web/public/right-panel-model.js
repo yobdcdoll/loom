@@ -34,6 +34,7 @@ export const PREVIEW_COPY = Object.freeze({
   tooLarge: 'This file is too large to preview (max 1 MB).',
   notFound: 'This file isn’t available. It may have been moved or deleted.',
   outside: 'This path points outside the project directory.',
+  ignored: 'This file is ignored by .gitignore. Turn on "Show ignored (.gitignore)" in Files to preview it.',
   invalidPath: 'This path is not valid.',
   empty: 'Select a file in Files to preview it.',
   noChanges: 'No changes yet in this session.',
@@ -43,10 +44,37 @@ export const PREVIEW_COPY = Object.freeze({
     'Recorded session events only. This is not the model’s full context: system prompt, injected skills/MCP and compaction summaries are not exposed by the agent.',
 });
 
+/** Allowed statuses of a cached Preview file view (`rp.fileViews`). */
+export const FILE_VIEW_STATUSES = Object.freeze(['loading', 'ready', 'placeholder', 'error']);
+
+/**
+ * Decide whether the Preview loader may issue a `/file` request.
+ * Every settled status (ready, placeholder, error) is cached and never
+ * auto-refetched (F4-01); an in-flight `loading` entry is never duplicated;
+ * only an explicit Reload/Retry (`force: true`) may fetch again for a settled
+ * entry.
+ */
+export function shouldFetchFileView(existing, { force = false } = {}) {
+  if (!existing || typeof existing !== 'object') return true;
+  if (!FILE_VIEW_STATUSES.includes(existing.status)) return true;
+  if (existing.status === 'loading') return false; // in-flight guard
+  return Boolean(force);
+}
+
 export function clampPanelWidth(value) {
   const n = Number(value);
   if (!Number.isFinite(n)) return PANEL_DEFAULT_WIDTH;
   return Math.min(PANEL_MAX_WIDTH, Math.max(PANEL_MIN_WIDTH, Math.round(n)));
+}
+
+/**
+ * Inline width actually applied: the remembered preference clamped to
+ * 360–480 and capped to the space left after reserving the center minimum.
+ */
+export function effectiveInlineWidth(preferredWidth, maxInlineWidth) {
+  const preferred = clampPanelWidth(preferredWidth);
+  const cap = clampPanelWidth(maxInlineWidth);
+  return clampPanelWidth(Math.min(preferred, cap));
 }
 
 export function defaultTabs() {
@@ -64,6 +92,7 @@ export function defaultPanelState() {
     mdSource: false,
     wrapLines: false,
     filesFilter: '',
+    showIgnored: false,
     diffScope: { scope: 'session', runId: null },
   };
 }
@@ -93,6 +122,7 @@ export function normalizePanelState(raw) {
   out.mdSource = raw.mdSource === true;
   out.wrapLines = raw.wrapLines === true;
   out.filesFilter = typeof raw.filesFilter === 'string' ? raw.filesFilter.slice(0, 200) : '';
+  out.showIgnored = raw.showIgnored === true;
   const scope = raw.diffScope && typeof raw.diffScope === 'object' ? raw.diffScope : null;
   if (scope && scope.scope === 'turn' && typeof scope.runId === 'string' && /^[A-Za-z0-9_-]+$/.test(scope.runId)) {
     out.diffScope = { scope: 'turn', runId: scope.runId };

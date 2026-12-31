@@ -1157,18 +1157,28 @@ export function createWebServer({
     return project;
   }
 
+  /** `ignored` query flag: absent/`0` = default (hide/deny), `1` = explicit opt-in; anything else is 400. */
+  function parseIgnoredParam(url) {
+    const raw = url.searchParams.get('ignored');
+    if (raw === null || raw === '0') return false;
+    if (raw === '1') return true;
+    throw new HttpError(400, 'The "ignored" parameter must be 0 or 1.', { code: 'INVALID_IGNORED' });
+  }
+
   /**
-   * GET /api/sessions/:id/file?path=<rel>
+   * GET /api/sessions/:id/file?path=<rel>[&ignored=1]
    * Read-only text preview. The path is validated and realpath-confined to the
-   * session's project directory, capped at 1 MiB, UTF-8 text only.
+   * session's project directory, capped at 1 MiB, UTF-8 text only. Paths
+   * ignored by `.gitignore` are refused with 403 IGNORED_FILE unless `ignored=1`.
    */
   function handleSessionFile(res, url, sessionId) {
     const session = requireSessionRecord(sessionId);
     const project = requireSessionProject(session);
+    const allowIgnored = parseIgnoredParam(url);
     const rawPath = url.searchParams.get('path');
     let result;
     try {
-      result = readProjectFile({ projectDir: project.dir, relPath: rawPath });
+      result = readProjectFile({ projectDir: project.dir, relPath: rawPath, allowIgnored });
     } catch (err) {
       throw mapRightPanelError(err);
     }
@@ -1176,14 +1186,17 @@ export function createWebServer({
   }
 
   /**
-   * GET /api/sessions/:id/files
+   * GET /api/sessions/:id/files[?ignored=1]
    * Bounded flat listing of the project directory (<= 2000 files, depth 12,
-   * ignored dirs and symlinks skipped), annotated with changed files from the
-   * session's archived workspace.changed data.
+   * ignored dirs, `.gitignore` entries and symlinks skipped by default),
+   * annotated with changed files from the session's archived workspace.changed
+   * data. `?ignored=1` includes `.gitignore`-ignored entries marked
+   * `ignored: true`.
    */
-  function handleSessionFiles(res, sessionId) {
+  function handleSessionFiles(res, url, sessionId) {
     const session = requireSessionRecord(sessionId);
     const project = requireSessionProject(session);
+    const includeIgnored = parseIgnoredParam(url);
     let changed = new Map();
     try {
       const changes = buildSessionChanges({
@@ -1197,7 +1210,7 @@ export function createWebServer({
     }
     let listing;
     try {
-      listing = listProjectFiles({ projectDir: project.dir, limit: MAX_LIST_FILES, changed });
+      listing = listProjectFiles({ projectDir: project.dir, limit: MAX_LIST_FILES, changed, includeIgnored });
     } catch (err) {
       throw mapRightPanelError(err);
     }
@@ -1844,7 +1857,7 @@ export function createWebServer({
         return;
       }
       if (sub === 'files' && method === 'GET') {
-        handleSessionFiles(res, sessionId);
+        handleSessionFiles(res, url, sessionId);
         return;
       }
       if (sub === 'changes' && method === 'GET') {

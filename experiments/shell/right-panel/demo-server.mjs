@@ -255,6 +255,8 @@ function writeDemoFixture(tempRoot) {
   fs.mkdirSync(path.join(projectDir, 'assets'), { recursive: true });
   fs.mkdirSync(path.join(projectDir, '.git'), { recursive: true });
   fs.mkdirSync(path.join(projectDir, 'node_modules', 'demo-pkg'), { recursive: true });
+  fs.mkdirSync(path.join(projectDir, 'secret'), { recursive: true });
+  fs.mkdirSync(path.join(projectDir, 'sub', 'tmp'), { recursive: true });
   fs.mkdirSync(outsideDir, { recursive: true });
   fs.writeFileSync(path.join(outsideDir, 'secret.txt'), 'OUTSIDE_SECRET_DO_NOT_SHOW\n', 'utf8');
 
@@ -268,6 +270,20 @@ function writeDemoFixture(tempRoot) {
     Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d]),
   );
   fs.writeFileSync(path.join(projectDir, 'notes.txt'), 'demo notes\n', 'utf8');
+  // F4-01 fixtures: non-image extensions that hit the 415 BINARY_FILE path.
+  fs.writeFileSync(path.join(projectDir, 'binary-nul.bin'), Buffer.from([0x61, 0x00, 0x62, 0x00, 0x63]));
+  fs.writeFileSync(path.join(projectDir, 'bad-utf8.bin'), Buffer.from([0xff, 0xfe, 0xfd, 0x80, 0x61]));
+  // F4-02 fixtures: root .gitignore + ignored sensitive files.
+  fs.writeFileSync(
+    path.join(projectDir, '.gitignore'),
+    ['# Demo ignore rules', 'ignored-secret.env', '*.log', '!keep.log', 'secret/', '**/tmp/**', ''].join('\n'),
+    'utf8',
+  );
+  fs.writeFileSync(path.join(projectDir, 'ignored-secret.env'), 'IGNORED_SECRET_DEMO=s3cr3t-demo-value\n', 'utf8');
+  fs.writeFileSync(path.join(projectDir, 'app.log'), 'demo log line\n', 'utf8');
+  fs.writeFileSync(path.join(projectDir, 'keep.log'), 'keep log line\n', 'utf8');
+  fs.writeFileSync(path.join(projectDir, 'secret', 'token.txt'), 'secret token\n', 'utf8');
+  fs.writeFileSync(path.join(projectDir, 'sub', 'tmp', 'cache.txt'), 'cache\n', 'utf8');
   fs.writeFileSync(path.join(projectDir, '.git', 'config'), '[core]\n', 'utf8');
   fs.writeFileSync(path.join(projectDir, 'node_modules', 'demo-pkg', 'index.js'), 'module.exports = 1;\n', 'utf8');
   try {

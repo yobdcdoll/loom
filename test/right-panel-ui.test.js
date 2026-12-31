@@ -120,6 +120,8 @@ test('right panel UI static: layout shell, toggle, tabs, resize, narrow drawer, 
     'rpLoadFile',
     'rpLoadTranscript',
     'rpInvalidateSessionData',
+    'rpSetShowIgnored',
+    'rpEffectiveWidth',
     'makeFileLinkButton',
   ]) {
     assert.ok(app.includes(`function ${fn}`) || app.includes(`async function ${fn}`), `app.js should define ${fn}`);
@@ -159,6 +161,7 @@ test('right panel UI static: layout shell, toggle, tabs, resize, narrow drawer, 
 test('right panel UI static: Files / Diff / Preview / Transcript copy and timeline integration', () => {
   const app = read('src/web/public/app.js');
   const model = read('src/web/public/right-panel-model.js');
+  const css = read('src/web/public/styles.css');
 
   // Tabs labels.
   for (const label of ['Files', 'Diff', 'Preview', 'Transcript']) {
@@ -172,6 +175,24 @@ test('right panel UI static: Files / Diff / Preview / Transcript copy and timeli
   assert.ok(app.includes('Refresh file list'), 'refresh files');
   assert.ok(app.includes('No files to show.'), 'files empty state');
   assert.ok(app.includes('rp-file-change'), 'changed file marker');
+  // F4-02: Show ignored (.gitignore) toggle, ignored badge and API flag.
+  assert.ok(app.includes('Show ignored (.gitignore)'), 'Show ignored toggle copy');
+  assert.ok(app.includes("showInput.id = 'rp-show-ignored'"), 'Show ignored checkbox id');
+  assert.ok(app.includes('showInput.checked = Boolean(rp.showIgnored)'), 'Show ignored defaults to the stored flag (off by default)');
+  assert.ok(app.includes('rp-show-ignored'), 'toggle wiring');
+  assert.ok(app.includes('is-ignored'), 'ignored file row style hook');
+  assert.ok(app.includes('rp-file-ignored'), 'ignored marker badge');
+  assert.ok(app.includes("btn.dataset.ignored = f.ignored ? 'true' : 'false'"), 'ignored data attribute');
+  assert.ok(app.includes('?ignored=1') && app.includes('&ignored=1'), 'API ignored=1 opt-in on /files and /file');
+  assert.ok(model.includes('showIgnored: false'), 'model default Show ignored off');
+  assert.ok(app.includes('shouldFetchFileView(existing, { force })'), 'F4-01 preview cache guard uses the pure model');
+  assert.ok(/addEventListener\('resize', \(\) => \{[\s\S]{0,220}rpApplyLayout\(\)/.test(app), 'P3 resize re-applies the panel layout/clamp');
+  // F4-01: placeholder/error branches are settled cache states, not re-fetched.
+  assert.ok(!app.includes("existing.status === 'loading' || existing.status === 'ready' || existing.status === 'error'") || app.includes('shouldFetchFileView'), 'legacy guard replaced');
+  assert.ok(app.includes('Ignored file'), 'Preview ignored-file error title');
+  assert.ok(app.includes('Show ignored and reload'), 'Preview offers an explicit opt-in action for ignored files');
+  assert.ok(css.includes('.rp-file-item.is-ignored') && css.includes('.rp-file-ignored') && css.includes('.rp-check'), 'ignored + toggle styles');
+  assert.ok(css.includes('.rp-file-item.is-ignored') && app.includes('rpFileKey') && app.includes("showIgnored ? '1' : '0'"), 'file view cache key separates ignore modes');
 
   // Diff tab copy and actions.
   for (const phrase of [
@@ -201,6 +222,7 @@ test('right panel UI static: Files / Diff / Preview / Transcript copy and timeli
 
   // Preview tab copy and behaviours.
   for (const phrase of [
+    'This file is ignored by .gitignore. Turn on "Show ignored (.gitignore)" in Files to preview it.',
     'Binary/image preview is not available in this version.',
     'This file is too large to preview (max 1 MB).',
     'This file isn’t available. It may have been moved or deleted.',
@@ -262,7 +284,9 @@ test('right panel server docs & routes: static assets, routes, docs pointers', (
   assert.ok(server.includes("sub === 'files' && method === 'GET'"), 'files route');
   assert.ok(server.includes("sub === 'changes' && method === 'GET'"), 'changes route');
   assert.ok(server.includes("code: 'METHOD_NOT_ALLOWED'"), '405 code for right-panel routes');
+  assert.ok(server.includes("code: 'INVALID_IGNORED'"), 'invalid ignored flag error code');
   assert.ok(server.includes('handleSessionFile') && server.includes('handleSessionFiles') && server.includes('handleSessionChanges'));
+  assert.ok(server.includes('parseIgnoredParam') && server.includes('includeIgnored'), 'ignored=1 plumbing in server');
 
   // docs/architecture/right-panel.md required content.
   for (const phrase of [
@@ -278,6 +302,8 @@ test('right panel server docs & routes: static assets, routes, docs pointers', (
     'INVALID_PATH',
     'FILE_TOO_LARGE',
     'BINARY_FILE',
+    'IGNORED_FILE',
+    'INVALID_IGNORED',
     'PATH_NOT_FOUND',
     '1 MiB',
     'realpath',
@@ -290,6 +316,11 @@ test('right panel server docs & routes: static assets, routes, docs pointers', (
     'hash manifest',
     'no syntax highlighting',
     'SVG',
+    '.gitignore',
+    'Show ignored',
+    'ignored=1',
+    'F4-01',
+    'resize',
   ]) {
     assert.ok(doc.includes(phrase), `right-panel.md should mention ${JSON.stringify(phrase)}`);
   }

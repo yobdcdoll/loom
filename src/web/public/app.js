@@ -25,6 +25,8 @@ import {
   TAB_LABELS,
   PREVIEW_COPY,
   clampPanelWidth,
+  effectiveInlineWidth,
+  shouldFetchFileView,
   defaultPanelState,
   loadPanelState,
   savePanelState,
@@ -638,6 +640,7 @@ const state = {
     mdSource: false,
     wrapLines: false,
     filesFilter: '',
+    showIgnored: false,
     diffScope: { scope: 'session', runId: null },
     mode: 'inline',
     resize: null,
@@ -7449,7 +7452,7 @@ function rpMaxInlineWidth() {
 /** Width actually applied inline: user preference clamped to 360–480 and to the center-min rule. */
 function rpEffectiveWidth() {
   if (rpModeNow() === 'drawer') return clampPanelWidth(state.rightPanel.width);
-  return clampPanelWidth(Math.min(state.rightPanel.width, rpMaxInlineWidth()));
+  return effectiveInlineWidth(state.rightPanel.width, rpMaxInlineWidth());
 }
 
 function rpApplyLayout() {
@@ -7483,6 +7486,7 @@ function rpLoadForSession(sessionId) {
   rp.mdSource = saved.mdSource;
   rp.wrapLines = saved.wrapLines;
   rp.filesFilter = saved.filesFilter;
+  rp.showIgnored = saved.showIgnored;
   rp.diffScope = saved.diffScope;
   rp.mode = rpModeNow();
   rp.resize = null;
@@ -7502,6 +7506,7 @@ function rpPersist() {
     mdSource: rp.mdSource,
     wrapLines: rp.wrapLines,
     filesFilter: rp.filesFilter,
+    showIgnored: rp.showIgnored,
     diffScope: rp.diffScope,
   });
 }
@@ -7723,6 +7728,7 @@ function rpApiErrorMessage(status, data, kind) {
   if (code === 'BINARY_FILE') return PREVIEW_COPY.binary;
   if (code === 'FILE_TOO_LARGE') return PREVIEW_COPY.tooLarge;
   if (code === 'OUTSIDE_PROJECT') return PREVIEW_COPY.outside;
+  if (code === 'IGNORED_FILE') return PREVIEW_COPY.ignored;
   if (code === 'INVALID_PATH' || code === 'IS_DIRECTORY') return detail || PREVIEW_COPY.invalidPath;
   if (code === 'PATH_NOT_FOUND') return PREVIEW_COPY.notFound;
   if (code === 'SESSION_NOT_FOUND') return 'This session no longer exists (it may have been removed from the local data directory).';
@@ -7739,10 +7745,14 @@ function rpLoadFiles(sessionId, { force = false } = {}) {
   const rp = state.rightPanel;
   const existing = rp.files.get(sessionId);
   if (!force && existing && (existing.status === 'loading' || existing.status === 'ready')) return;
+  const wantIgnored = Boolean(rp.showIgnored);
   rp.files.set(sessionId, { status: 'loading', files: [], truncated: false, limit: 2000, error: '', statusCode: 0 });
-  fetch(`/api/sessions/${encodeURIComponent(sessionId)}/files`, { cache: 'no-store' })
+  const ignoredQuery = wantIgnored ? '?ignored=1' : '';
+  fetch(`/api/sessions/${encodeURIComponent(sessionId)}/files${ignoredQuery}`, { cache: 'no-store' })
     .then(async (res) => {
       const data = await res.json().catch(() => null);
+      // Drop a response that belongs to a previous Show ignored mode.
+      if (state.rightPanel.sessionId === sessionId && Boolean(state.rightPanel.showIgnored) !== wantIgnored) return;
       if (res.ok && data && Array.isArray(data.files)) {
         rp.files.set(sessionId, {
           status: 'ready',
@@ -7764,6 +7774,7 @@ function rpLoadFiles(sessionId, { force = false } = {}) {
       }
     })
     .catch(() => {
+      if (state.rightPanel.sessionId === sessionId && Boolean(state.rightPanel.showIgnored) !== wantIgnored) return;
       rp.files.set(sessionId, {
         status: 'error',
         files: [],
@@ -7848,7 +7859,9 @@ function rpLoadChanges(sessionId, scope, options = {}) {
 }
 
 function rpFileKey(sessionId, path) {
-  return `${sessionId}:${path}`;
+  // The ignore mode is part of the cache key so a 403 IGNORED_FILE view never
+  // leaks into the explicit `ignored=1` view (and vice versa).
+  return `${sessionId}:${state.rightPanel.showIgnored ? '1' : '0'}:${path}`;
 }
 
 function rpLoadFile(sessionId, relPath, { force = false } = {}) {
@@ -7860,13 +7873,18 @@ function rpLoadFile(sessionId, relPath, { force = false } = {}) {
   if (kind === 'image') return; // callers render the placeholder without a request
   const key = rpFileKey(sessionId, path);
   const existing = rp.fileViews.get(key);
-  if (!force && existing && (existing.status === 'loading' || existing.status === 'ready' || existing.status === 'error')) return;
-  rp.fileViews.set(key, { status: 'loading', kind, path, data: null, error: '', statusCode: 0 });
-  fetch(`/api/sessions/${encodeURIComponent(sessionId)}/file?path=${encodeURIComponent(path)}`, { cache: 'no-store' })
+  // F4-01: every settled status (ready / placeholder / error) stays cached —
+  // only an explicit Reload/Retry (`force`) or a Show-ignored toggle refetches,
+  // and an in-flight `loading` entry is never duplicated.
+  if (!shouldFetchFileView(existing, { force })) return;
+  rp.fileViews.set(key, { status: 'loading', kind, path, data: null, error: '', statusCode: 0, code: '' });
+  const ignoredQuery = rp.showIgnored ? '&ignored=1' : '';
+  fetch(`/api/sessions/${encodeURIComponent(sessionId)}/file?path=${encodeURIComponent(path)}${ignoredQuery}`, { cache: 'no-store' })
     .then(async (res) => {
       const data = await res.json().catch(() => null);
+      const code = data && typeof data.code === 'string' ? data.code : '';
       if (res.ok && data && typeof data.content === 'string') {
-        rp.fileViews.set(key, { status: 'ready', kind, path, data, error: '', statusCode: 200 });
+        rp.fileViews.set(key, { status: 'ready', kind, path, data, error: '', statusCode: 200, code: '' });
       } else if (res.status === 415) {
         rp.fileViews.set(key, {
           status: 'placeholder',
@@ -7875,6 +7893,7 @@ function rpLoadFile(sessionId, relPath, { force = false } = {}) {
           data: data && typeof data.size === 'number' ? { size: data.size } : null,
           error: PREVIEW_COPY.binary,
           statusCode: 415,
+          code,
         });
       } else {
         rp.fileViews.set(key, {
@@ -7884,6 +7903,7 @@ function rpLoadFile(sessionId, relPath, { force = false } = {}) {
           data: null,
           error: rpApiErrorMessage(res.status, data, 'file'),
           statusCode: res.status,
+          code,
         });
       }
     })
@@ -7895,6 +7915,7 @@ function rpLoadFile(sessionId, relPath, { force = false } = {}) {
         data: null,
         error: 'Could not reach the local service. Next: make sure LOOM is still running and retry.',
         statusCode: 0,
+        code: '',
       });
     })
     .finally(() => {
@@ -8063,6 +8084,17 @@ async function rpExportPatch(btn = null) {
 
 /* ---------- right panel: Files tab ---------- */
 
+/** Toggle the explicit `.gitignore` opt-in and drop ignored-mode caches. */
+function rpSetShowIgnored(sessionId, value) {
+  const rp = state.rightPanel;
+  const next = Boolean(value);
+  if (rp.showIgnored === next) return;
+  rp.showIgnored = next;
+  rp.files.delete(sessionId);
+  for (const key of [...rp.fileViews.keys()]) if (key.startsWith(`${sessionId}:`)) rp.fileViews.delete(key);
+  rpPersist();
+}
+
 function rpChangeLetter(change) {
   if (change === 'added') return 'A';
   if (change === 'deleted') return 'D';
@@ -8100,6 +8132,20 @@ function rpRenderFilesTab(body, session) {
   filterInput.setAttribute('aria-label', 'Filter files');
   filterInput.value = rp.filesFilter || '';
   body.appendChild(filterInput);
+
+  const showRow = make('label', 'rp-check');
+  const showInput = document.createElement('input');
+  showInput.type = 'checkbox';
+  showInput.id = 'rp-show-ignored';
+  showInput.checked = Boolean(rp.showIgnored);
+  showInput.setAttribute('aria-label', 'Show ignored (.gitignore)');
+  showInput.addEventListener('change', () => {
+    rpSetShowIgnored(sessionId, showInput.checked);
+    rpRenderBody();
+  });
+  showRow.appendChild(showInput);
+  showRow.appendChild(make('span', '', 'Show ignored (.gitignore)'));
+  body.appendChild(showRow);
 
   const openRow = make('div', 'rp-actions');
   const openInput = make('input', 'rp-input');
@@ -8171,14 +8217,23 @@ function rpRenderFilesTab(body, session) {
     }
     for (const f of files) {
       const li = make('li');
-      const btn = make('button', `rp-file-item${rp.selectedFile === f.path ? ' is-selected' : ''}`);
+      const btn = make(
+        'button',
+        `rp-file-item${rp.selectedFile === f.path ? ' is-selected' : ''}${f.ignored ? ' is-ignored' : ''}`,
+      );
       btn.type = 'button';
       btn.dataset.path = f.path;
-      btn.title = f.path;
+      btn.dataset.ignored = f.ignored ? 'true' : 'false';
+      btn.title = f.ignored ? `${f.path} (ignored by .gitignore)` : f.path;
       if (f.changed) {
         const badge = make('span', `rp-file-change ${diffStatusTone(f.change)}`, rpChangeLetter(f.change));
         badge.setAttribute('aria-hidden', 'true');
         btn.appendChild(badge);
+      }
+      if (f.ignored) {
+        const ignoredBadge = make('span', 'rp-file-ignored', 'ignored');
+        ignoredBadge.title = 'Ignored by .gitignore';
+        btn.appendChild(ignoredBadge);
       }
       btn.appendChild(make('span', 'rp-file-path', f.path));
       if (f.changed) {
@@ -8186,6 +8241,7 @@ function rpRenderFilesTab(body, session) {
         const sr = make('span', 'sr-only', ` (${changeLabel})`);
         btn.appendChild(sr);
       }
+      if (f.ignored) btn.appendChild(make('span', 'sr-only', ' (ignored by .gitignore)'));
       const sizeText = formatBytes(f.size);
       if (sizeText) btn.appendChild(make('span', 'rp-file-size', sizeText));
       btn.addEventListener('click', () => rpOpenFile(f.path));
@@ -8462,14 +8518,18 @@ function rpRenderPreviewTab(body, session) {
   const kind = previewKindForPath(selected);
   const key = rpFileKey(sessionId, selected);
   if (kind === 'image') {
-    rp.fileViews.set(key, {
-      status: 'placeholder',
-      kind: 'binary',
-      path: selected,
-      data: null,
-      error: PREVIEW_COPY.binary,
-      statusCode: 0,
-    });
+    const existing = rp.fileViews.get(key);
+    if (!existing || existing.status !== 'placeholder') {
+      rp.fileViews.set(key, {
+        status: 'placeholder',
+        kind: 'binary',
+        path: selected,
+        data: null,
+        error: PREVIEW_COPY.binary,
+        statusCode: 0,
+        code: '',
+      });
+    }
   } else {
     rpLoadFile(sessionId, selected);
   }
@@ -8498,16 +8558,27 @@ function rpRenderPreviewTab(body, session) {
     return;
   }
   if (entry.status === 'error') {
-    const retryable = entry.statusCode !== 403 && entry.statusCode !== 404 && entry.statusCode !== 413;
+    const isIgnored = entry.code === 'IGNORED_FILE';
+    const retryable = !isIgnored && entry.statusCode !== 403 && entry.statusCode !== 404 && entry.statusCode !== 413;
     body.appendChild(
       makeStateBlock({
         kind: 'error',
         iconName: 'alert-triangle',
-        title: entry.statusCode === 413 ? 'File too large' : 'Preview not available',
+        title: entry.statusCode === 413 ? 'File too large' : isIgnored ? 'Ignored file' : 'Preview not available',
         text: entry.error,
-        action: retryable
-          ? { label: 'Retry', primary: false, icon: 'refresh', onClick: () => rpLoadFile(sessionId, selected, { force: true }) }
-          : null,
+        action: isIgnored
+          ? {
+              label: 'Show ignored and reload',
+              primary: false,
+              icon: 'refresh',
+              onClick: () => {
+                rpSetShowIgnored(sessionId, true);
+                rpRenderBody();
+              },
+            }
+          : retryable
+            ? { label: 'Retry', primary: false, icon: 'refresh', onClick: () => rpLoadFile(sessionId, selected, { force: true }) }
+            : null,
       }),
     );
     return;
@@ -9089,6 +9160,9 @@ function wire() {
   });
   window.addEventListener('resize', () => {
     closeModelMenu();
+    // P3: re-clamp the inline panel width (and switch to drawer mode) as the
+    // viewport changes, without waiting for a reload or a matchMedia bounce.
+    rpApplyLayout();
   });
   window.addEventListener(
     'scroll',
