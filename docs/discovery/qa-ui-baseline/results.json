@@ -1,0 +1,4801 @@
+{
+  "generatedAt": "2026-12-30T01:20:05.029Z",
+  "viewports": [
+    {
+      "w": 1920,
+      "h": 1080,
+      "scale": "100%",
+      "key": "1920x1080"
+    },
+    {
+      "w": 1536,
+      "h": 864,
+      "scale": "1920@125",
+      "key": "1536x864"
+    },
+    {
+      "w": 1280,
+      "h": 720,
+      "scale": "1920@150",
+      "key": "1280x720"
+    },
+    {
+      "w": 1440,
+      "h": 900,
+      "scale": "100%",
+      "key": "1440x900"
+    },
+    {
+      "w": 1152,
+      "h": 720,
+      "scale": "1440@125",
+      "key": "1152x720"
+    },
+    {
+      "w": 960,
+      "h": 600,
+      "scale": "1440@150",
+      "key": "960x600"
+    },
+    {
+      "w": 1280,
+      "h": 800,
+      "scale": "100%",
+      "key": "1280x800"
+    },
+    {
+      "w": 1024,
+      "h": 640,
+      "scale": "1280@125",
+      "key": "1024x640"
+    },
+    {
+      "w": 853,
+      "h": 533,
+      "scale": "1280@150",
+      "key": "853x533"
+    },
+    {
+      "w": 960,
+      "h": 640,
+      "scale": "min-window 100%",
+      "key": "960x640"
+    },
+    {
+      "w": 768,
+      "h": 512,
+      "scale": "min@125",
+      "key": "768x512"
+    },
+    {
+      "w": 640,
+      "h": 427,
+      "scale": "min@150",
+      "key": "640x427"
+    }
+  ],
+  "states": {
+    "empty": {
+      "1920x1080": {
+        "overflowX": false,
+        "scrollWidth": 1920,
+        "overflowY": false,
+        "scrollHeight": 1080,
+        "primaryInFirstViewport": true,
+        "primaryBtn": {
+          "x": 1301,
+          "y": 347.4,
+          "w": 82,
+          "h": 41.3,
+          "right": 1383,
+          "bottom": 388.7
+        },
+        "smallTargets": [
+          {
+            "el": "summary \"预算（默认即可）\"",
+            "rect": {
+              "x": 537,
+              "y": 309.3,
+              "w": 846,
+              "h": 20.1,
+              "right": 1383,
+              "bottom": 329.4
+            },
+            "disabled": false,
+            "tabIndex": 0
+          }
+        ],
+        "offscreenCount": 0,
+        "offscreen": [],
+        "clippedCount": 0,
+        "clipped": [],
+        "inputClipCount": 0,
+        "contrastViolCount": 1,
+        "contrastViolations": [
+          {
+            "el": "p.sub \"说结果，不用说步骤。只在这个目录里改东西，不自动提交、不\"",
+            "text": "说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送",
+            "ratio": 4.4,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(246,247,249)",
+            "fs": 13,
+            "fw": 400
+          }
+        ],
+        "overlaps": [],
+        "status": "进行中",
+        "resultTitle": null
+      },
+      "1536x864": {
+        "overflowX": false,
+        "scrollWidth": 1536,
+        "overflowY": false,
+        "scrollHeight": 864,
+        "primaryInFirstViewport": true,
+        "primaryBtn": {
+          "x": 1109,
+          "y": 347.4,
+          "w": 82,
+          "h": 41.3,
+          "right": 1191,
+          "bottom": 388.7
+        },
+        "smallTargets": [
+          {
+            "el": "summary \"预算（默认即可）\"",
+            "rect": {
+              "x": 345,
+              "y": 309.3,
+              "w": 846,
+              "h": 20.1,
+              "right": 1191,
+              "bottom": 329.4
+            },
+            "disabled": false,
+            "tabIndex": 0
+          }
+        ],
+        "offscreenCount": 0,
+        "offscreen": [],
+        "clippedCount": 0,
+        "clipped": [],
+        "inputClipCount": 0,
+        "contrastViolCount": 1,
+        "contrastViolations": [
+          {
+            "el": "p.sub \"说结果，不用说步骤。只在这个目录里改东西，不自动提交、不\"",
+            "text": "说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送",
+            "ratio": 4.4,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(246,247,249)",
+            "fs": 13,
+            "fw": 400
+          }
+        ],
+        "overlaps": [],
+        "status": "进行中",
+        "resultTitle": null
+      },
+      "1280x720": {
+        "overflowX": false,
+        "scrollWidth": 1280,
+        "overflowY": false,
+        "scrollHeight": 720,
+        "primaryInFirstViewport": true,
+        "primaryBtn": {
+          "x": 981,
+          "y": 347.4,
+          "w": 82,
+          "h": 41.3,
+          "right": 1063,
+          "bottom": 388.7
+        },
+        "smallTargets": [
+          {
+            "el": "summary \"预算（默认即可）\"",
+            "rect": {
+              "x": 217,
+              "y": 309.3,
+              "w": 846,
+              "h": 20.1,
+              "right": 1063,
+              "bottom": 329.4
+            },
+            "disabled": false,
+            "tabIndex": 0
+          }
+        ],
+        "offscreenCount": 0,
+        "offscreen": [],
+        "clippedCount": 0,
+        "clipped": [],
+        "inputClipCount": 0,
+        "contrastViolCount": 1,
+        "contrastViolations": [
+          {
+            "el": "p.sub \"说结果，不用说步骤。只在这个目录里改东西，不自动提交、不\"",
+            "text": "说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送",
+            "ratio": 4.4,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(246,247,249)",
+            "fs": 13,
+            "fw": 400
+          }
+        ],
+        "overlaps": [],
+        "status": "进行中",
+        "resultTitle": null
+      },
+      "1440x900": {
+        "overflowX": false,
+        "scrollWidth": 1440,
+        "overflowY": false,
+        "scrollHeight": 900,
+        "primaryInFirstViewport": true,
+        "primaryBtn": {
+          "x": 1061,
+          "y": 347.4,
+          "w": 82,
+          "h": 41.3,
+          "right": 1143,
+          "bottom": 388.7
+        },
+        "smallTargets": [
+          {
+            "el": "summary \"预算（默认即可）\"",
+            "rect": {
+              "x": 297,
+              "y": 309.3,
+              "w": 846,
+              "h": 20.1,
+              "right": 1143,
+              "bottom": 329.4
+            },
+            "disabled": false,
+            "tabIndex": 0
+          }
+        ],
+        "offscreenCount": 0,
+        "offscreen": [],
+        "clippedCount": 0,
+        "clipped": [],
+        "inputClipCount": 0,
+        "contrastViolCount": 1,
+        "contrastViolations": [
+          {
+            "el": "p.sub \"说结果，不用说步骤。只在这个目录里改东西，不自动提交、不\"",
+            "text": "说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送",
+            "ratio": 4.4,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(246,247,249)",
+            "fs": 13,
+            "fw": 400
+          }
+        ],
+        "overlaps": [],
+        "status": "进行中",
+        "resultTitle": null
+      },
+      "1152x720": {
+        "overflowX": false,
+        "scrollWidth": 1152,
+        "overflowY": false,
+        "scrollHeight": 720,
+        "primaryInFirstViewport": true,
+        "primaryBtn": {
+          "x": 917,
+          "y": 347.4,
+          "w": 82,
+          "h": 41.3,
+          "right": 999,
+          "bottom": 388.7
+        },
+        "smallTargets": [
+          {
+            "el": "summary \"预算（默认即可）\"",
+            "rect": {
+              "x": 153,
+              "y": 309.3,
+              "w": 846,
+              "h": 20.1,
+              "right": 999,
+              "bottom": 329.4
+            },
+            "disabled": false,
+            "tabIndex": 0
+          }
+        ],
+        "offscreenCount": 0,
+        "offscreen": [],
+        "clippedCount": 0,
+        "clipped": [],
+        "inputClipCount": 0,
+        "contrastViolCount": 1,
+        "contrastViolations": [
+          {
+            "el": "p.sub \"说结果，不用说步骤。只在这个目录里改东西，不自动提交、不\"",
+            "text": "说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送",
+            "ratio": 4.4,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(246,247,249)",
+            "fs": 13,
+            "fw": 400
+          }
+        ],
+        "overlaps": [],
+        "status": "进行中",
+        "resultTitle": null
+      },
+      "960x600": {
+        "overflowX": false,
+        "scrollWidth": 960,
+        "overflowY": true,
+        "scrollHeight": 608,
+        "primaryInFirstViewport": true,
+        "primaryBtn": {
+          "x": 821,
+          "y": 347.4,
+          "w": 82,
+          "h": 41.3,
+          "right": 903,
+          "bottom": 388.7
+        },
+        "smallTargets": [
+          {
+            "el": "summary \"预算（默认即可）\"",
+            "rect": {
+              "x": 57,
+              "y": 309.3,
+              "w": 846,
+              "h": 20.1,
+              "right": 903,
+              "bottom": 329.4
+            },
+            "disabled": false,
+            "tabIndex": 0
+          }
+        ],
+        "offscreenCount": 0,
+        "offscreen": [],
+        "clippedCount": 0,
+        "clipped": [],
+        "inputClipCount": 0,
+        "contrastViolCount": 1,
+        "contrastViolations": [
+          {
+            "el": "p.sub \"说结果，不用说步骤。只在这个目录里改东西，不自动提交、不\"",
+            "text": "说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送",
+            "ratio": 4.4,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(246,247,249)",
+            "fs": 13,
+            "fw": 400
+          }
+        ],
+        "overlaps": [],
+        "status": "进行中",
+        "resultTitle": null
+      },
+      "1280x800": {
+        "overflowX": false,
+        "scrollWidth": 1280,
+        "overflowY": false,
+        "scrollHeight": 800,
+        "primaryInFirstViewport": true,
+        "primaryBtn": {
+          "x": 981,
+          "y": 347.4,
+          "w": 82,
+          "h": 41.3,
+          "right": 1063,
+          "bottom": 388.7
+        },
+        "smallTargets": [
+          {
+            "el": "summary \"预算（默认即可）\"",
+            "rect": {
+              "x": 217,
+              "y": 309.3,
+              "w": 846,
+              "h": 20.1,
+              "right": 1063,
+              "bottom": 329.4
+            },
+            "disabled": false,
+            "tabIndex": 0
+          }
+        ],
+        "offscreenCount": 0,
+        "offscreen": [],
+        "clippedCount": 0,
+        "clipped": [],
+        "inputClipCount": 0,
+        "contrastViolCount": 1,
+        "contrastViolations": [
+          {
+            "el": "p.sub \"说结果，不用说步骤。只在这个目录里改东西，不自动提交、不\"",
+            "text": "说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送",
+            "ratio": 4.4,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(246,247,249)",
+            "fs": 13,
+            "fw": 400
+          }
+        ],
+        "overlaps": [],
+        "status": "进行中",
+        "resultTitle": null
+      },
+      "1024x640": {
+        "overflowX": false,
+        "scrollWidth": 1024,
+        "overflowY": false,
+        "scrollHeight": 640,
+        "primaryInFirstViewport": true,
+        "primaryBtn": {
+          "x": 853,
+          "y": 347.4,
+          "w": 82,
+          "h": 41.3,
+          "right": 935,
+          "bottom": 388.7
+        },
+        "smallTargets": [
+          {
+            "el": "summary \"预算（默认即可）\"",
+            "rect": {
+              "x": 89,
+              "y": 309.3,
+              "w": 846,
+              "h": 20.1,
+              "right": 935,
+              "bottom": 329.4
+            },
+            "disabled": false,
+            "tabIndex": 0
+          }
+        ],
+        "offscreenCount": 0,
+        "offscreen": [],
+        "clippedCount": 0,
+        "clipped": [],
+        "inputClipCount": 0,
+        "contrastViolCount": 1,
+        "contrastViolations": [
+          {
+            "el": "p.sub \"说结果，不用说步骤。只在这个目录里改东西，不自动提交、不\"",
+            "text": "说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送",
+            "ratio": 4.4,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(246,247,249)",
+            "fs": 13,
+            "fw": 400
+          }
+        ],
+        "overlaps": [],
+        "status": "进行中",
+        "resultTitle": null
+      },
+      "853x533": {
+        "overflowX": false,
+        "scrollWidth": 853,
+        "overflowY": true,
+        "scrollHeight": 608,
+        "primaryInFirstViewport": true,
+        "primaryBtn": {
+          "x": 734,
+          "y": 347.4,
+          "w": 82,
+          "h": 41.3,
+          "right": 816,
+          "bottom": 388.7
+        },
+        "smallTargets": [
+          {
+            "el": "summary \"预算（默认即可）\"",
+            "rect": {
+              "x": 37,
+              "y": 309.3,
+              "w": 779,
+              "h": 20.1,
+              "right": 816,
+              "bottom": 329.4
+            },
+            "disabled": false,
+            "tabIndex": 0
+          }
+        ],
+        "offscreenCount": 0,
+        "offscreen": [],
+        "clippedCount": 0,
+        "clipped": [],
+        "inputClipCount": 0,
+        "contrastViolCount": 1,
+        "contrastViolations": [
+          {
+            "el": "p.sub \"说结果，不用说步骤。只在这个目录里改东西，不自动提交、不\"",
+            "text": "说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送",
+            "ratio": 4.4,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(246,247,249)",
+            "fs": 13,
+            "fw": 400
+          }
+        ],
+        "overlaps": [],
+        "status": "进行中",
+        "resultTitle": null
+      },
+      "960x640": {
+        "overflowX": false,
+        "scrollWidth": 960,
+        "overflowY": false,
+        "scrollHeight": 640,
+        "primaryInFirstViewport": true,
+        "primaryBtn": {
+          "x": 821,
+          "y": 347.4,
+          "w": 82,
+          "h": 41.3,
+          "right": 903,
+          "bottom": 388.7
+        },
+        "smallTargets": [
+          {
+            "el": "summary \"预算（默认即可）\"",
+            "rect": {
+              "x": 57,
+              "y": 309.3,
+              "w": 846,
+              "h": 20.1,
+              "right": 903,
+              "bottom": 329.4
+            },
+            "disabled": false,
+            "tabIndex": 0
+          }
+        ],
+        "offscreenCount": 0,
+        "offscreen": [],
+        "clippedCount": 0,
+        "clipped": [],
+        "inputClipCount": 0,
+        "contrastViolCount": 1,
+        "contrastViolations": [
+          {
+            "el": "p.sub \"说结果，不用说步骤。只在这个目录里改东西，不自动提交、不\"",
+            "text": "说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送",
+            "ratio": 4.4,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(246,247,249)",
+            "fs": 13,
+            "fw": 400
+          }
+        ],
+        "overlaps": [],
+        "status": "进行中",
+        "resultTitle": null
+      },
+      "768x512": {
+        "overflowX": false,
+        "scrollWidth": 768,
+        "overflowY": true,
+        "scrollHeight": 608,
+        "primaryInFirstViewport": true,
+        "primaryBtn": {
+          "x": 649,
+          "y": 347.4,
+          "w": 82,
+          "h": 41.3,
+          "right": 731,
+          "bottom": 388.7
+        },
+        "smallTargets": [
+          {
+            "el": "summary \"预算（默认即可）\"",
+            "rect": {
+              "x": 37,
+              "y": 309.3,
+              "w": 694,
+              "h": 20.1,
+              "right": 731,
+              "bottom": 329.4
+            },
+            "disabled": false,
+            "tabIndex": 0
+          }
+        ],
+        "offscreenCount": 0,
+        "offscreen": [],
+        "clippedCount": 0,
+        "clipped": [],
+        "inputClipCount": 0,
+        "contrastViolCount": 1,
+        "contrastViolations": [
+          {
+            "el": "p.sub \"说结果，不用说步骤。只在这个目录里改东西，不自动提交、不\"",
+            "text": "说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送",
+            "ratio": 4.4,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(246,247,249)",
+            "fs": 13,
+            "fw": 400
+          }
+        ],
+        "overlaps": [],
+        "status": "进行中",
+        "resultTitle": null
+      },
+      "640x427": {
+        "overflowX": false,
+        "scrollWidth": 640,
+        "overflowY": true,
+        "scrollHeight": 702,
+        "primaryInFirstViewport": false,
+        "primaryBtn": {
+          "x": 521,
+          "y": 440.8,
+          "w": 82,
+          "h": 41.3,
+          "right": 603,
+          "bottom": 482
+        },
+        "smallTargets": [
+          {
+            "el": "summary \"预算（默认即可）\"",
+            "rect": {
+              "x": 37,
+              "y": 402.7,
+              "w": 566,
+              "h": 20.1,
+              "right": 603,
+              "bottom": 422.8
+            },
+            "disabled": false,
+            "tabIndex": 0
+          }
+        ],
+        "offscreenCount": 0,
+        "offscreen": [],
+        "clippedCount": 0,
+        "clipped": [],
+        "inputClipCount": 0,
+        "contrastViolCount": 1,
+        "contrastViolations": [
+          {
+            "el": "p.sub \"说结果，不用说步骤。只在这个目录里改东西，不自动提交、不\"",
+            "text": "说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送",
+            "ratio": 4.4,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(246,247,249)",
+            "fs": 13,
+            "fw": 400
+          }
+        ],
+        "overlaps": [],
+        "status": "进行中",
+        "resultTitle": null
+      }
+    },
+    "longText640": {
+      "overflowX": false,
+      "scrollWidth": 640,
+      "overflowY": true,
+      "scrollHeight": 702,
+      "primaryInFirstViewport": false,
+      "primaryBtn": {
+        "x": 521,
+        "y": 440.8,
+        "w": 82,
+        "h": 41.3,
+        "right": 603,
+        "bottom": 482
+      },
+      "smallTargets": [
+        {
+          "el": "summary \"预算（默认即可）\"",
+          "rect": {
+            "x": 37,
+            "y": 402.7,
+            "w": 566,
+            "h": 20.1,
+            "right": 603,
+            "bottom": 422.8
+          },
+          "disabled": false,
+          "tabIndex": 0
+        }
+      ],
+      "offscreenCount": 0,
+      "offscreen": [],
+      "clippedCount": 1,
+      "clipped": [
+        {
+          "el": "#dir",
+          "sw": 1838,
+          "cw": 544
+        }
+      ],
+      "inputClipCount": 1,
+      "contrastViolCount": 1,
+      "contrastViolations": [
+        {
+          "el": "p.sub \"说结果，不用说步骤。只在这个目录里改东西，不自动提交、不\"",
+          "text": "说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送",
+          "ratio": 4.4,
+          "req": 4.5,
+          "color": "rgb(107, 116, 132)",
+          "bg": "rgb(246,247,249)",
+          "fs": 13,
+          "fw": 400
+        }
+      ],
+      "overlaps": [],
+      "status": "进行中",
+      "resultTitle": null
+    },
+    "longText960": {
+      "overflowX": false,
+      "scrollWidth": 960,
+      "overflowY": false,
+      "scrollHeight": 640,
+      "primaryInFirstViewport": true,
+      "primaryBtn": {
+        "x": 821,
+        "y": 347.4,
+        "w": 82,
+        "h": 41.3,
+        "right": 903,
+        "bottom": 388.7
+      },
+      "smallTargets": [
+        {
+          "el": "summary \"预算（默认即可）\"",
+          "rect": {
+            "x": 57,
+            "y": 309.3,
+            "w": 846,
+            "h": 20.1,
+            "right": 903,
+            "bottom": 329.4
+          },
+          "disabled": false,
+          "tabIndex": 0
+        }
+      ],
+      "offscreenCount": 0,
+      "offscreen": [],
+      "clippedCount": 1,
+      "clipped": [
+        {
+          "el": "#dir",
+          "sw": 1838,
+          "cw": 395
+        }
+      ],
+      "inputClipCount": 1,
+      "contrastViolCount": 1,
+      "contrastViolations": [
+        {
+          "el": "p.sub \"说结果，不用说步骤。只在这个目录里改东西，不自动提交、不\"",
+          "text": "说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送",
+          "ratio": 4.4,
+          "req": 4.5,
+          "color": "rgb(107, 116, 132)",
+          "bg": "rgb(246,247,249)",
+          "fs": 13,
+          "fw": 400
+        }
+      ],
+      "overlaps": [],
+      "status": "进行中",
+      "resultTitle": null
+    },
+    "loading": {
+      "overflowX": false,
+      "scrollWidth": 1280,
+      "overflowY": false,
+      "scrollHeight": 800,
+      "primaryInFirstViewport": true,
+      "primaryBtn": {
+        "x": 951.5,
+        "y": 347.4,
+        "w": 111.5,
+        "h": 41.3,
+        "right": 1063,
+        "bottom": 388.7
+      },
+      "smallTargets": [
+        {
+          "el": "summary \"预算（默认即可）\"",
+          "rect": {
+            "x": 217,
+            "y": 309.3,
+            "w": 846,
+            "h": 20.1,
+            "right": 1063,
+            "bottom": 329.4
+          },
+          "disabled": false,
+          "tabIndex": 0
+        }
+      ],
+      "offscreenCount": 0,
+      "offscreen": [],
+      "clippedCount": 1,
+      "clipped": [
+        {
+          "el": "#dir",
+          "sw": 812,
+          "cw": 395
+        }
+      ],
+      "inputClipCount": 1,
+      "contrastViolCount": 1,
+      "contrastViolations": [
+        {
+          "el": "p.sub \"说结果，不用说步骤。只在这个目录里改东西，不自动提交、不\"",
+          "text": "说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送",
+          "ratio": 4.4,
+          "req": 4.5,
+          "color": "rgb(107, 116, 132)",
+          "bg": "rgb(246,247,249)",
+          "fs": 13,
+          "fw": 400
+        }
+      ],
+      "overlaps": [],
+      "status": "进行中",
+      "resultTitle": null,
+      "statusText": "进行中",
+      "buttonText": "准备中…"
+    },
+    "running": {
+      "overflowX": false,
+      "scrollWidth": 1280,
+      "overflowY": true,
+      "scrollHeight": 890,
+      "primaryInFirstViewport": true,
+      "primaryBtn": {
+        "x": 979,
+        "y": 347.4,
+        "w": 84,
+        "h": 43.3,
+        "right": 1063,
+        "bottom": 390.7
+      },
+      "smallTargets": [
+        {
+          "el": "summary \"预算（默认即可）\"",
+          "rect": {
+            "x": 217,
+            "y": 309.3,
+            "w": 846,
+            "h": 20.1,
+            "right": 1063,
+            "bottom": 329.4
+          },
+          "disabled": false,
+          "tabIndex": 0
+        }
+      ],
+      "offscreenCount": 0,
+      "offscreen": [],
+      "clippedCount": 1,
+      "clipped": [
+        {
+          "el": "#dir",
+          "sw": 812,
+          "cw": 395
+        }
+      ],
+      "inputClipCount": 1,
+      "contrastViolCount": 1,
+      "contrastViolations": [
+        {
+          "el": "p.sub \"说结果，不用说步骤。只在这个目录里改东西，不自动提交、不\"",
+          "text": "说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送",
+          "ratio": 4.4,
+          "req": 4.5,
+          "color": "rgb(107, 116, 132)",
+          "bg": "rgb(246,247,249)",
+          "fs": 13,
+          "fw": 400
+        }
+      ],
+      "overlaps": [],
+      "status": "进行中",
+      "resultTitle": null
+    },
+    "running960": {
+      "overflowX": false,
+      "scrollWidth": 960,
+      "overflowY": true,
+      "scrollHeight": 890,
+      "primaryInFirstViewport": true,
+      "primaryBtn": {
+        "x": 819,
+        "y": 347.4,
+        "w": 84,
+        "h": 43.3,
+        "right": 903,
+        "bottom": 390.7
+      },
+      "smallTargets": [
+        {
+          "el": "summary \"预算（默认即可）\"",
+          "rect": {
+            "x": 57,
+            "y": 309.3,
+            "w": 846,
+            "h": 20.1,
+            "right": 903,
+            "bottom": 329.4
+          },
+          "disabled": false,
+          "tabIndex": 0
+        }
+      ],
+      "offscreenCount": 0,
+      "offscreen": [],
+      "clippedCount": 1,
+      "clipped": [
+        {
+          "el": "#dir",
+          "sw": 812,
+          "cw": 395
+        }
+      ],
+      "inputClipCount": 1,
+      "contrastViolCount": 1,
+      "contrastViolations": [
+        {
+          "el": "p.sub \"说结果，不用说步骤。只在这个目录里改东西，不自动提交、不\"",
+          "text": "说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送",
+          "ratio": 4.4,
+          "req": 4.5,
+          "color": "rgb(107, 116, 132)",
+          "bg": "rgb(246,247,249)",
+          "fs": 13,
+          "fw": 400
+        }
+      ],
+      "overlaps": [],
+      "status": "进行中",
+      "resultTitle": null
+    },
+    "running640": {
+      "overflowX": false,
+      "scrollWidth": 640,
+      "overflowY": true,
+      "scrollHeight": 1003,
+      "primaryInFirstViewport": false,
+      "primaryBtn": {
+        "x": 519,
+        "y": 440.8,
+        "w": 84,
+        "h": 43.3,
+        "right": 603,
+        "bottom": 484
+      },
+      "smallTargets": [
+        {
+          "el": "summary \"预算（默认即可）\"",
+          "rect": {
+            "x": 37,
+            "y": 402.7,
+            "w": 566,
+            "h": 20.1,
+            "right": 603,
+            "bottom": 422.8
+          },
+          "disabled": false,
+          "tabIndex": 0
+        }
+      ],
+      "offscreenCount": 0,
+      "offscreen": [],
+      "clippedCount": 1,
+      "clipped": [
+        {
+          "el": "#dir",
+          "sw": 812,
+          "cw": 544
+        }
+      ],
+      "inputClipCount": 1,
+      "contrastViolCount": 1,
+      "contrastViolations": [
+        {
+          "el": "p.sub \"说结果，不用说步骤。只在这个目录里改东西，不自动提交、不\"",
+          "text": "说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送",
+          "ratio": 4.4,
+          "req": 4.5,
+          "color": "rgb(107, 116, 132)",
+          "bg": "rgb(246,247,249)",
+          "fs": 13,
+          "fw": 400
+        }
+      ],
+      "overlaps": [],
+      "status": "进行中",
+      "resultTitle": null
+    },
+    "runningRetry": {
+      "overflowX": false,
+      "scrollWidth": 1280,
+      "overflowY": true,
+      "scrollHeight": 987,
+      "primaryInFirstViewport": true,
+      "primaryBtn": {
+        "x": 979,
+        "y": 347.4,
+        "w": 84,
+        "h": 43.3,
+        "right": 1063,
+        "bottom": 390.7
+      },
+      "smallTargets": [
+        {
+          "el": "summary \"预算（默认即可）\"",
+          "rect": {
+            "x": 217,
+            "y": 309.3,
+            "w": 846,
+            "h": 20.1,
+            "right": 1063,
+            "bottom": 329.4
+          },
+          "disabled": false,
+          "tabIndex": 0
+        }
+      ],
+      "offscreenCount": 0,
+      "offscreen": [],
+      "clippedCount": 1,
+      "clipped": [
+        {
+          "el": "#dir",
+          "sw": 812,
+          "cw": 395
+        }
+      ],
+      "inputClipCount": 1,
+      "contrastViolCount": 1,
+      "contrastViolations": [
+        {
+          "el": "p.sub \"说结果，不用说步骤。只在这个目录里改东西，不自动提交、不\"",
+          "text": "说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送",
+          "ratio": 4.4,
+          "req": 4.5,
+          "color": "rgb(107, 116, 132)",
+          "bg": "rgb(246,247,249)",
+          "fs": 13,
+          "fw": 400
+        }
+      ],
+      "overlaps": [],
+      "status": "进行中",
+      "resultTitle": null
+    },
+    "success": {
+      "1920x1080": {
+        "overflowX": false,
+        "scrollWidth": 1920,
+        "overflowY": true,
+        "scrollHeight": 1433,
+        "primaryInFirstViewport": true,
+        "primaryBtn": {
+          "x": 1301,
+          "y": 347.4,
+          "w": 82,
+          "h": 41.3,
+          "right": 1383,
+          "bottom": 388.7
+        },
+        "smallTargets": [
+          {
+            "el": "summary \"预算（默认即可）\"",
+            "rect": {
+              "x": 537,
+              "y": 309.3,
+              "w": 846,
+              "h": 20.1,
+              "right": 1383,
+              "bottom": 329.4
+            },
+            "disabled": false,
+            "tabIndex": 0
+          }
+        ],
+        "offscreenCount": 0,
+        "offscreen": [],
+        "clippedCount": 1,
+        "clipped": [
+          {
+            "el": "#dir",
+            "sw": 812,
+            "cw": 395
+          }
+        ],
+        "inputClipCount": 1,
+        "contrastViolCount": 1,
+        "contrastViolations": [
+          {
+            "el": "p.sub \"说结果，不用说步骤。只在这个目录里改东西，不自动提交、不\"",
+            "text": "说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送",
+            "ratio": 4.4,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(246,247,249)",
+            "fs": 13,
+            "fw": 400
+          }
+        ],
+        "overlaps": [],
+        "status": "完成",
+        "resultTitle": "完成，验证通过"
+      },
+      "1536x864": {
+        "overflowX": false,
+        "scrollWidth": 1536,
+        "overflowY": true,
+        "scrollHeight": 1433,
+        "primaryInFirstViewport": true,
+        "primaryBtn": {
+          "x": 1109,
+          "y": 347.4,
+          "w": 82,
+          "h": 41.3,
+          "right": 1191,
+          "bottom": 388.7
+        },
+        "smallTargets": [
+          {
+            "el": "summary \"预算（默认即可）\"",
+            "rect": {
+              "x": 345,
+              "y": 309.3,
+              "w": 846,
+              "h": 20.1,
+              "right": 1191,
+              "bottom": 329.4
+            },
+            "disabled": false,
+            "tabIndex": 0
+          }
+        ],
+        "offscreenCount": 0,
+        "offscreen": [],
+        "clippedCount": 1,
+        "clipped": [
+          {
+            "el": "#dir",
+            "sw": 812,
+            "cw": 395
+          }
+        ],
+        "inputClipCount": 1,
+        "contrastViolCount": 1,
+        "contrastViolations": [
+          {
+            "el": "p.sub \"说结果，不用说步骤。只在这个目录里改东西，不自动提交、不\"",
+            "text": "说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送",
+            "ratio": 4.4,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(246,247,249)",
+            "fs": 13,
+            "fw": 400
+          }
+        ],
+        "overlaps": [],
+        "status": "完成",
+        "resultTitle": "完成，验证通过"
+      },
+      "1280x720": {
+        "overflowX": false,
+        "scrollWidth": 1280,
+        "overflowY": true,
+        "scrollHeight": 1433,
+        "primaryInFirstViewport": true,
+        "primaryBtn": {
+          "x": 981,
+          "y": 347.4,
+          "w": 82,
+          "h": 41.3,
+          "right": 1063,
+          "bottom": 388.7
+        },
+        "smallTargets": [
+          {
+            "el": "summary \"预算（默认即可）\"",
+            "rect": {
+              "x": 217,
+              "y": 309.3,
+              "w": 846,
+              "h": 20.1,
+              "right": 1063,
+              "bottom": 329.4
+            },
+            "disabled": false,
+            "tabIndex": 0
+          }
+        ],
+        "offscreenCount": 0,
+        "offscreen": [],
+        "clippedCount": 1,
+        "clipped": [
+          {
+            "el": "#dir",
+            "sw": 812,
+            "cw": 395
+          }
+        ],
+        "inputClipCount": 1,
+        "contrastViolCount": 1,
+        "contrastViolations": [
+          {
+            "el": "p.sub \"说结果，不用说步骤。只在这个目录里改东西，不自动提交、不\"",
+            "text": "说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送",
+            "ratio": 4.4,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(246,247,249)",
+            "fs": 13,
+            "fw": 400
+          }
+        ],
+        "overlaps": [],
+        "status": "完成",
+        "resultTitle": "完成，验证通过"
+      },
+      "1440x900": {
+        "overflowX": false,
+        "scrollWidth": 1440,
+        "overflowY": true,
+        "scrollHeight": 1433,
+        "primaryInFirstViewport": true,
+        "primaryBtn": {
+          "x": 1061,
+          "y": 347.4,
+          "w": 82,
+          "h": 41.3,
+          "right": 1143,
+          "bottom": 388.7
+        },
+        "smallTargets": [
+          {
+            "el": "summary \"预算（默认即可）\"",
+            "rect": {
+              "x": 297,
+              "y": 309.3,
+              "w": 846,
+              "h": 20.1,
+              "right": 1143,
+              "bottom": 329.4
+            },
+            "disabled": false,
+            "tabIndex": 0
+          }
+        ],
+        "offscreenCount": 0,
+        "offscreen": [],
+        "clippedCount": 1,
+        "clipped": [
+          {
+            "el": "#dir",
+            "sw": 812,
+            "cw": 395
+          }
+        ],
+        "inputClipCount": 1,
+        "contrastViolCount": 1,
+        "contrastViolations": [
+          {
+            "el": "p.sub \"说结果，不用说步骤。只在这个目录里改东西，不自动提交、不\"",
+            "text": "说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送",
+            "ratio": 4.4,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(246,247,249)",
+            "fs": 13,
+            "fw": 400
+          }
+        ],
+        "overlaps": [],
+        "status": "完成",
+        "resultTitle": "完成，验证通过"
+      },
+      "1152x720": {
+        "overflowX": false,
+        "scrollWidth": 1152,
+        "overflowY": true,
+        "scrollHeight": 1433,
+        "primaryInFirstViewport": true,
+        "primaryBtn": {
+          "x": 917,
+          "y": 347.4,
+          "w": 82,
+          "h": 41.3,
+          "right": 999,
+          "bottom": 388.7
+        },
+        "smallTargets": [
+          {
+            "el": "summary \"预算（默认即可）\"",
+            "rect": {
+              "x": 153,
+              "y": 309.3,
+              "w": 846,
+              "h": 20.1,
+              "right": 999,
+              "bottom": 329.4
+            },
+            "disabled": false,
+            "tabIndex": 0
+          }
+        ],
+        "offscreenCount": 0,
+        "offscreen": [],
+        "clippedCount": 1,
+        "clipped": [
+          {
+            "el": "#dir",
+            "sw": 812,
+            "cw": 395
+          }
+        ],
+        "inputClipCount": 1,
+        "contrastViolCount": 1,
+        "contrastViolations": [
+          {
+            "el": "p.sub \"说结果，不用说步骤。只在这个目录里改东西，不自动提交、不\"",
+            "text": "说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送",
+            "ratio": 4.4,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(246,247,249)",
+            "fs": 13,
+            "fw": 400
+          }
+        ],
+        "overlaps": [],
+        "status": "完成",
+        "resultTitle": "完成，验证通过"
+      },
+      "960x600": {
+        "overflowX": false,
+        "scrollWidth": 960,
+        "overflowY": true,
+        "scrollHeight": 1433,
+        "primaryInFirstViewport": true,
+        "primaryBtn": {
+          "x": 821,
+          "y": 347.4,
+          "w": 82,
+          "h": 41.3,
+          "right": 903,
+          "bottom": 388.7
+        },
+        "smallTargets": [
+          {
+            "el": "summary \"预算（默认即可）\"",
+            "rect": {
+              "x": 57,
+              "y": 309.3,
+              "w": 846,
+              "h": 20.1,
+              "right": 903,
+              "bottom": 329.4
+            },
+            "disabled": false,
+            "tabIndex": 0
+          }
+        ],
+        "offscreenCount": 0,
+        "offscreen": [],
+        "clippedCount": 1,
+        "clipped": [
+          {
+            "el": "#dir",
+            "sw": 812,
+            "cw": 395
+          }
+        ],
+        "inputClipCount": 1,
+        "contrastViolCount": 1,
+        "contrastViolations": [
+          {
+            "el": "p.sub \"说结果，不用说步骤。只在这个目录里改东西，不自动提交、不\"",
+            "text": "说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送",
+            "ratio": 4.4,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(246,247,249)",
+            "fs": 13,
+            "fw": 400
+          }
+        ],
+        "overlaps": [],
+        "status": "完成",
+        "resultTitle": "完成，验证通过"
+      },
+      "1280x800": {
+        "overflowX": false,
+        "scrollWidth": 1280,
+        "overflowY": true,
+        "scrollHeight": 1433,
+        "primaryInFirstViewport": true,
+        "primaryBtn": {
+          "x": 981,
+          "y": 347.4,
+          "w": 82,
+          "h": 41.3,
+          "right": 1063,
+          "bottom": 388.7
+        },
+        "smallTargets": [
+          {
+            "el": "summary \"预算（默认即可）\"",
+            "rect": {
+              "x": 217,
+              "y": 309.3,
+              "w": 846,
+              "h": 20.1,
+              "right": 1063,
+              "bottom": 329.4
+            },
+            "disabled": false,
+            "tabIndex": 0
+          }
+        ],
+        "offscreenCount": 0,
+        "offscreen": [],
+        "clippedCount": 1,
+        "clipped": [
+          {
+            "el": "#dir",
+            "sw": 812,
+            "cw": 395
+          }
+        ],
+        "inputClipCount": 1,
+        "contrastViolCount": 1,
+        "contrastViolations": [
+          {
+            "el": "p.sub \"说结果，不用说步骤。只在这个目录里改东西，不自动提交、不\"",
+            "text": "说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送",
+            "ratio": 4.4,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(246,247,249)",
+            "fs": 13,
+            "fw": 400
+          }
+        ],
+        "overlaps": [],
+        "status": "完成",
+        "resultTitle": "完成，验证通过"
+      },
+      "1024x640": {
+        "overflowX": false,
+        "scrollWidth": 1024,
+        "overflowY": true,
+        "scrollHeight": 1433,
+        "primaryInFirstViewport": true,
+        "primaryBtn": {
+          "x": 853,
+          "y": 347.4,
+          "w": 82,
+          "h": 41.3,
+          "right": 935,
+          "bottom": 388.7
+        },
+        "smallTargets": [
+          {
+            "el": "summary \"预算（默认即可）\"",
+            "rect": {
+              "x": 89,
+              "y": 309.3,
+              "w": 846,
+              "h": 20.1,
+              "right": 935,
+              "bottom": 329.4
+            },
+            "disabled": false,
+            "tabIndex": 0
+          }
+        ],
+        "offscreenCount": 0,
+        "offscreen": [],
+        "clippedCount": 1,
+        "clipped": [
+          {
+            "el": "#dir",
+            "sw": 812,
+            "cw": 395
+          }
+        ],
+        "inputClipCount": 1,
+        "contrastViolCount": 1,
+        "contrastViolations": [
+          {
+            "el": "p.sub \"说结果，不用说步骤。只在这个目录里改东西，不自动提交、不\"",
+            "text": "说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送",
+            "ratio": 4.4,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(246,247,249)",
+            "fs": 13,
+            "fw": 400
+          }
+        ],
+        "overlaps": [],
+        "status": "完成",
+        "resultTitle": "完成，验证通过"
+      },
+      "853x533": {
+        "overflowX": false,
+        "scrollWidth": 853,
+        "overflowY": true,
+        "scrollHeight": 1433,
+        "primaryInFirstViewport": true,
+        "primaryBtn": {
+          "x": 734,
+          "y": 347.4,
+          "w": 82,
+          "h": 41.3,
+          "right": 816,
+          "bottom": 388.7
+        },
+        "smallTargets": [
+          {
+            "el": "summary \"预算（默认即可）\"",
+            "rect": {
+              "x": 37,
+              "y": 309.3,
+              "w": 779,
+              "h": 20.1,
+              "right": 816,
+              "bottom": 329.4
+            },
+            "disabled": false,
+            "tabIndex": 0
+          }
+        ],
+        "offscreenCount": 0,
+        "offscreen": [],
+        "clippedCount": 1,
+        "clipped": [
+          {
+            "el": "#dir",
+            "sw": 812,
+            "cw": 362
+          }
+        ],
+        "inputClipCount": 1,
+        "contrastViolCount": 1,
+        "contrastViolations": [
+          {
+            "el": "p.sub \"说结果，不用说步骤。只在这个目录里改东西，不自动提交、不\"",
+            "text": "说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送",
+            "ratio": 4.4,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(246,247,249)",
+            "fs": 13,
+            "fw": 400
+          }
+        ],
+        "overlaps": [],
+        "status": "完成",
+        "resultTitle": "完成，验证通过"
+      },
+      "960x640": {
+        "overflowX": false,
+        "scrollWidth": 960,
+        "overflowY": true,
+        "scrollHeight": 1433,
+        "primaryInFirstViewport": true,
+        "primaryBtn": {
+          "x": 821,
+          "y": 347.4,
+          "w": 82,
+          "h": 41.3,
+          "right": 903,
+          "bottom": 388.7
+        },
+        "smallTargets": [
+          {
+            "el": "summary \"预算（默认即可）\"",
+            "rect": {
+              "x": 57,
+              "y": 309.3,
+              "w": 846,
+              "h": 20.1,
+              "right": 903,
+              "bottom": 329.4
+            },
+            "disabled": false,
+            "tabIndex": 0
+          }
+        ],
+        "offscreenCount": 0,
+        "offscreen": [],
+        "clippedCount": 1,
+        "clipped": [
+          {
+            "el": "#dir",
+            "sw": 812,
+            "cw": 395
+          }
+        ],
+        "inputClipCount": 1,
+        "contrastViolCount": 1,
+        "contrastViolations": [
+          {
+            "el": "p.sub \"说结果，不用说步骤。只在这个目录里改东西，不自动提交、不\"",
+            "text": "说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送",
+            "ratio": 4.4,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(246,247,249)",
+            "fs": 13,
+            "fw": 400
+          }
+        ],
+        "overlaps": [],
+        "status": "完成",
+        "resultTitle": "完成，验证通过"
+      },
+      "768x512": {
+        "overflowX": false,
+        "scrollWidth": 768,
+        "overflowY": true,
+        "scrollHeight": 1453,
+        "primaryInFirstViewport": true,
+        "primaryBtn": {
+          "x": 649,
+          "y": 347.4,
+          "w": 82,
+          "h": 41.3,
+          "right": 731,
+          "bottom": 388.7
+        },
+        "smallTargets": [
+          {
+            "el": "summary \"预算（默认即可）\"",
+            "rect": {
+              "x": 37,
+              "y": 309.3,
+              "w": 694,
+              "h": 20.1,
+              "right": 731,
+              "bottom": 329.4
+            },
+            "disabled": false,
+            "tabIndex": 0
+          }
+        ],
+        "offscreenCount": 0,
+        "offscreen": [],
+        "clippedCount": 1,
+        "clipped": [
+          {
+            "el": "#dir",
+            "sw": 812,
+            "cw": 319
+          }
+        ],
+        "inputClipCount": 1,
+        "contrastViolCount": 1,
+        "contrastViolations": [
+          {
+            "el": "p.sub \"说结果，不用说步骤。只在这个目录里改东西，不自动提交、不\"",
+            "text": "说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送",
+            "ratio": 4.4,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(246,247,249)",
+            "fs": 13,
+            "fw": 400
+          }
+        ],
+        "overlaps": [],
+        "status": "完成",
+        "resultTitle": "完成，验证通过"
+      },
+      "640x427": {
+        "overflowX": false,
+        "scrollWidth": 640,
+        "overflowY": true,
+        "scrollHeight": 1546,
+        "primaryInFirstViewport": false,
+        "primaryBtn": {
+          "x": 521,
+          "y": 440.8,
+          "w": 82,
+          "h": 41.3,
+          "right": 603,
+          "bottom": 482
+        },
+        "smallTargets": [
+          {
+            "el": "summary \"预算（默认即可）\"",
+            "rect": {
+              "x": 37,
+              "y": 402.7,
+              "w": 566,
+              "h": 20.1,
+              "right": 603,
+              "bottom": 422.8
+            },
+            "disabled": false,
+            "tabIndex": 0
+          }
+        ],
+        "offscreenCount": 0,
+        "offscreen": [],
+        "clippedCount": 1,
+        "clipped": [
+          {
+            "el": "#dir",
+            "sw": 812,
+            "cw": 544
+          }
+        ],
+        "inputClipCount": 1,
+        "contrastViolCount": 1,
+        "contrastViolations": [
+          {
+            "el": "p.sub \"说结果，不用说步骤。只在这个目录里改东西，不自动提交、不\"",
+            "text": "说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送",
+            "ratio": 4.4,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(246,247,249)",
+            "fs": 13,
+            "fw": 400
+          }
+        ],
+        "overlaps": [],
+        "status": "完成",
+        "resultTitle": "完成，验证通过"
+      }
+    },
+    "failed": {
+      "1920x1080": {
+        "overflowX": false,
+        "scrollWidth": 1920,
+        "overflowY": true,
+        "scrollHeight": 1526,
+        "primaryInFirstViewport": true,
+        "primaryBtn": {
+          "x": 1301,
+          "y": 347.4,
+          "w": 82,
+          "h": 41.3,
+          "right": 1383,
+          "bottom": 388.7
+        },
+        "smallTargets": [
+          {
+            "el": "summary \"预算（默认即可）\"",
+            "rect": {
+              "x": 537,
+              "y": 309.3,
+              "w": 846,
+              "h": 20.1,
+              "right": 1383,
+              "bottom": 329.4
+            },
+            "disabled": false,
+            "tabIndex": 0
+          }
+        ],
+        "offscreenCount": 0,
+        "offscreen": [],
+        "clippedCount": 1,
+        "clipped": [
+          {
+            "el": "#dir",
+            "sw": 799,
+            "cw": 395
+          }
+        ],
+        "inputClipCount": 1,
+        "contrastViolCount": 1,
+        "contrastViolations": [
+          {
+            "el": "p.sub \"说结果，不用说步骤。只在这个目录里改东西，不自动提交、不\"",
+            "text": "说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送",
+            "ratio": 4.4,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(246,247,249)",
+            "fs": 13,
+            "fw": 400
+          }
+        ],
+        "overlaps": [],
+        "status": "失败",
+        "resultTitle": "任务没有完成"
+      },
+      "1536x864": {
+        "overflowX": false,
+        "scrollWidth": 1536,
+        "overflowY": true,
+        "scrollHeight": 1526,
+        "primaryInFirstViewport": true,
+        "primaryBtn": {
+          "x": 1109,
+          "y": 347.4,
+          "w": 82,
+          "h": 41.3,
+          "right": 1191,
+          "bottom": 388.7
+        },
+        "smallTargets": [
+          {
+            "el": "summary \"预算（默认即可）\"",
+            "rect": {
+              "x": 345,
+              "y": 309.3,
+              "w": 846,
+              "h": 20.1,
+              "right": 1191,
+              "bottom": 329.4
+            },
+            "disabled": false,
+            "tabIndex": 0
+          }
+        ],
+        "offscreenCount": 0,
+        "offscreen": [],
+        "clippedCount": 1,
+        "clipped": [
+          {
+            "el": "#dir",
+            "sw": 799,
+            "cw": 395
+          }
+        ],
+        "inputClipCount": 1,
+        "contrastViolCount": 1,
+        "contrastViolations": [
+          {
+            "el": "p.sub \"说结果，不用说步骤。只在这个目录里改东西，不自动提交、不\"",
+            "text": "说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送",
+            "ratio": 4.4,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(246,247,249)",
+            "fs": 13,
+            "fw": 400
+          }
+        ],
+        "overlaps": [],
+        "status": "失败",
+        "resultTitle": "任务没有完成"
+      },
+      "1280x720": {
+        "overflowX": false,
+        "scrollWidth": 1280,
+        "overflowY": true,
+        "scrollHeight": 1526,
+        "primaryInFirstViewport": true,
+        "primaryBtn": {
+          "x": 981,
+          "y": 347.4,
+          "w": 82,
+          "h": 41.3,
+          "right": 1063,
+          "bottom": 388.7
+        },
+        "smallTargets": [
+          {
+            "el": "summary \"预算（默认即可）\"",
+            "rect": {
+              "x": 217,
+              "y": 309.3,
+              "w": 846,
+              "h": 20.1,
+              "right": 1063,
+              "bottom": 329.4
+            },
+            "disabled": false,
+            "tabIndex": 0
+          }
+        ],
+        "offscreenCount": 0,
+        "offscreen": [],
+        "clippedCount": 1,
+        "clipped": [
+          {
+            "el": "#dir",
+            "sw": 799,
+            "cw": 395
+          }
+        ],
+        "inputClipCount": 1,
+        "contrastViolCount": 1,
+        "contrastViolations": [
+          {
+            "el": "p.sub \"说结果，不用说步骤。只在这个目录里改东西，不自动提交、不\"",
+            "text": "说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送",
+            "ratio": 4.4,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(246,247,249)",
+            "fs": 13,
+            "fw": 400
+          }
+        ],
+        "overlaps": [],
+        "status": "失败",
+        "resultTitle": "任务没有完成"
+      },
+      "1440x900": {
+        "overflowX": false,
+        "scrollWidth": 1440,
+        "overflowY": true,
+        "scrollHeight": 1526,
+        "primaryInFirstViewport": true,
+        "primaryBtn": {
+          "x": 1061,
+          "y": 347.4,
+          "w": 82,
+          "h": 41.3,
+          "right": 1143,
+          "bottom": 388.7
+        },
+        "smallTargets": [
+          {
+            "el": "summary \"预算（默认即可）\"",
+            "rect": {
+              "x": 297,
+              "y": 309.3,
+              "w": 846,
+              "h": 20.1,
+              "right": 1143,
+              "bottom": 329.4
+            },
+            "disabled": false,
+            "tabIndex": 0
+          }
+        ],
+        "offscreenCount": 0,
+        "offscreen": [],
+        "clippedCount": 1,
+        "clipped": [
+          {
+            "el": "#dir",
+            "sw": 799,
+            "cw": 395
+          }
+        ],
+        "inputClipCount": 1,
+        "contrastViolCount": 1,
+        "contrastViolations": [
+          {
+            "el": "p.sub \"说结果，不用说步骤。只在这个目录里改东西，不自动提交、不\"",
+            "text": "说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送",
+            "ratio": 4.4,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(246,247,249)",
+            "fs": 13,
+            "fw": 400
+          }
+        ],
+        "overlaps": [],
+        "status": "失败",
+        "resultTitle": "任务没有完成"
+      },
+      "1152x720": {
+        "overflowX": false,
+        "scrollWidth": 1152,
+        "overflowY": true,
+        "scrollHeight": 1526,
+        "primaryInFirstViewport": true,
+        "primaryBtn": {
+          "x": 917,
+          "y": 347.4,
+          "w": 82,
+          "h": 41.3,
+          "right": 999,
+          "bottom": 388.7
+        },
+        "smallTargets": [
+          {
+            "el": "summary \"预算（默认即可）\"",
+            "rect": {
+              "x": 153,
+              "y": 309.3,
+              "w": 846,
+              "h": 20.1,
+              "right": 999,
+              "bottom": 329.4
+            },
+            "disabled": false,
+            "tabIndex": 0
+          }
+        ],
+        "offscreenCount": 0,
+        "offscreen": [],
+        "clippedCount": 1,
+        "clipped": [
+          {
+            "el": "#dir",
+            "sw": 799,
+            "cw": 395
+          }
+        ],
+        "inputClipCount": 1,
+        "contrastViolCount": 1,
+        "contrastViolations": [
+          {
+            "el": "p.sub \"说结果，不用说步骤。只在这个目录里改东西，不自动提交、不\"",
+            "text": "说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送",
+            "ratio": 4.4,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(246,247,249)",
+            "fs": 13,
+            "fw": 400
+          }
+        ],
+        "overlaps": [],
+        "status": "失败",
+        "resultTitle": "任务没有完成"
+      },
+      "960x600": {
+        "overflowX": false,
+        "scrollWidth": 960,
+        "overflowY": true,
+        "scrollHeight": 1526,
+        "primaryInFirstViewport": true,
+        "primaryBtn": {
+          "x": 821,
+          "y": 347.4,
+          "w": 82,
+          "h": 41.3,
+          "right": 903,
+          "bottom": 388.7
+        },
+        "smallTargets": [
+          {
+            "el": "summary \"预算（默认即可）\"",
+            "rect": {
+              "x": 57,
+              "y": 309.3,
+              "w": 846,
+              "h": 20.1,
+              "right": 903,
+              "bottom": 329.4
+            },
+            "disabled": false,
+            "tabIndex": 0
+          }
+        ],
+        "offscreenCount": 0,
+        "offscreen": [],
+        "clippedCount": 1,
+        "clipped": [
+          {
+            "el": "#dir",
+            "sw": 799,
+            "cw": 395
+          }
+        ],
+        "inputClipCount": 1,
+        "contrastViolCount": 1,
+        "contrastViolations": [
+          {
+            "el": "p.sub \"说结果，不用说步骤。只在这个目录里改东西，不自动提交、不\"",
+            "text": "说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送",
+            "ratio": 4.4,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(246,247,249)",
+            "fs": 13,
+            "fw": 400
+          }
+        ],
+        "overlaps": [],
+        "status": "失败",
+        "resultTitle": "任务没有完成"
+      },
+      "1280x800": {
+        "overflowX": false,
+        "scrollWidth": 1280,
+        "overflowY": true,
+        "scrollHeight": 1526,
+        "primaryInFirstViewport": true,
+        "primaryBtn": {
+          "x": 981,
+          "y": 347.4,
+          "w": 82,
+          "h": 41.3,
+          "right": 1063,
+          "bottom": 388.7
+        },
+        "smallTargets": [
+          {
+            "el": "summary \"预算（默认即可）\"",
+            "rect": {
+              "x": 217,
+              "y": 309.3,
+              "w": 846,
+              "h": 20.1,
+              "right": 1063,
+              "bottom": 329.4
+            },
+            "disabled": false,
+            "tabIndex": 0
+          }
+        ],
+        "offscreenCount": 0,
+        "offscreen": [],
+        "clippedCount": 1,
+        "clipped": [
+          {
+            "el": "#dir",
+            "sw": 799,
+            "cw": 395
+          }
+        ],
+        "inputClipCount": 1,
+        "contrastViolCount": 1,
+        "contrastViolations": [
+          {
+            "el": "p.sub \"说结果，不用说步骤。只在这个目录里改东西，不自动提交、不\"",
+            "text": "说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送",
+            "ratio": 4.4,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(246,247,249)",
+            "fs": 13,
+            "fw": 400
+          }
+        ],
+        "overlaps": [],
+        "status": "失败",
+        "resultTitle": "任务没有完成"
+      },
+      "1024x640": {
+        "overflowX": false,
+        "scrollWidth": 1024,
+        "overflowY": true,
+        "scrollHeight": 1526,
+        "primaryInFirstViewport": true,
+        "primaryBtn": {
+          "x": 853,
+          "y": 347.4,
+          "w": 82,
+          "h": 41.3,
+          "right": 935,
+          "bottom": 388.7
+        },
+        "smallTargets": [
+          {
+            "el": "summary \"预算（默认即可）\"",
+            "rect": {
+              "x": 89,
+              "y": 309.3,
+              "w": 846,
+              "h": 20.1,
+              "right": 935,
+              "bottom": 329.4
+            },
+            "disabled": false,
+            "tabIndex": 0
+          }
+        ],
+        "offscreenCount": 0,
+        "offscreen": [],
+        "clippedCount": 1,
+        "clipped": [
+          {
+            "el": "#dir",
+            "sw": 799,
+            "cw": 395
+          }
+        ],
+        "inputClipCount": 1,
+        "contrastViolCount": 1,
+        "contrastViolations": [
+          {
+            "el": "p.sub \"说结果，不用说步骤。只在这个目录里改东西，不自动提交、不\"",
+            "text": "说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送",
+            "ratio": 4.4,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(246,247,249)",
+            "fs": 13,
+            "fw": 400
+          }
+        ],
+        "overlaps": [],
+        "status": "失败",
+        "resultTitle": "任务没有完成"
+      },
+      "853x533": {
+        "overflowX": false,
+        "scrollWidth": 853,
+        "overflowY": true,
+        "scrollHeight": 1526,
+        "primaryInFirstViewport": true,
+        "primaryBtn": {
+          "x": 734,
+          "y": 347.4,
+          "w": 82,
+          "h": 41.3,
+          "right": 816,
+          "bottom": 388.7
+        },
+        "smallTargets": [
+          {
+            "el": "summary \"预算（默认即可）\"",
+            "rect": {
+              "x": 37,
+              "y": 309.3,
+              "w": 779,
+              "h": 20.1,
+              "right": 816,
+              "bottom": 329.4
+            },
+            "disabled": false,
+            "tabIndex": 0
+          }
+        ],
+        "offscreenCount": 0,
+        "offscreen": [],
+        "clippedCount": 1,
+        "clipped": [
+          {
+            "el": "#dir",
+            "sw": 799,
+            "cw": 362
+          }
+        ],
+        "inputClipCount": 1,
+        "contrastViolCount": 1,
+        "contrastViolations": [
+          {
+            "el": "p.sub \"说结果，不用说步骤。只在这个目录里改东西，不自动提交、不\"",
+            "text": "说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送",
+            "ratio": 4.4,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(246,247,249)",
+            "fs": 13,
+            "fw": 400
+          }
+        ],
+        "overlaps": [],
+        "status": "失败",
+        "resultTitle": "任务没有完成"
+      },
+      "960x640": {
+        "overflowX": false,
+        "scrollWidth": 960,
+        "overflowY": true,
+        "scrollHeight": 1526,
+        "primaryInFirstViewport": true,
+        "primaryBtn": {
+          "x": 821,
+          "y": 347.4,
+          "w": 82,
+          "h": 41.3,
+          "right": 903,
+          "bottom": 388.7
+        },
+        "smallTargets": [
+          {
+            "el": "summary \"预算（默认即可）\"",
+            "rect": {
+              "x": 57,
+              "y": 309.3,
+              "w": 846,
+              "h": 20.1,
+              "right": 903,
+              "bottom": 329.4
+            },
+            "disabled": false,
+            "tabIndex": 0
+          }
+        ],
+        "offscreenCount": 0,
+        "offscreen": [],
+        "clippedCount": 1,
+        "clipped": [
+          {
+            "el": "#dir",
+            "sw": 799,
+            "cw": 395
+          }
+        ],
+        "inputClipCount": 1,
+        "contrastViolCount": 1,
+        "contrastViolations": [
+          {
+            "el": "p.sub \"说结果，不用说步骤。只在这个目录里改东西，不自动提交、不\"",
+            "text": "说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送",
+            "ratio": 4.4,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(246,247,249)",
+            "fs": 13,
+            "fw": 400
+          }
+        ],
+        "overlaps": [],
+        "status": "失败",
+        "resultTitle": "任务没有完成"
+      },
+      "768x512": {
+        "overflowX": false,
+        "scrollWidth": 768,
+        "overflowY": true,
+        "scrollHeight": 1546,
+        "primaryInFirstViewport": true,
+        "primaryBtn": {
+          "x": 649,
+          "y": 347.4,
+          "w": 82,
+          "h": 41.3,
+          "right": 731,
+          "bottom": 388.7
+        },
+        "smallTargets": [
+          {
+            "el": "summary \"预算（默认即可）\"",
+            "rect": {
+              "x": 37,
+              "y": 309.3,
+              "w": 694,
+              "h": 20.1,
+              "right": 731,
+              "bottom": 329.4
+            },
+            "disabled": false,
+            "tabIndex": 0
+          }
+        ],
+        "offscreenCount": 0,
+        "offscreen": [],
+        "clippedCount": 1,
+        "clipped": [
+          {
+            "el": "#dir",
+            "sw": 799,
+            "cw": 319
+          }
+        ],
+        "inputClipCount": 1,
+        "contrastViolCount": 1,
+        "contrastViolations": [
+          {
+            "el": "p.sub \"说结果，不用说步骤。只在这个目录里改东西，不自动提交、不\"",
+            "text": "说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送",
+            "ratio": 4.4,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(246,247,249)",
+            "fs": 13,
+            "fw": 400
+          }
+        ],
+        "overlaps": [],
+        "status": "失败",
+        "resultTitle": "任务没有完成"
+      },
+      "640x427": {
+        "overflowX": false,
+        "scrollWidth": 640,
+        "overflowY": true,
+        "scrollHeight": 1639,
+        "primaryInFirstViewport": false,
+        "primaryBtn": {
+          "x": 521,
+          "y": 440.8,
+          "w": 82,
+          "h": 41.3,
+          "right": 603,
+          "bottom": 482
+        },
+        "smallTargets": [
+          {
+            "el": "summary \"预算（默认即可）\"",
+            "rect": {
+              "x": 37,
+              "y": 402.7,
+              "w": 566,
+              "h": 20.1,
+              "right": 603,
+              "bottom": 422.8
+            },
+            "disabled": false,
+            "tabIndex": 0
+          }
+        ],
+        "offscreenCount": 0,
+        "offscreen": [],
+        "clippedCount": 1,
+        "clipped": [
+          {
+            "el": "#dir",
+            "sw": 799,
+            "cw": 544
+          }
+        ],
+        "inputClipCount": 1,
+        "contrastViolCount": 1,
+        "contrastViolations": [
+          {
+            "el": "p.sub \"说结果，不用说步骤。只在这个目录里改东西，不自动提交、不\"",
+            "text": "说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送",
+            "ratio": 4.4,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(246,247,249)",
+            "fs": 13,
+            "fw": 400
+          }
+        ],
+        "overlaps": [],
+        "status": "失败",
+        "resultTitle": "任务没有完成"
+      }
+    },
+    "cancelling": {
+      "overflowX": false,
+      "scrollWidth": 1280,
+      "overflowY": true,
+      "scrollHeight": 880,
+      "primaryInFirstViewport": true,
+      "primaryBtn": {
+        "x": 979,
+        "y": 347.4,
+        "w": 84,
+        "h": 43.3,
+        "right": 1063,
+        "bottom": 390.7
+      },
+      "smallTargets": [
+        {
+          "el": "summary \"预算（默认即可）\"",
+          "rect": {
+            "x": 217,
+            "y": 309.3,
+            "w": 846,
+            "h": 20.1,
+            "right": 1063,
+            "bottom": 329.4
+          },
+          "disabled": false,
+          "tabIndex": 0
+        }
+      ],
+      "offscreenCount": 0,
+      "offscreen": [],
+      "clippedCount": 1,
+      "clipped": [
+        {
+          "el": "#dir",
+          "sw": 823,
+          "cw": 395
+        }
+      ],
+      "inputClipCount": 1,
+      "contrastViolCount": 1,
+      "contrastViolations": [
+        {
+          "el": "p.sub \"说结果，不用说步骤。只在这个目录里改东西，不自动提交、不\"",
+          "text": "说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送",
+          "ratio": 4.4,
+          "req": 4.5,
+          "color": "rgb(107, 116, 132)",
+          "bg": "rgb(246,247,249)",
+          "fs": 13,
+          "fw": 400
+        }
+      ],
+      "overlaps": [],
+      "status": "进行中",
+      "resultTitle": null
+    },
+    "cancelled": {
+      "1920x1080": {
+        "overflowX": false,
+        "scrollWidth": 1920,
+        "overflowY": true,
+        "scrollHeight": 1378,
+        "primaryInFirstViewport": true,
+        "primaryBtn": {
+          "x": 1301,
+          "y": 347.4,
+          "w": 82,
+          "h": 41.3,
+          "right": 1383,
+          "bottom": 388.7
+        },
+        "smallTargets": [
+          {
+            "el": "summary \"预算（默认即可）\"",
+            "rect": {
+              "x": 537,
+              "y": 309.3,
+              "w": 846,
+              "h": 20.1,
+              "right": 1383,
+              "bottom": 329.4
+            },
+            "disabled": false,
+            "tabIndex": 0
+          }
+        ],
+        "offscreenCount": 0,
+        "offscreen": [],
+        "clippedCount": 1,
+        "clipped": [
+          {
+            "el": "#dir",
+            "sw": 823,
+            "cw": 395
+          }
+        ],
+        "inputClipCount": 1,
+        "contrastViolCount": 2,
+        "contrastViolations": [
+          {
+            "el": "p.sub \"说结果，不用说步骤。只在这个目录里改东西，不自动提交、不\"",
+            "text": "说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送",
+            "ratio": 4.4,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(246,247,249)",
+            "fs": 13,
+            "fw": 400
+          },
+          {
+            "el": "#run-status",
+            "text": "已取消",
+            "ratio": 4.16,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(238,241,245)",
+            "fs": 12.5,
+            "fw": 400
+          }
+        ],
+        "overlaps": [],
+        "status": "已取消",
+        "resultTitle": "已取消"
+      },
+      "1536x864": {
+        "overflowX": false,
+        "scrollWidth": 1536,
+        "overflowY": true,
+        "scrollHeight": 1378,
+        "primaryInFirstViewport": true,
+        "primaryBtn": {
+          "x": 1109,
+          "y": 347.4,
+          "w": 82,
+          "h": 41.3,
+          "right": 1191,
+          "bottom": 388.7
+        },
+        "smallTargets": [
+          {
+            "el": "summary \"预算（默认即可）\"",
+            "rect": {
+              "x": 345,
+              "y": 309.3,
+              "w": 846,
+              "h": 20.1,
+              "right": 1191,
+              "bottom": 329.4
+            },
+            "disabled": false,
+            "tabIndex": 0
+          }
+        ],
+        "offscreenCount": 0,
+        "offscreen": [],
+        "clippedCount": 1,
+        "clipped": [
+          {
+            "el": "#dir",
+            "sw": 823,
+            "cw": 395
+          }
+        ],
+        "inputClipCount": 1,
+        "contrastViolCount": 2,
+        "contrastViolations": [
+          {
+            "el": "p.sub \"说结果，不用说步骤。只在这个目录里改东西，不自动提交、不\"",
+            "text": "说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送",
+            "ratio": 4.4,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(246,247,249)",
+            "fs": 13,
+            "fw": 400
+          },
+          {
+            "el": "#run-status",
+            "text": "已取消",
+            "ratio": 4.16,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(238,241,245)",
+            "fs": 12.5,
+            "fw": 400
+          }
+        ],
+        "overlaps": [],
+        "status": "已取消",
+        "resultTitle": "已取消"
+      },
+      "1280x720": {
+        "overflowX": false,
+        "scrollWidth": 1280,
+        "overflowY": true,
+        "scrollHeight": 1378,
+        "primaryInFirstViewport": true,
+        "primaryBtn": {
+          "x": 981,
+          "y": 347.4,
+          "w": 82,
+          "h": 41.3,
+          "right": 1063,
+          "bottom": 388.7
+        },
+        "smallTargets": [
+          {
+            "el": "summary \"预算（默认即可）\"",
+            "rect": {
+              "x": 217,
+              "y": 309.3,
+              "w": 846,
+              "h": 20.1,
+              "right": 1063,
+              "bottom": 329.4
+            },
+            "disabled": false,
+            "tabIndex": 0
+          }
+        ],
+        "offscreenCount": 0,
+        "offscreen": [],
+        "clippedCount": 1,
+        "clipped": [
+          {
+            "el": "#dir",
+            "sw": 823,
+            "cw": 395
+          }
+        ],
+        "inputClipCount": 1,
+        "contrastViolCount": 2,
+        "contrastViolations": [
+          {
+            "el": "p.sub \"说结果，不用说步骤。只在这个目录里改东西，不自动提交、不\"",
+            "text": "说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送",
+            "ratio": 4.4,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(246,247,249)",
+            "fs": 13,
+            "fw": 400
+          },
+          {
+            "el": "#run-status",
+            "text": "已取消",
+            "ratio": 4.16,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(238,241,245)",
+            "fs": 12.5,
+            "fw": 400
+          }
+        ],
+        "overlaps": [],
+        "status": "已取消",
+        "resultTitle": "已取消"
+      },
+      "1440x900": {
+        "overflowX": false,
+        "scrollWidth": 1440,
+        "overflowY": true,
+        "scrollHeight": 1378,
+        "primaryInFirstViewport": true,
+        "primaryBtn": {
+          "x": 1061,
+          "y": 347.4,
+          "w": 82,
+          "h": 41.3,
+          "right": 1143,
+          "bottom": 388.7
+        },
+        "smallTargets": [
+          {
+            "el": "summary \"预算（默认即可）\"",
+            "rect": {
+              "x": 297,
+              "y": 309.3,
+              "w": 846,
+              "h": 20.1,
+              "right": 1143,
+              "bottom": 329.4
+            },
+            "disabled": false,
+            "tabIndex": 0
+          }
+        ],
+        "offscreenCount": 0,
+        "offscreen": [],
+        "clippedCount": 1,
+        "clipped": [
+          {
+            "el": "#dir",
+            "sw": 823,
+            "cw": 395
+          }
+        ],
+        "inputClipCount": 1,
+        "contrastViolCount": 2,
+        "contrastViolations": [
+          {
+            "el": "p.sub \"说结果，不用说步骤。只在这个目录里改东西，不自动提交、不\"",
+            "text": "说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送",
+            "ratio": 4.4,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(246,247,249)",
+            "fs": 13,
+            "fw": 400
+          },
+          {
+            "el": "#run-status",
+            "text": "已取消",
+            "ratio": 4.16,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(238,241,245)",
+            "fs": 12.5,
+            "fw": 400
+          }
+        ],
+        "overlaps": [],
+        "status": "已取消",
+        "resultTitle": "已取消"
+      },
+      "1152x720": {
+        "overflowX": false,
+        "scrollWidth": 1152,
+        "overflowY": true,
+        "scrollHeight": 1378,
+        "primaryInFirstViewport": true,
+        "primaryBtn": {
+          "x": 917,
+          "y": 347.4,
+          "w": 82,
+          "h": 41.3,
+          "right": 999,
+          "bottom": 388.7
+        },
+        "smallTargets": [
+          {
+            "el": "summary \"预算（默认即可）\"",
+            "rect": {
+              "x": 153,
+              "y": 309.3,
+              "w": 846,
+              "h": 20.1,
+              "right": 999,
+              "bottom": 329.4
+            },
+            "disabled": false,
+            "tabIndex": 0
+          }
+        ],
+        "offscreenCount": 0,
+        "offscreen": [],
+        "clippedCount": 1,
+        "clipped": [
+          {
+            "el": "#dir",
+            "sw": 823,
+            "cw": 395
+          }
+        ],
+        "inputClipCount": 1,
+        "contrastViolCount": 2,
+        "contrastViolations": [
+          {
+            "el": "p.sub \"说结果，不用说步骤。只在这个目录里改东西，不自动提交、不\"",
+            "text": "说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送",
+            "ratio": 4.4,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(246,247,249)",
+            "fs": 13,
+            "fw": 400
+          },
+          {
+            "el": "#run-status",
+            "text": "已取消",
+            "ratio": 4.16,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(238,241,245)",
+            "fs": 12.5,
+            "fw": 400
+          }
+        ],
+        "overlaps": [],
+        "status": "已取消",
+        "resultTitle": "已取消"
+      },
+      "960x600": {
+        "overflowX": false,
+        "scrollWidth": 960,
+        "overflowY": true,
+        "scrollHeight": 1378,
+        "primaryInFirstViewport": true,
+        "primaryBtn": {
+          "x": 821,
+          "y": 347.4,
+          "w": 82,
+          "h": 41.3,
+          "right": 903,
+          "bottom": 388.7
+        },
+        "smallTargets": [
+          {
+            "el": "summary \"预算（默认即可）\"",
+            "rect": {
+              "x": 57,
+              "y": 309.3,
+              "w": 846,
+              "h": 20.1,
+              "right": 903,
+              "bottom": 329.4
+            },
+            "disabled": false,
+            "tabIndex": 0
+          }
+        ],
+        "offscreenCount": 0,
+        "offscreen": [],
+        "clippedCount": 1,
+        "clipped": [
+          {
+            "el": "#dir",
+            "sw": 823,
+            "cw": 395
+          }
+        ],
+        "inputClipCount": 1,
+        "contrastViolCount": 2,
+        "contrastViolations": [
+          {
+            "el": "p.sub \"说结果，不用说步骤。只在这个目录里改东西，不自动提交、不\"",
+            "text": "说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送",
+            "ratio": 4.4,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(246,247,249)",
+            "fs": 13,
+            "fw": 400
+          },
+          {
+            "el": "#run-status",
+            "text": "已取消",
+            "ratio": 4.16,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(238,241,245)",
+            "fs": 12.5,
+            "fw": 400
+          }
+        ],
+        "overlaps": [],
+        "status": "已取消",
+        "resultTitle": "已取消"
+      },
+      "1280x800": {
+        "overflowX": false,
+        "scrollWidth": 1280,
+        "overflowY": true,
+        "scrollHeight": 1378,
+        "primaryInFirstViewport": true,
+        "primaryBtn": {
+          "x": 981,
+          "y": 347.4,
+          "w": 82,
+          "h": 41.3,
+          "right": 1063,
+          "bottom": 388.7
+        },
+        "smallTargets": [
+          {
+            "el": "summary \"预算（默认即可）\"",
+            "rect": {
+              "x": 217,
+              "y": 309.3,
+              "w": 846,
+              "h": 20.1,
+              "right": 1063,
+              "bottom": 329.4
+            },
+            "disabled": false,
+            "tabIndex": 0
+          }
+        ],
+        "offscreenCount": 0,
+        "offscreen": [],
+        "clippedCount": 1,
+        "clipped": [
+          {
+            "el": "#dir",
+            "sw": 823,
+            "cw": 395
+          }
+        ],
+        "inputClipCount": 1,
+        "contrastViolCount": 2,
+        "contrastViolations": [
+          {
+            "el": "p.sub \"说结果，不用说步骤。只在这个目录里改东西，不自动提交、不\"",
+            "text": "说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送",
+            "ratio": 4.4,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(246,247,249)",
+            "fs": 13,
+            "fw": 400
+          },
+          {
+            "el": "#run-status",
+            "text": "已取消",
+            "ratio": 4.16,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(238,241,245)",
+            "fs": 12.5,
+            "fw": 400
+          }
+        ],
+        "overlaps": [],
+        "status": "已取消",
+        "resultTitle": "已取消"
+      },
+      "1024x640": {
+        "overflowX": false,
+        "scrollWidth": 1024,
+        "overflowY": true,
+        "scrollHeight": 1378,
+        "primaryInFirstViewport": true,
+        "primaryBtn": {
+          "x": 853,
+          "y": 347.4,
+          "w": 82,
+          "h": 41.3,
+          "right": 935,
+          "bottom": 388.7
+        },
+        "smallTargets": [
+          {
+            "el": "summary \"预算（默认即可）\"",
+            "rect": {
+              "x": 89,
+              "y": 309.3,
+              "w": 846,
+              "h": 20.1,
+              "right": 935,
+              "bottom": 329.4
+            },
+            "disabled": false,
+            "tabIndex": 0
+          }
+        ],
+        "offscreenCount": 0,
+        "offscreen": [],
+        "clippedCount": 1,
+        "clipped": [
+          {
+            "el": "#dir",
+            "sw": 823,
+            "cw": 395
+          }
+        ],
+        "inputClipCount": 1,
+        "contrastViolCount": 2,
+        "contrastViolations": [
+          {
+            "el": "p.sub \"说结果，不用说步骤。只在这个目录里改东西，不自动提交、不\"",
+            "text": "说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送",
+            "ratio": 4.4,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(246,247,249)",
+            "fs": 13,
+            "fw": 400
+          },
+          {
+            "el": "#run-status",
+            "text": "已取消",
+            "ratio": 4.16,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(238,241,245)",
+            "fs": 12.5,
+            "fw": 400
+          }
+        ],
+        "overlaps": [],
+        "status": "已取消",
+        "resultTitle": "已取消"
+      },
+      "853x533": {
+        "overflowX": false,
+        "scrollWidth": 853,
+        "overflowY": true,
+        "scrollHeight": 1397,
+        "primaryInFirstViewport": true,
+        "primaryBtn": {
+          "x": 734,
+          "y": 347.4,
+          "w": 82,
+          "h": 41.3,
+          "right": 816,
+          "bottom": 388.7
+        },
+        "smallTargets": [
+          {
+            "el": "summary \"预算（默认即可）\"",
+            "rect": {
+              "x": 37,
+              "y": 309.3,
+              "w": 779,
+              "h": 20.1,
+              "right": 816,
+              "bottom": 329.4
+            },
+            "disabled": false,
+            "tabIndex": 0
+          }
+        ],
+        "offscreenCount": 0,
+        "offscreen": [],
+        "clippedCount": 1,
+        "clipped": [
+          {
+            "el": "#dir",
+            "sw": 823,
+            "cw": 362
+          }
+        ],
+        "inputClipCount": 1,
+        "contrastViolCount": 2,
+        "contrastViolations": [
+          {
+            "el": "p.sub \"说结果，不用说步骤。只在这个目录里改东西，不自动提交、不\"",
+            "text": "说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送",
+            "ratio": 4.4,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(246,247,249)",
+            "fs": 13,
+            "fw": 400
+          },
+          {
+            "el": "#run-status",
+            "text": "已取消",
+            "ratio": 4.16,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(238,241,245)",
+            "fs": 12.5,
+            "fw": 400
+          }
+        ],
+        "overlaps": [],
+        "status": "已取消",
+        "resultTitle": "已取消"
+      },
+      "960x640": {
+        "overflowX": false,
+        "scrollWidth": 960,
+        "overflowY": true,
+        "scrollHeight": 1378,
+        "primaryInFirstViewport": true,
+        "primaryBtn": {
+          "x": 821,
+          "y": 347.4,
+          "w": 82,
+          "h": 41.3,
+          "right": 903,
+          "bottom": 388.7
+        },
+        "smallTargets": [
+          {
+            "el": "summary \"预算（默认即可）\"",
+            "rect": {
+              "x": 57,
+              "y": 309.3,
+              "w": 846,
+              "h": 20.1,
+              "right": 903,
+              "bottom": 329.4
+            },
+            "disabled": false,
+            "tabIndex": 0
+          }
+        ],
+        "offscreenCount": 0,
+        "offscreen": [],
+        "clippedCount": 1,
+        "clipped": [
+          {
+            "el": "#dir",
+            "sw": 823,
+            "cw": 395
+          }
+        ],
+        "inputClipCount": 1,
+        "contrastViolCount": 2,
+        "contrastViolations": [
+          {
+            "el": "p.sub \"说结果，不用说步骤。只在这个目录里改东西，不自动提交、不\"",
+            "text": "说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送",
+            "ratio": 4.4,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(246,247,249)",
+            "fs": 13,
+            "fw": 400
+          },
+          {
+            "el": "#run-status",
+            "text": "已取消",
+            "ratio": 4.16,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(238,241,245)",
+            "fs": 12.5,
+            "fw": 400
+          }
+        ],
+        "overlaps": [],
+        "status": "已取消",
+        "resultTitle": "已取消"
+      },
+      "768x512": {
+        "overflowX": false,
+        "scrollWidth": 768,
+        "overflowY": true,
+        "scrollHeight": 1397,
+        "primaryInFirstViewport": true,
+        "primaryBtn": {
+          "x": 649,
+          "y": 347.4,
+          "w": 82,
+          "h": 41.3,
+          "right": 731,
+          "bottom": 388.7
+        },
+        "smallTargets": [
+          {
+            "el": "summary \"预算（默认即可）\"",
+            "rect": {
+              "x": 37,
+              "y": 309.3,
+              "w": 694,
+              "h": 20.1,
+              "right": 731,
+              "bottom": 329.4
+            },
+            "disabled": false,
+            "tabIndex": 0
+          }
+        ],
+        "offscreenCount": 0,
+        "offscreen": [],
+        "clippedCount": 1,
+        "clipped": [
+          {
+            "el": "#dir",
+            "sw": 823,
+            "cw": 319
+          }
+        ],
+        "inputClipCount": 1,
+        "contrastViolCount": 2,
+        "contrastViolations": [
+          {
+            "el": "p.sub \"说结果，不用说步骤。只在这个目录里改东西，不自动提交、不\"",
+            "text": "说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送",
+            "ratio": 4.4,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(246,247,249)",
+            "fs": 13,
+            "fw": 400
+          },
+          {
+            "el": "#run-status",
+            "text": "已取消",
+            "ratio": 4.16,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(238,241,245)",
+            "fs": 12.5,
+            "fw": 400
+          }
+        ],
+        "overlaps": [],
+        "status": "已取消",
+        "resultTitle": "已取消"
+      },
+      "640x427": {
+        "overflowX": false,
+        "scrollWidth": 640,
+        "overflowY": true,
+        "scrollHeight": 1490,
+        "primaryInFirstViewport": false,
+        "primaryBtn": {
+          "x": 521,
+          "y": 440.8,
+          "w": 82,
+          "h": 41.3,
+          "right": 603,
+          "bottom": 482
+        },
+        "smallTargets": [
+          {
+            "el": "summary \"预算（默认即可）\"",
+            "rect": {
+              "x": 37,
+              "y": 402.7,
+              "w": 566,
+              "h": 20.1,
+              "right": 603,
+              "bottom": 422.8
+            },
+            "disabled": false,
+            "tabIndex": 0
+          }
+        ],
+        "offscreenCount": 0,
+        "offscreen": [],
+        "clippedCount": 1,
+        "clipped": [
+          {
+            "el": "#dir",
+            "sw": 823,
+            "cw": 544
+          }
+        ],
+        "inputClipCount": 1,
+        "contrastViolCount": 2,
+        "contrastViolations": [
+          {
+            "el": "p.sub \"说结果，不用说步骤。只在这个目录里改东西，不自动提交、不\"",
+            "text": "说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送",
+            "ratio": 4.4,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(246,247,249)",
+            "fs": 13,
+            "fw": 400
+          },
+          {
+            "el": "#run-status",
+            "text": "已取消",
+            "ratio": 4.16,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(238,241,245)",
+            "fs": 12.5,
+            "fw": 400
+          }
+        ],
+        "overlaps": [],
+        "status": "已取消",
+        "resultTitle": "已取消"
+      }
+    },
+    "history": {
+      "1920x1080": {
+        "overflowX": false,
+        "scrollWidth": 1920,
+        "overflowY": false,
+        "scrollHeight": 1080,
+        "primaryInFirstViewport": true,
+        "primaryBtn": {
+          "x": 1301,
+          "y": 347.4,
+          "w": 82,
+          "h": 41.3,
+          "right": 1383,
+          "bottom": 388.7
+        },
+        "smallTargets": [
+          {
+            "el": "summary \"预算（默认即可）\"",
+            "rect": {
+              "x": 537,
+              "y": 309.3,
+              "w": 846,
+              "h": 20.1,
+              "right": 1383,
+              "bottom": 329.4
+            },
+            "disabled": false,
+            "tabIndex": 0
+          }
+        ],
+        "offscreenCount": 0,
+        "offscreen": [],
+        "clippedCount": 0,
+        "clipped": [],
+        "inputClipCount": 0,
+        "contrastViolCount": 1,
+        "contrastViolations": [
+          {
+            "el": "p.sub \"说结果，不用说步骤。只在这个目录里改东西，不自动提交、不\"",
+            "text": "说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送",
+            "ratio": 4.4,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(246,247,249)",
+            "fs": 13,
+            "fw": 400
+          }
+        ],
+        "overlaps": [],
+        "status": "进行中",
+        "resultTitle": null
+      },
+      "1536x864": {
+        "overflowX": false,
+        "scrollWidth": 1536,
+        "overflowY": false,
+        "scrollHeight": 864,
+        "primaryInFirstViewport": true,
+        "primaryBtn": {
+          "x": 1109,
+          "y": 347.4,
+          "w": 82,
+          "h": 41.3,
+          "right": 1191,
+          "bottom": 388.7
+        },
+        "smallTargets": [
+          {
+            "el": "summary \"预算（默认即可）\"",
+            "rect": {
+              "x": 345,
+              "y": 309.3,
+              "w": 846,
+              "h": 20.1,
+              "right": 1191,
+              "bottom": 329.4
+            },
+            "disabled": false,
+            "tabIndex": 0
+          }
+        ],
+        "offscreenCount": 0,
+        "offscreen": [],
+        "clippedCount": 0,
+        "clipped": [],
+        "inputClipCount": 0,
+        "contrastViolCount": 1,
+        "contrastViolations": [
+          {
+            "el": "p.sub \"说结果，不用说步骤。只在这个目录里改东西，不自动提交、不\"",
+            "text": "说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送",
+            "ratio": 4.4,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(246,247,249)",
+            "fs": 13,
+            "fw": 400
+          }
+        ],
+        "overlaps": [],
+        "status": "进行中",
+        "resultTitle": null
+      },
+      "1280x720": {
+        "overflowX": false,
+        "scrollWidth": 1280,
+        "overflowY": true,
+        "scrollHeight": 754,
+        "primaryInFirstViewport": true,
+        "primaryBtn": {
+          "x": 981,
+          "y": 347.4,
+          "w": 82,
+          "h": 41.3,
+          "right": 1063,
+          "bottom": 388.7
+        },
+        "smallTargets": [
+          {
+            "el": "summary \"预算（默认即可）\"",
+            "rect": {
+              "x": 217,
+              "y": 309.3,
+              "w": 846,
+              "h": 20.1,
+              "right": 1063,
+              "bottom": 329.4
+            },
+            "disabled": false,
+            "tabIndex": 0
+          }
+        ],
+        "offscreenCount": 0,
+        "offscreen": [],
+        "clippedCount": 0,
+        "clipped": [],
+        "inputClipCount": 0,
+        "contrastViolCount": 1,
+        "contrastViolations": [
+          {
+            "el": "p.sub \"说结果，不用说步骤。只在这个目录里改东西，不自动提交、不\"",
+            "text": "说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送",
+            "ratio": 4.4,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(246,247,249)",
+            "fs": 13,
+            "fw": 400
+          }
+        ],
+        "overlaps": [],
+        "status": "进行中",
+        "resultTitle": null
+      },
+      "1440x900": {
+        "overflowX": false,
+        "scrollWidth": 1440,
+        "overflowY": false,
+        "scrollHeight": 900,
+        "primaryInFirstViewport": true,
+        "primaryBtn": {
+          "x": 1061,
+          "y": 347.4,
+          "w": 82,
+          "h": 41.3,
+          "right": 1143,
+          "bottom": 388.7
+        },
+        "smallTargets": [
+          {
+            "el": "summary \"预算（默认即可）\"",
+            "rect": {
+              "x": 297,
+              "y": 309.3,
+              "w": 846,
+              "h": 20.1,
+              "right": 1143,
+              "bottom": 329.4
+            },
+            "disabled": false,
+            "tabIndex": 0
+          }
+        ],
+        "offscreenCount": 0,
+        "offscreen": [],
+        "clippedCount": 0,
+        "clipped": [],
+        "inputClipCount": 0,
+        "contrastViolCount": 1,
+        "contrastViolations": [
+          {
+            "el": "p.sub \"说结果，不用说步骤。只在这个目录里改东西，不自动提交、不\"",
+            "text": "说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送",
+            "ratio": 4.4,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(246,247,249)",
+            "fs": 13,
+            "fw": 400
+          }
+        ],
+        "overlaps": [],
+        "status": "进行中",
+        "resultTitle": null
+      },
+      "1152x720": {
+        "overflowX": false,
+        "scrollWidth": 1152,
+        "overflowY": true,
+        "scrollHeight": 754,
+        "primaryInFirstViewport": true,
+        "primaryBtn": {
+          "x": 917,
+          "y": 347.4,
+          "w": 82,
+          "h": 41.3,
+          "right": 999,
+          "bottom": 388.7
+        },
+        "smallTargets": [
+          {
+            "el": "summary \"预算（默认即可）\"",
+            "rect": {
+              "x": 153,
+              "y": 309.3,
+              "w": 846,
+              "h": 20.1,
+              "right": 999,
+              "bottom": 329.4
+            },
+            "disabled": false,
+            "tabIndex": 0
+          }
+        ],
+        "offscreenCount": 0,
+        "offscreen": [],
+        "clippedCount": 0,
+        "clipped": [],
+        "inputClipCount": 0,
+        "contrastViolCount": 1,
+        "contrastViolations": [
+          {
+            "el": "p.sub \"说结果，不用说步骤。只在这个目录里改东西，不自动提交、不\"",
+            "text": "说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送",
+            "ratio": 4.4,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(246,247,249)",
+            "fs": 13,
+            "fw": 400
+          }
+        ],
+        "overlaps": [],
+        "status": "进行中",
+        "resultTitle": null
+      },
+      "960x600": {
+        "overflowX": false,
+        "scrollWidth": 960,
+        "overflowY": true,
+        "scrollHeight": 754,
+        "primaryInFirstViewport": true,
+        "primaryBtn": {
+          "x": 821,
+          "y": 347.4,
+          "w": 82,
+          "h": 41.3,
+          "right": 903,
+          "bottom": 388.7
+        },
+        "smallTargets": [
+          {
+            "el": "summary \"预算（默认即可）\"",
+            "rect": {
+              "x": 57,
+              "y": 309.3,
+              "w": 846,
+              "h": 20.1,
+              "right": 903,
+              "bottom": 329.4
+            },
+            "disabled": false,
+            "tabIndex": 0
+          }
+        ],
+        "offscreenCount": 0,
+        "offscreen": [],
+        "clippedCount": 0,
+        "clipped": [],
+        "inputClipCount": 0,
+        "contrastViolCount": 1,
+        "contrastViolations": [
+          {
+            "el": "p.sub \"说结果，不用说步骤。只在这个目录里改东西，不自动提交、不\"",
+            "text": "说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送",
+            "ratio": 4.4,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(246,247,249)",
+            "fs": 13,
+            "fw": 400
+          }
+        ],
+        "overlaps": [],
+        "status": "进行中",
+        "resultTitle": null
+      },
+      "1280x800": {
+        "overflowX": false,
+        "scrollWidth": 1280,
+        "overflowY": false,
+        "scrollHeight": 800,
+        "primaryInFirstViewport": true,
+        "primaryBtn": {
+          "x": 981,
+          "y": 347.4,
+          "w": 82,
+          "h": 41.3,
+          "right": 1063,
+          "bottom": 388.7
+        },
+        "smallTargets": [
+          {
+            "el": "summary \"预算（默认即可）\"",
+            "rect": {
+              "x": 217,
+              "y": 309.3,
+              "w": 846,
+              "h": 20.1,
+              "right": 1063,
+              "bottom": 329.4
+            },
+            "disabled": false,
+            "tabIndex": 0
+          }
+        ],
+        "offscreenCount": 0,
+        "offscreen": [],
+        "clippedCount": 0,
+        "clipped": [],
+        "inputClipCount": 0,
+        "contrastViolCount": 1,
+        "contrastViolations": [
+          {
+            "el": "p.sub \"说结果，不用说步骤。只在这个目录里改东西，不自动提交、不\"",
+            "text": "说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送",
+            "ratio": 4.4,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(246,247,249)",
+            "fs": 13,
+            "fw": 400
+          }
+        ],
+        "overlaps": [],
+        "status": "进行中",
+        "resultTitle": null
+      },
+      "1024x640": {
+        "overflowX": false,
+        "scrollWidth": 1024,
+        "overflowY": true,
+        "scrollHeight": 754,
+        "primaryInFirstViewport": true,
+        "primaryBtn": {
+          "x": 853,
+          "y": 347.4,
+          "w": 82,
+          "h": 41.3,
+          "right": 935,
+          "bottom": 388.7
+        },
+        "smallTargets": [
+          {
+            "el": "summary \"预算（默认即可）\"",
+            "rect": {
+              "x": 89,
+              "y": 309.3,
+              "w": 846,
+              "h": 20.1,
+              "right": 935,
+              "bottom": 329.4
+            },
+            "disabled": false,
+            "tabIndex": 0
+          }
+        ],
+        "offscreenCount": 0,
+        "offscreen": [],
+        "clippedCount": 0,
+        "clipped": [],
+        "inputClipCount": 0,
+        "contrastViolCount": 1,
+        "contrastViolations": [
+          {
+            "el": "p.sub \"说结果，不用说步骤。只在这个目录里改东西，不自动提交、不\"",
+            "text": "说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送",
+            "ratio": 4.4,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(246,247,249)",
+            "fs": 13,
+            "fw": 400
+          }
+        ],
+        "overlaps": [],
+        "status": "进行中",
+        "resultTitle": null
+      },
+      "853x533": {
+        "overflowX": false,
+        "scrollWidth": 853,
+        "overflowY": true,
+        "scrollHeight": 754,
+        "primaryInFirstViewport": true,
+        "primaryBtn": {
+          "x": 734,
+          "y": 347.4,
+          "w": 82,
+          "h": 41.3,
+          "right": 816,
+          "bottom": 388.7
+        },
+        "smallTargets": [
+          {
+            "el": "summary \"预算（默认即可）\"",
+            "rect": {
+              "x": 37,
+              "y": 309.3,
+              "w": 779,
+              "h": 20.1,
+              "right": 816,
+              "bottom": 329.4
+            },
+            "disabled": false,
+            "tabIndex": 0
+          }
+        ],
+        "offscreenCount": 0,
+        "offscreen": [],
+        "clippedCount": 0,
+        "clipped": [],
+        "inputClipCount": 0,
+        "contrastViolCount": 1,
+        "contrastViolations": [
+          {
+            "el": "p.sub \"说结果，不用说步骤。只在这个目录里改东西，不自动提交、不\"",
+            "text": "说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送",
+            "ratio": 4.4,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(246,247,249)",
+            "fs": 13,
+            "fw": 400
+          }
+        ],
+        "overlaps": [],
+        "status": "进行中",
+        "resultTitle": null
+      },
+      "960x640": {
+        "overflowX": false,
+        "scrollWidth": 960,
+        "overflowY": true,
+        "scrollHeight": 754,
+        "primaryInFirstViewport": true,
+        "primaryBtn": {
+          "x": 821,
+          "y": 347.4,
+          "w": 82,
+          "h": 41.3,
+          "right": 903,
+          "bottom": 388.7
+        },
+        "smallTargets": [
+          {
+            "el": "summary \"预算（默认即可）\"",
+            "rect": {
+              "x": 57,
+              "y": 309.3,
+              "w": 846,
+              "h": 20.1,
+              "right": 903,
+              "bottom": 329.4
+            },
+            "disabled": false,
+            "tabIndex": 0
+          }
+        ],
+        "offscreenCount": 0,
+        "offscreen": [],
+        "clippedCount": 0,
+        "clipped": [],
+        "inputClipCount": 0,
+        "contrastViolCount": 1,
+        "contrastViolations": [
+          {
+            "el": "p.sub \"说结果，不用说步骤。只在这个目录里改东西，不自动提交、不\"",
+            "text": "说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送",
+            "ratio": 4.4,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(246,247,249)",
+            "fs": 13,
+            "fw": 400
+          }
+        ],
+        "overlaps": [],
+        "status": "进行中",
+        "resultTitle": null
+      },
+      "768x512": {
+        "overflowX": false,
+        "scrollWidth": 768,
+        "overflowY": true,
+        "scrollHeight": 754,
+        "primaryInFirstViewport": true,
+        "primaryBtn": {
+          "x": 649,
+          "y": 347.4,
+          "w": 82,
+          "h": 41.3,
+          "right": 731,
+          "bottom": 388.7
+        },
+        "smallTargets": [
+          {
+            "el": "summary \"预算（默认即可）\"",
+            "rect": {
+              "x": 37,
+              "y": 309.3,
+              "w": 694,
+              "h": 20.1,
+              "right": 731,
+              "bottom": 329.4
+            },
+            "disabled": false,
+            "tabIndex": 0
+          }
+        ],
+        "offscreenCount": 0,
+        "offscreen": [],
+        "clippedCount": 0,
+        "clipped": [],
+        "inputClipCount": 0,
+        "contrastViolCount": 1,
+        "contrastViolations": [
+          {
+            "el": "p.sub \"说结果，不用说步骤。只在这个目录里改东西，不自动提交、不\"",
+            "text": "说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送",
+            "ratio": 4.4,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(246,247,249)",
+            "fs": 13,
+            "fw": 400
+          }
+        ],
+        "overlaps": [],
+        "status": "进行中",
+        "resultTitle": null
+      },
+      "640x427": {
+        "overflowX": false,
+        "scrollWidth": 640,
+        "overflowY": true,
+        "scrollHeight": 847,
+        "primaryInFirstViewport": false,
+        "primaryBtn": {
+          "x": 521,
+          "y": 440.8,
+          "w": 82,
+          "h": 41.3,
+          "right": 603,
+          "bottom": 482
+        },
+        "smallTargets": [
+          {
+            "el": "summary \"预算（默认即可）\"",
+            "rect": {
+              "x": 37,
+              "y": 402.7,
+              "w": 566,
+              "h": 20.1,
+              "right": 603,
+              "bottom": 422.8
+            },
+            "disabled": false,
+            "tabIndex": 0
+          }
+        ],
+        "offscreenCount": 0,
+        "offscreen": [],
+        "clippedCount": 0,
+        "clipped": [],
+        "inputClipCount": 0,
+        "contrastViolCount": 1,
+        "contrastViolations": [
+          {
+            "el": "p.sub \"说结果，不用说步骤。只在这个目录里改东西，不自动提交、不\"",
+            "text": "说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送",
+            "ratio": 4.4,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(246,247,249)",
+            "fs": 13,
+            "fw": 400
+          }
+        ],
+        "overlaps": [],
+        "status": "进行中",
+        "resultTitle": null
+      }
+    },
+    "historyLoading": {
+      "overflowX": false,
+      "scrollWidth": 1280,
+      "overflowY": true,
+      "scrollHeight": 845,
+      "primaryInFirstViewport": true,
+      "primaryBtn": {
+        "x": 981,
+        "y": 347.4,
+        "w": 82,
+        "h": 41.3,
+        "right": 1063,
+        "bottom": 388.7
+      },
+      "smallTargets": [
+        {
+          "el": "summary \"预算（默认即可）\"",
+          "rect": {
+            "x": 217,
+            "y": 309.3,
+            "w": 846,
+            "h": 20.1,
+            "right": 1063,
+            "bottom": 329.4
+          },
+          "disabled": false,
+          "tabIndex": 0
+        }
+      ],
+      "offscreenCount": 0,
+      "offscreen": [],
+      "clippedCount": 0,
+      "clipped": [],
+      "inputClipCount": 0,
+      "contrastViolCount": 1,
+      "contrastViolations": [
+        {
+          "el": "p.sub \"说结果，不用说步骤。只在这个目录里改东西，不自动提交、不\"",
+          "text": "说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送",
+          "ratio": 4.4,
+          "req": 4.5,
+          "color": "rgb(107, 116, 132)",
+          "bg": "rgb(246,247,249)",
+          "fs": 13,
+          "fw": 400
+        }
+      ],
+      "overlaps": [],
+      "status": "载入中…",
+      "resultTitle": null,
+      "statusText": "载入中…",
+      "goalText": "Create fix.txt with content final so verification passes"
+    },
+    "historyReopen": {
+      "1920x1080": {
+        "overflowX": false,
+        "scrollWidth": 1920,
+        "overflowY": true,
+        "scrollHeight": 1570,
+        "primaryInFirstViewport": true,
+        "primaryBtn": {
+          "x": 1301,
+          "y": 347.4,
+          "w": 82,
+          "h": 41.3,
+          "right": 1383,
+          "bottom": 388.7
+        },
+        "smallTargets": [
+          {
+            "el": "summary \"预算（默认即可）\"",
+            "rect": {
+              "x": 537,
+              "y": 309.3,
+              "w": 846,
+              "h": 20.1,
+              "right": 1383,
+              "bottom": 329.4
+            },
+            "disabled": false,
+            "tabIndex": 0
+          }
+        ],
+        "offscreenCount": 0,
+        "offscreen": [],
+        "clippedCount": 0,
+        "clipped": [],
+        "inputClipCount": 0,
+        "contrastViolCount": 1,
+        "contrastViolations": [
+          {
+            "el": "p.sub \"说结果，不用说步骤。只在这个目录里改东西，不自动提交、不\"",
+            "text": "说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送",
+            "ratio": 4.4,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(246,247,249)",
+            "fs": 13,
+            "fw": 400
+          }
+        ],
+        "overlaps": [],
+        "status": "完成",
+        "resultTitle": "完成，验证通过"
+      },
+      "1536x864": {
+        "overflowX": false,
+        "scrollWidth": 1536,
+        "overflowY": true,
+        "scrollHeight": 1570,
+        "primaryInFirstViewport": true,
+        "primaryBtn": {
+          "x": 1109,
+          "y": 347.4,
+          "w": 82,
+          "h": 41.3,
+          "right": 1191,
+          "bottom": 388.7
+        },
+        "smallTargets": [
+          {
+            "el": "summary \"预算（默认即可）\"",
+            "rect": {
+              "x": 345,
+              "y": 309.3,
+              "w": 846,
+              "h": 20.1,
+              "right": 1191,
+              "bottom": 329.4
+            },
+            "disabled": false,
+            "tabIndex": 0
+          }
+        ],
+        "offscreenCount": 0,
+        "offscreen": [],
+        "clippedCount": 0,
+        "clipped": [],
+        "inputClipCount": 0,
+        "contrastViolCount": 1,
+        "contrastViolations": [
+          {
+            "el": "p.sub \"说结果，不用说步骤。只在这个目录里改东西，不自动提交、不\"",
+            "text": "说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送",
+            "ratio": 4.4,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(246,247,249)",
+            "fs": 13,
+            "fw": 400
+          }
+        ],
+        "overlaps": [],
+        "status": "完成",
+        "resultTitle": "完成，验证通过"
+      },
+      "1280x720": {
+        "overflowX": false,
+        "scrollWidth": 1280,
+        "overflowY": true,
+        "scrollHeight": 1570,
+        "primaryInFirstViewport": true,
+        "primaryBtn": {
+          "x": 981,
+          "y": 347.4,
+          "w": 82,
+          "h": 41.3,
+          "right": 1063,
+          "bottom": 388.7
+        },
+        "smallTargets": [
+          {
+            "el": "summary \"预算（默认即可）\"",
+            "rect": {
+              "x": 217,
+              "y": 309.3,
+              "w": 846,
+              "h": 20.1,
+              "right": 1063,
+              "bottom": 329.4
+            },
+            "disabled": false,
+            "tabIndex": 0
+          }
+        ],
+        "offscreenCount": 0,
+        "offscreen": [],
+        "clippedCount": 0,
+        "clipped": [],
+        "inputClipCount": 0,
+        "contrastViolCount": 1,
+        "contrastViolations": [
+          {
+            "el": "p.sub \"说结果，不用说步骤。只在这个目录里改东西，不自动提交、不\"",
+            "text": "说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送",
+            "ratio": 4.4,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(246,247,249)",
+            "fs": 13,
+            "fw": 400
+          }
+        ],
+        "overlaps": [],
+        "status": "完成",
+        "resultTitle": "完成，验证通过"
+      },
+      "1440x900": {
+        "overflowX": false,
+        "scrollWidth": 1440,
+        "overflowY": true,
+        "scrollHeight": 1570,
+        "primaryInFirstViewport": true,
+        "primaryBtn": {
+          "x": 1061,
+          "y": 347.4,
+          "w": 82,
+          "h": 41.3,
+          "right": 1143,
+          "bottom": 388.7
+        },
+        "smallTargets": [
+          {
+            "el": "summary \"预算（默认即可）\"",
+            "rect": {
+              "x": 297,
+              "y": 309.3,
+              "w": 846,
+              "h": 20.1,
+              "right": 1143,
+              "bottom": 329.4
+            },
+            "disabled": false,
+            "tabIndex": 0
+          }
+        ],
+        "offscreenCount": 0,
+        "offscreen": [],
+        "clippedCount": 0,
+        "clipped": [],
+        "inputClipCount": 0,
+        "contrastViolCount": 1,
+        "contrastViolations": [
+          {
+            "el": "p.sub \"说结果，不用说步骤。只在这个目录里改东西，不自动提交、不\"",
+            "text": "说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送",
+            "ratio": 4.4,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(246,247,249)",
+            "fs": 13,
+            "fw": 400
+          }
+        ],
+        "overlaps": [],
+        "status": "完成",
+        "resultTitle": "完成，验证通过"
+      },
+      "1152x720": {
+        "overflowX": false,
+        "scrollWidth": 1152,
+        "overflowY": true,
+        "scrollHeight": 1570,
+        "primaryInFirstViewport": true,
+        "primaryBtn": {
+          "x": 917,
+          "y": 347.4,
+          "w": 82,
+          "h": 41.3,
+          "right": 999,
+          "bottom": 388.7
+        },
+        "smallTargets": [
+          {
+            "el": "summary \"预算（默认即可）\"",
+            "rect": {
+              "x": 153,
+              "y": 309.3,
+              "w": 846,
+              "h": 20.1,
+              "right": 999,
+              "bottom": 329.4
+            },
+            "disabled": false,
+            "tabIndex": 0
+          }
+        ],
+        "offscreenCount": 0,
+        "offscreen": [],
+        "clippedCount": 0,
+        "clipped": [],
+        "inputClipCount": 0,
+        "contrastViolCount": 1,
+        "contrastViolations": [
+          {
+            "el": "p.sub \"说结果，不用说步骤。只在这个目录里改东西，不自动提交、不\"",
+            "text": "说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送",
+            "ratio": 4.4,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(246,247,249)",
+            "fs": 13,
+            "fw": 400
+          }
+        ],
+        "overlaps": [],
+        "status": "完成",
+        "resultTitle": "完成，验证通过"
+      },
+      "960x600": {
+        "overflowX": false,
+        "scrollWidth": 960,
+        "overflowY": true,
+        "scrollHeight": 1570,
+        "primaryInFirstViewport": true,
+        "primaryBtn": {
+          "x": 821,
+          "y": 347.4,
+          "w": 82,
+          "h": 41.3,
+          "right": 903,
+          "bottom": 388.7
+        },
+        "smallTargets": [
+          {
+            "el": "summary \"预算（默认即可）\"",
+            "rect": {
+              "x": 57,
+              "y": 309.3,
+              "w": 846,
+              "h": 20.1,
+              "right": 903,
+              "bottom": 329.4
+            },
+            "disabled": false,
+            "tabIndex": 0
+          }
+        ],
+        "offscreenCount": 0,
+        "offscreen": [],
+        "clippedCount": 0,
+        "clipped": [],
+        "inputClipCount": 0,
+        "contrastViolCount": 1,
+        "contrastViolations": [
+          {
+            "el": "p.sub \"说结果，不用说步骤。只在这个目录里改东西，不自动提交、不\"",
+            "text": "说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送",
+            "ratio": 4.4,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(246,247,249)",
+            "fs": 13,
+            "fw": 400
+          }
+        ],
+        "overlaps": [],
+        "status": "完成",
+        "resultTitle": "完成，验证通过"
+      },
+      "1280x800": {
+        "overflowX": false,
+        "scrollWidth": 1280,
+        "overflowY": true,
+        "scrollHeight": 1570,
+        "primaryInFirstViewport": true,
+        "primaryBtn": {
+          "x": 981,
+          "y": 347.4,
+          "w": 82,
+          "h": 41.3,
+          "right": 1063,
+          "bottom": 388.7
+        },
+        "smallTargets": [
+          {
+            "el": "summary \"预算（默认即可）\"",
+            "rect": {
+              "x": 217,
+              "y": 309.3,
+              "w": 846,
+              "h": 20.1,
+              "right": 1063,
+              "bottom": 329.4
+            },
+            "disabled": false,
+            "tabIndex": 0
+          }
+        ],
+        "offscreenCount": 0,
+        "offscreen": [],
+        "clippedCount": 0,
+        "clipped": [],
+        "inputClipCount": 0,
+        "contrastViolCount": 1,
+        "contrastViolations": [
+          {
+            "el": "p.sub \"说结果，不用说步骤。只在这个目录里改东西，不自动提交、不\"",
+            "text": "说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送",
+            "ratio": 4.4,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(246,247,249)",
+            "fs": 13,
+            "fw": 400
+          }
+        ],
+        "overlaps": [],
+        "status": "完成",
+        "resultTitle": "完成，验证通过"
+      },
+      "1024x640": {
+        "overflowX": false,
+        "scrollWidth": 1024,
+        "overflowY": true,
+        "scrollHeight": 1570,
+        "primaryInFirstViewport": true,
+        "primaryBtn": {
+          "x": 853,
+          "y": 347.4,
+          "w": 82,
+          "h": 41.3,
+          "right": 935,
+          "bottom": 388.7
+        },
+        "smallTargets": [
+          {
+            "el": "summary \"预算（默认即可）\"",
+            "rect": {
+              "x": 89,
+              "y": 309.3,
+              "w": 846,
+              "h": 20.1,
+              "right": 935,
+              "bottom": 329.4
+            },
+            "disabled": false,
+            "tabIndex": 0
+          }
+        ],
+        "offscreenCount": 0,
+        "offscreen": [],
+        "clippedCount": 0,
+        "clipped": [],
+        "inputClipCount": 0,
+        "contrastViolCount": 1,
+        "contrastViolations": [
+          {
+            "el": "p.sub \"说结果，不用说步骤。只在这个目录里改东西，不自动提交、不\"",
+            "text": "说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送",
+            "ratio": 4.4,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(246,247,249)",
+            "fs": 13,
+            "fw": 400
+          }
+        ],
+        "overlaps": [],
+        "status": "完成",
+        "resultTitle": "完成，验证通过"
+      },
+      "853x533": {
+        "overflowX": false,
+        "scrollWidth": 853,
+        "overflowY": true,
+        "scrollHeight": 1570,
+        "primaryInFirstViewport": true,
+        "primaryBtn": {
+          "x": 734,
+          "y": 347.4,
+          "w": 82,
+          "h": 41.3,
+          "right": 816,
+          "bottom": 388.7
+        },
+        "smallTargets": [
+          {
+            "el": "summary \"预算（默认即可）\"",
+            "rect": {
+              "x": 37,
+              "y": 309.3,
+              "w": 779,
+              "h": 20.1,
+              "right": 816,
+              "bottom": 329.4
+            },
+            "disabled": false,
+            "tabIndex": 0
+          }
+        ],
+        "offscreenCount": 0,
+        "offscreen": [],
+        "clippedCount": 0,
+        "clipped": [],
+        "inputClipCount": 0,
+        "contrastViolCount": 1,
+        "contrastViolations": [
+          {
+            "el": "p.sub \"说结果，不用说步骤。只在这个目录里改东西，不自动提交、不\"",
+            "text": "说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送",
+            "ratio": 4.4,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(246,247,249)",
+            "fs": 13,
+            "fw": 400
+          }
+        ],
+        "overlaps": [],
+        "status": "完成",
+        "resultTitle": "完成，验证通过"
+      },
+      "960x640": {
+        "overflowX": false,
+        "scrollWidth": 960,
+        "overflowY": true,
+        "scrollHeight": 1570,
+        "primaryInFirstViewport": true,
+        "primaryBtn": {
+          "x": 821,
+          "y": 347.4,
+          "w": 82,
+          "h": 41.3,
+          "right": 903,
+          "bottom": 388.7
+        },
+        "smallTargets": [
+          {
+            "el": "summary \"预算（默认即可）\"",
+            "rect": {
+              "x": 57,
+              "y": 309.3,
+              "w": 846,
+              "h": 20.1,
+              "right": 903,
+              "bottom": 329.4
+            },
+            "disabled": false,
+            "tabIndex": 0
+          }
+        ],
+        "offscreenCount": 0,
+        "offscreen": [],
+        "clippedCount": 0,
+        "clipped": [],
+        "inputClipCount": 0,
+        "contrastViolCount": 1,
+        "contrastViolations": [
+          {
+            "el": "p.sub \"说结果，不用说步骤。只在这个目录里改东西，不自动提交、不\"",
+            "text": "说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送",
+            "ratio": 4.4,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(246,247,249)",
+            "fs": 13,
+            "fw": 400
+          }
+        ],
+        "overlaps": [],
+        "status": "完成",
+        "resultTitle": "完成，验证通过"
+      },
+      "768x512": {
+        "overflowX": false,
+        "scrollWidth": 768,
+        "overflowY": true,
+        "scrollHeight": 1589,
+        "primaryInFirstViewport": true,
+        "primaryBtn": {
+          "x": 649,
+          "y": 347.4,
+          "w": 82,
+          "h": 41.3,
+          "right": 731,
+          "bottom": 388.7
+        },
+        "smallTargets": [
+          {
+            "el": "summary \"预算（默认即可）\"",
+            "rect": {
+              "x": 37,
+              "y": 309.3,
+              "w": 694,
+              "h": 20.1,
+              "right": 731,
+              "bottom": 329.4
+            },
+            "disabled": false,
+            "tabIndex": 0
+          }
+        ],
+        "offscreenCount": 0,
+        "offscreen": [],
+        "clippedCount": 0,
+        "clipped": [],
+        "inputClipCount": 0,
+        "contrastViolCount": 1,
+        "contrastViolations": [
+          {
+            "el": "p.sub \"说结果，不用说步骤。只在这个目录里改东西，不自动提交、不\"",
+            "text": "说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送",
+            "ratio": 4.4,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(246,247,249)",
+            "fs": 13,
+            "fw": 400
+          }
+        ],
+        "overlaps": [],
+        "status": "完成",
+        "resultTitle": "完成，验证通过"
+      },
+      "640x427": {
+        "overflowX": false,
+        "scrollWidth": 640,
+        "overflowY": true,
+        "scrollHeight": 1683,
+        "primaryInFirstViewport": false,
+        "primaryBtn": {
+          "x": 521,
+          "y": 440.8,
+          "w": 82,
+          "h": 41.3,
+          "right": 603,
+          "bottom": 482
+        },
+        "smallTargets": [
+          {
+            "el": "summary \"预算（默认即可）\"",
+            "rect": {
+              "x": 37,
+              "y": 402.7,
+              "w": 566,
+              "h": 20.1,
+              "right": 603,
+              "bottom": 422.8
+            },
+            "disabled": false,
+            "tabIndex": 0
+          }
+        ],
+        "offscreenCount": 0,
+        "offscreen": [],
+        "clippedCount": 0,
+        "clipped": [],
+        "inputClipCount": 0,
+        "contrastViolCount": 1,
+        "contrastViolations": [
+          {
+            "el": "p.sub \"说结果，不用说步骤。只在这个目录里改东西，不自动提交、不\"",
+            "text": "说结果，不用说步骤。只在这个目录里改东西，不自动提交、不推送",
+            "ratio": 4.4,
+            "req": 4.5,
+            "color": "rgb(107, 116, 132)",
+            "bg": "rgb(246,247,249)",
+            "fs": 13,
+            "fw": 400
+          }
+        ],
+        "overlaps": [],
+        "status": "完成",
+        "resultTitle": "完成，验证通过"
+      }
+    }
+  },
+  "notes": [],
+  "stepExpandProbe": {
+    "afterClick": {
+      "firstText": "任务已提交",
+      "htmlLen": 1073
+    },
+    "before": {
+      "htmlLen": 1073,
+      "interactive": 0,
+      "liCount": 25,
+      "tabbable": 0
+    }
+  },
+  "tabOrder": [
+    {
+      "boxShadow": "none",
+      "cls": "",
+      "id": "dir",
+      "outlineColor": "rgb(33, 86, 214)",
+      "outlineOffset": "1px",
+      "outlineStyle": "solid",
+      "outlineWidth": "2px",
+      "rect": {
+        "h": 43.3,
+        "w": 417,
+        "x": 217,
+        "y": 252
+      },
+      "tag": "INPUT",
+      "text": ""
+    },
+    {
+      "boxShadow": "none",
+      "cls": "",
+      "id": "verify",
+      "outlineColor": "rgb(33, 86, 214)",
+      "outlineOffset": "1px",
+      "outlineStyle": "solid",
+      "outlineWidth": "2px",
+      "rect": {
+        "h": 43.3,
+        "w": 417,
+        "x": 646,
+        "y": 252
+      },
+      "tag": "INPUT",
+      "text": ""
+    },
+    {
+      "boxShadow": "none",
+      "cls": "",
+      "id": null,
+      "outlineColor": "rgb(16, 16, 16)",
+      "outlineOffset": "0px",
+      "outlineStyle": "auto",
+      "outlineWidth": "1px",
+      "rect": {
+        "h": 20.1,
+        "w": 846,
+        "x": 217,
+        "y": 309.3
+      },
+      "tag": "SUMMARY",
+      "text": "预算（默认即可）"
+    },
+    {
+      "boxShadow": "none",
+      "cls": "primary",
+      "id": "primary-btn",
+      "outlineColor": "rgb(33, 86, 214)",
+      "outlineOffset": "1px",
+      "outlineStyle": "solid",
+      "outlineWidth": "2px",
+      "rect": {
+        "h": 41.3,
+        "w": 82,
+        "x": 981,
+        "y": 347.4
+      },
+      "tag": "BUTTON",
+      "text": "开始"
+    },
+    {
+      "boxShadow": "none",
+      "cls": "history-item",
+      "id": null,
+      "outlineColor": "rgb(33, 86, 214)",
+      "outlineOffset": "1px",
+      "outlineStyle": "solid",
+      "outlineWidth": "2px",
+      "rect": {
+        "h": 62.3,
+        "w": 846,
+        "x": 217,
+        "y": 475.9
+      },
+      "tag": "BUTTON",
+      "text": "Cancel me while running 已取消 · "
+    },
+    {
+      "boxShadow": "none",
+      "cls": "history-item",
+      "id": null,
+      "outlineColor": "rgb(33, 86, 214)",
+      "outlineOffset": "1px",
+      "outlineStyle": "solid",
+      "outlineWidth": "2px",
+      "rect": {
+        "h": 62.3,
+        "w": 846,
+        "x": 217,
+        "y": 544.2
+      },
+      "tag": "BUTTON",
+      "text": "Fix the failing test (unfixabl"
+    },
+    {
+      "boxShadow": "none",
+      "cls": "history-item",
+      "id": null,
+      "outlineColor": "rgb(33, 86, 214)",
+      "outlineOffset": "1px",
+      "outlineStyle": "solid",
+      "outlineWidth": "2px",
+      "rect": {
+        "h": 62.3,
+        "w": 846,
+        "x": 217,
+        "y": 612.5
+      },
+      "tag": "BUTTON",
+      "text": "Create fix.txt with content fi"
+    },
+    {
+      "boxShadow": "none",
+      "cls": "",
+      "id": null,
+      "outlineColor": "rgb(28, 35, 48)",
+      "outlineOffset": "0px",
+      "outlineStyle": "none",
+      "outlineWidth": "3px",
+      "rect": {
+        "h": 753.8,
+        "w": 1280,
+        "x": 0,
+        "y": 0
+      },
+      "tag": "BODY",
+      "text": "BATON 说结果，不用说步骤。只在这个目录里改东西，不自动"
+    },
+    {
+      "boxShadow": "none",
+      "cls": "",
+      "id": "goal",
+      "outlineColor": "rgb(33, 86, 214)",
+      "outlineOffset": "1px",
+      "outlineStyle": "solid",
+      "outlineWidth": "2px",
+      "rect": {
+        "h": 66.5,
+        "w": 846,
+        "x": 217,
+        "y": 147.4
+      },
+      "tag": "TEXTAREA",
+      "text": ""
+    },
+    {
+      "boxShadow": "none",
+      "cls": "",
+      "id": "dir",
+      "outlineColor": "rgb(33, 86, 214)",
+      "outlineOffset": "1px",
+      "outlineStyle": "solid",
+      "outlineWidth": "2px",
+      "rect": {
+        "h": 43.3,
+        "w": 417,
+        "x": 217,
+        "y": 252
+      },
+      "tag": "INPUT",
+      "text": ""
+    }
+  ],
+  "ime": {
+    "active": "goal",
+    "formErrorHidden": true,
+    "lang": "zh-CN",
+    "value": "中文输入测试"
+  }
+}

@@ -2,6 +2,8 @@
 
 本目录是 BATON 文档的唯一入口。同一结论只允许有一个权威位置；其他地方只能链接，不能复制。
 
+> 历史归档中 BATON 为 LOOM 的曾用名；`docs/discovery/` 与 `experiments/**` 内历史正文保留原 BATON 字样不改。
+
 ## 文档分层
 
 ### 活文档（唯一权威，product 维护）
