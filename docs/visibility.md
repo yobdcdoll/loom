@@ -181,9 +181,9 @@ Owner: "the right toolbar can view file contents, view diffs, preview Markdown, 
 - Exact context percentage or window denominator; cost / billing computation.
 - Auto-close / auto-archive of sessions; team sharing of transcripts (export is a local file the user chooses to share).
 
-## 11. Owner decisions requested (stage 1, before / during build)
+## 11. Owner decisions — CONFIRMED (lead on behalf of the owner, 2026-12-31; recorded on issue #8)
 
-Defaults below are already written into this spec; these are the points where the owner should confirm or override (reply in issue #8):
+**Status: CONFIRMED 2026-12-31.** Lead, authorized by the owner to set the stage-1 definitions, confirmed **all six items below with the defaults written in this spec** (see the confirmation comment on issue #8). These are final for implementation and QA; no open product questions remain in §11.
 
 1. **Board column order**: `Active → Idle → Done → Closed` (Active leftmost). Issue #8's original text listed `Idle / Active / Done / Closed`; the layout message listed Active first. Default taken: **Active first**.
 2. **Right panel tabs**: one T3-style tabbed panel for `Files · Diff · Preview · Transcript` (Transcript preview as a tab too, instead of only in the export dialog). Confirm or move Transcript out of the panel.
@@ -191,3 +191,5 @@ Defaults below are already written into this spec; these are the points where th
 4. **Context estimate display**: text only — `≈ 42k tokens in context (estimate)` in Details / transcript header; **no progress bar and no percentage at all**. Confirm text-only is enough (owner previously said no exact percentage).
 5. **Transcript formats**: normalized JSONL + self-contained HTML preview (no Markdown export in v0). Confirm.
 6. **Running section scope**: sessions only in v0; rooms / bots (issue #9) join later through the same Active predicate. Confirm.
+
+*Confirmed 2026-12-31 by lead on behalf of the owner — defaults above stand as written.*
