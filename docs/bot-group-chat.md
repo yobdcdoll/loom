@@ -1,6 +1,6 @@
 # Bot Identity & Group Chat — Product Spec v0 (issue #9)
 
-Status: product spec v0 for GitHub issue #9 (owner decision 2026-12-31: after session visibility #8, add a persistent bot identity and a group chat platform). **Product definitions only — no architecture selection.** Data model, multi-participant event schema (sender / reply-to), concurrency & project locking, persona injection and mention parsing are for an independent architecture review (≥ 2 options) with owner sign-off before any build.
+Status: product spec v0 for GitHub issue #9 (owner decision 2026-12-31: after session visibility #8, add a persistent bot identity and a group chat platform). **Owner direction 2026-12-31 (positioning): LOOM builds its own bot — not "beating Orca/Grok"; the ADR's Option A "use Orca" baseline is void. Target form = a persistent bot on top of external agents with **soul**, **connectors**, and **memory**; v0 ships bot identity (B) + rooms (C0); memory is a separate increment; connectors and deeper soul are on the roadmap (not v0, not "never").** **Product definitions only — no architecture selection.** Data model, multi-participant event schema (sender / reply-to), concurrency & project locking, persona injection and mention parsing are for an independent architecture review (≥ 2 options) with owner sign-off before any build.
 Depends on: issue #8 (`docs/visibility.md` — Running section, board statuses, transcript preview / export must exist first).
 Language: all copy below is English default. It keeps the existing model: external coding agents only (Claude Code / Codex / DSH), no self-built agent, no step / time budgets, one run = one agent.
 
@@ -9,10 +9,11 @@ Language: all copy below is English default. It keeps the existing model: extern
 ## 1. Why (and what this is not)
 
 - **Why bot identity**: the owner's pain is discoverability and visibility — a bot is hard to find and its workers are invisible. The fix is a **persistent, always-visible identity per project**: one bot with a name and a one-line persona, bound to the project directory, whose home shows its sessions, active runs and workers in one place.
-- **Why group chat**: let the owner bring bots into a project room and trigger work with an explicit `@mention` — a human-in-the-loop collaboration surface, **not** an autonomous multi-bot chat.
-- **This is not**: a general chat product, a new agent runtime, an automation platform, or an Orca-style full ecosystem (connectors, scheduled bots, bot marketplaces, cross-channel presence). See §3.7.
+- **Why group chat**: let the owner bring bots into a project room and trigger work with an explicit `@mention` — a human-in-the-loop collaboration surface, **not** an autonomous multi-bot chat (in v0; bot↔bot conversation comes later, mechanism TBD — §3.8).
+- **We are not benchmarking against anyone** (owner 2026-12-31): *"Does the world only allow one product to do bots? We're not comparing with anyone — we want to win against ourselves."* LOOM builds **its own** bot; the comparable-products section below is factual reference only, not a target to beat or copy. **The ADR's Option A ("don't build bots in LOOM; use Orca") baseline is void.**
+- **This is not**: a general chat product, a new agent runtime, or an automation platform. (v0 scope is in §3.7; the confirmed roadmap is in §1.3 and §4.4.)
 
-### 1.1 Comparable products — what they do, what we take, what we don't copy
+### 1.1 Comparable products — reference observations only (not a benchmark)
 
 | Product / source | User-visible pattern | What we take | What we don't copy |
 | --- | --- | --- | --- |
@@ -23,7 +24,7 @@ Language: all copy below is English default. It keeps the existing model: extern
 
 Sources: Orca README (`D:/workspace/orca/README.md`); Grok Bot announcements / docs (`https://grok.com/news/introducing-grok-bot`, `https://docs.x.ai/grok-bot/shared-bots`, iMessage group coverage Dec 2026); Slack Developer Docs "Building agents for multiplayer" (`https://docs.slack.dev/ai/building-for-multiplayer/`); OpenClaw `allowBots` PR #160752, neutree-ai/agent-platform issue #244, opencrew A2A discussion guides.
 
-**Reading**: every mature product keeps the bot a **participant addressed by a human**, not an autonomous member; the documented failure modes of multi-bot rooms are exactly what our v0 rules forbid. Our wedge is not "more bot chat" — it is a bot **bound to a local project directory** whose runs stay auditable in the same shell (sessions / board / transcript).
+**Reading**: these are factual observations of how other products behave, kept only to inform our own design; we do not set them as a benchmark or aim to copy them (owner 2026-12-31). The documented failure modes of multi-bot rooms still inform our v0 safety rules; LOOM's own bot is defined in §1.3.
 
 ### 1.2 User scenarios (priority order)
 
@@ -32,6 +33,34 @@ Sources: Orca README (`D:/workspace/orca/README.md`); Grok Bot announcements / d
 3. **S3 — Delegate one task from the room, watch it live**: the owner `@bot analyze the logs` while another bot run is still active → the trigger queues (tray `For <bot>`), starts after the current run ends, the owner can `Stop` or edit / delete the queued trigger; the result lands as a normal session with diff / transcript.
 
 **Not scenarios (explicitly rejected in v0)**: bots debating each other to reach consensus; bots that monitor a channel and speak unprompted; a manager bot that routes work to other bots; scheduled digests or daily stand-ups from a bot; sharing a room with other humans over the network.
+
+### 1.3 What a bot is — target form, pillars, phasing (owner 2026-12-31)
+
+- **Target form**: a **persistent bot on top of external agents** (Claude Code / Codex / DSH) — not a self-built agent runtime. It is not just a config record: the goal is a bot with **soul**, **connectors**, and **memory**.
+- **Three pillars**:
+  1. **Soul** — identity, persona, behaviour rules (who the bot is, how it works, what it won't do). v0: name + **one-line persona** + standing rules; **deeper soul** (fuller persona/behaviour guidelines, skills) is roadmap (§4.4).
+  2. **Connectors** — external data and tools the bot can use (beyond the local project directory). v0: **none** (the bot works with local files via the external agent); connectors are **roadmap**, not v0 — and **not "never"**.
+  3. **Memory** — per-project memory, self-improving lessons, and general cross-project memory (three layers, §2.4). **Separate increment** after identity + rooms; not part of the first v0 cut, not abandoned.
+- **Phasing**:
+
+| Phase | Contents |
+| --- | --- |
+| **v0 (first cut)** | **Bot identity (B)** — one bot per project (name, one-line persona, bound directory, default agent/model, Bot home, 1:1 = ordinary session tagged `Bot`) + **rooms (C0)** — group chat with @mention trigger, session reuse/New (§3.2.1), adjustable members (§3.1), limits, artifacts/transcript via #8; non-code tasks allowed with owner-judged acceptance (§1.4). |
+| **Separate increment (specified)** | **Memory** — three layers (§2.4) as its own approved increment. |
+| **Roadmap (after v0; not committed dates)** | **Connectors**; **soul deepening** (fuller persona/behaviour rules, skills); **OS sandbox**; **bot↔bot conversation** and possible **inbox/mail** (mechanism TBD, §3.8); scheduling / proactive triggers only if the owner asks. |
+| **Not planned (v0 and no commitment)** | Remote / multi-user rooms, bot marketplace, billing, cross-machine presence. |
+
+### 1.4 Task types & acceptance — non-code tasks (owner 2026-12-31)
+
+Owner: *"Can Claude Code / Codex themselves do non-code tasks? They wouldn't define completion themselves either."*
+
+- **Task scope**: bots and rooms are **not limited to coding tasks**. Claude Code / Codex can directly take non-code tasks (research, writing, analysis, planning, extracting from local files) using the bot's bound directory and whatever tools the agent has. No separate "non-code mode" is required.
+- **Acceptance rule**: **the agent does not define completion.** A bot turn / session counts as **done / useful** only when:
+  1. **the owner (user) judges it useful** — explicitly accepts / marks the result useful, or
+  2. **an explicit check the owner defined passes** — e.g. a checklist, a required file, a command/exit code, or a review sheet the owner set up.
+  An agent's own claim ("done", "tests pass", "verified") never counts as completion. LOOM adds no independent verification gate; acceptance is recorded by the owner (or the owner-defined check).
+- **Where it shows**: every bot result card carries an explicit `Accept` / `Not useful` control (owner-marked), and an accepted result is recorded as `accepted` with who accepted it; in metric terms "accepted" = owner-marked useful or an owner-defined check passed (see §3.9).
+- **Implication for transcripts/metrics**: agent self-report is displayed as the agent's output, not as a pass/fail verdict; the board/turn result line never shows an agent's "done" claim as verified.
 
 ---
 
@@ -133,7 +162,7 @@ Rules (all deterministic, not prose-only):
   - the message posts to the room immediately;
   - if the room is idle → that bot starts a run **against the session target chosen in the composer** (§3.2.1): by default it **continues** the bot's most recently used session in this room (resumes that session's context; the new turn is labelled `From room: <room name>`), or starts a **new** session when the owner picked `New session` (or when this is the bot's first `@` in this room);
   - if a bot run is active in the room → the trigger enters the room's **queue tray** above the composer (`Waiting to send`, sent after the current run ends, FIFO), recording the session target chosen at send time. **One run at a time per room** (serialized).
-- **Bot-to-bot replies are OFF by default and cannot be turned on in v0**: bot output never triggers another bot; an `@name` inside bot output is plain text; bots cannot queue messages for other bots;
+- **Bot-to-bot replies are OFF by default in v0** (unless the owner opens it later): bot output never triggers another bot; an `@name` inside bot output is plain text; bots cannot queue messages for other bots. **Owner confirmed 2026-12-31 that bot↔bot conversations will exist in the future; the mechanism is TBD (in-room opt-in reply mode vs inbox/mail private messages — §3.8).** When enabled it will require caps, loop guards and a Stop cutoff;
 - **Only the owner triggers bots.** A bot's turn end never starts another turn by itself. To get another bot's input, the owner @mentions it in a new message (hint in the mention picker: `Bot replies don't trigger other bots. Mention another bot yourself when you want its input.`).
 - No auto-router, no "which bot should answer", no moderator bot, no autonomous multi-bot loops or debate.
 
@@ -167,6 +196,8 @@ Owner: "`@bot` doesn't have to always create a new one — it can reuse an exist
 
 > Concurrency limits (1 running turn per room, 5 queued triggers) are **kept as written and pending owner calibration** (owner 2026-12-31 answered only the bot-count cap). Bot-count is not a concurrency limit and has no cap.
 
+**Permissions & sandbox (owner 2026-12-31)**: the existing permission profiles stay as they are — **read-only**, **default** (edit files + run commands), **full-access** (explicit per-bot opt-in + confirmation; never a default). Rooms add no interactive approval UI in v0 (agents run headless; state this honestly). **OS-level sandboxing for bot runs is a later direction — not promised in v0** and no OS-isolation claim is made in v0.
+
 - **Manual stop**: while a bot is running, the running message / status bar shows `Stop` (same semantics as session Stop: terminate within ≤ 3 s, keep partial output and changes; the bot message gets badge `Stopped`). Queued triggers **pause** — tray header `Queue paused · N unsent` + `Resume all` / `Clear all` (same copy as the session queue tray); single card `Edit` / `Delete`.
 - No automatic retries, no budget, no time limit from LOOM (unchanged from the shell model).
 
@@ -191,28 +222,24 @@ Owner: "`@bot` doesn't have to always create a new one — it can reuse an exist
 
 - Connectors: Slack / Feishu / GitHub / Linear / email; any external channel.
 - Scheduled / timed tasks, proactive wake-ups, bot-initiated messages, reminders.
-- Auto-routing, router / moderator / manager bots, "pick the best bot", autonomous bot-to-bot loops or debate, multiple bots replying to one message.
-- Bot DMs / separate inbox outside rooms — see §3.8 recommendation (v0 proposal: 1:1 = normal `Message <bot>` session, no inbox yet; pending owner confirmation); cross-machine / remote / mobile rooms.
+- Auto-routing, router / moderator / manager bots, "pick the best bot", multiple bots replying to one message; **bot-to-bot conversation is off in v0** (future direction confirmed, mechanism TBD — §3.8).
+- Bot DMs / separate inbox outside rooms in v0 (`Message <bot>` = normal session labelled `Bot`; future bot↔bot conversation and inbox/mail mechanism TBD — §3.8); cross-machine / remote / mobile rooms.
 - Bot marketplace, templates, multiple personas per bot, avatar uploads, voice, file attachments (beyond existing capabilities), room-level transcript export.
-- Orca-style full ecosystem: bot groups across projects, automations, connectors, guest links, phone presence.
+- Bot groups across projects, automations, guest links, phone presence (connectors and deeper soul are roadmap, not v0 — §1.3 / §4.4).
 - **Architecture decisions** (data model for bots/rooms, multi-participant event schema with sender / reply-to, concurrency & project locking, persona injection, mention parsing & queue scheduling) — deferred to independent architecture review (≥ 2 options, owner sign-off).
 
-### 3.8 1:1 private messages / inbox — recommendation (pending owner confirmation)
+### 3.8 Future bot↔bot conversation & inbox / private messages — mechanism TBD (owner 2026-12-31)
 
-**How Orca models it (reference)**: in Orca every bot is a persistent identity with its **own chat surface** (a main chat plus side threads, with unread / "needs you" / working indicators in the sidebar) and its **own inbox/items**; bots can also message each other asynchronously through Orca's bot mail (`send --to bot:<name> --type question|handoff`), which lands in the target bot's queue/items and wakes it. Orca bots therefore have two channels: a human chat per bot and an async bot-to-bot mail — the latter depends on always-on bots, scheduling/wake-ups and multi-bot routing.
+Owner: *"Bots will have conversations with each other; I'm not sure whether that counts as inbox."*
 
-**Recommendation for LOOM v0 (not yet confirmed): keep 1:1 only as a normal session.**
-- `Message <bot>` opens the composer and starts a **normal session labelled `Bot`** in the bot's bound project — the same session/board/transcript pipeline as any other run. No separate inbox, no bot-to-bot mail, no unread counters for bot messages.
-- **Why**:
-  1. An inbox implies asynchronous delivery, wake-ups and unread state — directly against the #9 out-of-scope list (no scheduling, no proactive wake-ups, no auto-routing). Orca's bot mail needs always-on bots and a routing layer LOOM does not have.
-  2. Every bot action must stay a normal recorded session (diff / patch / transcript per #8); an inbox would introduce a second message type that does not map to a session.
-  3. One surface per bot is discoverable and matches the owner pain ("can't find the bot"): `Bots` → Bot home → `Message <bot>` → session.
-  4. Rooms already cover the multi-party case with `@bot`; a DM inbox adds little for a single local owner.
-- **When to revisit (v0.1+)**: if LOOM adds asynchronous pings (a human asks a bot to report back later), bot-to-bot handoff, or multi-user rooms — then add a lightweight **Inbox** defined as a filtered view of bot-addressed items already existing (missed @mentions, room triggers while the window was closed, future handoff requests), with an explicit wake-up policy and caps; not a new message store.
-- **Tradeoff**: with no inbox, bots never initiate and everything is human-pulled; if the owner wants bots to report asynchronously later, the inbox (and wake-up policy) becomes a prerequisite.
-
-**Open for owner**: confirm v0 keeps "1:1 = normal session, no inbox" (recommended), or ask for an inbox now with its wake-up policy.
-- **Relation to bot memory (§2.4)**: independent. `Message <bot>` sessions read/write project memory and lessons exactly like room runs; an inbox (if ever added) would be a message view, not a memory layer.
+- **Confirmed direction**: **bot↔bot conversation will exist in the future.** The mechanism is **not decided**; two candidates (possibly both):
+  1. **In-room opt-in reply mode** — in a room, a bot may be allowed (by an owner-set room mode) to `@mention` another active member bot; executed serially under hard caps (max handoffs per root, consecutive bot turns, wall-clock/token caps — §3.3), loop detection, Stop cutoff, and a visible "bot → bot" label. Bot-to-bot stays off by default; the owner opts a room or a pair in.
+  2. **Inbox / mail (private channel)** — Orca-style: each bot has its own inbox/mailbox; bots can send private bot-to-bot or bot-to-user messages (`send --to bot:<name> --type question|handoff`) that land in the target's queue and can wake it; Grok-style: bots message the user or other bots in their own chats. A LOOM inbox would be a private thread/message record built on the bot identity, not a room.
+- **How Orca models it (reference, §1.1)**: every bot has its own chat surface (main chat + side threads, unread/"needs you" indicators) plus bot-to-bot mail landing in an inbox/queue, depending on always-on bots, wake-ups and a routing layer.
+- **v0 posture (unchanged)**: bot↔bot conversation is **off**; no inbox; `Message <bot>` opens the composer and starts a **normal session labelled `Bot`** in the bot's bound project (same session/board/transcript pipeline as any other run). This is a v0 posture, not a permanent exclusion — **inbox/private messaging is not ruled out; it is a TBD mechanism**.
+- **What must be decided before enabling (future increment, not v0)**: which mechanism (in-room opt-in vs inbox/mail vs both); loop/runaway caps and Stop cutoff; whether bot-to-bot messages require owner visibility/approval; wake-up policy (can a bot initiate a run?); how private messages are archived/exported; interaction with transcript redaction.
+- **Relation to bot memory (§2.4)**: independent from the mechanism choice. `Message <bot>` sessions read/write project memory and lessons exactly like room runs; an inbox, if added, would be a message view/thread, not a memory layer.
+- **Copy (future, for reference)**: room mode `Allow bots to @mention each other (off by default)` · `Bot mentioned <bot> — allowed by room setting` · inbox `Inbox (future)`.
 
 ### 3.9 Success metrics (2-week trial; targets to calibrate)
 
@@ -221,7 +248,7 @@ Owner: "`@bot` doesn't have to always create a new one — it can reuse an exist
 | Bot identity | Trial users who open Bot home at least once | ≥ 50% |
 | Bot identity | Bot-started sessions per active user per week | ≥ 1 |
 | Bot identity | Week-2 users who still use a bot home / bot session | ≥ 30% |
-| Bot identity | Bot sessions accepted (same definition as session acceptance) | ≥ 50% |
+| Bot identity | Bot sessions accepted — **owner-judged useful (explicit Accept) or an owner-defined check passed** (§1.4); agent self-claim never counts | ≥ 50% |
 | Group chat | Trial users who create a room | ≥ 40% |
 | Group chat | Rooms with ≥ 2 bots invited | ≥ 25% |
 | Group chat | Triggered bot runs that complete (`Completed`) | ≥ 70% |
@@ -229,7 +256,7 @@ Owner: "`@bot` doesn't have to always create a new one — it can reuse an exist
 | Bot memory | Bot sessions where memory was applied (`Memory used ≥ 1`) | ≥ 50% of bot sessions in week 2 |
 | Bot memory | Users who open Bot home → Memory at least once | ≥ 30% |
 | Bot memory | Auto-written entries edited / archived / deleted by the user | report (tune extraction; no target) |
-| Guard rail | Autonomous bot-to-bot triggers (no owner @mention) | **0** (hard) |
+| Guard rail | Autonomous bot-to-bot triggers (no owner @mention) — v0 rule | **0** (hard in v0; replaced by caps/loop-guard metrics when the owner enables bot↔bot) |
 | Guard rail | Queue-full blocks per room | < 10% of triggers (calibrate queue cap / flow) |
 | Session reuse (adoption) | Room bot turns that Continue an existing session vs start New | report — calibrate the default binding and chip UX (no target) |
 | Session reuse | Sessions used from rooms that are continued again later (room or Bot home) | report — signal that reuse keeps context useful |
@@ -246,6 +273,8 @@ Owner: "`@bot` doesn't have to always create a new one — it can reuse an exist
 - [ ] Room runs are serialized; while a run is active new triggers queue (tray, `For <bot>`, FIFO); queue cap 5 blocks with copy; Stop stops the run (≤ 3 s, partial output kept), pauses queue (`Queue paused · N unsent`, `Resume all` / `Clear all`).
 - [ ] Each room bot run appears as a normal session in the bot's project (labelled `From room: <room name>`), on the board (#8), in Running (#8) and has diff / patch / transcript preview + export.
 - [ ] Bot home and room state update live; no auto bot-to-bot triggers in any scenario (hard check).
+- [ ] **Non-code task acceptance (§1.4)**: a non-code task (research/writing/analysis from local files) can run in a bot session or room; the result card has explicit owner `Accept` / `Not useful`; a result counts as accepted only when owner-marked useful or an owner-defined check passed; the UI/transcript never presents the agent's own "done" claim as verified.
+- [ ] **Permissions & sandbox copy**: read-only / default / full-access behave as today; full-access requires explicit opt-in + confirm; no interactive approval claimed in rooms; no OS-sandbox claim in v0.
 - [ ] **`@bot` session binding (§3.2.1)**: first `@` of a bot in a room defaults to `New session`; later `@` defaults to `Continue "<title>"` (its most recently used session in this room) and resumes the same external agent session / same session page with a turn labelled `From room: <room name>`; the composer chip opens a picker with `New session` / `In this room` / `Other sessions of <bot>` (same project only, searchable, current binding ✓); `New session` creates a new session and becomes the binding; a deleted binding shows the fallback notice and starts new; queued triggers keep the target chosen at send time; a continued session is the same record in Bot home / project tree / board / transcript.
 - [ ] **Adjustable members (§3.1)**: `Room settings` opens from the room; bots can be added (searchable, already-active checked) and removed after creation; removing a bot only ends membership — its sessions, messages and transcripts remain, old messages keep sender name, its binding is dropped and it is no longer an `@` target; re-adding shows `New session` default and can still continue one of its existing project sessions; no member cap.
 - [ ] **Memory surfaces**: Bot home → Memory shows `This project` / `Lessons` / `General`; each entry has text, scope, author (Agent/You), source session link + date, status; Edit / Archive / Delete work; counters show `n / limit`; empty state matches copy.
@@ -267,9 +296,9 @@ Owner: "`@bot` doesn't have to always create a new one — it can reuse an exist
 
 - **Bot count per room**: "no limit — a bot can be in rooms or not, and one bot can be in several different rooms." → §3.1 / §3.3 updated: no hard cap; many-to-many membership; picker lists existing bots; `Remove from room`.
 - **Concurrency caps** (1 running turn per room, 5 queued triggers): kept as written, pending calibration.
-- **1:1 DM / inbox**: owner unsure whether a separate private inbox is needed later and asked for an Orca-informed recommendation → §3.8 (recommendation: v0 no inbox, pending confirmation).
+- **Positioning, bot pillars, non-code acceptance, sandbox, bot↔bot (owner, 2026-12-31)**: LOOM builds its own bot — no comparison with Orca/Grok; ADR Option A "use Orca" baseline void (§1 / §1.3); target bot = external-agent-based persistent bot with **soul + connectors + memory**; v0 = identity + rooms, memory separate increment, connectors + deeper soul roadmap (§1.3/§4.4); non-code tasks allowed, acceptance judged by the owner (explicit accept) or an owner-defined check, never by the agent (§1.4); permission tiers unchanged, OS sandbox later not in v0 (§3.3); **bot↔bot conversation will exist later — mechanism TBD (in-room opt-in vs inbox/mail); v0 still off** (§3.8).
 - **`@bot` session reuse + adjustable members + no room kill rule (2026-12-31)**: `@bot` may continue an existing session (default: continue the bot's latest session in the room; first `@`/new starts a new session; composer chip with picker — §3.2.1); room members (bots) can be added/removed later in Room settings without deleting sessions (§3.1); **rooms are a committed feature — no kill rule**; metrics only calibrate experience (§3.9).
-- **Bot memory (new, 2026-12-31)**: owner asked for per-project self-improving memory and Orca research → research + three-layer proposal in §2.4 (project memory + lessons auto-written/visible/revocable; General user-only; no automatic cross-project bleed); pending owner confirmation of layers, write policy, limits, and user-only promotion.
+- **Bot memory (new, 2026-12-31)**: owner asked for per-project self-improving memory and Orca research → research + three-layer proposal in §2.4 (project memory + lessons auto-written/visible/revocable; General user-only; no automatic cross-project bleed); pending owner confirmation of layers, write policy, limits, and user-only promotion. Per the 2026-12-31 direction, memory is a **separate increment** after identity + rooms (§1.3).
 - Other §4.2 items remain pending owner confirmation; conservative defaults stay in the spec.
 
 ### 4.2 Owner decisions requested (before build)
@@ -278,7 +307,7 @@ Owner: "`@bot` doesn't have to always create a new one — it can reuse an exist
 2. **Bot persona**: one line ≤ 140 chars passed as a standing instruction to the bot's sessions (mechanism for architecture) — confirm 140-char limit and that persona is not an editable system prompt.
 3. **Trigger policy**: only the owner can trigger bots, one bot per message, **no bot-to-bot auto replies in v0** (no opt-in switch yet) — confirm.
 4. **Limits**: 1 running turn per room, 5 queued triggers — **still pending owner calibration** (deliberately conservative for the first trial). **Bot count per room: resolved by owner 2026-12-31 — no upper limit; membership is many-to-many (a bot may be in zero, one, or several rooms).**
-5. **`Message <bot>` / inbox**: recommendation = 1:1 is a normal session labelled `Bot`, no separate inbox in v0 (see §3.8 rationale and tradeoff) — **pending owner confirmation**.
+5. **Bot↔bot conversation & inbox (mechanism TBD, owner 2026-12-31)**: future bot↔bot conversation is confirmed; v0 has it off and `Message <bot>` = normal session labelled `Bot` (provisional v0 posture, not a permanent exclusion). Mechanism (in-room opt-in reply mode vs inbox/mail vs both), caps, wake-up policy and approval/visibility are to be decided before enabling (§3.8).
 6. **Deleting a room** removes the room's messages and links but keeps the bots' sessions in their projects — confirm.
 7. **Success targets** (§3.9) are starting points to calibrate after the 2-week trial — confirm or adjust.
 8. **Bot memory (§2.4)**: three layers (`Project memory` / `Lessons` / `General`), auto-write scope (project layers by agent; General user-only), caps (100 / 200 / 100 entries, ≤ 300 chars), `Pin to general` user-only — confirm.
@@ -288,3 +317,16 @@ Owner: "`@bot` doesn't have to always create a new one — it can reuse an exist
 - **Another chat surface**: the room could drift into a general chat product; guardrail = no connectors / scheduling / auto-routing, and every bot turn must produce a recorded session with diff/patch/transcript.
 - **Role-play bots**: without a real task and artifact, a room becomes two bots talking; guardrail = human-triggered only, every bot message links to a session, and the success metric is accepted bot runs, not message count.
 - **Discoverability debt**: if `Bots` is buried or Bot home looks like a second session list, the "can't find the bot" pain returns; guardrail = fixed toolbar slot + Running section + one Bot home per project bot.
+
+
+### 4.4 Roadmap — after v0 (confirmed direction, not v0 commitments)
+
+| Item | Status | Notes |
+| --- | --- | --- |
+| Bot identity (B) + rooms (C0) | **v0** | §1.3 / §2 / §3 |
+| Memory — project memory + lessons + general | **Separate increment** (specified in §2.4) | Not part of first C0 cut; own approval |
+| Connectors | Roadmap (after v0) | External data/tools — roadmap, not v0, not "never" |
+| Soul deepening | Roadmap (after v0) | Fuller persona/behaviour rules, skills; v0 has name + one-line persona |
+| Bot↔bot conversation & inbox/mail | Roadmap; mechanism TBD | §3.8; v0 off unless owner opens it |
+| OS sandbox for bot runs | Roadmap (later direction) | §3.3; not promised in v0 |
+| Scheduling / proactive wake-ups | Only if owner asks | Not in v0 |
