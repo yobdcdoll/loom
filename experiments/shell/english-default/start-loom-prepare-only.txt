@@ -1,0 +1,27 @@
+==============================================
+ LOOM local trial launcher
+==============================================
+Node: v24.22.3 (C:\Program Files\nodejs\node.exe)
+Config files: no .env found (repo root or %USERPROFILE%\.loom\.env); using the current environment and Claude Code's own login configuration.
+agent: Claude Code (local claude.exe; the shell only wraps, displays and archives, and never calls a model service directly)
+Trial directory: C:\Users\rose\AppData\Local\Temp\loom-english-smoke\trial
+  - py-slugify: copied clean copy, git baseline created
+  - node-cart: copied clean copy, git baseline created
+  - py-duration: copied clean copy, git baseline created
+Task list: C:\Users\rose\AppData\Local\Temp\loom-english-smoke\trial\TRIAL-TASKS.txt
+
+--prepare-only: trial directory prepared only; the server was not started.
+
+Try these 3 samples (click "+ Add project" on the left, enter the directory, and copy the goal into a new session):
+
+[py-slugify · Python 3 (standard library)]
+  Project directory: C:\Users\rose\AppData\Local\Temp\loom-english-smoke\trial\py-slugify
+  Goal: Implement slugify(text) in slugify.py so all tests in tests/ pass. Only edit slugify.py; do not modify the tests and do not commit.
+
+[node-cart · Node.js (no dependencies)]
+  Project directory: C:\Users\rose\AppData\Local\Temp\loom-english-smoke\trial\node-cart
+  Goal: Implement orderTotal(items, options) in cart.js so node --test passes. Only edit cart.js; do not modify test/ or package.json and do not commit.
+
+[py-duration · Python 3 (standard library)]
+  Project directory: C:\Users\rose\AppData\Local\Temp\loom-english-smoke\trial\py-duration
+  Goal: Implement parse_duration(text) in duration.py so all tests in tests/ pass. Only edit duration.py; do not modify the tests and do not commit.

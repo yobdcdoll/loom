@@ -1,0 +1,18 @@
+== LOOM default-English smoke (2026-12-31T04:48:23Z) ==
+
+-- node bin/loom.js --help --
+LOOM CLI (thin shell)
+
+Usage:
+  loom run --goal "<goal>" --dir <project-dir> [options]
+    --goal <text>             Task goal (required)
+
+-- served assets CJK count (U+4E00-U+9FFF) --
+GET / -> HTTP 200, CJK lines: 0
+GET /app.js -> HTTP 200, CJK lines: 0
+GET /markdown.js -> HTTP 200, CJK lines: 0
+GET /styles.css -> HTTP 200, CJK lines: 0
+
+-- /api/agents labels --
+claude-code Claude Code available Edit files and run commands | Read-only | Full access (use with care) models: Default (recommended), opencode-go/deepseek-v4.1-flash[1m], opencode-go/kimi-k3[1m], opencode-go/deepseek-v4.1-flash[1m], opencode-go/deepseek-v4.1-flash[1m], DeepSeek V4 Pro · routing group, Kimi K3 · routing group, Kimi K3.1 Pro · routing group, GLM-5.3 · routing group, GLM-5.3-Flash · routing group, DeepSeek-V4.1-Flash · DeepSeek, DeepSeek V4 Pro · DeepSeek, Kimi K3.1 Pro · Kimi (China), Kimi K3.1 Pro Highspeed · Kimi (China), Kimi K3 · Kimi (China), Kimi K2.7 Code · Kimi (China), Kimi K2.7 Code Highspeed · Kimi (China), Kimi K2.6 · Kimi (China), DeepSeek V4.1 Flash 1214 · OpenCode Go, Step 5 · OpenCode Go, Qwen4 Max · OpenCode Go, Hy4 · OpenCode Go, LongCat 2.5 · OpenCode Go, Iceman Contributor Free · OpenCode Go, Kimi K3.1 Pro · OpenCode Go, MiniMax-M3.1-Flash · OpenCode Go, Gemini 4 Argon · OpenCode Go, Claude Haiku 5.5 · OpenCode Go, GPT-6 Luna · OpenCode Go, MiMo-V2.6-Flash · OpenCode Go, MiMo-V2.6-Pro · OpenCode Go, Grok 4.7 · OpenCode Go, GLM-5.3-Flash · OpenCode Go, Qwen3.8 Flash · OpenCode Go, GLM-5.3 · OpenCode Go, Qwen3.8 Max · OpenCode Go, Kimi K3 · OpenCode Go, GPT-5.6 Luna · OpenCode Go, Qwen3.7 Plus · OpenCode Go, MiniMax-M3 · OpenCode Go, DeepSeek V4 Pro · OpenCode Go
+codex Codex available Codex sandbox: write to current project | Read-only sandbox | Full access (bypass approvals and sandbox) models: Default (determined by Codex config)

@@ -411,7 +411,7 @@ test('round 4: bottom-anchored composer, add-project modal, subagent display, th
   }
   assert.ok(app.includes('showModal'), 'dialog opens with showModal()');
   assert.ok(app.includes('trapDialogFocus'), 'modal dialogs trap Tab focus inside');
-  assert.ok(app.includes('回到') || app.includes('focus()'), 'focus management present');
+  assert.ok(app.includes('Back to project') || app.includes('focus()'), 'focus management present');
   assert.ok(app.includes('This directory was not found; check the path'), 'human-readable missing-dir error');
   assert.ok(app.includes('This directory cannot be read; check permissions'), 'human-readable permission error');
   assert.ok(app.includes('This project has already been added'), 'human-readable duplicate error');
@@ -428,7 +428,7 @@ test('round 4: bottom-anchored composer, add-project modal, subagent display, th
   for (const cls of ['.subagent-step', '.subagent-summary', '.subagent-body', '.subagent-timeline']) {
     assert.ok(css.includes(cls), `styles.css should define ${cls}`);
   }
-  assert.ok(!/subagent[\s\S]{0,400}发送消息给子代理/.test(app), 'no fake chat-with-subagent UI');
+  assert.ok(!/subagent[\s\S]{0,400}send (?:a )?message to (?:the )?subagent/i.test(app), 'no fake chat-with-subagent UI');
 
   // 4) Theme: light token block + matchMedia logic + data-theme.
   assert.ok(css.includes(':root[data-theme="light"]'), 'light token block keyed by html[data-theme]');
@@ -473,7 +473,7 @@ test('round 4: bottom-anchored composer, add-project modal, subagent display, th
   assert.ok(app.includes('settings.defaultAgent') && app.includes('settings.defaultModel'), 'new session preselects default agent/model');
   assert.ok(css.includes('.settings-dialog') && css.includes('.segmented-item') && css.includes('.settings-select'));
 
-  // Docs updated with the round 4口径.
+  // Docs updated with the round 4 wording.
   for (const phrase of ['Round 4', 'dialog', 'subagent', 'Follow system', 'Light', 'Settings', 'data directory', 'cannot send messages to a subagent']) {
     assert.ok(doc.includes(phrase), `boss-trial.md should mention "${phrase}"`);
   }
@@ -499,7 +499,7 @@ test('folder picker UI + QA round-4 fixes (R4-02 theme migration, R4-03 subagent
   const manualInput = /<input[^>]*id="manual-project-dir"[^>]*>/.exec(html);
   assert.ok(manualInput, 'manual path input exists');
   assert.ok(!/\breadonly\b/.test(manualInput[0]), 'manual path input is editable');
-  assert.ok(html.includes('指向') || html.includes('Choose a project folder on this machine'), 'subtitle describes picking a folder');
+  assert.ok(html.includes('Choose a project folder on this machine'), 'subtitle describes picking a folder');
 
   for (const fn of ['pickProjectFolder', 'setAddProjectDir', 'resetAddProjectForm', 'pickProjectInitialDir']) {
     assert.ok(app.includes(`function ${fn}`) || app.includes(`async function ${fn}`), `app.js should define ${fn}`);

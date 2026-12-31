@@ -360,38 +360,42 @@ function finalizePortable({ secs, parts, tauriTarget, totalSecs, stage }) {
   }
 
   const readme = [
-    'LOOM 便携版（Windows x64）',
+    'LOOM portable (Windows x64)',
     '',
-    '启动：双击 LOOM.exe。无需安装。',
-    '环境：Windows 10/11 x64，且系统已安装 WebView2 Runtime（Win11 自带；Win10 如缺失请先安装 Microsoft Edge WebView2 Runtime）。',
-    '     本机需已安装并登录 Claude Code 与/或 Codex CLI（LOOM 不内置模型，也不携带 claude.exe / codex；不随包附 agent）。',
-    '数据目录：%USERPROFILE%\\.loom（运行日志 desktop.log、可选配置 .env、项目和会话留档）。',
-    '         .env 示例见 README.md；只读键值，不打印值。',
-    '随包：app/（LOOM 服务端与生产 node_modules，裁剪了可选平台包）',
-    '      node/（node.exe v' + process.versions.node + ' + LICENSE，MIT）',
-    '      LOOM.ico（快捷方式图标）。',
-    '卸载：直接删除整个 LOOM 文件夹；数据在 %USERPROFILE%\\.loom，按需自行删除。',
-    '单实例：再次双击会聚焦已打开窗口，不会再起第二个服务。',
-    '退出：关闭窗口会终止 node 及其子进程（taskkill /T /F）；残留进程会在下次启动时清理。',
+    'Start: double-click LOOM.exe. No installation required.',
+    'Requirements: Windows 10/11 x64 with the WebView2 Runtime installed (included in Win11; on Win10, install Microsoft Edge WebView2 Runtime if missing).',
+    '     Claude Code and/or Codex CLI must be installed and signed in on this machine (LOOM bundles no model and does not ship claude.exe or codex; no agent is bundled).',
+    'Data directory: %USERPROFILE%\\.loom (desktop.log, optional .env config, project and session archives).',
+    '         See README.md for a .env example; only key names are reported, never values.',
+    'Bundled: app/ (LOOM server and production node_modules, optional platform packages trimmed)',
+    '      node/ (node.exe v' + process.versions.node + ' + LICENSE, MIT)',
+    '      LOOM.ico (shortcut icon).',
+    'Uninstall: delete the whole LOOM folder; data lives in %USERPROFILE%\\.loom and can be removed separately.',
+    'Single instance: double-clicking again focuses the open window and does not start a second server.',
+    'Exit: closing the window terminates node and its child processes (taskkill /T /F); leftover processes are cleaned up on the next start.',
     '',
-    '构建溯源 / Build provenance',
-    '  构建命令: ' + BUILD_COMMAND,
-    '  源提交 / commit: ' + (git.commit ?? '(unknown)') + ' (' + (git.branch ?? '?') + ')' + (git.dirty ? ' +dirty(' + git.dirtyFiles + ')' : ' clean'),
-    '  commit 标题: ' + (git.subject ?? ''),
-    '  构建开始: ' + BUILD_STARTED_AT.toISOString() + ' (UTC) / ' + BUILD_STARTED_AT.toString(),
-    '  构建完成: ' + finishedAt.toISOString() + ' (UTC)',
-    '  构建耗时: 总计 ' + totalSecs.toFixed(1) + ' s（tauri ' + Number(secs).toFixed(1) + ' s，stage ' + (stage ?? '-') + '）',
-    '  体积: 总计 ' + parts.total + ' B (' + mb(parts.total) + ') = LOOM.exe ' + parts.exe + ' B + app ' + parts.app + ' B + node ' + parts.node + ' B',
-    '  关键文件 SHA-256:',
+    'Build provenance',
+    '  Build command: ' + BUILD_COMMAND,
+    '  Source commit: ' + (git.commit ?? '(unknown)') + ' (' + (git.branch ?? '?') + ')' + (git.dirty ? ' +dirty(' + git.dirtyFiles + ')' : ' clean'),
+    '  Commit subject: ' + (git.subject ?? ''),
+    '  Build started: ' + BUILD_STARTED_AT.toISOString() + ' (UTC) / ' + BUILD_STARTED_AT.toString(),
+    '  Build finished: ' + finishedAt.toISOString() + ' (UTC)',
+    '  Build duration: total ' + totalSecs.toFixed(1) + ' s (tauri ' + Number(secs).toFixed(1) + ' s, stage ' + (stage ?? '-') + ')',
+    '  Size: total ' + parts.total + ' B (' + mb(parts.total) + ') = LOOM.exe ' + parts.exe + ' B + app ' + parts.app + ' B + node ' + parts.node + ' B',
+    '  Key file SHA-256:',
     ...Object.entries(sha256).map(([k, v]) => `    ${v}  ${k}`),
-    '  完整清单: 同目录 SHA256SUMS.txt（列出除自身外的全部文件；完整文件数见 build-manifest.json）',
+    '  Full file list: SHA256SUMS.txt in this directory (lists every file except SHA256SUMS.txt itself and build-manifest.json).',
+    '  File count and tree digest: build-manifest.json in this directory (a copy is also written one level up).',
     '',
   ].join('\r\n');
   fs.writeFileSync(path.join(PORTABLE_DIR, 'README.txt'), readme, 'utf8');
 
   // Full SHA-256 manifest of the delivered directory (sorted, POSIX separators).
+  // Excludes the checksum file itself and build-manifest.json so the package is self-contained:
+  // build-manifest.json is written both inside the portable directory and one level up.
+  const SUMS_EXCLUDED = ['SHA256SUMS.txt', 'build-manifest.json'];
   const relFiles = listFilesRel(PORTABLE_DIR)
-    .filter((rel) => rel !== 'SHA256SUMS.txt')
+    .filter((rel) => !SUMS_EXCLUDED.includes(rel))
     .sort();
   const sums = [];
   const fileHashes = {};
@@ -418,12 +422,15 @@ function finalizePortable({ secs, parts, tauriTarget, totalSecs, stage }) {
     portableDir: PORTABLE_DIR,
     parts,
     fileCount: relFiles.length,
+    sumsExcluded: SUMS_EXCLUDED,
     treeSha256,
     sha256,
-    // sample of every non-node_modules file + node_modules tree digest for quick audit
     manifestFile: 'SHA256SUMS.txt',
+    manifestPath: 'build-manifest.json',
   };
-  fs.writeFileSync(path.join(PORTABLE_ROOT, 'build-manifest.json'), JSON.stringify(manifest, null, 2));
+  const manifestText = JSON.stringify(manifest, null, 2);
+  fs.writeFileSync(path.join(PORTABLE_DIR, 'build-manifest.json'), manifestText);
+  fs.writeFileSync(path.join(PORTABLE_ROOT, 'build-manifest.json'), manifestText);
   return { manifest, fileHashes };
 }
 
@@ -454,7 +461,7 @@ async function main() {
       stage: stageInfo ? `${((stageInfo.totalBytes + 0) / (1024 * 1024)).toFixed(1)} MB app staged` : null,
     });
     log(`provenance: commit=${manifest.git.commit} branch=${manifest.git.branch} dirty=${manifest.git.dirty} treeSha256=${manifest.treeSha256}`);
-    log(`SHA256SUMS.txt (${manifest.fileCount} files) + README.txt provenance + ${path.join(PORTABLE_ROOT, 'build-manifest.json')} written`);
+    log(`SHA256SUMS.txt (${manifest.fileCount} files) + README.txt provenance + build-manifest.json written to ${PORTABLE_DIR} and ${PORTABLE_ROOT}`);
   }
   log(`total: ${totalSecs.toFixed(1)}s`);
 }

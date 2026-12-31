@@ -11,12 +11,12 @@ import { makeTempDir, waitFor } from './_helpers.js';
 function makeFakeSessionAdapter(t) {
   const calls = [];
   const profiles = {
-    default: { id: 'default', label: '可改文件并运行命令', description: 'desc', isSandbox: false },
-    'read-only': { id: 'read-only', label: '只读查看', description: 'ro desc', isSandbox: false },
-    'full-access': { id: 'full-access', label: '完全访问（谨慎）', description: 'risk', isSandbox: false },
+    default: { id: 'default', label: 'Edit files and run commands', description: 'desc', isSandbox: false },
+    'read-only': { id: 'read-only', label: 'Read-only', description: 'ro desc', isSandbox: false },
+    'full-access': { id: 'full-access', label: 'Full access (use with care)', description: 'risk', isSandbox: false },
   };
   const models = [
-    { value: null, displayName: '默认模型', isDefault: true },
+    { value: null, displayName: 'Default model', isDefault: true },
     { value: 'sonnet', displayName: 'Sonnet' },
     { value: 'opus', displayName: 'Opus' },
   ];
@@ -453,7 +453,7 @@ test('sessions API: agents models shape; session/turns model validation, persist
   assert.equal(a.available, true);
   assert.equal(a.defaultPermission, 'default');
   assert.deepEqual(a.models, [
-    { value: null, displayName: '默认模型', isDefault: true },
+    { value: null, displayName: 'Default model', isDefault: true },
     { value: 'sonnet', displayName: 'Sonnet' },
     { value: 'opus', displayName: 'Opus' },
   ]);
@@ -552,7 +552,7 @@ test('GET /api/agents: models from adapter.listModels (sdk source) and fallback 
     id: 'claude-code',
     displayName: 'Claude Code (sdk models)',
     permissionProfiles: {
-      default: { id: 'default', label: '可改文件并运行命令', description: 'd', isSandbox: false },
+      default: { id: 'default', label: 'Edit files and run commands', description: 'd', isSandbox: false },
     },
     detect: () => ({ available: true, version: '1.0.0' }),
     listModels: async () => ({
