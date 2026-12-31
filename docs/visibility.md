@@ -47,9 +47,34 @@ Copy: `Cancelled` is not a canonical status word — a user cancellation is `Sto
 - **Relationship to the board**: the Running section shows exactly the sessions in the board's **Active** column — same predicate ("a turn is running now"), same live data, same count. A session appears in both; stopping it removes it from Running and moves the board card to **Done · Stopped**. There is no separate "running counter" anywhere else.
 - Keyboard: rows are focusable; `↑` / `↓` move, `Enter` opens. The sidebar count badge groups with the header for screen readers ("Running, 2 sessions").
 
-## 4. Piece 2 — Session board
+## 4. Layout skeleton (owner layout reference, 2026-12-31 — Orca page layout)
 
-- **Entry**: a `Board` button in the sidebar header (next to "Add project"); opens as a main-area view (not a modal). Title `Board`; project filter dropdown `All projects ▾`; the chosen filter is remembered.
+LOOM uses a four-region skeleton (Orca reference screenshot; visual tokens stay per `docs/ui-craft.md`):
+
+```
+┌────┬──────────────────┬─────────────────────────────────┬──────────────────┐
+│ ▣  │  Running         │  Main area (center)             │  Right panel     │
+│ ▤  │  ▸ project A     │  Session view  ⇄  Board view    │  Files │ Diff │  │
+│ ▥  │      sessions…   │                                 │  Preview         │
+│ ⚙  │  ▸ project B     │  (breadcrumb, timeline,         │  (file content / │
+│    │                  │   composer, board columns)      │   diff / md)     │
+└────┴──────────────────┴─────────────────────────────────┴──────────────────┘
+ 56px    272px (resizable)           flexible                    360–480px (collapsible)
+```
+
+| Region | Contents | Rules |
+| --- | --- | --- |
+| **1. Leftmost icon toolbar** (56px) | Top: brand mark; primary destinations: **Workspace** (project/session tree view — default), **Board** (session board view); bottom: **Settings** gear. Reserved slots (hidden until issue #9): Bots, Group chats. | 20px line icons, active = `--bg-selected` rounded fill + left 2px accent tick; tooltips on hover; keyboard reachable. The toolbar is the single top-level view switcher. |
+| **2. Left sidebar** (272px, resizable, collapsible) | `Running` section pinned at top (#8 §3), then `Projects` tree: project row → sessions (expand/collapse persisted). No brand row here (brand lives in the toolbar). | In Workspace view. In Board view it stays visible (Running + project tree; clicking a project row filters the board when the filter is synced — see §4). |
+| **3. Main area** (center, flexible) | Switches between **Session view** (a session page: header, timeline, composer) and **Board view** (session board, §5). Breadcrumb/title at top. | One primary button per screen unchanged. The main area is the only place that changes between Session and Board. |
+| **4. Right tool panel** (360–480px, resizable, collapsible) | Tabs: **Files** · **Diff** · **Preview** · **Transcript** (§8). Opens from the session header panel button, from a file path / "View diff" / "Preview" affordance in the timeline, or from a board card menu (`View diff`). | Belongs to the Session view; the Board view is full-width in the main area and does not show the right panel by default. Width drag + open/closed + last tab remembered. On narrow viewports (< 960px) the panel becomes a right overlay drawer. |
+
+**Supersedes earlier placement notes in this spec**: the Board entry is the **leftmost toolbar `Board` icon** (not a sidebar header button); the brand row moves from the sidebar to the top of the leftmost toolbar; the Running section stays at the top of the left sidebar.
+
+## 5. Piece 2 — Session board
+
+- **Entry**: the **leftmost toolbar `Board` icon** (main-area view, not a modal); the toolbar `Workspace` icon returns to the session view. Title `Board`; project filter dropdown `All projects ▾` (selecting a project in the sidebar can sync the filter; a manual choice in the dropdown wins until the sidebar selection changes).; the chosen filter is remembered. Left sidebar (Running + project tree) stays visible; the main area shows the board.
+- **Layout**: the board fills the center main area — four columns side by side, each a vertical scroll list (`Active` · `Idle` · `Done` · `Closed`, order fixed as in §2); below ~960px the columns scroll horizontally as a strip. No right panel on the board; `View diff` on a card opens that session with the right panel on the Diff tab.
 - **Columns**: `Active` → `Idle` → `Done` → `Closed`, each with a count; live-updating from the existing event stream (no manual refresh button).
 - **Card** (fields fixed):
   - first line: session title (13/20 500, single-line truncate, tooltip full title) + status badge (`Running` / `Completed` / `Failed` / `Stopped` / `Incomplete` / `Not started` / `Waiting for you` / `Closed`);
@@ -61,7 +86,7 @@ Copy: `Cancelled` is not a canonical status word — a user cancellation is `Sto
 - **Empty states** (English default): board with no sessions at all → `No sessions yet. Start one from a project.`; per column → Active `Nothing running.`, Idle `No sessions waiting.`, Done `No finished sessions yet.`, Closed `No closed sessions.`.
 - Out of scope for the board in v0: drag between columns, search, multi-select, grouping by project inside a column (the filter covers project scope).
 
-## 5. Piece 3 — Transcript preview & export
+## 6. Piece 3 — Transcript preview & export
 
 **Entry points**: session header `⋯ → Preview transcript` and `⋯ → Export transcript…`; same actions in the board card menu.
 
@@ -96,7 +121,7 @@ Copy: `Cancelled` is not a canonical status word — a user cancellation is `Sto
 - Preview header: `Transcript preview` + status badge + `agent · model` + `createdAt · N turns · elapsed`
 - In-app preview footer: `Generated locally by LOOM at <time>. Nothing was uploaded.`
 
-## 6. Context usage display
+## 7. Context usage display
 
 Two numbers, two different confidence levels; both labeled where they appear.
 
@@ -111,7 +136,26 @@ Definitions to show in tooltips:
 
 The transcript records the same two numbers per turn (usage) and at session level (`usage.cumulative`, `usage.lastRequestContextEstimate`) with the same labels. If the agent (e.g. Codex) reports different fields, show only what it reports and keep the same estimate disclaimer.
 
-## 7. Acceptance checks (QA, item by item)
+## 8. Right tool panel — Files / Diff / Preview (owner addition, 2026-12-31)
+
+Owner: "the right toolbar can view file contents, view diffs, preview Markdown, etc." Diff / patch is no longer the center of the session — it moves to "view on the right + export".
+
+- **Structure (aligned with T3 Code's right panel; owner 2026-12-31)**: a tabbed side panel on the right of the Session view — **tab strip at top** (`Files` · `Diff` · `Preview` · `Transcript`), a `+` button to open another tab from the picker (`Files` / `Diff` / `Preview` / `Transcript`), per-tab close `×`, and a panel close / toggle button in the session header. Tabbed like T3: you can keep a file open in one tab, a diff in another, and a Markdown preview in a third — switching tabs **never interrupts the conversation in the center**, and the center timeline stays live (streaming, composer, tray) while the panel is open. Width 360–480px (remembered); open state, tab set and active tab remembered per session (`last session wins` until a session has its own); on narrow viewports (< 960px) the panel becomes a right overlay drawer. Opening from a timeline affordance opens/reuses the matching tab without closing other tabs.
+- **Files tab (file content, read-only)**:
+  - Left sub-column: project file tree (directories expandable; respects `.gitignore`; shows changed files with a small status dot); right: file content viewer — mono 13/21, line numbers gutter 36px, horizontal scroll, `Wrap lines` toggle, `Copy path`.
+  - Clicking a file path anywhere in the timeline opens this tab at that file. Files are **read-only** in v0 (no editing). Binary / large files show a short notice (`Binary file — preview not available.` / `File too large to preview.`) instead of content.
+- **Diff tab (changes since session start, read-only)**:
+  - Header: `Changes in this session` · `N files` · `+X −Y` (green / red, tabular) · source note `vs session start`; actions `Copy patch` (ghost sm) and `Export patch` (Secondary sm) — **the single export-patch location** (session header `Export patch` opens this tab when the panel is closed; no duplicate export buttons).
+  - File list: per file row — status badge (`Modified` / `Added` / `Deleted` / `Renamed`), mono path, `+N −M`, click to expand; expanded file renders a unified diff: hunk header row, line-number gutter, old/new sign column, **line-level add / delete highlighting** using the `--diff-add-bg` / `--diff-del-bg` tokens (and light-theme equivalents), no raw `diff --git` header lines by default (`Show raw patch` link reveals them). Read-only; refresh on turn end.
+  - **Relationship to the timeline**: the per-turn "Changes in this turn · N files +X −Y" card stays as a compact summary row, but its `View diff` opens this panel's Diff tab (and scopes the file list to that turn when opened from a turn); the inline expanding diff inside the timeline is removed from the default layout. The timeline no longer occupies the core position with diff/patch — it stays a summary; viewing happens on the right, export stays one click.
+  - Nothing to show: `No changes yet in this session.`
+- **Preview tab (Markdown preview, read-only)**:
+  - Renders the selected Markdown file (`.md` / `.markdown`) with the same Markdown rules as agent output (headings, lists, tables, bold/italic, inline code, fenced code blocks, links, quotes; HTML escaped; relative images from the project directory allowed; external images/links not auto-loaded — link opens externally on click).
+  - Selected from the Files tab (`Preview` tab enabled) or from a `.md` file path / link in the timeline; tab title shows the file name. For non-Markdown files the tab shows `Preview is available for Markdown files.`
+  - Read-only; `Copy path` available.
+- **Board & panel relationship**: the Board view shows no right panel; a board card `View diff` opens the session in the main area with the right panel on the Diff tab. Bot home / rooms (#9) reuse the same right panel (files / diff / transcript preview).
+
+## 9. Acceptance checks (QA, item by item)
 
 - [ ] Running section: hidden when nothing is running; appears pinned at the top of the sidebar for runs in any project (including collapsed projects); count matches board Active; row shows project, title, agent/model, live elapsed, current activity; click opens the session; disappearing on turn end.
 - [ ] Board columns: running session in **Active**; new/never-started or waiting-for-input session in **Idle**; completed → **Done · Completed**; failed → **Done · Failed**; user Stop → **Done · Stopped**; abnormal exit/unknown end → **Done · Incomplete**; only explicit Close moves to **Closed**; Reopen returns to the derived column (Done keeps sub-badge; never-ran → Idle).
@@ -122,7 +166,15 @@ The transcript records the same two numbers per turn (usage) and at session leve
 - [ ] Transcript safety: sensitive-content warning visible in export dialog; `Redact common secrets` is ON by default and masks a planted `sk-…` / `Bearer …` / `password=…` sample; dialog says best-effort; native logs OFF by default; toggling ON attaches `native-logs/` marked raw/uncleaned; 32 KB per-record truncation marker; 25 MB warning / 200 MB hard stop; nothing uploaded (network check).
 - [ ] Language: all new copy is English by default and matches the copy strings in this document.
 
-## 8. Out of scope (v0)
+- [ ] **Layout skeleton**: leftmost 56px toolbar = brand + Workspace + Board (+ Settings bottom); 272px sidebar = Running section on top + project/session tree (no brand row); center = Session view or Board view; right panel only in Session view. Switching Workspace ↔ Board changes only the center main area; sidebar and Running stay.
+- [ ] **Board as main-area view**: opens from the toolbar `Board` icon (not a modal); four columns `Active · Idle · Done · Closed` fill the center; project filter `All projects ▾` (synced with sidebar selection, manual pick wins); narrow (< 960px) columns scroll horizontally; left sidebar stays visible.
+- [ ] **Right tool panel (T3-style tabs)**: tab strip `Files / Diff / Preview / Transcript` + `+` picker + per-tab `×` + panel close; multiple tabs can stay open (e.g. a file + a diff + a Markdown preview) and switching tabs never interrupts the running session / composer / tray in the center; width 360–480 drag remembered and open/tab state remembered per session; narrow viewport → overlay drawer.
+- [ ] **Files tab**: project file tree + read-only file viewer (mono 13/21, line numbers, wrap toggle, copy path); clicking a file path in the timeline opens it; binary/too-large files show the notice; no editing.
+- [ ] **Diff tab**: `Changes in this session · N files +X −Y` with line-level add/delete highlight (`--diff-add-bg` / `--diff-del-bg`), per-file rows (status badge, mono path, +N −M), hunk headers, no raw `diff --git` lines by default; `Copy patch` and `Export patch` here (single export location — session header export opens this tab); per-turn "Changes in this turn" card `View diff` opens/reuses this tab scoped to the turn; no inline diff expansion in the timeline; refresh on turn end; empty copy `No changes yet in this session.`
+- [ ] **Preview tab**: renders the selected Markdown file with the same Markdown rules as agent output (escaped HTML, tables, code, quotes, links); non-Markdown shows `Preview is available for Markdown files.`
+- [ ] **Board ↔ panel**: board shows no right panel; a board card's `View diff` opens the session with the right panel on the Diff tab.
+
+## 10. Out of scope (v0)
 
 - Bot identity / group chat (issue #9), connectors, scheduling, auto-routing, remote/mobile.
 - Manual reordering / drag between board columns, search, multi-select, custom columns.
