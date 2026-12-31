@@ -1,6 +1,7 @@
 # LOOM 改「壳」评估：执行交给 Claude Code / Codex / DSH
 
 状态：评估（不改代码、不动既有文件）。2026-12-30 · builder
+**状态注记（2026-12-31）**：**Codex 已接入**为第二个运行时 agent（`src/agents/codex.js`，`codex-cli 0.179.0`）：`codex exec --json --skip-git-repo-check` 首轮 / `resume <thread_id>` 续聊，stdin 置空，绝不 spawn `.cmd`（`resolveCodexEntry()` 解析 `@openai/codex/bin/codex.js`）；权限档 `default`=`-s workspace-write`（Codex 沙箱，`isSandbox:true`）、`read-only`=`-s read-only`（`isSandbox:true`）、`full-access`=`--dangerously-bypass-approvals-and-sandbox`；事件归一为同一 LOOM v1 词表（`thread.started`/`reasoning`/`command_execution`/`agent_message`/`tool_call`/`file_change`/`turn.completed`/`turn.failed`/`error`/未知项 `raw`）；`sessions.claudeSessionId` 存 Codex `thread_id` 并走 `resume`；Codex 不支持运行中追加（UI 禁用 + 409 `FOLLOWUP_UNSUPPORTED`）、不上报子代理（不显示子代理嵌套）；`/api/agents` 现返回 Claude Code + Codex，设置页默认 agent 含 Codex。DSH 尚未接入。详见 `docs/architecture/boss-trial.md` §14、`docs/architecture/adr-agent-shell.md` 实现状态注记、`experiments/shell/codex/`。
 口径：LOOM 是壳；真正执行的 agent 可以是 claude code / codex / dsh；步数、时间由 agent 和用户自己决定，不由 LOOM 管。
 
 ## 1. 要改哪些（保留 / 替换 / 新增）

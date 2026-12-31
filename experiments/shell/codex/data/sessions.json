@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "sessions": [
+    {
+      "id": "ses_20261231031017_2c637e42",
+      "projectId": "prj_1798686617215_bb7bf6cc",
+      "title": "请按 README.md 的规则实现 slugify.py，只修改 slugify.py；运行 python -m unittest discover -s …",
+      "agent": "codex",
+      "permission": "default",
+      "model": null,
+      "claudeSessionId": "01a2ca13-afe6-7aa3-a01e-6869470b11ee",
+      "createdAt": "2026-12-31T03:10:17.298Z",
+      "updatedAt": "2026-12-31T03:11:14.145Z",
+      "turnCount": 2,
+      "lastStatus": "succeeded",
+      "runs": [
+        "run_20261231031017_14e10adb",
+        "run_20261231031108_d5c6fcf3"
+      ]
+    }
+  ]
+}

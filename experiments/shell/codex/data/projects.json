@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "projects": [
+    {
+      "id": "prj_1798686617215_bb7bf6cc",
+      "name": "py-slugify-codex",
+      "dir": "D:\\workspace\\orca-workspace\\loom\\loom-codex\\experiments\\shell\\codex\\work\\py-slugify-codex",
+      "defaultAgent": "claude-code",
+      "createdAt": "2026-12-31T03:10:17.215Z",
+      "updatedAt": "2026-12-31T03:10:17.215Z"
+    }
+  ]
+}

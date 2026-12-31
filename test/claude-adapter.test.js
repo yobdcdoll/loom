@@ -18,7 +18,7 @@ import adapter, {
   classifyExit,
   resumeArgs,
 } from '../src/agents/claude-code.js';
-import { getAgent, listAgents, registerAgent, DEFAULT_AGENT_ID } from '../src/agents/index.js';
+import { getAgent, listAgents, registerAgent, selectAdapter, DEFAULT_AGENT_ID } from '../src/agents/index.js';
 
 const TEST_DIR = path.dirname(fileURLToPath(import.meta.url));
 const RECORDINGS_DIR = path.resolve(TEST_DIR, '..', 'experiments', 'shell', 'recordings');
@@ -56,8 +56,14 @@ test('registry: claude-code is the SDK adapter; handwritten adapter stays regist
   assert.equal(DEFAULT_AGENT_ID, 'claude-code');
   assert.deepEqual(
     listAgents().map((a) => a.id),
-    ['claude-code'],
+    ['claude-code', 'codex'],
   );
+  const codex = getAgent('codex');
+  assert.ok(codex);
+  assert.equal(codex.displayName, 'Codex');
+  assert.equal(typeof codex.runSession, 'function');
+  assert.equal(typeof codex.detect, 'function');
+  assert.equal(selectAdapter('codex'), codex);
   const primary = getAgent('claude-code');
   assert.ok(primary);
   assert.equal(primary.id, 'claude-code');

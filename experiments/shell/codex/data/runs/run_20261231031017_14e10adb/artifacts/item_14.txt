@@ -1,0 +1,5 @@
+warning: unable to access 'C:\Users\rose/.config/git/ignore': Permission denied
+warning: unable to access 'C:\Users\rose/.config/git/ignore': Permission denied
+ M slugify.py
+?? __pycache__/
+?? tests/__pycache__/

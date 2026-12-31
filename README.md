@@ -2,7 +2,7 @@
 
 LOOM — Lines · Orchestrate · Observe · Multi-agent（中文：织线 · 编排 · 观察 · 多 agent）
 
-LOOM 是套在本机 coding agent 外面的本地壳：一个项目下多个会话，一个会话可多轮续聊；壳只负责包装、展示、留档，实际执行交给 Claude Code。
+LOOM 是套在本机 coding agent 外面的本地壳：一个项目下多个会话，一个会话可多轮续聊；壳只负责包装、展示、留档，实际执行交给 Claude Code 或 Codex（当前两个运行时 agent；DSH 待接入）。
 
 ## 仓库结构与文档入口
 

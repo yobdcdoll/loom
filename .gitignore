@@ -32,3 +32,6 @@ desktop/dist-portable/
 desktop/src-tauri/target/
 desktop/src-tauri/gen/
 experiments/shell/desktop/work/
+# Codex acceptance runtime state (fixture copy, fake UI server data, logs); evidence is under experiments/shell/codex/
+experiments/shell/codex/work/
+experiments/shell/codex/server.log

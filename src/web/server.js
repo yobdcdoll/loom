@@ -11,6 +11,7 @@
  *
  * API:
  *   GET  /api/health                     -> { ok: true }
+ *   POST /api/fs/pick-directory          { initialDir? } -> { path } | { path:null } (cancel) | 409 PICKER_BUSY | 504 PICKER_TIMEOUT | 500/501
  *   GET  /api/agents                     -> [{ id, displayName, available, version, permissionProfiles[], models[], defaultModel, modelsSource }]
  *   GET  /api/projects                   -> { projects: [...] }
  *   POST /api/projects                   { dir, name?, defaultAgent? } -> 201 project | 400/409
@@ -19,7 +20,7 @@
  *   GET  /api/runs/:id                   -> summary (legacy:true for old v0 logs)
  *   GET  /api/runs/:id/events            -> text/event-stream (replay + live; final `event: summary`)
  *   POST /api/runs/:id/cancel            -> 202 { runId, status:'cancelling', cancelled:true } | 200 | 409
- *   POST /api/runs/:id/messages          { text } -> 200 { messageId } (append while run active; 409 RUN_NOT_ACTIVE otherwise; 400 empty text)
+ *   POST /api/runs/:id/messages          { text } -> 200 { messageId } (append while run active; 409 RUN_NOT_ACTIVE otherwise; 409 FOLLOWUP_UNSUPPORTED for agents with supportsFollowup:false e.g. Codex; 400 empty text)
  *   GET  /api/runs/:id/actions           -> { runId, actions: [...] }
  *   POST /api/runs/:id/actions           { type, payload?, actor? } -> 201 { action }
  *   GET  /api/runs/:id/patch             -> workspace.patch text/plain
@@ -31,9 +32,11 @@
  *   GET  /                               -> static UI (index.html / app.js / styles.css / markdown.js)
  *
  * Sessions (S6): a project can hold many sessions; a session holds turns
- * (each turn is one run in `runs`, ordered). Turn 1 generates a LOOM-owned
- * Claude session UUID and stores it in session.claudeSessionId on success;
- * turn N resumes it with resumeOf { sessionId: claudeSessionId, parentRunId }.
+ * (each turn is one run in `runs`, ordered). Turn 1 records the agent session
+ * id in session.claudeSessionId on success (Claude Code: LOOM-generated UUID;
+ * Codex: thread_id from thread.started); turn N resumes it with resumeOf
+ * { sessionId: claudeSessionId, parentRunId } (Claude SDK resume / Codex
+ * `exec resume <thread_id>`).
  * The per-project directory mutex still allows only one active run per
  * project, so it also serializes turns inside one session. Legacy
  * `POST /api/runs` stays unchanged: without a session it creates a standalone
@@ -79,6 +82,10 @@ import {
   DEFAULT_SETTINGS,
   SettingsStoreError,
 } from '../settings.js';
+import {
+  createDirectoryPicker,
+  PickDirectoryError,
+} from './pick-directory.js';
 
 const PUBLIC_DIR = path.join(import.meta.dirname, 'public');
 const MAX_BODY_BYTES = 1024 * 1024;
@@ -258,6 +265,8 @@ async function serializeAgent(adapter) {
     models,
     defaultModel: defaultItem ? defaultItem.value : null,
     modelsSource,
+    capabilities:
+      adapter.capabilities && typeof adapter.capabilities === 'object' ? { ...adapter.capabilities } : {},
   };
   if (typeof detection.command === 'string') out.command = detection.command;
   if (typeof detection.reason === 'string') out.reason = detection.reason;
@@ -385,9 +394,15 @@ export function createWebServer({
   agents = agentRegistry,
   publicDir = PUBLIC_DIR,
   openDataDir = defaultOpenDataDir,
+  directoryPicker = null,
+  pickTimeoutMs = undefined,
 } = {}) {
   const resolvedDataDir = path.resolve(dataDir);
   const registry = agents && typeof agents.getAgent === 'function' && typeof agents.listAgents === 'function' ? agents : agentRegistry;
+  const picker =
+    directoryPicker && typeof directoryPicker.pick === 'function'
+      ? directoryPicker
+      : createDirectoryPicker({ timeoutMs: pickTimeoutMs });
 
   /** @type {Map<string, ReturnType<typeof createHub>>} */
   const runs = new Map();
@@ -655,6 +670,14 @@ export function createWebServer({
     const runId = fixedRunId || allocateRunId();
     const hub = createHub(runId);
     hub.sessionId = sessionId;
+    hub.agentId = adapter?.id ?? agentId ?? null;
+    hub.agentDisplayName = adapter?.displayName ?? hub.agentId;
+    hub.supportsFollowup = !(
+      adapter &&
+      adapter.capabilities &&
+      typeof adapter.capabilities === 'object' &&
+      adapter.capabilities.supportsFollowup === false
+    );
     runs.set(runId, hub);
     activeProjects.set(lockKey, runId);
     if (sessionId) activeSessionByLock.set(lockKey, sessionId);
@@ -866,7 +889,10 @@ export function createWebServer({
     if (activeProjects.has(lockKey)) throw busyError(lockKey);
 
     const runId = allocateRunId();
-    const claudeSessionId = crypto.randomUUID();
+    // Claude Code is seeded a LOOM-owned UUID; Codex assigns its own thread_id
+    // (thread.started) so the session starts with claudeSessionId=null.
+    const agentAssignsSession = adapter?.capabilities?.agentAssignedSessionId === true;
+    const claudeSessionId = agentAssignsSession ? null : crypto.randomUUID();
     let sessionId = newSessionId();
     for (let attempt = 0; attempt < 8; attempt += 1) {
       let clash = false;
@@ -1128,6 +1154,14 @@ export function createWebServer({
       throw new HttpError(400, 'text is required', { code: 'INVALID_MESSAGE' });
     }
     const entry = getActiveRun(runId);
+    const hub = runs.get(runId);
+    if (hub && !hub.finished && hub.supportsFollowup === false) {
+      const who = typeof hub.agentDisplayName === 'string' && hub.agentDisplayName ? hub.agentDisplayName : hub.agentId || '这个 agent';
+      throw new HttpError(409, `${who} 暂不支持运行中追加，本轮结束后可继续聊天`, {
+        code: 'FOLLOWUP_UNSUPPORTED',
+        agent: hub.agentId ?? null,
+      });
+    }
     if (!entry) {
       throw new HttpError(409, 'run is not active; cannot append a message', { code: 'RUN_NOT_ACTIVE' });
     }
@@ -1161,6 +1195,22 @@ export function createWebServer({
       if (err && err.code === 'INVALID_ACTION_TYPE') throw new HttpError(400, err.message);
       if (err && ['RUN_NOT_TERMINAL', 'NO_PATCH', 'WORKSPACE_REQUIRED'].includes(err.code)) {
         throw new HttpError(409, err.message, { code: err.code });
+      }
+      throw err;
+    }
+  }
+
+  async function handlePickDirectory(req, res) {
+    const body = await readJsonBody(req);
+    if (body.initialDir !== undefined && body.initialDir !== null && typeof body.initialDir !== 'string') {
+      throw new HttpError(400, 'initialDir must be a string', { code: 'INVALID_INITIAL_DIR' });
+    }
+    try {
+      const result = await picker.pick({ initialDir: body.initialDir ?? undefined });
+      sendJson(res, 200, { path: result?.path ?? null });
+    } catch (err) {
+      if (err instanceof PickDirectoryError) {
+        throw new HttpError(err.status, err.message, { code: err.code, message: err.message });
       }
       throw err;
     }
@@ -1226,6 +1276,12 @@ export function createWebServer({
         throw new HttpError(500, `failed to open data directory: ${err?.message ?? String(err)}`, { code: 'OPEN_FAILED' });
       }
       sendJson(res, 200, { ok: true, opened: true, dataDir: resolvedDataDir, opener });
+      return;
+    }
+
+    if (pathname === '/api/fs/pick-directory') {
+      if (method !== 'POST') throw new HttpError(405, 'method not allowed', { code: 'METHOD_NOT_ALLOWED' });
+      await handlePickDirectory(req, res);
       return;
     }
 
@@ -1440,6 +1496,11 @@ export function createWebServer({
 
       for (const hub of runs.values()) {
         if (!hub.finished) hub.controller.abort('server-shutdown');
+      }
+      try {
+        picker.cancelActive?.();
+      } catch {
+        /* ignore */
       }
       for (const sse of [...sseResponses]) {
         try {
