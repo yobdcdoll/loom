@@ -12,6 +12,27 @@ Language: all copy below is English default. It keeps the existing model: extern
 - **Why group chat**: let the owner bring bots into a project room and trigger work with an explicit `@mention` — a human-in-the-loop collaboration surface, **not** an autonomous multi-bot chat.
 - **This is not**: a general chat product, a new agent runtime, an automation platform, or an Orca-style full ecosystem (connectors, scheduled bots, bot marketplaces, cross-channel presence). See §3.7.
 
+### 1.1 Comparable products — what they do, what we take, what we don't copy
+
+| Product / source | User-visible pattern | What we take | What we don't copy |
+| --- | --- | --- | --- |
+| **Orca bots** (Orca README / app, 2026-12) | Persistent bots in the left sidebar with "Needs you / unread / working" states; bots live in Slack / Feishu / Linear / GitHub / mobile; workers and their worktrees visible; deep links back into Orca to review or step in. | Persistent per-project identity; a fixed entry that never disappears; worker / session visibility; explicit "needs you" and human review. | External channels (Slack / Feishu / Linear / GitHub), scheduled automations, bot groups, mobile / remote, marketplace / guest links, Orca-sized ecosystem. |
+| **Grok Bot** (xAI "Grok Bot 1.0", "Shared Bots", iMessage group chat, 2026) | Shared "team" bots added to Slack / Teams / video calls; a bot added to an iMessage group answers when asked (finds options, runs a poll, returns a booking link); group messages stay out of the Bot app; only the owner can DM the bot; community Telegram bridge uses pairing codes + admin/member roles. | Bot as a participant in a shared thread that responds when addressed; owner remains the controller; one thread = one shared context; keep it assistant-like (does the asked task, returns the result). | Consumer messaging channels (iMessage / Telegram / Slack), general assistant features (polls, bookings), multi-user sharing / roles / profiles, bot-to-bot choreography. |
+| **Slack "Building agents for multiplayer"** (official Slack developer guidance) | "Respond when addressed"; act on `app_mention` rather than every message; reply in thread; make transparency, privacy and who-can-stop clear; ambient listening is opt-in. | **@mention-only trigger, no ambient listening by default**, serialized thread replies, explicit owner control (Stop / queue). | Ambient channel listening, channel-level settings, workspace permission models. |
+| **Multi-bot OSS pitfalls** (OpenClaw `allowBots` / `require_mention`, A2A discussion guides, neutree-ai #244) | Two bots in one thread produce **double responses**, **infinite loops**, and **no routing** (nobody decides who answers); implicit thread mentions silently bypass mention rules; naive bot-to-bot triggers need self-event filters, allow-lists, hop caps and a termination rule. | Hard guardrails in v0: **one bot per message, only the owner triggers, zero bot-to-bot auto replies, one run at a time per room, queue cap and manual stop**. | Bot-to-bot triggering (even opt-in), router / moderator bots, loop policies — out of scope until a proven need. |
+
+Sources: Orca README (`D:/workspace/orca/README.md`); Grok Bot announcements / docs (`https://grok.com/news/introducing-grok-bot`, `https://docs.x.ai/grok-bot/shared-bots`, iMessage group coverage Dec 2026); Slack Developer Docs "Building agents for multiplayer" (`https://docs.slack.dev/ai/building-for-multiplayer/`); OpenClaw `allowBots` PR #160752, neutree-ai/agent-platform issue #244, opencrew A2A discussion guides.
+
+**Reading**: every mature product keeps the bot a **participant addressed by a human**, not an autonomous member; the documented failure modes of multi-bot rooms are exactly what our v0 rules forbid. Our wedge is not "more bot chat" — it is a bot **bound to a local project directory** whose runs stay auditable in the same shell (sessions / board / transcript).
+
+### 1.2 User scenarios (priority order)
+
+1. **S1 — Ask the project bot (bootstrap, 1:1)**: the owner opens a project they have not touched for a week and types `@`/opens `Message <bot>`: "what changed last week and what should I pick up next?" The bot's session runs in the bound directory with its persona, returns the answer with a session record; the owner can follow up in the same session.
+2. **S2 — Project bot + a guest bot in a room (human-directed review)**: in a room, the owner `@project-bot implement the fix` → reads the diff in the right panel → `@review-bot review this diff` (a bot invited from another project; it works in its own directory with the diff as text/context the owner provides or it reads the shared thread). Only the owner decides who speaks next; there is no automatic back-and-forth.
+3. **S3 — Delegate one task from the room, watch it live**: the owner `@bot analyze the logs` while another bot run is still active → the trigger queues (tray `For <bot>`), starts after the current run ends, the owner can `Stop` or edit / delete the queued trigger; the result lands as a normal session with diff / transcript.
+
+**Not scenarios (explicitly rejected in v0)**: bots debating each other to reach consensus; bots that monitor a channel and speak unprompted; a manager bot that routes work to other bots; scheduled digests or daily stand-ups from a bot; sharing a room with other humans over the network.
+
 ---
 
 ## 2. Part A — Bot identity (one persistent bot per project)
@@ -139,3 +160,29 @@ Kill / narrow rule: if by week 2 < 20% of trial users use Bot home and < 10% cre
 - [ ] Room runs are serialized; while a run is active new triggers queue (tray, `For <bot>`, FIFO); queue cap 5 blocks with copy; Stop stops the run (≤ 3 s, partial output kept), pauses queue (`Queue paused · N unsent`, `Resume all` / `Clear all`).
 - [ ] Each room bot run appears as a normal session in the bot's project (labelled `From room: <room name>`), on the board (#8), in Running (#8) and has diff / patch / transcript preview + export.
 - [ ] Bot home and room state update live; no auto bot-to-bot triggers in any scenario (hard check).
+
+## 4. Handoff from Phase 1 (issue #8) and owner decisions
+
+### 4.1 What Phase 1 (#8) contributes
+
+- **Leftmost toolbar slot** `Bots` (reserved in `docs/visibility.md` §4) switches the left sidebar to the Bots list and the center to Bot home / bot sessions.
+- **Running section** (#8) automatically shows active bot runs and room runs (same Active predicate); **Board** (#8) shows bot sessions and room runs as normal sessions (label `Bot` / `From room: <room name>`); **state badges** (`Running` / `Completed` / `Failed` / `Stopped` / `Incomplete`) are reused unchanged.
+- **Transcript preview / export** (#8) is the per-bot-run audit artifact; its **Transcript tab** in the right tool panel (#8 §8) is available inside Bot home sessions and rooms.
+- **Right tool panel** Files / Diff / Preview (#8 §8) stays available inside the room view and Bot home sessions; **Subagent read-only view** (#11) stays unchanged inside bot sessions.
+- Phase 1 only needs to leave a way to tag a session's origin (`bot` / `from room`) and the existing cross-project active-run registry; no room/bot data model is committed here (architecture review decides).
+
+### 4.2 Owner decisions requested (before build)
+
+1. **Room membership scope**: rooms live inside one project and may invite bots from other projects (up to 4) — confirm; alternative is same-project bot only.
+2. **Bot persona**: one line ≤ 140 chars passed as a standing instruction to the bot's sessions (mechanism for architecture) — confirm 140-char limit and that persona is not an editable system prompt.
+3. **Trigger policy**: only the owner can trigger bots, one bot per message, **no bot-to-bot auto replies in v0** (no opt-in switch yet) — confirm.
+4. **Limits**: 1 running turn per room, 5 queued triggers, 4 bots per room — confirm numbers (they are deliberately conservative for the first trial).
+5. **`Message <bot>`**: a bot 1:1 is a normal session labelled `Bot` (no separate DM inbox) — confirm.
+6. **Deleting a room** removes the room's messages and links but keeps the bots' sessions in their projects — confirm.
+7. **Success targets** (§3.8) are starting points to calibrate after the 2-week trial — confirm or adjust.
+
+### 4.3 Product risks (recorded)
+
+- **Another chat surface**: the room could drift into a general chat product; guardrail = no connectors / scheduling / auto-routing, and every bot turn must produce a recorded session with diff/patch/transcript.
+- **Role-play bots**: without a real task and artifact, a room becomes two bots talking; guardrail = human-triggered only, every bot message links to a session, and the success metric is accepted bot runs, not message count.
+- **Discoverability debt**: if `Bots` is buried or Bot home looks like a second session list, the "can't find the bot" pain returns; guardrail = fixed toolbar slot + Running section + one Bot home per project bot.
