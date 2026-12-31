@@ -1,6 +1,7 @@
 # ADR: LOOM 一期 = 最薄壳（一会话一外部 agent）
 
 - 状态：提案 v4（v3 收窄为仅 Claude Code；**v4 按 Orca/T3 调研改用 `@anthropic-ai/claude-agent-sdk` 的 `query()` 驱动本机已登录 claude CLI，配自建 Windows spawn 层**，替代手写 spawn claude.exe + 解析 stream-json 的主路径；已实现的手写 adapter 作为回退保留）
+- **实现状态注记（2026-12-31）**：第二个运行时 agent **Codex** 已接入（`src/agents/codex.js`，`codex-cli 0.179.0` 实测）：`codex exec --json --skip-git-repo-check -s <sandbox> [-m <model>] <prompt>` / `... resume <thread_id> <prompt>`（选项在 `resume` 之前）；入口 `resolveCodexEntry()` 沿 `@openai/codex` package.json `bin` 解析 `bin/codex.js`（绝不 spawn `.cmd`），`spawnCodex()` stdin=`ignore`；权限档 `default`→`-s workspace-write`、`read-only`→`-s read-only`（两者 `isSandbox:true`，沙箱由 Codex CLI 提供）、`full-access`→`--dangerously-bypass-approvals-and-sandbox`；JSONL 事件归一为同一 LOOM v1 词表（`thread.started`→`agent.session`，`reasoning`→`thinking`，`agent_message`→`message`+finalText，`command_execution`→`tool_use`+`command`，`tool_call`→`tool_use`+`tool_result`，`file_change`→`file_edit`，`turn.completed`→`status`+usage，`turn.failed`/`error`→AGENT_ERROR，未知项→`raw`）；`sessions.claudeSessionId` 对 Codex 存 `thread_id`；`capabilities.supportsFollowup:false`（运行中输入禁用 + 后端 409 `FOLLOWUP_UNSUPPORTED`）、`supportsSubagents:false`（Codex 不上报子代理）、`agentAssignedSessionId:true`；`/api/agents` 返回 `[claude-code, codex]`，含各自 `models`（Codex 只有默认项）/`permissionProfiles`/`capabilities`。DSH 仍未接入。详见 `docs/architecture/boss-trial.md` §14 与 `experiments/shell/codex/`。
 - 日期：2026-12-30
 - 决策人：老板 / lead；作者：builder
 - 背景：老板拍板——「一期是一个会话 = 一个你选的外部 agent（Claude Code / Codex / DSH 之一），壳只负责包装、展示、留档」「全部交给 agent 自测、壳只展示」；随后老板补充：「先只实现 claudecode，其他的可以后面再扩展」。
@@ -85,11 +86,11 @@ LOOM 是本地壳：**项目/工作区列表 → 项目内任务会话 → 新�
 | Agent | 默认档 `default`（如实描述） | 高级档 `full-access` | 沙箱性质 |
 |---|---|---|---|
 | Claude Code | SDK `query()` + `permissionMode:'acceptEdits'` + `canUseTool` 回调（自动放行并记录审批/提问项，不弹窗）；SDK 经流式 stdin 驱动 CLI | `permissionMode:'bypassPermissions'` + `allowDangerouslySkipPermissions:true` | **非 OS 沙箱**；描述写「可编辑并执行命令，不弹审批；不限制命令触达范围」 |
-| Codex（**二期**，本轮不实现） | `exec -s workspace-write --skip-git-repo-check`（Windows 沙箱行为二期前 spike 实测） | `exec -s danger-full-access` 或 `--dangerously-bypass-approvals-and-sandbox` | Codex 自带沙箱策略（Windows 上实效待验） |
+| Codex（**已于 2026-12-31 接入**，见顶部实现状态注记） | `exec --json --skip-git-repo-check -s workspace-write`（stdin ignore）；`codex exec` 不进流式追加 | `--dangerously-bypass-approvals-and-sandbox`（不混用 `-s` / `--approve-for-me`） | Codex CLI 自带沙箱（`isSandbox:true`）；默认/只读由 Codex 沙箱约束，非 LOOM 实现 |
 | DSH（**二期**，本轮不实现） | 评审实测其预设偏 danger-full-access 一类；二期核实前不得进默认档 | 待核实 | 待核实 |
 
 - 所有档位不弹交互审批（headless）；用户「停止」随时可杀进程树。
-- 一期只实现 Claude Code 的两个权限档；`src/agents/index.js` 保留注册表结构，后续加 Codex/DSH 文件即可；UI agent 选择器一期只有 Claude Code 一个可用项（其余可隐藏或标「即将支持」）。
+- 一期只实现 Claude Code 的两个权限档；`src/agents/index.js` 保留注册表结构，后续加 Codex/DSH 文件即可；UI agent 选择器一期只有 Claude Code 一个可用项（其余可隐藏或标「即将支持」）。**2026-12-31 更新**：Codex 已按同一注册表接入为第二个可见 agent（三档：`default` / `read-only` / `full-access`，各自 label/description/isSandbox 如实展示）；DSH 仍未接入。
 
 ## 6. 旧模块退役 / 保留
 
@@ -99,7 +100,7 @@ LOOM 是本地壳：**项目/工作区列表 → 项目内任务会话 → 新�
 
 ## 7. 待 spike 验证 / 留下一步
 
-1. **二期（本轮不做）**：Codex adapter（`exec -s workspace-write` Windows 沙箱实测、`--json` 事件映射、`exec resume`）；DSH adapter（`--json` 事件、权限预设核实，评审提示其预设偏 danger-full-access）。本轮不为其花时间。
+1. **二期**：Codex adapter（`exec -s workspace-write` Windows 沙箱实测、`--json` 事件映射、`exec resume`）——**已于 2026-12-31 实现**（见顶部注记与 `boss-trial.md` §14；运行中输入不支持、子代理不上报按限制如实写）；DSH adapter（`--json` 事件、权限预设核实，评审提示其预设偏 danger-full-access）仍待做。
 2. **Claude 默认档实录**（一期必做）：`--permission-prompts none --permission-mode acceptEdits --allowedTools Read,Edit,Write,Bash` 下是否有命令仍被拒、以及 `claude.exe` 真实入口路径（禁 `.cmd`）——S1 批实录确认。
 3. resume 按钮是否进一期 UI（接口先就绪；一期 UI 只有停止/历史/导出 patch）。
 4. 结果页「agent 自己的测试输出」取数口径：结果页展示 `command` 事件列表（全部，带截断标注），不猜测试框架。

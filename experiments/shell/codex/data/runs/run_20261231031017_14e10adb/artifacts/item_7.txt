@@ -1,0 +1,45 @@
+
+Name                 
+----                 
+AMD                  
+Application Verifier 
+ASUS                 
+Comfy Desktop        
+Common Files         
+dotnet               
+FeverGames           
+FlClash              
+Git                  
+GitHub CLI           
+Google               
+Internet Explorer    
+JetBrains            
+McAfee               
+Microsoft Office     
+Microsoft Office 15  
+Microsoft OfficePLUS 
+ModifiableWindowsApps
+nodejs               
+NuPhyIO              
+Quark                
+QuarkUpdater         
+SmartGit             
+Tencent              
+Windows Defender     
+Windows Mail         
+Windows Media Player 
+Windows NT           
+Windows Photo Viewer 
+WindowsPowerShell    
+WorkBuddy            
+WSL                  
+conda : 无法将“conda”项识别为 cmdlet、函数、脚本文件或可运行程序的名称。请检查名称的拼写，如果包括路径，请确保路径正确，然后再试一次。
+所在位置 行:2 字符: 295
++ ... ms" -ErrorAction SilentlyContinue | Select-Object Name; conda --versi ...
++                                                             ~~~~~
+    + CategoryInfo          : ObjectNotFound: (conda:String) [], CommandNotFoundException
+    + FullyQualifiedErrorId : CommandNotFoundException
+ 
+uv 0.11.23 (3cdf50e09 2026-06-19 x86_64-pc-windows-msvc)
+
+

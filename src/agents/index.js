@@ -3,6 +3,8 @@
  *
  * Primary `claude-code` adapter: @anthropic-ai/claude-agent-sdk query() +
  * LOOM Windows spawn layer (src/agents/claude-sdk.js).
+ * Second visible `codex` adapter: `codex exec --json` via LOOM spawn layer
+ * (src/agents/codex.js).
  * Fallback `claude-code-direct`: the hand-written spawn + stream-json parser
  * (src/agents/claude-code.js), kept and tested since S1/S2.
  *
@@ -12,7 +14,7 @@
  *                         classifyExit(), resumeArgs(), permissionProfiles, capabilities }
  *
  * Selection:
- *   - listAgents() returns the user-visible primary adapters only ([claude-code]).
+ *   - listAgents() returns the user-visible primary adapters ([claude-code, codex]).
  *   - getAgent(id) looks up any registered adapter (including claude-code-direct).
  *   - selectAdapter(id, {env}) is what the runner/CLI use for defaults:
  *       LOOM_CLAUDE_IMPL=direct  -> direct fallback
@@ -26,6 +28,7 @@
 
 import claudeSdk from './claude-sdk.js';
 import claudeDirect from './claude-code.js';
+import codex from './codex.js';
 
 const DIRECT_METHODS = ['detect', 'buildLaunch', 'createParser', 'classifyExit', 'resumeArgs'];
 const SESSION_METHODS = ['detect', 'runSession'];
@@ -99,3 +102,4 @@ export const DIRECT_AGENT_ID = 'claude-code-direct';
 
 registerAgent(claudeSdk, { visible: true });
 registerAgent(claudeDirect, { visible: false, registryId: 'claude-code-direct' });
+registerAgent(codex, { visible: true });

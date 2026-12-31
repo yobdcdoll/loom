@@ -427,7 +427,7 @@ test('runTask validates inputs before creating a run directory', async (t) => {
 
   await assert.rejects(() => runTask({ goal: '', dir, dataDir }), (err) => err.code === 'INVALID_GOAL');
   await assert.rejects(() => runTask({ goal: 'x', dir: path.join(dir, 'missing'), dataDir }), (err) => err.code === 'INVALID_DIR');
-  await assert.rejects(() => runTask({ goal: 'x', dir, dataDir, agentId: 'codex' }), (err) => err.code === 'INVALID_AGENT');
+  await assert.rejects(() => runTask({ goal: 'x', dir, dataDir, agentId: 'no-such-agent' }), (err) => err.code === 'INVALID_AGENT');
   await assert.rejects(
     () => runTask({ goal: 'x', dir, dataDir, adapter: makeFakeAdapter({ scriptPath: writeScript(t, '') }), permission: 'workspace-write' }),
     (err) => err.code === 'INVALID_PERMISSION',
