@@ -190,6 +190,8 @@ The per-item experience acceptance checklist is in `docs/experience.md` (QA tick
 
 ## Appendix A: Future candidates (explicitly not in v0, evaluate after phase 1 works)
 
+- **Phase 2 (owner decision 2026-12-31, issue #9)**: persistent bot identity (one bot per project) + project group chat with @mention triggers. Product spec v0 → `docs/bot-group-chat.md`; depends on session visibility (issue #8). Architecture pending independent review; nothing in this PRD v0 changes.
+
 - Non-code scenarios, external connectors, S1/S2/S3 and the rest are all deferred.
 - Branching / regeneration / system prompts / model switching and other general chat capabilities — not in the current definition.
 - User-defined caps, multi-agent collaboration, independent verification (if revisited in the future, the owner must decide again) — none in the current definition.
